@@ -16,17 +16,19 @@ function standIns(){
   window.__sa = [];
   const voices = [{ name: 'Mónica', lang: 'es-ES' }, { name: 'Paulina', lang: 'es-MX' }, { name: 'Samantha', lang: 'en-US' }];
   const synth = { getVoices(){ return voices; }, cancel(){}, addEventListener(){}, removeEventListener(){},
-    speak(u){ window.__sa.push({ text: u.text, lang: u.lang, voice: u.voice ? u.voice.name : '' }); setTimeout(() => u.onend && u.onend(), 120); } };
+    speak(u){ if (u.volume === 0) return; window.__sa.push({ text: u.text, lang: u.lang, voice: u.voice ? u.voice.name : '' }); setTimeout(() => u.onend && u.onend(), 120); } };
   Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
   window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
   // The recordings: the real files are fetched (and logged); the sound card
   // is stood in for, logging each clip started. __clipFail makes a clip's
   // download fail, to see the phone's voice take over.
-  window.__fetched = []; window.__clips = []; window.__clipFail = null;
+  window.__fetched = []; window.__clips = []; window.__clipFail = null; window.__clipHang = null;
+  window.__RealAudioContext = window.AudioContext;
   const realFetch = window.fetch.bind(window);
   window.fetch = (u, o) => {
     const url = String(u && u.url || u);
     if (window.__clipFail && url.includes(window.__clipFail)) { __fetched.push({ url, status: 404 }); return Promise.resolve(new Response(null, { status: 404 })); }
+    if (window.__clipHang && url.includes(window.__clipHang)) { __fetched.push({ url, status: 'hangs' }); return new Promise(() => {}); }
     return realFetch(u, o).then(r => { if (/dichos\/audio\//.test(url)) __fetched.push({ url, status: r.status }); return r; });
   };
   window.AudioContext = class {
@@ -37,15 +39,17 @@ function standIns(){
   };
 }
 // A tap on a speaker, then what it played: the clip fetched and started, or the phone's voice.
-async function hear(page, sel, fail){
-  return page.evaluate(async ([sel, fail]) => {
-    __sa.length = 0; __clips.length = 0; __fetched.length = 0; __clipFail = fail || null;
-    if (fail) DC_AUDIO.got = {};
-    document.querySelector(sel).click();
-    await new Promise(r => setTimeout(r, 500));
-    __clipFail = null;
-    return { fetched: __fetched.slice(), clip: __clips[0] || null, device: __sa[0] || null };
-  }, [sel, fail]);
+async function hear(page, sel, fail, hang){
+  return page.evaluate(async ([sel, fail, hang]) => {
+    __sa.length = 0; __clips.length = 0; __fetched.length = 0; __clipFail = fail || null; __clipHang = hang || null;
+    if (fail || hang) DC_AUDIO.got = {};
+    const btn = document.querySelector(sel);
+    btn.click();
+    const lit = btn.classList.contains('speaking');
+    await new Promise(r => setTimeout(r, hang ? DC_CLIP_WAIT + 400 : 500));
+    __clipFail = null; __clipHang = null;
+    return { fetched: __fetched.slice(), clip: __clips[0] || null, clips: __clips.length, device: __sa[0] || null, lit, after: btn.classList.contains('speaking') };
+  }, [sel, fail, hang]);
 }
 
 (async () => {
@@ -86,13 +90,24 @@ async function hear(page, sel, fail){
       const fs = require('fs'), path = require('path');
       const AUD = path.join(__dirname, '..', '..', 'dichos', 'audio');
       const man = JSON.parse(fs.readFileSync(path.join(AUD, 'voices.json'), 'utf8'));
+      // The names come from the app's own dcClipUrl, so the app and the files agree.
       const want = await page.evaluate(() => [
-        ...DICHOS.flatMap(d => [[d.id + '.mp3', d.es, 'es'], [d.id + '-line.mp3', d.heard, 'es']]),
-        ...DOCTOR_IDIOMS.flatMap(d => [[d.id + '.mp3', d.en, 'en'], [d.id + '-line.mp3', d.heard, 'en']]),
-      ]);
+        ...DICHOS.flatMap(d => [[dcClipUrl(d.id, d.es), d.es, 'es'], [dcClipUrl(d.id, d.heard), d.heard, 'es']]),
+        ...DOCTOR_IDIOMS.flatMap(d => [[dcClipUrl(d.id, d.en), d.en, 'en'], [dcClipUrl(d.id, d.heard), d.heard, 'en']]),
+      ].map(([u, t, l]) => [u.replace('dichos/audio/', ''), t, l]));
       const stale = want.filter(([f, text, lang]) => { const c = man.clips[f]; return !c || c.text !== text || c.lang !== lang || c.voice !== man.voices[lang].id || !fs.existsSync(path.join(AUD, f)) || fs.statSync(path.join(AUD, f)).size < 2000; }).map(x => x[0]);
       const extra = fs.readdirSync(AUD).filter(f => f.endsWith('.mp3') && !want.some(w => w[0] === f));
-      ok(want.length === 86 && !stale.length && !extra.length, 'recordings: all 86 present and saying the current text (else run tests/tools/dichos-voices.cjs)', { stale, extra });
+      ok(want.length === 86 && new Set(want.map(w => w[0])).size === 86 && !stale.length && !extra.length, 'recordings: all 86 present, one name each, saying the current text (else run tests/tools/dichos-voices.cjs)', { stale, extra });
+      // Each one decodes as real sound in the browser, between 0.8 and 15 seconds.
+      const decoded = await page.evaluate(async files => {
+        const ac = new __RealAudioContext(), bad = [];
+        for (const f of files) {
+          try { const b = await (await fetch('dichos/audio/' + f)).arrayBuffer(); const buf = await ac.decodeAudioData(b); if (!(buf.duration > 0.8 && buf.duration < 15)) bad.push(f + ' ' + buf.duration); }
+          catch (e) { bad.push(f + ' ' + e); }
+        }
+        return bad;
+      }, want.map(w => w[0]));
+      ok(!decoded.length, 'every recording decodes as real sound of a sensible length', decoded);
       ok(data.traps >= 2, 'at least the two traps from the video (Ojos que no ven, meando fuera del tiesto)', data);
 
       // The drill's options, over many builds: four, no repeats, the right one
@@ -179,8 +194,19 @@ async function hear(page, sel, fail){
     ok(fp.rows.length === 4 && fp.rows[0].name === 'Traps' && fp.rows.reduce((n, r) => n + r.n, 0) === 20 && fp.rows.every(r => r.btns === 2), 'four groups, Traps first, counts adding up to 20', fp.rows);
     ok(fp.go.every(x => x.h >= 40 && x.hit) && fp.sideways <= 0, 'group buttons take their own tap; no sideways scroll', fp);
     const heard = await hear(page, '.dc-hero .sa-pair-say');
-    ok(heard.clip && heard.clip.bytes > 2000 && !heard.device && heard.fetched.length === 1 && /(^|\/)dichos\/audio\/ojos-que-no-ven\.mp3$/.test(heard.fetched[0].url) && heard.fetched[0].status === 200,
-      'the card’s dicho plays its recording, not the phone’s voice', heard);
+    ok(heard.clip && heard.clip.bytes > 2000 && !heard.device && heard.fetched.length === 1 && /(^|\/)dichos\/audio\/ojos-que-no-ven\.[0-9a-f]{8}\.mp3$/.test(heard.fetched[0].url) && heard.fetched[0].status === 200 && heard.lit && !heard.after,
+      'the card’s dicho plays its recording, not the phone’s voice; the speaker glows while it plays, then stops', heard);
+    // Three quick taps: one clip plays, the button ends unlit.
+    const quick = await page.evaluate(async () => {
+      __clips.length = 0; __sa.length = 0; const b = document.querySelector('.dc-hero .sa-pair-say');
+      b.click(); b.click(); b.click(); await new Promise(r => setTimeout(r, 500));
+      return { clips: __clips.length, device: __sa.length, lit: b.classList.contains('speaking') };
+    });
+    ok(quick.clips === 1 && !quick.device && !quick.lit, 'three quick taps: one clip, nothing doubled, the speaker ends unlit', quick);
+    if (device === 'iphone' && !dark) {
+      const slow = await hear(page, '.dc-hero .sa-pair-say', null, 'ojos-que-no-ven');
+      ok(!slow.clip && slow.device && slow.device.lang === 'es-US' && !slow.after, 'a recording that hangs: after 3 s the phone’s voice says it instead, and the late clip never plays', slow);
+    }
     const heroSpoke = (await hear(page, '.dc-hero .sa-pair-say', 'ojos-que-no-ven')).device;
     ok(heroSpoke && /^Ojos que no ven/.test(heroSpoke.text) && heroSpoke.lang === 'es-US' && heroSpoke.voice === 'Paulina', 'a recording that won’t load: the phone speaks it in es-US, Latin American voice', heroSpoke);
     if (device === 'iphone') { await page.screenshot({ path: O + 'front-' + tag + '.png' });
@@ -275,7 +301,7 @@ async function hear(page, sel, fail){
     });
     ok(doc.tap.h >= 44 && doc.tap.hit && /Doctors say 23/.test(doc.pressed), 'the Doctors say switch: 44px, takes its tap, shows 23', doc);
     ok(doc.rows.length === 4 && doc.rows.reduce((n, x) => n + x, 0) === 23, 'Doctors say: four groups adding up to 23', doc.rows);
-    ok(!doc.spoke.device && doc.spoke.fetched.length === 1 && /(^|\/)dichos\/audio\/out-of-the-woods\.mp3$/.test(doc.spoke.fetched[0].url) && doc.spoke.fetched[0].status === 200, 'its card plays the idiom’s English recording', doc.spoke);
+    ok(!doc.spoke.device && doc.spoke.fetched.length === 1 && /(^|\/)dichos\/audio\/out-of-the-woods\.[0-9a-f]{8}\.mp3$/.test(doc.spoke.fetched[0].url) && doc.spoke.fetched[0].status === 200, 'its card plays the idiom’s English recording', doc.spoke);
     ok(doc.cards === 23 && doc.donts === doc.traps && doc.bosque.length === 1 && /woods/.test(doc.bosque[0]) && doc.sideways <= 0,
       'its list: all 23, a Don\u2019t say on every trap, "bosque" finds the woods one, no sideways scroll', doc);
     if (device === 'iphone') { await page.evaluate(() => { dcHome(); window.scrollTo(0, 0); }); await wait(200); await page.screenshot({ path: O + 'doctors-front-' + tag + '.png' });
