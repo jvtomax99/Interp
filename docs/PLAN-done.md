@@ -5,7 +5,7 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
-- 2026-11-30 Dichos (PR to come). A new Study tool from a teammate's TikTok: 20 Spanish sayings, each with
+- 2026-11-30 Dichos (#299; undo: revert #299). A new Study tool from a teammate's TikTok: 20 Spanish sayings, each with
   its meaning, the English to say and a grade (same, close, trap, no saying). Two of the video's pairings are
   traps (Ojos que no ven is not "out of sight, out of mind"; meando fuera del tiesto is not "barking up the wrong
   tree") and the drill offers them as the lure. Built on Sound-Alikes' classes and voice; nothing stored.
