@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-11-30 Dichos, natural voices (PR number on merge). Jose: the phone's voice sounded robotic. All 86 lines (each
+  saying and clinic line) recorded once with ElevenLabs, Sarah (Mexican Spanish) and Cody (US English), picked by
+  ear from samples; about 4,100 characters of his credits. `dichos/audio/`, `tests/tools/dichos-voices.cjs`; played
+  with Web Audio, the phone's voice only as fallback; `sw.js` keeps heard clips over deploys. Not yet heard on a
+  real iPhone (silent switch, fallback).
 - 2026-11-30 Dichos, Doctors say (#300; undo: revert #300). A Patients say / Doctors say switch on the Dichos screen; 23 English
   idioms clinicians use (out of the woods, touch and go, rule out, hang in there...) with the Spanish to use and the
   word-for-word Spanish as the drill's lure. `DOCTOR_IDIOMS` in `dichos/list.js`; `dichos.cjs` grew to cover it (the
