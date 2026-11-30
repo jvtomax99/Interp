@@ -5,7 +5,7 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
-- 2026-11-30 Dichos, Doctors say (PR to come). A Patients say / Doctors say switch on the Dichos screen; 23 English
+- 2026-11-30 Dichos, Doctors say (#300; undo: revert #300). A Patients say / Doctors say switch on the Dichos screen; 23 English
   idioms clinicians use (out of the woods, touch and go, rule out, hang in there...) with the Spanish to use and the
   word-for-word Spanish as the drill's lure. `DOCTOR_IDIOMS` in `dichos/list.js`; `dichos.cjs` grew to cover it (the
   new check caught the switch at 36px; it is 44px).
