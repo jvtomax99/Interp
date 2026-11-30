@@ -2,7 +2,8 @@
    every trap entry carrying its trap, every clinic line holding its dicho);
    Home's study rail and the tool tile open it; the front page's four groups
    add up to every dicho; Study has a 44px speaker on each dicho and line,
-   speaking es-US with a Latin American voice; search and global search; the
+   playing its recording (dichos/audio), the phone's es-US Latin American
+   voice only when a recording won't load; search and global search; the
    drill always offers the right rendering, offers a trap entry's own trap,
    never offers another rendering that is also right, counts the trap when it
    catches you, and ends in results. The phone's voices are stood in for. */
@@ -18,6 +19,33 @@ function standIns(){
     speak(u){ window.__sa.push({ text: u.text, lang: u.lang, voice: u.voice ? u.voice.name : '' }); setTimeout(() => u.onend && u.onend(), 120); } };
   Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
   window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
+  // The recordings: the real files are fetched (and logged); the sound card
+  // is stood in for, logging each clip started. __clipFail makes a clip's
+  // download fail, to see the phone's voice take over.
+  window.__fetched = []; window.__clips = []; window.__clipFail = null;
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (u, o) => {
+    const url = String(u && u.url || u);
+    if (window.__clipFail && url.includes(window.__clipFail)) { __fetched.push({ url, status: 404 }); return Promise.resolve(new Response(null, { status: 404 })); }
+    return realFetch(u, o).then(r => { if (/dichos\/audio\//.test(url)) __fetched.push({ url, status: r.status }); return r; });
+  };
+  window.AudioContext = class {
+    constructor(){ this.state = 'running'; this.destination = {}; }
+    resume(){}
+    decodeAudioData(b, ok){ setTimeout(() => ok({ bytes: b.byteLength }), 0); }
+    createBufferSource(){ const s = { connect(){}, stop(){}, start(){ __clips.push({ bytes: s.buffer.bytes }); setTimeout(() => s.onended && s.onended(), 120); } }; return s; }
+  };
+}
+// A tap on a speaker, then what it played: the clip fetched and started, or the phone's voice.
+async function hear(page, sel, fail){
+  return page.evaluate(async ([sel, fail]) => {
+    __sa.length = 0; __clips.length = 0; __fetched.length = 0; __clipFail = fail || null;
+    if (fail) DC_AUDIO.got = {};
+    document.querySelector(sel).click();
+    await new Promise(r => setTimeout(r, 500));
+    __clipFail = null;
+    return { fetched: __fetched.slice(), clip: __clips[0] || null, device: __sa[0] || null };
+  }, [sel, fail]);
 }
 
 (async () => {
@@ -51,6 +79,20 @@ function standIns(){
         return { n: DICHOS.length, bad, traps: DICHOS.filter(d => d.match === 'trap').length };
       });
       ok(data.n === 20 && !data.bad.length, 'the list: 20 dichos, each whole and graded', data);
+
+      // The recordings say today's words: every saying and clinic line has its
+      // clip, recorded from the text it shows now (tests/tools/dichos-voices.cjs
+      // re-records what changed), and no clip is left over.
+      const fs = require('fs'), path = require('path');
+      const AUD = path.join(__dirname, '..', '..', 'dichos', 'audio');
+      const man = JSON.parse(fs.readFileSync(path.join(AUD, 'voices.json'), 'utf8'));
+      const want = await page.evaluate(() => [
+        ...DICHOS.flatMap(d => [[d.id + '.mp3', d.es, 'es'], [d.id + '-line.mp3', d.heard, 'es']]),
+        ...DOCTOR_IDIOMS.flatMap(d => [[d.id + '.mp3', d.en, 'en'], [d.id + '-line.mp3', d.heard, 'en']]),
+      ]);
+      const stale = want.filter(([f, text, lang]) => { const c = man.clips[f]; return !c || c.text !== text || c.lang !== lang || c.voice !== man.voices[lang].id || !fs.existsSync(path.join(AUD, f)) || fs.statSync(path.join(AUD, f)).size < 2000; }).map(x => x[0]);
+      const extra = fs.readdirSync(AUD).filter(f => f.endsWith('.mp3') && !want.some(w => w[0] === f));
+      ok(want.length === 86 && !stale.length && !extra.length, 'recordings: all 86 present and saying the current text (else run tests/tools/dichos-voices.cjs)', { stale, extra });
       ok(data.traps >= 2, 'at least the two traps from the video (Ojos que no ven, meando fuera del tiesto)', data);
 
       // The drill's options, over many builds: four, no repeats, the right one
@@ -136,8 +178,11 @@ function standIns(){
     ok(fp.play && fp.play.h >= 44 && fp.play.hit && fp.list.h >= 44 && fp.list.hit && fp.say.h >= 44 && fp.say.hit, 'Drill, Study the list and the speaker: 44px and taking their tap', fp);
     ok(fp.rows.length === 4 && fp.rows[0].name === 'Traps' && fp.rows.reduce((n, r) => n + r.n, 0) === 20 && fp.rows.every(r => r.btns === 2), 'four groups, Traps first, counts adding up to 20', fp.rows);
     ok(fp.go.every(x => x.h >= 40 && x.hit) && fp.sideways <= 0, 'group buttons take their own tap; no sideways scroll', fp);
-    const heroSpoke = await page.evaluate(() => { __sa.length = 0; document.querySelector('.dc-hero .sa-pair-say').click(); return __sa[0]; });
-    ok(heroSpoke && /^Ojos que no ven/.test(heroSpoke.text) && heroSpoke.lang === 'es-US' && heroSpoke.voice === 'Paulina', 'the card’s dicho speaks in es-US, Latin American voice', heroSpoke);
+    const heard = await hear(page, '.dc-hero .sa-pair-say');
+    ok(heard.clip && heard.clip.bytes > 2000 && !heard.device && heard.fetched.length === 1 && /(^|\/)dichos\/audio\/ojos-que-no-ven\.mp3$/.test(heard.fetched[0].url) && heard.fetched[0].status === 200,
+      'the card’s dicho plays its recording, not the phone’s voice', heard);
+    const heroSpoke = (await hear(page, '.dc-hero .sa-pair-say', 'ojos-que-no-ven')).device;
+    ok(heroSpoke && /^Ojos que no ven/.test(heroSpoke.text) && heroSpoke.lang === 'es-US' && heroSpoke.voice === 'Paulina', 'a recording that won’t load: the phone speaks it in es-US, Latin American voice', heroSpoke);
     if (device === 'iphone') { await page.screenshot({ path: O + 'front-' + tag + '.png' });
       await page.evaluate(() => window.scrollTo(0, document.querySelector('.mastery-list').getBoundingClientRect().top + scrollY - 120)); await wait(200);
       await page.screenshot({ path: O + 'groups-' + tag + '.png' }); await page.evaluate(() => window.scrollTo(0, 0)); }
@@ -217,8 +262,9 @@ function standIns(){
       const tap = { h: Math.round(q.height), hit: !!hit && btn.contains(hit) };
       btn.click(); await new Promise(r => setTimeout(r, 100));
       const rows = [...document.querySelectorAll('#content .dc-group')].map(r => parseInt(r.querySelector('.mastery-pct').textContent, 10));
-      __sa.length = 0; document.querySelector('.dc-hero .sa-pair-say').click();
-      const spoke = __sa[0];
+      __sa.length = 0; __fetched.length = 0; document.querySelector('.dc-hero .sa-pair-say').click();
+      await new Promise(r => setTimeout(r, 500));
+      const spoke = { fetched: __fetched.slice(), device: __sa[0] || null };
       const pressed = document.querySelector('.dc-sides .ff-chip.is-active').textContent;
       dcOpenList('all'); await new Promise(r => setTimeout(r, 50));
       const cards = document.querySelectorAll('#dcList .dc-card').length, donts = document.querySelectorAll('#dcList .dc-dont').length;
@@ -229,7 +275,7 @@ function standIns(){
     });
     ok(doc.tap.h >= 44 && doc.tap.hit && /Doctors say 23/.test(doc.pressed), 'the Doctors say switch: 44px, takes its tap, shows 23', doc);
     ok(doc.rows.length === 4 && doc.rows.reduce((n, x) => n + x, 0) === 23, 'Doctors say: four groups adding up to 23', doc.rows);
-    ok(doc.spoke && doc.spoke.lang === 'en-US' && /out of the woods/.test(doc.spoke.text), 'its card speaks the idiom in English', doc.spoke);
+    ok(!doc.spoke.device && doc.spoke.fetched.length === 1 && /(^|\/)dichos\/audio\/out-of-the-woods\.mp3$/.test(doc.spoke.fetched[0].url) && doc.spoke.fetched[0].status === 200, 'its card plays the idiom’s English recording', doc.spoke);
     ok(doc.cards === 23 && doc.donts === doc.traps && doc.bosque.length === 1 && /woods/.test(doc.bosque[0]) && doc.sideways <= 0,
       'its list: all 23, a Don\u2019t say on every trap, "bosque" finds the woods one, no sideways scroll', doc);
     if (device === 'iphone') { await page.evaluate(() => { dcHome(); window.scrollTo(0, 0); }); await wait(200); await page.screenshot({ path: O + 'doctors-front-' + tag + '.png' });

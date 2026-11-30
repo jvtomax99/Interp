@@ -80,7 +80,23 @@ Sound-Alikes (read, then drill), in the look of CoreCHI Practice.
   says "Dicho", never the group, so a mixed drill doesn't give a trap away.
   Results count how often a trap caught you and show the missed cards.
   Nothing is stored.
-- **Voice**: `saSpeak` from Sound-Alikes (es-US, a Latin American voice).
+- **Voice** (2026-11-30, Jose: the phone's voice sounded robotic): every
+  saying and clinic line is a recording, `dichos/audio/<id>.mp3` and
+  `<id>-line.mp3` (86 clips, 2.4 MB, MP3 64 kbps). Made once with
+  ElevenLabs (`eleven_multilingual_v2`) in two voices Jose picked by ear
+  from three each: Sarah Ishtar (neutral Mexican Spanish) for Patients say,
+  Cody (calm US English) for Doctors say. `tests/tools/dichos-voices.cjs`
+  records them; `dichos/audio/voices.json` keeps the text each clip says, so
+  after an edit to `dichos/list.js` the tool re-records only what changed
+  (and the suite fails until it does). Played with Web Audio
+  (`dcPlayClip`): the AudioContext wakes inside the tap, so the clip can
+  start after its download on an iPhone; `audioMode('playback')` keeps it
+  audible with the ring switch on silent. Not precached: the offline
+  worker saves each clip the first time it plays. A clip that won't load
+  (offline and never heard) falls back to `saSpeak`, the phone's voice
+  (es-US, a Latin American voice), as before. Looked at first: Duolingo
+  and SpanishDict record fixed lines ahead of time the same way; a live
+  voice service per tap would cost on every play and fail with no signal.
 - **Wiring**: a tool tile after Sound-Alikes (`getToolTiles`, a new
   `DOMAIN_ICONS.quote`, colour `#C2763A`), first on Home's study rail, More
   under Study, global search (group "Dichos"), the screen title map,
