@@ -91,7 +91,9 @@ right and means something else. Four groups, Study, Drill with the trap as
 the lure.
 - Done when: an interpreter finds a dicho in a few taps, sees the safe
   rendering and the trap to avoid, and drills them ten at a time, every
-  trap in every mixed drill as the lure.
+  trap in every mixed drill as the lure. Doctors say: the same for 23
+  English idioms clinicians use, rendered into Spanish, the word-for-word
+  Spanish as the trap.
   TO FILL: a staff interpreter checks each entry (marked unchecked until then).
 
 **Memory trainer.** 60 practice lines in chunks, speakers beside the ring,
@@ -200,8 +202,7 @@ From `docs/PLAN.md` "Later" (each waits on its trigger) and open ideas:
   short forms (Jose picks; mock up first).
 - Opening extras offered, not picked; tool banner extras in
   `docs/features/tool-banners.md`.
-- Dichos: teammates add the dichos they hear on the floor (needs Firestore);
-  a second list of English idioms doctors say to patients.
+- Dichos: teammates add the dichos they hear on the floor (needs Firestore).
 - TO FILL: Jose's own saved ideas.
 
 ## Phases

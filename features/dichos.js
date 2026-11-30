@@ -9,7 +9,11 @@
    declarations); the names it uses from elsewhere (render, escapeHtml,
    escapeAttr, foldText, shuffle, ICON_SPEAKER, and saSpeak from
    features/sound-alikes.js for the Latin American voice) are read when a
-   function runs. Nothing is stored: not the drill, not the results. */
+   function runs. Nothing is stored: not the drill, not the results.
+
+   Two sides (dcSide): "Patients say" (DICHOS, heard in Spanish, rendered in
+   English) and "Doctors say" (DOCTOR_IDIOMS, heard in English, rendered in
+   Spanish). DC_SIDES holds what differs; everything else is shared. */
 
 /* ---------- Dichos ---------- */
 
@@ -23,9 +27,29 @@ const DC_GROUPS = [
   { key:'none',  name:'No English saying',  label:'No English saying',  chip:'no saying',  color:'#2E8BD0', blurb:'Say what it means instead' },
   { key:'same',  name:'Same in English',    label:'Same in English',    chip:'same',       color:'#3D8F6A', blurb:'An English saying that means the same' },
 ];
-function dcGroup(key){ return DC_GROUPS.find(g => g.key === key) || DC_GROUPS[3]; }
-function dcInGroup(d, key){ return key === 'all' || d.match === key; }
-function dcEntry(id){ return DICHOS.find(d => d.id === id); }
+// The doctors' idioms are grouped by what the clinician is talking about.
+const DC_DOC_GROUPS = [
+  { key:'outlook', name:'How it\u2019s going',  label:'How it\u2019s going', chip:'outlook',       color:'#0F5FA6', blurb:'Getting better, worse, or too soon to say' },
+  { key:'wait',    name:'Watch and wait',     label:'Watch and wait',     chip:'watch',         color:'#B08D2A', blurb:'Monitoring, deciding later, ruling out' },
+  { key:'plain',   name:'Straight talk',      label:'Straight talk',      chip:'straight talk', color:'#7A5BA8', blurb:'Hard news, the main point, warning signs' },
+  { key:'comfort', name:'Comfort and push',   label:'Comfort and push',   chip:'comfort',       color:'#3D8F6A', blurb:'Encouragement, rest, hard choices' },
+];
+const DC_SIDES = {
+  patients: { tab:'Patients say', list:() => DICHOS, groups:DC_GROUPS, key:d => d.match, said:d => d.es, to:d => d.heardEn,
+    lang:'es', one:'dicho', many:'dichos', who:'patient', star:'ojos-que-no-ven', prompt:'The patient says',
+    ask:'Which rendering keeps what the patient meant?', trapIs:'the English saying that sounds right and means something else',
+    search:'Search a dicho or its English', none:'No dicho matches that. Try a word in Spanish or English.' },
+  doctors:  { tab:'Doctors say', list:() => DOCTOR_IDIOMS, groups:DC_DOC_GROUPS, key:d => d.group, said:d => d.en, to:d => d.heardEs,
+    lang:'en', one:'idiom', many:'idioms', who:'doctor', star:'out-of-the-woods', prompt:'The doctor says',
+    ask:'Which Spanish keeps what the doctor meant?', trapIs:'the word-for-word Spanish that misleads',
+    search:'Search an idiom or its Spanish', none:'No idiom matches that. Try a word in English or Spanish.' },
+};
+let dcSide = 'patients';
+function dcS(){ return DC_SIDES[dcSide] || DC_SIDES.patients; }
+function dcGroup(key){ const gs = dcS().groups; return gs.find(g => g.key === key) || gs[gs.length - 1]; }
+function dcInGroup(d, key){ return key === 'all' || dcS().key(d) === key; }
+function dcEntry(id){ return dcS().list().find(d => d.id === id); }
+function setDCSide(side){ if(!DC_SIDES[side] || side === dcSide) return; dcHush(); dcSide = side; dcFilter = 'all'; dcQuery = ''; render(); }
 
 let dcMode = 'home';       // 'home' (the groups) | 'study' (the list) | 'drill'
 let dcQuery = '';
@@ -37,25 +61,26 @@ let dcIndex = 0;
 let dcAnswers = [];
 let dcRevealed = false;
 
-// The dicho and its clinic line, in the Latin American voice Sound-Alikes uses.
+// The saying and its clinic line in the language it is heard in: Spanish in
+// the Latin American voice Sound-Alikes uses, English in en-US.
 function dcSpeak(btn, id){
   const d = dcEntry(id);
-  if(d) saSpeak(btn, d.es, 'es');
+  if(d) saSpeak(btn, dcS().said(d), dcS().lang);
 }
 function dcSpeakLine(btn, id){
   const d = dcEntry(id);
-  if(d) saSpeak(btn, d.heard, 'es');
+  if(d) saSpeak(btn, d.heard, dcS().lang);
 }
 function dcHush(){ window.speechSynthesis && window.speechSynthesis.cancel(); }
 
 function dcMatches(d, q){
   if(!q) return true;
   const needle = foldText(q).toLowerCase();
-  return [d.es, d.means, d.say, d.en, d.trap, d.careful, d.heard, d.heardEn, ...(d.alsoOk || [])]
+  return [d.es, d.en, d.means, d.say, d.trap, d.careful, d.heard, d.heardEn, d.heardEs, ...(d.alsoOk || [])]
     .some(v => foldText(v || '').toLowerCase().includes(needle));
 }
 function dcFiltered(){
-  return DICHOS.filter(d => dcInGroup(d, dcFilter)).filter(d => dcMatches(d, dcQuery));
+  return dcS().list().filter(d => dcInGroup(d, dcFilter)).filter(d => dcMatches(d, dcQuery));
 }
 
 function dcHome(){ dcHush(); dcMode = 'home'; render(); window.scrollTo(0, 0); }
@@ -68,8 +93,9 @@ function setDCFilter(f){ dcFilter = f; render(); }
 // A global search hit opens the list on that one dicho, whatever mode the
 // screen was left in (a drill halfway, another group's list).
 function dcOpenOne(id){
+  dcSide = DOCTOR_IDIOMS.some(x => x.id === id) ? 'doctors' : 'patients';
   const d = dcEntry(id);
-  dcHush(); dcMode = 'study'; dcFilter = 'all'; dcQuery = d ? d.es : '';
+  dcHush(); dcMode = 'study'; dcFilter = 'all'; dcQuery = d ? dcS().said(d) : '';
   setCategory('dichos'); window.scrollTo(0, 0);
 }
 function dcSearch(value){
@@ -89,7 +115,7 @@ function dcOptionsFor(d){
   const banned = new Set([right, ...(d.alsoOk || []), d.en].filter(Boolean));
   const kin = new Set(d.kin || []);
   const own = d.trap ? [d.trap] : [];
-  const fill = shuffle(DICHOS.filter(o => o.id !== d.id && !kin.has(o.id) && !(o.kin || []).includes(d.id)).map(o => o.say))
+  const fill = shuffle(dcS().list().filter(o => o.id !== d.id && !kin.has(o.id) && !(o.kin || []).includes(d.id)).map(o => o.say))
     .filter(x => !banned.has(x) && !own.includes(x))
     .slice(0, 3 - own.length);
   const options = shuffle([right, ...own, ...fill]);
@@ -97,8 +123,8 @@ function dcOptionsFor(d){
 }
 // A mixed drill is ten, and always holds every trap: they are what it trains.
 function buildDCDrill(){
-  const pool = DICHOS.filter(d => dcInGroup(d, dcGroupKey));
-  const traps = dcGroupKey === 'all' ? pool.filter(d => d.match === 'trap') : [];
+  const pool = dcS().list().filter(d => dcInGroup(d, dcGroupKey));
+  const traps = dcGroupKey === 'all' && dcSide === 'patients' ? pool.filter(d => d.match === 'trap') : [];
   const rest = shuffle(pool.filter(d => !traps.includes(d))).slice(0, Math.max(0, DC_DRILL_LENGTH - traps.length));
   const list = shuffle([...traps, ...rest]);
   dcQuestions = list.map(d => Object.assign({ id: d.id }, dcOptionsFor(d)));
@@ -113,10 +139,11 @@ function answerDC(i){
 function nextDC(){ dcHush(); dcIndex++; dcRevealed = false; render(); }
 function restartDCDrill(){ dcStartDrill(dcGroupKey); }
 
-// The clinic line with the dicho picked out (it may sit mid-sentence, without
-// its full stop, or start lower-case).
+// The clinic line with the saying picked out (it may sit mid-sentence, without
+// its full stop, or start lower-case; mark names the words when the line
+// holds only part of the idiom).
 function dcMarked(d){
-  const core = d.es.replace(/[.!?]+$/, '');
+  const core = d.mark || dcS().said(d).replace(/[.!?¿¡]+/g, '');
   const at = d.heard.toLowerCase().indexOf(core.toLowerCase());
   if(at < 0) return escapeHtml(d.heard);
   return escapeHtml(d.heard.slice(0, at)) + '<b class="sa-hit">' + escapeHtml(d.heard.slice(at, at + core.length)) + '</b>'
@@ -131,13 +158,13 @@ function dcSources(d){
 }
 
 function dcCard(d){
-  const g = dcGroup(d.match);
+  const g = dcGroup(dcS().key(d));
   const id = escapeAttr(JSON.stringify(d.id));
-  const nearest = d.en && d.en !== d.say ? `<p class="dc-also">Nearest English saying: ${escapeHtml(d.en)}</p>` : '';
+  const nearest = dcSide === 'patients' && d.en && d.en !== d.say ? `<p class="dc-also">Nearest English saying: ${escapeHtml(d.en)}</p>` : '';
   return `
     <article class="ff-card sa-card dc-card" style="--ff-color:${g.color};">
       <div class="ff-head">
-        <h2 class="ff-es">${escapeHtml(d.es)}</h2>
+        <h2 class="ff-es">${escapeHtml(dcS().said(d))}</h2>
         <span class="ff-badge">${escapeHtml(g.label)}</span>
         ${d.register === 'crude' ? '<span class="ff-badge dc-crude">Crude</span>' : ''}
       </div>
@@ -154,17 +181,17 @@ function dcCard(d){
         <button type="button" class="sa-say sa-say-line" aria-label="Hear the sentence" onclick="dcSpeakLine(this, ${id})">${ICON_SPEAKER}</button>
         <div>
           <p class="ff-heard">&ldquo;${dcMarked(d)}&rdquo;</p>
-          <p class="sa-line-to">${escapeHtml(d.heardEn)}</p>
+          <p class="sa-line-to">${escapeHtml(dcS().to(d))}</p>
         </div>
       </div>
       ${dcSources(d)}
-      ${d.esChecked ? '' : '<p class="sa-unchecked">Not yet checked by a staff interpreter.</p>'}
+      ${d.esChecked ? '' : `<p class="sa-unchecked">${dcSide === 'doctors' ? 'Spanish not yet' : 'Not yet'} checked by a staff interpreter.</p>`}
     </article>`;
 }
 
 function renderDCCards(){
   const list = dcFiltered();
-  if(!list.length) return `<div class="ff-empty">No dicho matches that. Try a word in Spanish or English.</div>`;
+  if(!list.length) return `<div class="ff-empty">${escapeHtml(dcS().none)}</div>`;
   return list.map(dcCard).join('');
 }
 
@@ -172,11 +199,11 @@ function renderDCStudy(){
   const chip = (f, label, count) => `<button type="button" class="ff-chip${dcFilter===f?' is-active':''}" onclick="setDCFilter('${f}')">${label} ${count}</button>`;
   return `
     <div class="ff-filters">
-      ${chip('all', 'All', DICHOS.length)}${DC_GROUPS.map(g => chip(g.key, escapeHtml(g.name), DICHOS.filter(d => d.match === g.key).length)).join('')}
+      ${chip('all', 'All', dcS().list().length)}${dcS().groups.map(g => chip(g.key, escapeHtml(g.name), dcS().list().filter(d => dcS().key(d) === g.key).length)).join('')}
     </div>
     <div class="search ff-search" style="margin-bottom:17px;">
-      <input type="text" id="dcSearch" placeholder="Search a dicho or its English"
-             value="${escapeHtml(dcQuery)}" oninput="dcSearch(this.value)" aria-label="Search dichos">
+      <input type="text" id="dcSearch" placeholder="${escapeAttr(dcS().search)}"
+             value="${escapeHtml(dcQuery)}" oninput="dcSearch(this.value)" aria-label="Search ${dcS().many}">
     </div>
     <div class="ff-list" id="dcList">${renderDCCards()}</div>`;
 }
@@ -191,9 +218,9 @@ function renderDCDrill(){
     const pct = Math.round(correct / dcQuestions.length * 100);
     const missed = dcQuestions.filter((q, i) => dcAnswers[i] !== q.answer);
     const summary = !traps
-      ? (missed.length ? 'The ones you missed are below, with what they mean.' : 'Every rendering kept what the patient meant.')
+      ? (missed.length ? 'The ones you missed are below, with what they mean.' : `Every rendering kept what the ${dcS().who} meant.`)
       : (lured
-        ? `A trap caught you ${lured === 1 ? 'once' : lured + ' times'}: the English saying that sounds right and means something else. Those are below.`
+        ? `A trap caught you ${lured === 1 ? 'once' : lured + ' times'}: ${dcS().trapIs}. Those are below.`
         : `No trap caught you. That is the result that matters here.`);
     return `
       <div class="quiz-card">
@@ -207,7 +234,7 @@ function renderDCDrill(){
       </div>`;
   }
 
-  const q = dcQuestions[dcIndex], d = dcEntry(q.id), g = dcGroup(d.match);
+  const q = dcQuestions[dcIndex], d = dcEntry(q.id), g = dcGroup(dcS().key(d));
   const chosen = dcAnswers[dcIndex];
   const pct = Math.round(dcIndex / dcQuestions.length * 100);
   const letters = ['A','B','C','D'];
@@ -220,15 +247,15 @@ function renderDCDrill(){
   let html = `<div class="quiz-card${entering ? ' is-entering' : ''}" style="--dom:${g.color};">
     <div class="quiz-progress-track"><span class="quiz-progress-fill" style="width:${pct}%"></span><span class="quiz-pip" style="left:${pct}%"></span></div>
     <div class="quiz-meta">
-      <span class="tag" style="--tag-color:${g.color};">Dicho</span>
+      <span class="tag" style="--tag-color:${g.color};">${dcSide === 'doctors' ? 'Idiom' : 'Dicho'}</span>
       <span class="quiz-counter">${dcIndex + 1} / ${dcQuestions.length}</span>
     </div>
-    <p class="ff-drill-prompt">The patient says</p>
+    <p class="ff-drill-prompt">${dcS().prompt}</p>
     <div class="dc-heard-row">
       <button type="button" class="sa-say" aria-label="Hear the sentence" onclick="dcSpeakLine(this, ${id})">${ICON_SPEAKER}</button>
       <p class="ff-drill-heard dc-heard">&ldquo;${dcMarked(d)}&rdquo;</p>
     </div>
-    <p class="sa-ask">Which rendering keeps what the patient meant?</p>
+    <p class="sa-ask">${dcS().ask}</p>
     <div class="quiz-options">`;
 
   q.options.forEach((opt, i) => {
@@ -246,8 +273,8 @@ function renderDCDrill(){
   if(dcRevealed){
     const right = chosen === q.answer;
     const lead = right ? 'Correct.' : (q.lures.includes(chosen) ? 'That’s the trap.' : 'Not quite.');
-    html += `<div class="quiz-explain"><b>${lead}</b> <b>${escapeHtml(d.es)}</b> means: ${escapeHtml(d.means)}${d.careful ? ' ' + escapeHtml(d.careful) : ''}</div>
-      <div class="ff-example"><div class="ff-line ff-true"><span class="ff-line-mark">&#10003;</span><span>${escapeHtml(d.heardEn)}</span></div></div>
+    html += `<div class="quiz-explain"><b>${lead}</b> <b>${escapeHtml(dcS().said(d))}</b> means: ${escapeHtml(d.means)}${d.careful ? ' ' + escapeHtml(d.careful) : ''}</div>
+      <div class="ff-example"><div class="ff-line ff-true"><span class="ff-line-mark">&#10003;</span><span>${escapeHtml(dcS().to(d))}</span></div></div>
       <div class="quiz-actions" style="margin-top:17px;">
         <button class="btn primary" onclick="nextDC()">${dcIndex + 1 >= dcQuestions.length ? 'See results' : 'Next'}</button>
       </div>`;
@@ -261,13 +288,14 @@ function renderDCHome(){
   // Arriving slides the blocks in; a redraw while already here doesn't.
   const arriving = !document.querySelector('#content .dc-hero');
   const din = arriving ? ' dash-in' : '';
-  const star = dcEntry('ojos-que-no-ven') || DICHOS[0];
+  const S = dcS(), all = S.list();
+  const star = dcEntry(S.star) || all[0];
   const sid = escapeAttr(JSON.stringify(star.id));
   const bars = [5, 9, 14, 8, 12, 6, 10, 4].map((h, i) => `<i style="--h:${h}; --b:${i}"></i>`).join('');
-  const count = g => DICHOS.filter(d => d.match === g.key).length;
-  const rows = DC_GROUPS.map((g, i) => {
-    const list = DICHOS.filter(d => d.match === g.key);
-    const samples = list.slice(0, 2).map(d => `<span class="sa-sample">${escapeHtml(d.es.replace(/[.!?]+$/, ''))}</span>`).join('');
+  const count = g => all.filter(d => S.key(d) === g.key).length;
+  const rows = S.groups.map((g, i) => {
+    const list = all.filter(d => S.key(d) === g.key);
+    const samples = list.slice(0, 2).map(d => `<span class="sa-sample">${escapeHtml(S.said(d).replace(/[.!?]+$/, ''))}</span>`).join('');
     return `
       <div class="mastery-row sa-group dc-group${din}" style="--dom:${g.color}; --i:${i + 1}">
         <div class="mastery-top">
@@ -276,7 +304,7 @@ function renderDCHome(){
             <span class="mastery-name">${escapeHtml(g.name)}</span>
             <span class="mastery-weight">${escapeHtml(g.blurb)}</span>
           </span>
-          <span class="mastery-pct">${list.length}<small> ${list.length === 1 ? 'dicho' : 'dichos'}</small></span>
+          <span class="mastery-pct">${list.length}<small> ${list.length === 1 ? S.one : S.many}</small></span>
         </div>
         <div class="sa-samples">${samples}</div>
         <div class="mastery-foot">
@@ -287,16 +315,19 @@ function renderDCHome(){
       </div>`;
   }).join('');
   return `
-    <div class="section-head"><h1>Dichos</h1><span class="sub">${DICHOS.length} sayings</span></div>
+    <div class="section-head"><h1>Dichos</h1><span class="sub">${all.length} ${S.many}</span></div>
+    <div class="ff-filters dc-sides" role="group" aria-label="Who says it">
+      ${Object.entries(DC_SIDES).map(([k, x]) => `<button type="button" class="ff-chip${dcSide === k ? ' is-active' : ''}" aria-pressed="${dcSide === k}" onclick="setDCSide('${k}')">${x.tab} ${x.list().length}</button>`).join('')}
+    </div>
     <div class="cp-card sa-hero dc-hero${din}" style="--i:0">
-      <div class="cp-hud"><small>Say what they mean</small></div>
+      <div class="cp-hud"><small>${dcSide === 'doctors' ? 'Meaning, not words' : 'Say what they mean'}</small></div>
       <div class="sa-pair">
-        <button type="button" class="sa-pair-say" onclick="dcSpeak(this, ${sid})" aria-label="Hear ${escapeAttr(star.es)}">${ICON_SPEAKER}</button>
+        <button type="button" class="sa-pair-say" onclick="dcSpeak(this, ${sid})" aria-label="Hear ${escapeAttr(S.said(star))}">${ICON_SPEAKER}</button>
         <span class="sa-wave" aria-hidden="true">${bars}</span>
-        <p class="sa-pair-words"><b>${escapeHtml(star.es)}</b></p>
-        <p class="sa-pair-means">Not “${escapeHtml(star.trap || '')}” It means: ${escapeHtml(star.say.charAt(0).toLowerCase() + star.say.slice(1))}</p>
+        <p class="sa-pair-words"><b>${escapeHtml(S.said(star))}</b></p>
+        <p class="sa-pair-means">Not “${escapeHtml(star.trap || '')}” ${dcSide === 'doctors' ? 'Say' : 'It means'}: ${escapeHtml(dcSide === 'doctors' ? star.say : star.say.charAt(0).toLowerCase() + star.say.slice(1))}</p>
       </div>
-      <div class="cp-chips">${DC_GROUPS.map(g => `<span class="cp-chip"><b>${count(g)}</b> ${escapeHtml(g.chip)}</span>`).join('')}</div>
+      <div class="cp-chips">${S.groups.map(g => `<span class="cp-chip"><b>${count(g)}</b> ${escapeHtml(g.chip)}</span>`).join('')}</div>
       <div class="cp-go">
         <button type="button" class="cp-play" onclick="dcStartDrill('all')">Drill</button>
         <button type="button" class="cp-exam" onclick="dcOpenList('all')">Study the list</button>
@@ -308,7 +339,7 @@ function renderDCHome(){
 
 function renderDichos(){
   if(dcMode === 'home') return renderDCHome();
-  const g = DC_GROUPS.find(x => x.key === (dcMode === 'drill' ? dcGroupKey : dcFilter));
+  const g = dcS().groups.find(x => x.key === (dcMode === 'drill' ? dcGroupKey : dcFilter));
   const title = g ? g.name : 'Dichos';
   if(dcMode === 'drill'){
     const sub = dcIndex < dcQuestions.length ? `${dcIndex + 1} of ${dcQuestions.length}` : 'results';
@@ -316,7 +347,7 @@ function renderDichos(){
         <button class="head-action" onclick="dcHome()">Exit</button></div>
       ${renderDCDrill()}`;
   }
-  return `<div class="section-head"><h1>${escapeHtml(title)}</h1><span class="sub">${DICHOS.filter(d => dcInGroup(d, dcFilter)).length} dichos</span>
+  return `<div class="section-head"><h1>${escapeHtml(title)}</h1><span class="sub">${dcS().list().filter(d => dcInGroup(d, dcFilter)).length} ${dcS().many}</span>
       <button class="head-action" onclick="dcHome()">All groups</button></div>
     ${renderDCStudy()}`;
 }

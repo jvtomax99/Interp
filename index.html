@@ -5246,6 +5246,13 @@ function collectSearchMatches(q){
         target:'dichos', dichoId:d.id, rank: starts(d.es) ? 0 : 1 });
     }
   });
+  DOCTOR_IDIOMS.forEach(d=>{
+    if(hit(d.en) || hit(d.say) || hit(d.means) || hit(d.trap)){
+      out.push({ group:'Dichos', icon:ICON_CHAT, color:'#C2763A',
+        title:d.en, sub:`Means: ${d.means} \u00b7 Say: ${d.say}`,
+        target:'dichos', dichoId:d.id, rank: starts(d.en) ? 0 : 1 });
+    }
+  });
 
   CHAT_MESSAGES.forEach(m=>{
     if(hit(m.text) || hit(m.author)){
@@ -5672,7 +5679,7 @@ function getToolTiles(){
     { id:'review',    name:'Term Review',          color:'#4E9E74', icon: DOMAIN_ICONS.review, count: dueReviewCount(), label: dueReviewCount()===1?'due':'due' },
     { id:'falsefriends', name:'False Friends',     color:'#A85468', icon: DOMAIN_ICONS.book,   count: FALSE_FRIENDS.length, label:'traps' },
     { id:'soundalikes', name:'Sound-Alikes',       color:'#7A5BA8', icon: DOMAIN_ICONS.ear,    count: SOUND_ALIKES.length, label:'sets' },
-    { id:'dichos',    name:'Dichos',               color:'#C2763A', icon: DOMAIN_ICONS.quote,  count: DICHOS.length, label:'sayings' },
+    { id:'dichos',    name:'Dichos',               color:'#C2763A', icon: DOMAIN_ICONS.quote,  count: DICHOS.length + DOCTOR_IDIOMS.length, label:'sayings' },
     { id:'chat',      name:'Team Chat',            color:'#2E8BD0', icon: DOMAIN_ICONS.chat,   count: CHAT_MESSAGES.length, label: CHAT_MESSAGES.length===1?'message':'messages' },
     { id:'providers', name:'Provider Pictures',     color:'#6F97AC', icon: DOMAIN_ICONS.person, count: PROVIDERS.length, label: PROVIDERS.length===1?'provider':'providers' },
     { id:'find-doctor', name:'Find a Doctor',       color:'#0079BD', icon: DOMAIN_ICONS.search, count: null, label: '', externalUrl: 'https://doctors.hackensackmeridianhealth.org/' },
@@ -6241,7 +6248,7 @@ function closeGuideSection(){ guideSection = null; refreshGuideList(); }
 const GUIDE_POPULAR = ['name', 'notfound', 'offline', 'edit'];
 // Newest first. A new feature gets a card here; the oldest drops off (its answer stays).
 const GUIDE_NEWS = [
-  { id:'dichos',      tone:'gd-n1', pin:'pins/chat.webp',             eyebrow:'A patient says a dicho?', title:'Dichos shows what 20 Spanish sayings really mean, the English to say, and the English pairing that sounds right and isn\'t. Then drill them' },
+  { id:'dichos',      tone:'gd-n1', pin:'pins/chat.webp',             eyebrow:'A dicho, or a doctor\'s idiom?', title:'Dichos: what 20 Spanish sayings really mean, and now 23 idioms doctors say, like out of the woods, with the Spanish to use and the word-for-word trap. Then drill them' },
   { id:'offline',     tone:'gd-n2', pin:'pins/doctor-prep.webp',      eyebrow:'No signal by the bedside?', title:'A doctor, a tip or a doctor\'s team term saved with no signal is kept on your phone and sent when the signal is back' },
   { id:'checklink',   tone:'gd-n3', pin:'pins/directory.webp',        eyebrow:'Does that link still open?', title:'Check link, under Source link when you add or edit a term and on every Link Directory row, says if the page opens, moved, is gone, or it couldn\'t tell' },
 ];

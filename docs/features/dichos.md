@@ -14,6 +14,32 @@ results means "I'd rather not know", and the video's *Out of sight, out of
 mind* means "I'll forget". So the screen teaches the meaning first and grades
 the match, rather than copying the pairs.
 
+## Doctors say (added 2026-11-30, same day)
+
+Jose picked this as the next step. Clinicians are told to avoid idioms with
+an interpreter ([AAFP, "Appropriate Use of Medical
+Interpreters"](https://www.aafp.org/afp/2014/1001/p476)) and use them all day
+anyway. Rendered word for word they confuse or alarm: "hang in there" as
+"cuélguese ahí" reads as hanging yourself; "rule out a clot" as "eliminar un
+coágulo" tells the patient they have one. A search for an English-to-Spanish
+glossary of clinicians' idioms found none (study guides and textbooks list
+terms, not idioms), so this list is ours.
+
+- **Data**: `DOCTOR_IDIOMS` in `dichos/list.js`, 23 entries: `en` (the
+  idiom), `means`, `say` (the Spanish to use, usted, no gendered endings
+  where avoidable), `alsoOk`, `trap` (the word-for-word Spanish; empty for
+  the two that carry over, "wait and see" and "in good hands"), `careful`,
+  `group` (`outlook`, `wait`, `plain`, `comfort`), `heard` / `heardEs`,
+  `mark` (the words to pick out when the line holds only part of the
+  idiom), `esChecked: false`.
+- **Screen**: a **Patients say / Doctors say** switch under the title
+  (`setDCSide`, `DC_SIDES`; 44px chips). Doctors say has the same front
+  page, list and drill: groups How it's going, Watch and wait, Straight
+  talk, Comfort and push; the card speaks English (en-US); the drill asks
+  "Which Spanish keeps what the doctor meant?" with the trap as the lure.
+  The switch is not remembered (nothing is stored); the screen opens on
+  Patients say. A global search hit opens the right side.
+
 ## Who it is for
 
 The interpreter team, on a phone, between assignments. Same pattern as
@@ -69,8 +95,6 @@ Sound-Alikes (read, then drill), in the look of CoreCHI Practice.
 
 - Team members adding their own dichos. It needs Firestore and rules, and
   is the first thing for Later, since the teammate's message points that way.
-- English idioms doctors say to patients ("we're not out of the woods yet",
-  "the ball's in your court"). A strong second list for Later.
 - Adding the dichos to Term Review, the Daily Drill, Ask the Hub or the
   memory trainer.
 - Saved scores or progress, or recorded human audio.

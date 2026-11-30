@@ -76,6 +76,36 @@ function standIns(){
         return { bad: [...new Set(bad)].slice(0, 10), len: dcQuestions.length };
       });
       ok(!drill.bad.length && drill.len === 10, 'drill, 60 builds: ten, every trap in, four options each, the right one, the trap, no other right answer', drill);
+      // The doctors' idioms: whole, grouped, each line holding its idiom, ids
+      // unique across both lists, and the same drill guarantees.
+      const docs = await page.evaluate(() => {
+        const bad = [], ids = new Set(DICHOS.map(d => d.id));
+        for (const d of DOCTOR_IDIOMS) {
+          if (ids.has(d.id)) bad.push(d.id + ': id used twice'); ids.add(d.id);
+          if (!DC_DOC_GROUPS.some(g => g.key === d.group)) bad.push(d.id + ': group');
+          if (!d.en || !d.means || !d.say || !d.heard || !d.heardEs) bad.push(d.id + ': a field is empty');
+          if (d.trap && (d.trap === d.say || (d.alsoOk || []).includes(d.trap))) bad.push(d.id + ': the trap is also marked right');
+          const core = (d.mark || d.en.replace(/[.!?]+/g, '')).toLowerCase();
+          if (!d.heard.toLowerCase().includes(core)) bad.push(d.id + ': the clinic line does not hold the idiom');
+          if (/\u2014/.test(JSON.stringify(d))) bad.push(d.id + ': em dash');
+        }
+        dcSide = 'doctors';
+        for (let run = 0; run < 60; run++) {
+          dcGroupKey = 'all'; buildDCDrill();
+          for (const q of dcQuestions) {
+            const d = DOCTOR_IDIOMS.find(x => x.id === q.id), o = q.options;
+            if (!d) { bad.push('a patients\' dicho in the doctors\' drill'); continue; }
+            if (o.length !== 4 || new Set(o).size !== 4) bad.push(d.id + ': options');
+            if (o[q.answer] !== d.say) bad.push(d.id + ': answer');
+            if (d.trap && !(q.lures.length === 1 && o[q.lures[0]] === d.trap)) bad.push(d.id + ': trap not offered');
+            const right = new Set([d.say, ...(d.alsoOk || [])]);
+            o.forEach((x, i) => { if (i !== q.answer && right.has(x)) bad.push(d.id + ': a right rendering marked wrong'); });
+          }
+        }
+        dcSide = 'patients';
+        return { n: DOCTOR_IDIOMS.length, bad: [...new Set(bad)].slice(0, 10), len: dcQuestions.length };
+      });
+      ok(docs.n === 23 && !docs.bad.length && docs.len === 10, 'doctors\' idioms: 23, each whole, drill options sound over 60 builds', docs);
       await page.evaluate(() => { dcMode = 'home'; });
     }
 
@@ -177,6 +207,54 @@ function standIns(){
     });
     ok(found.cat === 'dichos' && found.mode === 'study' && found.cards.length === 1 && /tiesto/.test(found.cards[0]) && !found.quiz,
       'a global search hit opens on that dicho, even after leaving a drill halfway', found);
+
+    // Doctors say: the switch, four groups adding up to 23, the card speaks
+    // English, the list shows every trap, search, a drill in Spanish.
+    const doc = await page.evaluate(async () => {
+      dcHome();
+      const btn = [...document.querySelectorAll('.dc-sides .ff-chip')].find(b => /Doctors say/.test(b.textContent));
+      btn.scrollIntoView({ block: 'center' }); const q = btn.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+      const tap = { h: Math.round(q.height), hit: !!hit && btn.contains(hit) };
+      btn.click(); await new Promise(r => setTimeout(r, 100));
+      const rows = [...document.querySelectorAll('#content .dc-group')].map(r => parseInt(r.querySelector('.mastery-pct').textContent, 10));
+      __sa.length = 0; document.querySelector('.dc-hero .sa-pair-say').click();
+      const spoke = __sa[0];
+      const pressed = document.querySelector('.dc-sides .ff-chip.is-active').textContent;
+      dcOpenList('all'); await new Promise(r => setTimeout(r, 50));
+      const cards = document.querySelectorAll('#dcList .dc-card').length, donts = document.querySelectorAll('#dcList .dc-dont').length;
+      const i = document.getElementById('dcSearch'); i.value = 'bosque'; i.dispatchEvent(new Event('input'));
+      const bosque = [...document.querySelectorAll('#dcList .dc-card h2')].map(h => h.textContent);
+      i.value = ''; i.dispatchEvent(new Event('input'));
+      return { tap, rows, spoke, pressed, cards, donts, traps: DOCTOR_IDIOMS.filter(d => d.trap).length, bosque, sideways: document.documentElement.scrollWidth - innerWidth };
+    });
+    ok(doc.tap.h >= 44 && doc.tap.hit && /Doctors say 23/.test(doc.pressed), 'the Doctors say switch: 44px, takes its tap, shows 23', doc);
+    ok(doc.rows.length === 4 && doc.rows.reduce((n, x) => n + x, 0) === 23, 'Doctors say: four groups adding up to 23', doc.rows);
+    ok(doc.spoke && doc.spoke.lang === 'en-US' && /out of the woods/.test(doc.spoke.text), 'its card speaks the idiom in English', doc.spoke);
+    ok(doc.cards === 23 && doc.donts === doc.traps && doc.bosque.length === 1 && /woods/.test(doc.bosque[0]) && doc.sideways <= 0,
+      'its list: all 23, a Don\u2019t say on every trap, "bosque" finds the woods one, no sideways scroll', doc);
+    if (device === 'iphone') { await page.evaluate(() => { dcHome(); window.scrollTo(0, 0); }); await wait(200); await page.screenshot({ path: O + 'doctors-front-' + tag + '.png' });
+      await page.evaluate(() => { dcOpenList('all'); window.scrollTo(0, 0); }); await wait(200); await page.screenshot({ path: O + 'doctors-study-' + tag + '.png' }); }
+    const dd = await page.evaluate(async () => {
+      dcStartDrill('all'); const q = dcQuestions[0], d = DOCTOR_IDIOMS.find(x => x.id === q.id);
+      const prompt = document.querySelector('.ff-drill-prompt').textContent, ask = document.querySelector('.sa-ask').textContent;
+      const marked = !!document.querySelector('.dc-heard .sa-hit');
+      if (q.lures.length) document.querySelectorAll('.quiz-option')[q.lures[0]].click(); else document.querySelectorAll('.quiz-option')[q.answer].click();
+      const lead = document.querySelector('.quiz-explain b').textContent;
+      return { prompt, ask, marked, lead, trap: !!q.lures.length, n: dcQuestions.length };
+    });
+    ok(dd.n === 10 && dd.prompt === 'The doctor says' && /Spanish/.test(dd.ask) && dd.marked && dd.lead === (dd.trap ? 'That\u2019s the trap.' : 'Correct.'),
+      'a doctors\' drill: ten, "The doctor says", the idiom picked out, the trap named when picked', dd);
+    if (device === 'iphone') await page.screenshot({ path: O + 'doctors-drill-' + tag + '.png' });
+    const found2 = await page.evaluate(async () => {
+      dcSide = 'patients'; setCategory('home'); await new Promise(r => setTimeout(r, 300));
+      gsMatches = collectSearchMatches('out of the woods'); gsGo(gsMatches.findIndex(m => m.group === 'Dichos'));
+      await new Promise(r => setTimeout(r, 300));
+      return { side: dcSide, cards: [...document.querySelectorAll('#dcList .dc-card h2')].map(h => h.textContent) };
+    });
+    ok(found2.side === 'doctors' && found2.cards.length === 1 && /woods/.test(found2.cards[0]), 'global search "out of the woods" opens the doctors\' side on that card', found2);
+    const errs2 = page.__errors || [];
+    ok(!errs2.length, 'no page errors on the doctors\' side', errs2);
+    await page.evaluate(() => { dcSide = 'patients'; });
     await page.context().close();
   }
   await b.close();
