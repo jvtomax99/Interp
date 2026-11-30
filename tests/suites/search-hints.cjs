@@ -22,7 +22,7 @@ const SCREENS = [
   ['directory', 'searchInput', 'Search links…'],
   ['falsefriends', 'ffSearch', 'Search a word or meaning'],
   ['soundalikes', 'saSearch', 'Search a word or meaning'],
-  ['dichos', 'dcSearch', 'Search a dicho or its English'],
+  ['dichos', 'dcSearch', 'Search a dicho'],
   ['userguide', 'guideSearchInput', 'Search or ask Dr. Smiley'],
 ];
 (async () => {

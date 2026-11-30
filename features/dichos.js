@@ -38,11 +38,11 @@ const DC_SIDES = {
   patients: { tab:'Patients say', list:() => DICHOS, groups:DC_GROUPS, key:d => d.match, said:d => d.es, to:d => d.heardEn,
     lang:'es', one:'dicho', many:'dichos', who:'patient', star:'ojos-que-no-ven', prompt:'The patient says',
     ask:'Which rendering keeps what the patient meant?', trapIs:'the English saying that sounds right and means something else',
-    search:'Search a dicho or its English', none:'No dicho matches that. Try a word in Spanish or English.' },
+    search:'Search a dicho', none:'No dicho matches that. Try a word in Spanish or English.' },
   doctors:  { tab:'Doctors say', list:() => DOCTOR_IDIOMS, groups:DC_DOC_GROUPS, key:d => d.group, said:d => d.en, to:d => d.heardEs,
     lang:'en', one:'idiom', many:'idioms', who:'doctor', star:'out-of-the-woods', prompt:'The doctor says',
     ask:'Which Spanish keeps what the doctor meant?', trapIs:'the word-for-word Spanish that misleads',
-    search:'Search an idiom or its Spanish', none:'No idiom matches that. Try a word in English or Spanish.' },
+    search:'Search an idiom', none:'No idiom matches that. Try a word in English or Spanish.' },
 };
 let dcSide = 'patients';
 function dcS(){ return DC_SIDES[dcSide] || DC_SIDES.patients; }
