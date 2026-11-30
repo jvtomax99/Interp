@@ -56,7 +56,7 @@ const read = f => fs.readFileSync(R + f, 'utf8');
     if (!done) return null;
     for (const m of src.matchAll(DASH)) if (!com.some(([st, en]) => m.index >= st && m.index < en)) out.push(base + m.index);
     return out; };
-  const shown = ['index.html', '404.html', 'guide/topics.js', 'falsefriends/list.js', 'soundalikes/list.js', 'practice/questions.js', 'home-polish.js', 'pin-icons.js', 'sw.js',
+  const shown = ['index.html', '404.html', 'guide/topics.js', 'falsefriends/list.js', 'soundalikes/list.js', 'dichos/list.js', 'practice/questions.js', 'home-polish.js', 'pin-icons.js', 'sw.js',
     'brain/index.html', 'brain/you.html', ...fs.readdirSync(R + 'features').filter(f => f.endsWith('.js')).map(f => 'features/' + f)];
   const left = []; let unread = [];
   for (const f of shown) {
@@ -109,7 +109,7 @@ const read = f => fs.readFileSync(R + f, 'utf8');
   const seen = new Set([home]);
   for (const [cat, want] of [['chat', 'Team Chat'], ['doctor-research', 'Doctor Prep'], ['translate', 'Translate'], ['review', 'Term Review'], ['practice', 'CoreCHI Practice'],
     ['ask', 'Ask the Hub'], ['doctors', 'Doctors'], ['doctor-directory', 'Doctor Directory'], ['providers', 'Provider Pictures'], ['updates', 'Recent Updates'],
-    ['events', 'Training & Events'], ['userguide', 'User Guide'], ['ethics', 'Code of Ethics'], ['falsefriends', 'False Friends'], ['soundalikes', 'Sound-Alikes'],
+    ['events', 'Training & Events'], ['userguide', 'User Guide'], ['ethics', 'Code of Ethics'], ['falsefriends', 'False Friends'], ['soundalikes', 'Sound-Alikes'], ['dichos', 'Dichos'],
     ['all', 'All domains'], ['directory', 'Link Directory'], ['resources', 'Professional Resources'], ['memory', 'Memory trainer'], ['notifications', 'Notifications'],
     ['team-access', 'Team access'], ['trash', 'Recently deleted'], ['anatomy', '3D Body']]) {
     const t = await titleAt(cat);

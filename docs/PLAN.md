@@ -309,6 +309,16 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
 
 ## Later (only when the trigger happens)
 
+- **Dichos, next versions** (`docs/features/dichos.md`, "Not in this
+  version"). Trigger: the team has used the 20 and asks for more.
+  1. *Teammates add the dichos they hear on the floor.* Needs a Firestore
+     collection, a `firestore.rules` line Jose pastes, and the outbox for
+     saves. The teammate's message ("las que nos hemos topado") points here.
+  2. *English idioms doctors say to patients* ("we're not out of the woods
+     yet", "the ball's in your court"), heard in English, rendered in
+     Spanish. Same screen, a second direction.
+  3. *A staff interpreter checks the 20* and `esChecked` flips per entry.
+
 - **Left by the 2026-11-24 audit, for Jose** (the rest moved to Next).
   1. *The address is Vercel's free one* (`interp-six.vercel.app`). A name of
      his own costs about $12 to $20 a year and is his to buy. The address

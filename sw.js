@@ -70,6 +70,7 @@ const PRECACHE = [
   './practice/questions.js',
   './falsefriends/list.js',
   './soundalikes/list.js',
+  './dichos/list.js',
   './features/translate.js',
   './features/3d-body.js',
   './features/term-lookup.js',
@@ -79,6 +80,7 @@ const PRECACHE = [
   './features/campus.js',
   './features/false-friends.js',
   './features/sound-alikes.js',
+  './features/dichos.js',
   './features/knowledge-brain.js',
   './features/guide-front.js',
   './features/doctor-sheets.js',
@@ -361,7 +363,7 @@ self.addEventListener('fetch', event => {
    * page, so a deploy's page and its code always arrive together. As stale-while-revalidate these were
    * one open behind: the first open after a deploy ran the new page with the
    * old Home code. Offline, or the network taking over 3 s: the saved copy. */
-  const appCode = /\/(?:app\.css|guide\/topics\.js|practice\/questions\.js|falsefriends\/list\.js|soundalikes\/list\.js|features\/[\w-]+\.js|home-polish\.(?:js|css)|pin-icons\.js)$/.test(url.pathname);
+  const appCode = /\/(?:app\.css|guide\/topics\.js|practice\/questions\.js|falsefriends\/list\.js|soundalikes\/list\.js|dichos\/list\.js|features\/[\w-]+\.js|home-polish\.(?:js|css)|pin-icons\.js)$/.test(url.pathname);
   // A page that opened from the saved copy runs the saved code beside it.
   if (appCode && fromSaved.has(event.clientId)) {
     event.respondWith(caches.match(req).then(hit => hit || fetch(req)));

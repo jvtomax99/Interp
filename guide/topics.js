@@ -121,7 +121,7 @@ const GUIDE_TOPICS = [
     <p><b>More</b> (bottom right) holds every tool that isn't in the bar, in groups:</p>
     <ol>
       <li><b>Ask the Hub</b> at the top.</li>
-      <li><b>Study</b>: CoreCHI Practice, Term Review, False Friends, Sound-Alikes, Code of Ethics, Training &amp; Events.</li>
+      <li><b>Study</b>: CoreCHI Practice, Term Review, False Friends, Sound-Alikes, Dichos, Code of Ethics, Training &amp; Events.</li>
       <li><b>Doctors</b>: Doctor Prep, Doctor Directory, Provider Pictures, Find a Doctor and MediFind. <b>Open</b> beside the heading shows the Doctors page.</li>
       <li><b>Reference</b>: <b>Terminology domains</b> (every domain, as tiles), Professional Resources, 3D Body, Link Directory, this guide and Recent Updates.</li>
       <li><b>You</b>: your account, Notifications, the opening, the voice and mic check, the smoothness meter, Recently deleted.</li>
@@ -366,6 +366,13 @@ const GUIDE_TOPICS = [
     <p>Under <b>Your groups</b> there are three: <b>Sound the same</b>, <b>Sound close</b> and <b>Heard in Spanish</b>. <b>List</b> shows that group, and <b>Practise</b> drills just that group. In the list, tap a speaker to hear a word or its sentence, or <b>Hear them all</b>. <b>All groups</b> takes you back.</p>
     <p>In a drill the phone says a sentence and you pick the right rendering for the sound-alike in it. <b>Hear again</b> and <b>Slower</b> replay it; <b>Show the words</b> shows the sentence with the word blanked out, for a noisy hallway or a phone with no voice. <b>Exit</b> leaves the drill.</p>
     <p>It uses your phone's own voice, and nothing is saved. The renderings are marked until a staff interpreter has checked them.</p>` },
+
+  { id:'dichos', section:'prep', k:'dichos dicho refranes refran sayings saying proverbs proverb idioms idiom expressions phrases frases equivalents equivalencias english saying trap traps ojos que no ven out of sight out of mind meando fuera del tiesto barking up the wrong tree what does it mean render patient says crude drill practise study the list', q:'What is Dichos?', a:`
+    <p>Spanish sayings a patient might use, like <i>Ojos que no ven, corazón que no siente</i>, with what each one really means and the English to say. Some English pairings people reach for sound right and mean something else: that one is <b>not</b> "out of sight, out of mind", it means "what you don't know can't hurt you".</p>
+    <p>Open <b>Dichos</b> from Home or <b>More</b>. The blue card at the top plays that saying: tap its speaker to hear it. <b>Drill</b> drills every dicho, and <b>Study the list</b> shows them all.</p>
+    <p>Under <b>Your groups</b> there are four: <b>Traps</b> (the usual English pairing is wrong), <b>Close, but careful</b>, <b>No English saying</b> (say what it means instead) and <b>Same in English</b>. <b>List</b> shows that group and <b>Practise</b> drills just that group.</p>
+    <p>Each card shows the meaning, a green <b>Say</b> line with the rendering to use, a red <b>Don't say</b> line when there is a trap, a note on what to watch for, and a line the way a patient might say it. A <b>Crude</b> tag means keep the speaker's tone, no politer and no coarser. Tap a speaker to hear the dicho or its line.</p>
+    <p>In a drill you read what the patient says and pick the rendering that keeps what they meant. The result counts how often a trap caught you. Nothing is saved, and every entry is marked until a staff interpreter has checked it.</p>` },
 
   { id:'credits', section:'team', k:'credit credits idea ideas domain domains glossary terms by banner whose idea thanks thank who came up with suggested suggestion double tap double-tap title tag lightbulb purple owner give credit edit remove', q:'Whose idea was this screen?', a:`
     <p>Some screens carry a small purple tag under their title, like <b>Sylvia's idea</b> on Sound-Alikes. It names the teammate who came up with that screen, wrote what is in it, checked its Spanish or tested it.</p>
