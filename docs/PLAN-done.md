@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-11-30 Dichos (#299; undo: revert #299). A new Study tool from a teammate's TikTok: 20 Spanish sayings, each with
+  its meaning, the English to say and a grade (same, close, trap, no saying). Two of the video's pairings are
+  traps (Ojos que no ven is not "out of sight, out of mind"; meando fuera del tiesto is not "barking up the wrong
+  tree") and the drill offers them as the lure. Built on Sound-Alikes' classes and voice; nothing stored.
+  `dichos.cjs`. Every entry marked unchecked until a staff interpreter checks it.
 - 2026-11-26 Kept-on-the-phone saves, step 2 of 4 (#298; undo: revert #298, but first let waiting saves send: the older code would
   send a waiting new-doctor save as the whole record). A doctor's sheet, tips and team terms saved with no signal or on dead Wi-Fi
   are kept on the phone and sent later. The outbox learned `mergeFields`, `listAdd`, `listRemove`, `dropFields` and `filesAfter`

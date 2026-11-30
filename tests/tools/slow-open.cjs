@@ -29,7 +29,7 @@ const SW_SRC = fs.readFileSync(process.env.SW || path.join(ROOT, 'sw.js'), 'utf8
 const DELAY = +(process.env.DELAY || 800), KBPS = +(process.env.KBPS || 1500), RATE = +(process.env.RATE || 4);
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1';
 const mime = f => ({ css: 'text/css', js: 'application/javascript', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', html: 'text/html; charset=utf-8', mp4: 'video/mp4', webm: 'video/webm', m4a: 'audio/mp4' })[f.split('.').pop().toLowerCase()] || 'application/octet-stream';
-const CODE = /^(?:app\.css|guide\/topics\.js|practice\/questions\.js|falsefriends\/list\.js|soundalikes\/list\.js|features\/[\w-]+\.js|home-polish\.(?:js|css)|pin-icons\.js)$/;
+const CODE = /^(?:app\.css|guide\/topics\.js|practice\/questions\.js|falsefriends\/list\.js|soundalikes\/list\.js|dichos\/list\.js|features\/[\w-]+\.js|home-polish\.(?:js|css)|pin-icons\.js)$/;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function measure(say = console.log) {

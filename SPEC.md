@@ -85,6 +85,15 @@ score trend, Focus next, badges, the HUMC campus that grows with practice.
 - Done when: a user hears a sentence and picks the right rendering.
   TO FILL: Jose checks the Spanish (each set marked unchecked until then).
 
+**Dichos.** 20 Spanish sayings (from a teammate's video), each with its
+meaning, the English to say and, for a trap, the English pairing that sounds
+right and means something else. Four groups, Study, Drill with the trap as
+the lure.
+- Done when: an interpreter finds a dicho in a few taps, sees the safe
+  rendering and the trap to avoid, and drills them ten at a time, every
+  trap in every mixed drill as the lure.
+  TO FILL: a staff interpreter checks each entry (marked unchecked until then).
+
 **Memory trainer.** 60 practice lines in chunks, speakers beside the ring,
 a voice and mic check, auto-marking.
 - Done when: a user plays a round, repeats each chunk and gets a score.
@@ -191,6 +200,8 @@ From `docs/PLAN.md` "Later" (each waits on its trigger) and open ideas:
   short forms (Jose picks; mock up first).
 - Opening extras offered, not picked; tool banner extras in
   `docs/features/tool-banners.md`.
+- Dichos: teammates add the dichos they hear on the floor (needs Firestore);
+  a second list of English idioms doctors say to patients.
 - TO FILL: Jose's own saved ideas.
 
 ## Phases

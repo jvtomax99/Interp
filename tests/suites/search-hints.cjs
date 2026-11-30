@@ -22,6 +22,7 @@ const SCREENS = [
   ['directory', 'searchInput', 'Search links…'],
   ['falsefriends', 'ffSearch', 'Search a word or meaning'],
   ['soundalikes', 'saSearch', 'Search a word or meaning'],
+  ['dichos', 'dcSearch', 'Search a dicho or its English'],
   ['userguide', 'guideSearchInput', 'Search or ask Dr. Smiley'],
 ];
 (async () => {
@@ -37,6 +38,7 @@ const SCREENS = [
           await go(page, cat);
           // Sound-Alikes opens on its groups; the search box is on the list.
           if (cat === 'soundalikes') { await page.evaluate(() => saOpenList('all')); await page.waitForTimeout(400); }
+          if (cat === 'dichos') { await page.evaluate(() => dcOpenList('all')); await page.waitForTimeout(400); }
           check(cat, await read(page, id), want);
         }
         // A domain: beside "+ Add" only the one word fits; its name is in the label.

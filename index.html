@@ -681,6 +681,7 @@
 <script src="./practice/questions.js"></script>
 <script src="./falsefriends/list.js"></script>
 <script src="./soundalikes/list.js"></script>
+<script src="./dichos/list.js"></script>
 <script src="./features/translate.js"></script>
 <script src="./features/3d-body.js"></script>
 <script src="./features/term-lookup.js"></script>
@@ -690,6 +691,7 @@
 <script src="./features/campus.js"></script>
 <script src="./features/false-friends.js"></script>
 <script src="./features/sound-alikes.js"></script>
+<script src="./features/dichos.js"></script>
 <script src="./features/knowledge-brain.js"></script>
 <script src="./features/guide-front.js"></script>
 <script src="./features/doctor-sheets.js"></script>
@@ -5237,6 +5239,14 @@ function collectSearchMatches(q){
     }
   });
 
+  DICHOS.forEach(d=>{
+    if(hit(d.es) || hit(d.say) || hit(d.en) || hit(d.means) || hit(d.trap)){
+      out.push({ group:'Dichos', icon:ICON_CHAT, color:'#C2763A',
+        title:d.es, sub:`Means: ${d.means} \u00b7 Say: ${d.say}`,
+        target:'dichos', dichoId:d.id, rank: starts(d.es) ? 0 : 1 });
+    }
+  });
+
   CHAT_MESSAGES.forEach(m=>{
     if(hit(m.text) || hit(m.author)){
       out.push({ group:'Chat', icon:ICON_CHAT, color:'#2E8BD0',
@@ -5339,6 +5349,8 @@ function gsGo(i){
   if(m.guideId){ openGuideTopic(m.guideId); return; }
   // A term opens on that term, not at the top of its domain.
   if(m.termId){ revealTerm(m.target, m.termId); return; }
+  // A dicho opens on that dicho (features/dichos.js).
+  if(m.dichoId){ dcOpenOne(m.dichoId); return; }
   setCategory(m.target);
 }
 
@@ -5660,6 +5672,7 @@ function getToolTiles(){
     { id:'review',    name:'Term Review',          color:'#4E9E74', icon: DOMAIN_ICONS.review, count: dueReviewCount(), label: dueReviewCount()===1?'due':'due' },
     { id:'falsefriends', name:'False Friends',     color:'#A85468', icon: DOMAIN_ICONS.book,   count: FALSE_FRIENDS.length, label:'traps' },
     { id:'soundalikes', name:'Sound-Alikes',       color:'#7A5BA8', icon: DOMAIN_ICONS.ear,    count: SOUND_ALIKES.length, label:'sets' },
+    { id:'dichos',    name:'Dichos',               color:'#C2763A', icon: DOMAIN_ICONS.quote,  count: DICHOS.length, label:'sayings' },
     { id:'chat',      name:'Team Chat',            color:'#2E8BD0', icon: DOMAIN_ICONS.chat,   count: CHAT_MESSAGES.length, label: CHAT_MESSAGES.length===1?'message':'messages' },
     { id:'providers', name:'Provider Pictures',     color:'#6F97AC', icon: DOMAIN_ICONS.person, count: PROVIDERS.length, label: PROVIDERS.length===1?'provider':'providers' },
     { id:'find-doctor', name:'Find a Doctor',       color:'#0079BD', icon: DOMAIN_ICONS.search, count: null, label: '', externalUrl: 'https://doctors.hackensackmeridianhealth.org/' },
@@ -6228,9 +6241,9 @@ function closeGuideSection(){ guideSection = null; refreshGuideList(); }
 const GUIDE_POPULAR = ['name', 'notfound', 'offline', 'edit'];
 // Newest first. A new feature gets a card here; the oldest drops off (its answer stays).
 const GUIDE_NEWS = [
-  { id:'offline',     tone:'gd-n1', pin:'pins/doctor-prep.webp',      eyebrow:'No signal by the bedside?', title:'A doctor, a tip or a doctor\'s team term saved with no signal is kept on your phone and sent when the signal is back' },
-  { id:'checklink',   tone:'gd-n2', pin:'pins/directory.webp',        eyebrow:'Does that link still open?', title:'Check link, under Source link when you add or edit a term and on every Link Directory row, says if the page opens, moved, is gone, or it couldn\'t tell' },
-  { id:'deleted',     tone:'gd-n3', pin:'pins/trash.webp',            eyebrow:'Nothing lost by accident', title:'Deleting a term, doctor, provider or attachment always leaves a copy in Recently deleted for 30 days. You edit and remove your own chat messages, pins and events; only the owner removes other people\'s.' },
+  { id:'dichos',      tone:'gd-n1', pin:'pins/chat.webp',             eyebrow:'A patient says a dicho?', title:'Dichos shows what 20 Spanish sayings really mean, the English to say, and the English pairing that sounds right and isn\'t. Then drill them' },
+  { id:'offline',     tone:'gd-n2', pin:'pins/doctor-prep.webp',      eyebrow:'No signal by the bedside?', title:'A doctor, a tip or a doctor\'s team term saved with no signal is kept on your phone and sent when the signal is back' },
+  { id:'checklink',   tone:'gd-n3', pin:'pins/directory.webp',        eyebrow:'Does that link still open?', title:'Check link, under Source link when you add or edit a term and on every Link Directory row, says if the page opens, moved, is gone, or it couldn\'t tell' },
 ];
 // The "Asking Dr. Smiley" tile shows the Hub's mark, not his face: one Dr.
 // Smiley at a time, and the one on this page is in the search box.
@@ -7304,6 +7317,7 @@ const DOMAIN_ICONS = {
   lungs: '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path d="M15 7v7c-3.5-5-6.6-3.3-8.4.2C5 17.3 4.9 24 8.8 27c2.5 1.8 5.2-.3 6.2-3.2Z" fill="#F58DA0" stroke="#A96F22" stroke-width="1.2"/><path d="M17 7v7c3.5-5 6.6-3.3 8.4.2C27 17.3 27.1 24 23.2 27c-2.5 1.8-5.2-.3-6.2-3.2Z" fill="#F58DA0" stroke="#A96F22" stroke-width="1.2"/><path d="M16 3v12M16 10l-5 5M16 10l5 5" fill="none" stroke="#2367A8" stroke-width="1.5" stroke-linecap="round"/></svg>',
   bone: '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path d="M9 10.5 21.5 23c1.8 1.8 4.5 1.8 5.8.5 1.1-1.1.8-2.6-.2-3.7 1.3-.1 2.5-1 2.5-2.5 0-2-2.2-3.3-4-2.3L13 2.5C11.2.7 8.5.7 7.2 2c-1.1 1.1-.8 2.6.2 3.7-1.3.1-2.5 1-2.5 2.5 0 2 2.2 3.3 4.1 2.3Z" fill="#F6E8C9" stroke="#A96F22" stroke-width="1.2" stroke-linejoin="round"/></svg>',
   ear: '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path d="M18 3.5c6.2 0 10 4.4 10 10 0 4.6-2.2 6.7-5.1 8.8-2.3 1.7-2.1 6.2-6.5 6.2-3.5 0-5.5-2.6-5.5-5.6" fill="#F2B28F" stroke="#A96F22" stroke-width="1.2" stroke-linecap="round"/><path d="M20 9c-3.4-1.1-6 1.3-6 4 0 2.5 1.5 3.2 3.5 3.8 1.8.5 2.3 1.7 1.8 3.3-.4 1.2-1.3 2-2.8 2" fill="none" stroke="#C77C61" stroke-width="1.2" stroke-linecap="round"/><path d="M19 12c2.3.5 3 2.3 2.2 4" fill="none" stroke="#C77C61" stroke-width="1" stroke-linecap="round"/></svg>',
+  quote: '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path d="M5 6h22a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H14l-6 5v-5H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3Z" fill="#F4C7A1" stroke="#A96F22" stroke-width="1.2" stroke-linejoin="round"/><path d="M10.5 18.5c-1.7 0-2.8-1.2-2.8-2.9 0-2.4 1.6-4.3 4-5.1l.5 1.1c-1.3.6-2 1.4-2.1 2.4.2-.1.5-.1.8-.1 1.3 0 2.2.9 2.2 2.2s-1.1 2.4-2.6 2.4Zm8 0c-1.7 0-2.8-1.2-2.8-2.9 0-2.4 1.6-4.3 4-5.1l.5 1.1c-1.3.6-2 1.4-2.1 2.4.2-.1.5-.1.8-.1 1.3 0 2.2.9 2.2 2.2s-1.1 2.4-2.6 2.4Z" fill="#C2763A"/><path d="M23 11.5h3M23 15h3" stroke="#A96F22" stroke-width="1.1" stroke-linecap="round"/></svg>',
   book: '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5c5-1.8 9-1.2 12 1.2v19c-3-2.4-7-3-12-1.2Z" fill="#EAF5FF" stroke="#A96F22" stroke-width="1.1"/><path d="M28 6.5c-5-1.8-9-1.2-12 1.2v19c3-2.4 7-3 12-1.2Z" fill="#D6ECFF" stroke="#A96F22" stroke-width="1.1"/><path d="M8 11h5M8 14h4M19 11h5M19 14h4" stroke="#4D82B8" stroke-width="1" stroke-linecap="round"/></svg>',
   search: '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><circle cx="13.5" cy="13.5" r="8.5" fill="#CDEEFF" stroke="#A96F22" stroke-width="1.4"/><circle cx="13.5" cy="13.5" r="5.7" fill="#EAF9FF"/><path d="m20 20 7 7" stroke="#4D77A4" stroke-width="3.2" stroke-linecap="round"/><path d="m21.5 21.5 5.5 5.5" stroke="#A96F22" stroke-width="1" stroke-linecap="round"/></svg>',
   calendar: '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="6" width="24" height="22" rx="3" fill="#FFF" stroke="#A96F22" stroke-width="1.2"/><path d="M4 11h24V8.5A2.5 2.5 0 0 0 25.5 6h-19A2.5 2.5 0 0 0 4 8.5Z" fill="#E54A56"/><path d="M10 3v6M22 3v6" stroke="#A96F22" stroke-width="1.4" stroke-linecap="round"/><path d="m10 19 3 3 7-7" fill="none" stroke="#48A76A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -7696,7 +7710,7 @@ let renderedCategory = null;
 const HOME_DOC_TITLE = document.title;
 const SCREEN_TITLES = { ask: 'Ask the Hub', doctors: 'Doctors', 'doctor-research': 'Doctor Prep', providers: 'Provider Pictures',
   directory: 'Link Directory', updates: 'Recent Updates', events: 'Training & Events', resources: 'Professional Resources',
-  ethics: 'Code of Ethics', soundalikes: 'Sound-Alikes', memory: 'Memory trainer', 'team-access': 'Team access',
+  ethics: 'Code of Ethics', soundalikes: 'Sound-Alikes', dichos: 'Dichos', memory: 'Memory trainer', 'team-access': 'Team access',
   notifications: 'Notifications', trash: 'Recently deleted' };
 function syncDocTitle(){
   const id = activeCategory, cat = DATA && DATA.categories.find(c => c.id === id);
@@ -7747,6 +7761,8 @@ function render(opts){
   } else if(activeCategory === 'translate'){
     showTopbar = false;
   } else if(activeCategory === 'soundalikes'){
+    showTopbar = false;
+  } else if(activeCategory === 'dichos'){
     showTopbar = false;
   } else if(activeCategory === 'practice'){
     showTopbar = false;
@@ -8837,6 +8853,11 @@ function renderContent(){
 
   if(activeCategory === 'soundalikes'){
     content.innerHTML = renderSoundAlikes();   // features/sound-alikes.js
+    return;
+  }
+
+  if(activeCategory === 'dichos'){
+    content.innerHTML = renderDichos();   // features/dichos.js
     return;
   }
 
@@ -12810,7 +12831,7 @@ function renderTabBar(){
    so a new tool that is in none of them fails the tests. */
 const MORE_GROUPS = [
   { key:'ask',       ids:['ask'] },
-  { key:'study',     title:'Study',     ids:['practice', 'review', 'falsefriends', 'soundalikes', 'ethics', 'events'] },
+  { key:'study',     title:'Study',     ids:['practice', 'review', 'falsefriends', 'soundalikes', 'dichos', 'ethics', 'events'] },
   { key:'doctors',   title:'Doctors',   open:'doctors', ids:['doctor-research', 'doctor-directory', 'providers', 'find-doctor', 'medifind'] },
   { key:'reference', title:'Reference', ids:['__domains', '__resources', 'anatomy', 'directory', 'userguide', 'updates'] },
   { key:'you',       title:'You',       ids:['__account', 'notifications', '__opening', '__voice', '__meter', 'trash', 'team-access'] }
@@ -13065,6 +13086,7 @@ function renderHome(){
      exactly why the tool could not be found on the day it shipped. New
      tools go at the front until they are known. */
   const studyCards = [
+    qaCard('#C2763A', DOMAIN_ICONS.quote,    'Dichos',           'What the saying really means', `setCategory('dichos')`),
     qaCard('#7A5BA8', DOMAIN_ICONS.ear,      'Sound-Alikes',     'Same sound, other meaning',    `setCategory('soundalikes')`),
     qaCard('#A85468', DOMAIN_ICONS.book,     'False Friends',    'Words that betray you',        `setCategory('falsefriends')`),
     qaCard('#0F5FA6', DOMAIN_ICONS.exam,     'CoreCHI Practice', 'Practice for certification',   `setCategory('practice')`),

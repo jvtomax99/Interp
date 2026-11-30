@@ -12,7 +12,7 @@ function ok(c, m, d) { if (c) { passed++; console.log('  PASS', m); } else { fai
 const outline = page => page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')]
   .filter(e => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && e.getClientRects().length)
   .map(e => ({ level: +e.tagName[1], text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 30) })));
-const SCREENS = ['home', 'all', 'genetics', 'translate', 'falsefriends', 'soundalikes', 'review', 'practice', 'memory',
+const SCREENS = ['home', 'all', 'genetics', 'translate', 'falsefriends', 'soundalikes', 'dichos', 'review', 'practice', 'memory',
   'doctor-research', 'doctors', 'doctor-directory', 'directory', 'chat', 'updates', 'events', 'notifications',
   'team-access', 'userguide', 'ask', 'ethics', 'providers', 'trash', 'resources', 'anatomy'];
 // Screens reached by a step, each with the title it must show (so a step

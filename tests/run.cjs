@@ -47,6 +47,7 @@ const SUITES = [
   ['frame-meter.cjs',     'Smoothness meter: More, timer, stalls, results, saved runs'],
   ['site-front.cjs',      'The front door: link-preview card, canonical address, robots and sitemap, the 404 page, notes not served, a title per screen, Doctor Prep at 16px'],
   ['sound-alikes.cjs',    'Sound-Alikes: Home and tile, a speaker on every word, es-US voice, search, the drill heard not read, the lure counted'],
+  ['dichos.cjs',          'Dichos: the list graded and whole, Home and tile, four groups, es-US speakers, search, the drill offers the trap and counts it'],
   ['voice-check.cjs',     'Voice and mic check: voices, record, speech to text, copy, mic released'],
   ['memory-trainer.cjs',  'Memory trainer: way in, a round with the words hidden, chunks, longer/shorter, notes, flags, leaving'],
   ['pin-burst.cjs',       'Pin burst: plays on a tap, stops when a scroll takes the touch'],

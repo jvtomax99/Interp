@@ -19,8 +19,8 @@ API, called only from `api/`, never from the phone.
 | `app.css` | Styles for every screen but Home |
 | `home-polish.css`, `home-polish.js` | Home's look and behaviour, loaded after `app.css` so they win |
 | `pin-icons.js`, `pins/` | Which pin each domain and tool gets; one pre-cut `.webp` per pin |
-| `features/` | 23 feature files, 22 of them moved out of `index.html` (Ask the Hub, Translate, campus, account, opening and more) |
-| `guide/`, `practice/`, `falsefriends/`, `soundalikes/`, `memory/` | Plain data: User Guide answers, CoreCHI questions, word lists, memory lines |
+| `features/` | 24 feature files, 22 of them moved out of `index.html` (Ask the Hub, Translate, campus, account, opening and more) |
+| `guide/`, `practice/`, `falsefriends/`, `soundalikes/`, `dichos/`, `memory/` | Plain data: User Guide answers, CoreCHI questions, word lists, memory lines |
 | `api/` | 15 files: the endpoints (`translate`, `term-lookup`, `term-check`, `link-check`, `doctor-research`, `ask`, `push`, `sign-in`, `check-events`) and shared helpers (names starting with `_`) |
 | `sw.js` | Service worker: offline copy, update rules, push notifications |
 | `atlas/`, `brain/`, `campus3d/` | Separate pages run in frames: 3D Body, the two brains, the 3D campus |
@@ -33,7 +33,7 @@ API, called only from `api/`, never from the phone.
 ## Load order
 
 `index.html` links `app.css` then `home-polish.css`, loads `home-polish.js`
-in `<head>`, then the data files and the 23 `features/*.js` files with plain
+in `<head>`, then the data files and the 24 `features/*.js` files with plain
 `<script src>` tags, then its own inline script, then `pin-icons.js` just
 before `</body>`. The Firebase SDK (compat 10.12.2 from gstatic) loads in
 the background (`firebaseReady`); `db`, `storage` and `hubAuth` are `null`
@@ -130,6 +130,8 @@ Moved here from CLAUDE.md on 2026-11-10. `index.html` measured 18,407 lines that
 | `features/false-friends.js` | 227 | The False Friends screen: `renderFalseFriends`, Study and Drill (`buildFFDrill`, `answerFF`), search and the risk filter (`FF_RISKS`). Moved verbatim (2026-10-24); the list is `falsefriends/list.js`. The Practice code that followed it in the same section (`renderPractice`, `startStudy`, the exam timer) stays in `index.html`, now under its own banner |
 | `soundalikes/list.js` | 540 | The Sound-Alikes list, `SOUND_ALIKES` (45 sets: words that sound the same or close; plain data, 2026-10-29). Loaded like `falsefriends/list.js`. The Spanish is marked unchecked per set (`esChecked`) until Jose checks it |
 | `features/sound-alikes.js` | 302 | The Sound-Alikes screen: Study (a speaker on every word and sentence), Drill (the phone says a sentence, you pick the rendering), `saSpeak` (es-US, a Latin American voice for seseo). `docs/features/sound-alikes.md` |
+| `dichos/list.js` | 253 | The Dichos list, `DICHOS` (20 Spanish sayings: meaning, the rendering to say, the grade `same`/`close`/`trap`/`none`, the trap, a clinic line; plain data, 2026-11-30). Every entry marked unchecked until a staff interpreter checks it |
+| `features/dichos.js` | 311 | The Dichos screen: `renderDichos`, the front page's four groups, Study, Drill (`buildDCDrill`, `dcOptionsFor`: the trap as the lure, never another right answer). Speaks with Sound-Alikes' `saSpeak` |
 | `features/knowledge-brain.js` | 223 | Your knowledge brain, the Hub's side: `knowledgeBrainData` (what `brain/you.html` draws), your record and the daily count (`kbLogNote`, `ih_knowledgeLog`), the small live brain atop Term Review (`kbMiniHtml`, `kbMiniStart`, `kbMiniFrame`). Moved verbatim (2026-10-24); `docs/features/knowledge-brain.md` |
 | `features/guide-front.js` | 232 | The User Guide's front page: `renderUserGuide`, the home of answers (`guideHomeHtml`, New lately), its sections, search (`setupGuideSearch`, `guideMarkWords`) and the install steps (`GUIDE_INSTALL_STEPS`). Moved verbatim (2026-10-24); the answers are `guide/topics.js`, the sheets and Show me stay in `index.html` |
 | `features/doctor-sheets.js` | 317 | The doctor and provider sheets' "Where" (the place picker: `openPlacePicker`, `pickPlace`, adding a place) and the doctor directory's add and edit sheet (`openAddDoctorDirModal`, `_openEditDoctorDirModal`, the photo, `saveDoctorDirEntry`, delete). Moved verbatim (2026-10-25); `docs/features/places.md`. Places' data and `savePlace` stay in `index.html` ("Places (shared)") |
@@ -204,6 +206,7 @@ touch before changing it; update it in the same commit when the behaviour change
 - Notifications that reach a closed phone, the Notifications screen, owners' Send to the team (`pushTurnOn`, `pushSync`, `api/push.js`, `sw.js` push): `notifications.md`
 - The smoothness meter at the bottom of More (`frameMeterStart`, `ih_frameMeter`): `frame-meter.md`
 - Sound-Alikes, words that sound the same (`SOUND_ALIKES`, `renderSoundAlikes`, `saSpeak`): `sound-alikes.md`
+- Dichos, Spanish sayings and the trap pairings (`DICHOS`, `renderDichos`, `dcOptionsFor`): `dichos.md`
 - The memory trainer (consecutive practice) and its Voice and mic check in More (`voiceCheckOpen`): `memory-trainer.md`
 - Practice scenes, the speakers beside the trainer's ring (`memSceneHtml`, `figures/`): `practice-scenes.md`
 - CoreCHI Practice dashboard: score trend, Focus next, its motion (`renderScoreTrend`, `playPracticeMotion`): `practice-dashboard.md`

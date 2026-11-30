@@ -1,0 +1,183 @@
+/* Dichos (docs/features/dichos.md): the list is whole (every entry graded,
+   every trap entry carrying its trap, every clinic line holding its dicho);
+   Home's study rail and the tool tile open it; the front page's four groups
+   add up to every dicho; Study has a 44px speaker on each dicho and line,
+   speaking es-US with a Latin American voice; search and global search; the
+   drill always offers the right rendering, offers a trap entry's own trap,
+   never offers another rendering that is also right, counts the trap when it
+   catches you, and ends in results. The phone's voices are stood in for. */
+const L = require('../support/harness.cjs');
+const O = L.OUT + 'dichos/'; require('fs').mkdirSync(O, { recursive: true });
+const ok = (c, m, d) => { console.log((c ? '  PASS ' : '  FAIL ') + m + (c || d === undefined ? '' : ' ' + JSON.stringify(d).slice(0, 600))); if (!c) process.exitCode = 1; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function standIns(){
+  window.__sa = [];
+  const voices = [{ name: 'Mónica', lang: 'es-ES' }, { name: 'Paulina', lang: 'es-MX' }, { name: 'Samantha', lang: 'en-US' }];
+  const synth = { getVoices(){ return voices; }, cancel(){}, addEventListener(){}, removeEventListener(){},
+    speak(u){ window.__sa.push({ text: u.text, lang: u.lang, voice: u.voice ? u.voice.name : '' }); setTimeout(() => u.onend && u.onend(), 120); } };
+  Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+  window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
+}
+
+(async () => {
+  const b = await L.chromium.launch();
+  let first = true;
+  for (const [device, dark] of [['iphone', false], ['iphone', true], ['narrow', false], ['desktop', false]]) {
+    const tag = device + (dark ? '-dark' : '');
+    console.log('== ' + tag);
+    const { page } = await L.boot(b, { device, dark, init: standIns });
+    if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+
+    if (first) {
+      first = false;
+      // The data, once: plain checks that keep a future edit honest.
+      const data = await page.evaluate(() => {
+        const bad = [];
+        const ids = new Set();
+        for (const d of DICHOS) {
+          if (ids.has(d.id)) bad.push(d.id + ': duplicate id'); ids.add(d.id);
+          if (!['same', 'close', 'trap', 'none'].includes(d.match)) bad.push(d.id + ': match');
+          if (!d.es || !d.means || !d.say || !d.heard || !d.heardEn) bad.push(d.id + ': a field is empty');
+          if (d.match === 'trap' && !d.trap) bad.push(d.id + ': a trap with no trap');
+          if (d.match === 'none' && d.en) bad.push(d.id + ': no saying, but en is set');
+          if (d.trap && (d.trap === d.say || (d.alsoOk || []).includes(d.trap))) bad.push(d.id + ': the trap is also marked right');
+          if (!['neutral', 'crude'].includes(d.register)) bad.push(d.id + ': register');
+          const core = d.es.replace(/[.!?]+$/, '').toLowerCase();
+          if (!d.heard.toLowerCase().includes(core)) bad.push(d.id + ': the clinic line does not hold the dicho');
+          for (const k of d.kin || []) { const o = DICHOS.find(x => x.id === k); if (!o || !(o.kin || []).includes(d.id)) bad.push(d.id + ': kin ' + k + ' not both ways'); }
+          if (/—/.test(JSON.stringify(d))) bad.push(d.id + ': em dash');
+        }
+        return { n: DICHOS.length, bad, traps: DICHOS.filter(d => d.match === 'trap').length };
+      });
+      ok(data.n === 20 && !data.bad.length, 'the list: 20 dichos, each whole and graded', data);
+      ok(data.traps >= 2, 'at least the two traps from the video (Ojos que no ven, meando fuera del tiesto)', data);
+
+      // The drill's options, over many builds: four, no repeats, the right one
+      // in, a trap entry's trap in, nothing else that is also right.
+      const drill = await page.evaluate(() => {
+        const bad = [];
+        for (let run = 0; run < 60; run++) {
+          dcGroupKey = 'all'; buildDCDrill();
+          const trapIds = DICHOS.filter(d => d.match === 'trap').map(d => d.id);
+          if (!trapIds.every(t => dcQuestions.some(q => q.id === t))) bad.push('a mixed drill without every trap');
+          for (const q of dcQuestions) {
+            const d = DICHOS.find(x => x.id === q.id);
+            const o = q.options;
+            if (o.length !== 4 || new Set(o).size !== 4) bad.push(d.id + ': options ' + JSON.stringify(o));
+            if (o[q.answer] !== d.say) bad.push(d.id + ': answer');
+            if (d.trap && !(q.lures.length === 1 && o[q.lures[0]] === d.trap)) bad.push(d.id + ': trap not offered');
+            const right = new Set([d.say, d.en, ...(d.alsoOk || [])].filter(Boolean));
+            o.forEach((x, i) => { if (i !== q.answer && right.has(x)) bad.push(d.id + ': a right rendering marked wrong: ' + x); });
+            const kin = (d.kin || []).map(k => DICHOS.find(x => x.id === k).say);
+            o.forEach(x => { if (kin.includes(x)) bad.push(d.id + ': a near neighbour offered: ' + x); });
+          }
+        }
+        return { bad: [...new Set(bad)].slice(0, 10), len: dcQuestions.length };
+      });
+      ok(!drill.bad.length && drill.len === 10, 'drill, 60 builds: ten, every trap in, four options each, the right one, the trap, no other right answer', drill);
+      await page.evaluate(() => { dcMode = 'home'; });
+    }
+
+    // Home: first on the study rail, and a tool tile right after Sound-Alikes.
+    const home = await page.evaluate(() => {
+      const titles = [...document.querySelectorAll('#content .qa-card .qa-title')].map(e => e.textContent.trim());
+      const tiles = getToolTiles().map(t => t.id);
+      return { railFirst: titles.indexOf('Dichos') >= 0 && titles[titles.indexOf('Dichos') + 1] === 'Sound-Alikes',
+        tileAfterSA: tiles[tiles.indexOf('soundalikes') + 1] === 'dichos', more: MORE_GROUPS.find(g => g.key === 'study').ids.includes('dichos') };
+    });
+    ok(home.railFirst && home.tileAfterSA && home.more, 'Home rail first, tool tile after Sound-Alikes, in More under Study', home);
+    await page.evaluate(() => { const c = [...document.querySelectorAll('#content .qa-card')].find(x => /Dichos/.test(x.textContent)); c.scrollIntoView({ block: 'center' }); c.click(); });
+    await wait(900);
+
+    const fp = await page.evaluate(() => {
+      const box = sel => { const e = document.querySelector(sel); if (!e) return null; e.scrollIntoView({ block: 'center' });
+        const q = e.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+        return { h: Math.round(q.height), hit: !!hit && e.contains(hit) }; };
+      const rows = [...document.querySelectorAll('#content .dc-group')].map(r => ({ name: r.querySelector('.mastery-name').textContent, n: parseInt(r.querySelector('.mastery-pct').textContent, 10),
+        btns: r.querySelectorAll('.mastery-go').length }));
+      const go = [...document.querySelectorAll('#content .dc-group .mastery-go')].map(e => { e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(),
+        hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return { h: Math.round(q.height), hit: !!hit && e.contains(hit) }; });
+      const out = { cat: activeCategory, h1: document.querySelector('#content h1').textContent, play: box('.dc-hero .cp-play'), list: box('.dc-hero .cp-exam'), say: box('.dc-hero .sa-pair-say'),
+        rows, go, sideways: document.documentElement.scrollWidth - innerWidth, title: document.title };
+      window.scrollTo(0, 0); return out;
+    });
+    ok(fp.cat === 'dichos' && fp.h1 === 'Dichos' && /^Dichos/.test(fp.title), 'the Dichos screen opens, one h1, tab title', fp);
+    ok(fp.play && fp.play.h >= 44 && fp.play.hit && fp.list.h >= 44 && fp.list.hit && fp.say.h >= 44 && fp.say.hit, 'Drill, Study the list and the speaker: 44px and taking their tap', fp);
+    ok(fp.rows.length === 4 && fp.rows[0].name === 'Traps' && fp.rows.reduce((n, r) => n + r.n, 0) === 20 && fp.rows.every(r => r.btns === 2), 'four groups, Traps first, counts adding up to 20', fp.rows);
+    ok(fp.go.every(x => x.h >= 40 && x.hit) && fp.sideways <= 0, 'group buttons take their own tap; no sideways scroll', fp);
+    const heroSpoke = await page.evaluate(() => { __sa.length = 0; document.querySelector('.dc-hero .sa-pair-say').click(); return __sa[0]; });
+    ok(heroSpoke && /^Ojos que no ven/.test(heroSpoke.text) && heroSpoke.lang === 'es-US' && heroSpoke.voice === 'Paulina', 'the card’s dicho speaks in es-US, Latin American voice', heroSpoke);
+    if (device === 'iphone') { await page.screenshot({ path: O + 'front-' + tag + '.png' });
+      await page.evaluate(() => window.scrollTo(0, document.querySelector('.mastery-list').getBoundingClientRect().top + scrollY - 120)); await wait(200);
+      await page.screenshot({ path: O + 'groups-' + tag + '.png' }); await page.evaluate(() => window.scrollTo(0, 0)); }
+
+    await page.evaluate(() => document.querySelector('.dc-hero .cp-exam').click()); await wait(300);
+    const st = await page.evaluate(() => {
+      const btns = [...document.querySelectorAll('#dcList .sa-say')].slice(0, 10).map(x => { x.scrollIntoView({ block: 'center' });
+        const q = x.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+        return { w: Math.round(q.width), h: Math.round(q.height), hit: !!hit && x.contains(hit) }; });
+      window.scrollTo(0, 0);
+      return { cards: document.querySelectorAll('#dcList .dc-card').length, says: document.querySelectorAll('#dcList .sa-say').length,
+        donts: document.querySelectorAll('#dcList .dc-dont').length, traps: DICHOS.filter(d => d.trap).length,
+        crude: document.querySelectorAll('#dcList .dc-crude').length, btns, sideways: document.documentElement.scrollWidth - innerWidth,
+        searchFont: parseFloat(getComputedStyle(document.getElementById('dcSearch')).fontSize),
+        topbar: (() => { const t = document.querySelector('.topbar'); return !!t && t.getBoundingClientRect().height > 0 && getComputedStyle(t).display !== 'none'; })() };
+    });
+    ok(st.cards === 20 && st.says === 40, 'Study lists all 20, a speaker on each dicho and each line', st);
+    ok(st.donts === st.traps && st.crude === 1, 'a Don’t say line on every trap, the crude one tagged', st);
+    ok(st.btns.every(x => x.w >= 44 && x.h >= 44 && x.hit), 'speakers 44px and taking their own tap', st.btns);
+    ok(st.sideways <= 0 && st.searchFont >= 16 && !st.topbar, 'no sideways scroll, search 16px, no glossary search bar', st);
+    if (device === 'iphone') { await page.screenshot({ path: O + 'study-' + tag + '.png' }); }
+
+    const search = await page.evaluate(async () => {
+      const i = document.getElementById('dcSearch'); i.focus(); i.value = 'tiesto'; i.dispatchEvent(new Event('input'));
+      await new Promise(r => setTimeout(r, 50));
+      const one = document.querySelectorAll('#dcList .dc-card').length, kept = document.activeElement === i;
+      i.value = 'out of sight'; i.dispatchEvent(new Event('input')); const trapFound = document.querySelectorAll('#dcList .dc-card').length;
+      i.value = 'zzqx'; i.dispatchEvent(new Event('input')); const none = !!document.querySelector('#dcList .ff-empty');
+      i.value = ''; i.dispatchEvent(new Event('input'));
+      setDCFilter('trap'); const trapOnly = [...document.querySelectorAll('#dcList .dc-card')].length; setDCFilter('all');
+      const g = collectSearchMatches('ojos que no ven').filter(m => m.group === 'Dichos');
+      return { one, kept, trapFound, none, trapOnly, global: g.length, target: g[0] && g[0].target };
+    });
+    ok(search.one === 1 && search.kept && search.trapFound === 1 && search.none, 'search: "tiesto" and "out of sight" each find one, focus kept, nothing found says so', search);
+    ok(search.trapOnly === 2 && search.global === 1 && search.target === 'dichos', 'the Traps filter, and global search finds "ojos que no ven" under Dichos', search);
+
+    // The drill: Traps' Practise drills just the two, a trap picked counts.
+    const tr = await page.evaluate(() => { dcHome(); const r = [...document.querySelectorAll('.dc-group')].find(x => /Traps/.test(x.textContent));
+      [...r.querySelectorAll('.mastery-go')].find(b => b.textContent === 'Practise').click();
+      return { n: dcQuestions.length, head: document.querySelector('.section-head h1').textContent, sub: document.querySelector('.section-head .sub').textContent,
+        opts: document.querySelectorAll('.quiz-option').length, marked: !!document.querySelector('.dc-heard .sa-hit') }; });
+    ok(tr.n === 2 && tr.head === 'Traps' && tr.sub === '1 of 2' && tr.opts === 4 && tr.marked, 'Practise on Traps: two questions, four options, the dicho picked out in the line', tr);
+    if (device === 'iphone') await page.screenshot({ path: O + 'drill-' + tag + '.png' });
+    const res = await page.evaluate(async () => {
+      const pick = () => { const q = dcQuestions[dcIndex]; document.querySelectorAll('.quiz-option')[q.lures[0]].click(); };
+      pick(); const said = document.querySelector('.quiz-explain b').textContent, wrong = !!document.querySelector('.quiz-option.wrong'), right = !!document.querySelector('.quiz-option.correct');
+      document.querySelector('.quiz-actions .btn.primary').click(); await new Promise(r => setTimeout(r, 50));
+      pick(); document.querySelector('.quiz-actions .btn.primary').click(); await new Promise(r => setTimeout(r, 50));
+      return { said, wrong, right, summary: document.querySelector('.results-summary').textContent, missed: document.querySelectorAll('.dc-card').length };
+    });
+    ok(res.said === 'That’s the trap.' && res.wrong && res.right, 'picking the trap says so and shows the right one', res);
+    ok(/caught you 2 times/.test(res.summary) && res.missed === 2, 'results count the traps and show the missed cards', res);
+    if (device === 'iphone') await page.screenshot({ path: O + 'results-' + tag + '.png' });
+    const errs = page.__errors || [];
+    ok(!errs.length, 'no page errors', errs);
+    const exit = await page.evaluate(() => { [...document.querySelectorAll('.quiz-actions .btn')].find(b => b.textContent === 'All groups').click(); return !!document.querySelector('.dc-hero'); });
+    ok(exit, 'All groups goes back to the front page', exit);
+
+    // Leave a drill halfway, then find a dicho with the global search: it opens on that dicho's card.
+    const found = await page.evaluate(async () => {
+      dcStartDrill('all'); answerDC(0); nextDC(); setCategory('home');
+      await new Promise(r => setTimeout(r, 300));
+      gsMatches = collectSearchMatches('tiesto'); const i = gsMatches.findIndex(m => m.group === 'Dichos'); gsGo(i);
+      await new Promise(r => setTimeout(r, 300));
+      const cards = [...document.querySelectorAll('#dcList .dc-card h2')].map(h => h.textContent);
+      return { cat: activeCategory, mode: dcMode, cards, quiz: !!document.querySelector('.quiz-card') };
+    });
+    ok(found.cat === 'dichos' && found.mode === 'study' && found.cards.length === 1 && /tiesto/.test(found.cards[0]) && !found.quiz,
+      'a global search hit opens on that dicho, even after leaving a drill halfway', found);
+    await page.context().close();
+  }
+  await b.close();
+})().catch(e => { console.log('  FAIL crashed ' + e.stack); process.exitCode = 1; });

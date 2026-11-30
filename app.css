@@ -4975,6 +4975,28 @@
     .sa-pair-say:active, .sa-pair-say.is-pressed, .sa-play-row .cp-play:active, .sa-play-row .cp-play.is-pressed{ transform:none; }
   }
 
+  /* ---------- Dichos (features/dichos.js) ----------
+     Built on the Sound-Alikes and False Friends styles above (sa-card,
+     sa-say, sa-hero, ff-*); only what a dicho card adds is here: the
+     meaning beside its speaker, the Say and Don't say lines, the crude tag. */
+  .dc-hero .sa-pair-words{ font-size:var(--fs-head); letter-spacing:var(--tr-head); line-height:1.25; }
+  .dc-hero .sa-pair-words b{ font-weight:650; }
+  .dc-means-row, .dc-heard-row{ display:flex; align-items:flex-start; gap:9px; margin-top:13px; }
+  .dc-heard-row{ margin:0 0 13px; }
+  .dc-means{ margin:9px 0 0; font-size:var(--fs-sub); line-height:1.45; color:var(--ink); }
+  .dc-heard{ margin:0; }
+  .dc-line{ display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 9px; margin:9px 0 0; font-size:var(--fs-sub); line-height:1.45; }
+  .dc-line > span{ flex:none; min-width:5.5em; font-size:var(--fs-cap); font-weight:650; letter-spacing:var(--tr-caps); text-transform:uppercase; }
+  .dc-do > span{ color:var(--good); }
+  .dc-do b{ color:var(--ink); font-weight:650; }
+  .dc-dont > span{ color:var(--danger); }
+  .dc-dont s{ color:var(--ink-soft); text-decoration-color:var(--danger); text-decoration-thickness:2px; }
+  .dc-also{ margin:6px 0 0; font-size:var(--fs-foot); line-height:1.45; color:var(--ink-soft); }
+  .ff-badge.dc-crude{ --ff-color:#8A6420; }
+  @media (max-width:900px), (pointer: coarse){
+    #dcSearch{ font-size:var(--fs-call); }
+  }
+
   /* ---------- Image lightbox ---------- */
   @keyframes lightboxIn{ from{opacity:0;} to{opacity:1;} }
   @keyframes lightboxImgIn{ from{opacity:0; transform:scale(.94);} to{opacity:1; transform:scale(1);} }
