@@ -298,7 +298,7 @@ const DOCTOR_IDIOMS = [
     means:'The outcome is very uncertain and could go either way, often life or death.',
     say:'Es muy incierto; puede salir bien o mal.', alsoOk:['Es crítico; no sabemos cómo va a salir.'],
     trap:'Es tocar y irse.',
-    careful:'Usually about survival. Don’t soften it to “delicado”: the clinician is saying it could go either way.',
+    careful:'Usually about survival. “Delicado” or “grave” says serious, but not that it could go either way: keep the uncertainty.',
     group:'outlook', register:'neutral',
     heard:'The next 24 hours are touch and go.',
     heardEs:'Las próximas 24 horas son críticas; puede salir bien o mal.',
@@ -307,10 +307,10 @@ const DOCTOR_IDIOMS = [
   {
     id:'long-shot', en:'It’s a long shot.',
     mark:'a long shot',
-    means:'It’s unlikely to work, but worth trying.',
+    means:'It’s unlikely to work.',
     say:'Hay pocas probabilidades de que funcione.',
     trap:'Es un tiro largo.',
-    careful:'Keep both halves: unlikely, and still worth trying.',
+    careful:'It says unlikely, not impossible. If the clinician adds that it’s worth trying, render that too; don’t add it yourself.',
     group:'outlook', register:'neutral',
     heard:'This medication is a long shot, but we’d like to try it.',
     heardEs:'Hay pocas probabilidades de que este medicamento funcione, pero nos gustaría probarlo.',
@@ -333,7 +333,7 @@ const DOCTOR_IDIOMS = [
     trap:'Ya dobló la esquina.',
     group:'outlook', register:'neutral',
     heard:'Since the new antibiotic, he’s turned the corner.',
-    heardEs:'Desde el nuevo antibiótico, ya pasó lo peor y está mejorando.',
+    heardEs:'Desde que empezó el nuevo antibiótico, ya pasó lo peor y está mejorando.',
     esChecked:false
   },
   {
@@ -394,7 +394,7 @@ const DOCTOR_IDIOMS = [
   {
     id:'cross-that-bridge', en:'We’ll cross that bridge when we come to it.',
     means:'We’ll deal with that if and when it happens.',
-    say:'Si llega a pasar, lo vemos en ese momento.', alsoOk:['Cuando llegue el momento, lo resolvemos.'],
+    say:'Si llega a pasar, lo vemos en ese momento.', alsoOk:['Si llega el momento, lo vemos.'],
     trap:'Cruzaremos ese puente cuando lleguemos a él.',
     group:'wait', register:'neutral',
     heard:'Dialysis? We’ll cross that bridge when we come to it.',
@@ -458,7 +458,7 @@ const DOCTOR_IDIOMS = [
   {
     id:'hang-in-there', en:'Hang in there.',
     means:'Keep going; don’t give up.',
-    say:'Ánimo, no se rinda.', alsoOk:['Aguante, ya falta poco.'],
+    say:'Ánimo, no se rinda.', alsoOk:['Aguante, ánimo.'],
     trap:'Cuélguese ahí.',
     careful:'Word for word it reads as hanging yourself. Never render it literally.',
     group:'comfort', register:'neutral',
@@ -480,7 +480,7 @@ const DOCTOR_IDIOMS = [
   {
     id:'bite-the-bullet', en:'Sometimes you have to bite the bullet.',
     means:'Sometimes you have to accept something unpleasant because it’s needed.',
-    say:'A veces hay que hacerlo aunque cueste.', alsoOk:['A veces hay que hacer de tripas corazón.'],
+    say:'A veces hay que hacerlo aunque cueste.', alsoOk:['A veces hay que aguantarse.'],
     trap:'A veces hay que morder la bala.',
     group:'comfort', register:'neutral',
     heard:'I know the shots hurt, but sometimes you have to bite the bullet.',
@@ -495,7 +495,7 @@ const DOCTOR_IDIOMS = [
     careful:'The same saying exists in Spanish. Use it.',
     group:'comfort', register:'neutral',
     heard:'Dr. Lee has done this hundreds of times. You’re in good hands.',
-    heardEs:'El doctor Lee lo ha hecho cientos de veces. Está en buenas manos.',
+    heardEs:'Dr. Lee ha hecho esto cientos de veces. Está en buenas manos.',
     esChecked:false
   },
   {
@@ -524,7 +524,7 @@ const DOCTOR_IDIOMS = [
     means:'Rest and avoid effort for a few days.',
     say:'Descanse y no haga esfuerzos por unos días.',
     trap:'Tómelo con calma por unos días.',
-    careful:'“Tómelo con calma” means don’t get upset. After a procedure the clinician means physical rest, and that is the instruction the patient must get.',
+    careful:'“Tómelo con calma” can mean don’t worry or don’t rush. After a procedure the clinician means physical rest, so say that plainly.',
     group:'comfort', register:'neutral',
     heard:'After the biopsy, take it easy for a few days.',
     heardEs:'Después de la biopsia, descanse y no haga esfuerzos por unos días.',
