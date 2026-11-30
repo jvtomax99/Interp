@@ -93,7 +93,9 @@ the lure.
   rendering and the trap to avoid, and drills them ten at a time, every
   trap in every mixed drill as the lure. Doctors say: the same for 23
   English idioms clinicians use, rendered into Spanish, the word-for-word
-  Spanish as the trap.
+  Spanish as the trap. Every saying and clinic line plays in a recorded
+  natural voice (Mexican Spanish, US English), the phone's own voice only
+  when a recording can't load.
   TO FILL: a staff interpreter checks each entry (marked unchecked until then).
 
 **Memory trainer.** 60 practice lines in chunks, speakers beside the ring,

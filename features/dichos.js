@@ -61,17 +61,75 @@ let dcIndex = 0;
 let dcAnswers = [];
 let dcRevealed = false;
 
-// The saying and its clinic line in the language it is heard in: Spanish in
-// the Latin American voice Sound-Alikes uses, English in en-US.
+/* The saying and its clinic line, recorded: dichos/audio/<id>.<hash>.mp3, a
+ * natural Mexican Spanish voice for Patients say and a US English one for
+ * Doctors say. The hash is of the words, so a re-recorded line gets a new
+ * name and a saved copy can never say old words (tests/tools/dichos-voices.cjs
+ * records them; the dichos suite checks every line has its clip). The offline
+ * worker saves a clip the first time it plays and keeps it across deploys.
+ * Played through Web Audio: the AudioContext wakes inside the tap, so the clip
+ * may start after its download (an <audio> element started late is refused
+ * on an iPhone). Only the small downloaded bytes are kept in memory, decoded
+ * per play. A clip that can't load, or takes over 3 s, falls back to the
+ * phone's voice; that voice is woken inside the tap too (a silent utterance),
+ * since an iPhone may refuse speech started later. */
+const DC_AUDIO = { ac: null, got: {}, src: null, btn: null, seq: 0 };
+const DC_CLIP_WAIT = 3000;
+// FNV-1a over the UTF-16 code units, 8 hex digits: the same as dichos-voices.cjs.
+function dcHash(t){
+  let h = 0x811c9dc5;
+  for(let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('0000000' + h.toString(16)).slice(-8);
+}
+function dcClipUrl(id, text){ return `dichos/audio/${id}.${dcHash(text)}.mp3`; }
+function dcUnmark(){ if(DC_AUDIO.btn){ DC_AUDIO.btn.classList.remove('speaking'); DC_AUDIO.btn = null; } }
+function dcPlayClip(btn, id, text, lang){
+  dcHush();
+  const seq = DC_AUDIO.seq;
+  const device = () => { if(seq === DC_AUDIO.seq){ dcUnmark(); saSpeak(btn, text, lang); } };
+  // Out loud on an iPhone even with the ring switch on silent (Safari 16.4+);
+  // set before the sound starts.
+  if(typeof audioMode === 'function') audioMode('playback');
+  let ac = null;
+  try{
+    ac = DC_AUDIO.ac = DC_AUDIO.ac || new (window.AudioContext || window.webkitAudioContext)();
+    if(ac.state !== 'running') ac.resume();
+  }catch(e){ ac = null; }
+  if(!ac || !window.fetch) return device();
+  const url = dcClipUrl(id, text);
+  if(!DC_AUDIO.got[url] && 'speechSynthesis' in window){
+    try{ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }catch(e){}
+  }
+  if(btn){ btn.classList.add('speaking'); DC_AUDIO.btn = btn; }
+  const got = DC_AUDIO.got[url] || (DC_AUDIO.got[url] = fetch(url)
+    .then(r => { if(!r.ok) throw new Error('clip ' + r.status); return r.arrayBuffer(); }));
+  got.catch(() => { if(DC_AUDIO.got[url] === got) delete DC_AUDIO.got[url]; });
+  const late = new Promise((_, no) => setTimeout(() => no(new Error('slow')), DC_CLIP_WAIT));
+  Promise.race([got, late])
+    .then(bytes => new Promise((ok, no) => ac.decodeAudioData(bytes.slice(0), ok, no)))
+    .then(buffer => {
+      if(seq !== DC_AUDIO.seq) return;
+      const s = ac.createBufferSource();
+      s.buffer = buffer; s.connect(ac.destination);
+      s.onended = () => { if(DC_AUDIO.src === s){ DC_AUDIO.src = null; dcUnmark(); } };
+      DC_AUDIO.src = s; s.start(0);
+    })
+    .catch(device);
+}
 function dcSpeak(btn, id){
   const d = dcEntry(id);
-  if(d) saSpeak(btn, dcS().said(d), dcS().lang);
+  if(d) dcPlayClip(btn, d.id, dcS().said(d), dcS().lang);
 }
 function dcSpeakLine(btn, id){
   const d = dcEntry(id);
-  if(d) saSpeak(btn, d.heard, dcS().lang);
+  if(d) dcPlayClip(btn, d.id, d.heard, dcS().lang);
 }
-function dcHush(){ window.speechSynthesis && window.speechSynthesis.cancel(); }
+function dcHush(){
+  DC_AUDIO.seq++;
+  if(DC_AUDIO.src){ const s = DC_AUDIO.src; DC_AUDIO.src = null; s.onended = null; try{ s.stop(); }catch(e){} }
+  dcUnmark();
+  window.speechSynthesis && window.speechSynthesis.cancel();
+}
 
 function dcMatches(d, q){
   if(!q) return true;

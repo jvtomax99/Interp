@@ -1,0 +1,446 @@
+{
+  "model": "eleven_multilingual_v2",
+  "format": "mp3_44100_64",
+  "voices": {
+    "es": {
+      "id": "KcKliqgJtBRggPgEeSop",
+      "name": "Sarah Ishtar (ElevenLabs voice library)"
+    },
+    "en": {
+      "id": "t0ES0NNCGSEHxmzC9j9v",
+      "name": "Cody (ElevenLabs voice library)"
+    }
+  },
+  "clips": {
+    "a-falta-de-pan.4a18e259.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "No tenía el inhalador nuevo, así que usé el viejo. A falta de pan, tortillas."
+    },
+    "a-falta-de-pan.caa26490.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "A falta de pan, tortillas."
+    },
+    "back-on-your-feet.4743ce75.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "The surgery went well. We’ll have you back on your feet in no time."
+    },
+    "back-on-your-feet.a01cad87.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "We’ll have you back on your feet in no time."
+    },
+    "ballpark.3f790fc1.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "How many cigarettes a day? Just give me a ballpark number."
+    },
+    "ballpark.47ec752f.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Just give me a ballpark number."
+    },
+    "bite-the-bullet.19d8082a.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "I know the shots hurt, but sometimes you have to bite the bullet."
+    },
+    "bite-the-bullet.fca98978.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Sometimes you have to bite the bullet."
+    },
+    "boca-cerrada.3b0b7acc.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Mejor no le digo nada a mi esposo todavía. En boca cerrada no entran moscas."
+    },
+    "boca-cerrada.dc835d12.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "En boca cerrada no entran moscas."
+    },
+    "bottom-line.4ce9cbb1.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "We tried the medicines. The bottom line is you need surgery."
+    },
+    "bottom-line.6bd6aee5.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "The bottom line is you need surgery."
+    },
+    "cada-quien-cosecha.5e786cf4.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Fumé cuarenta años y ahora mire mis pulmones. Cada quien cosecha lo que siembra."
+    },
+    "cada-quien-cosecha.8e109755.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Cada quien cosecha lo que siembra."
+    },
+    "camaron.55bb5ee4.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Camarón que se duerme, se lo lleva la corriente."
+    },
+    "camaron.f92c2f06.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Yo quería la cita del lunes, pero se la dieron a otro. Camarón que se duerme, se lo lleva la corriente."
+    },
+    "cria-cuervos.6d1771af.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Le di todo a mi hijo y ahora ni me visita. Cría cuervos y te sacarán los ojos."
+    },
+    "cria-cuervos.6eb03f97.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Cría cuervos y te sacarán los ojos."
+    },
+    "cross-that-bridge.0b5281c1.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Dialysis? We’ll cross that bridge when we come to it."
+    },
+    "cross-that-bridge.cdce6e5e.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "We’ll cross that bridge when we come to it."
+    },
+    "de-tal-palo.d7208195.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Mi hija también es diabética, igual que yo. De tal palo, tal astilla."
+    },
+    "de-tal-palo.fb7ce390.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "De tal palo, tal astilla."
+    },
+    "del-dicho-al-hecho.1a3702ce.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Del dicho al hecho hay mucho trecho."
+    },
+    "del-dicho-al-hecho.912f9024.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "El doctor dice que baje de peso, pero del dicho al hecho hay mucho trecho."
+    },
+    "dime-con-quien.432dd9b2.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Dime con quién andas y te diré quién eres."
+    },
+    "dime-con-quien.a46f9456.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Mi hijo empezó a fumar por sus amigos. Dime con quién andas y te diré quién eres."
+    },
+    "donde-hubo-fuego.ce13ce29.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Mi exesposo me trajo hoy al hospital. Donde hubo fuego, cenizas quedan."
+    },
+    "donde-hubo-fuego.dac10d5c.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Donde hubo fuego, cenizas quedan."
+    },
+    "el-habito.59dae102.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Ese señor tiene bata blanca, pero no es médico. El hábito no hace al monje."
+    },
+    "el-habito.d19c4f4d.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "El hábito no hace al monje."
+    },
+    "el-que-busca.5144a922.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Fui a tres doctores hasta que uno me escuchó. El que busca, encuentra."
+    },
+    "el-que-busca.6e0a40da.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "El que busca, encuentra."
+    },
+    "good-hands.ddaae4a8.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Dr. Lee has done this hundreds of times. You’re in good hands."
+    },
+    "good-hands.f6db1fe6.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "You’re in good hands."
+    },
+    "hang-in-there.c938d864.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Hang in there."
+    },
+    "hang-in-there.ebb1135e.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "I know the treatment is hard. Hang in there."
+    },
+    "jury-is-out.85a3d9c3.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "The jury is still out on whether that diet helps."
+    },
+    "jury-is-out.87790620.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "The jury is still out."
+    },
+    "keep-an-eye.8c1adced.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "The spot on your lung is small. Let’s keep an eye on it."
+    },
+    "keep-an-eye.fb78af75.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Let’s keep an eye on it."
+    },
+    "la-practica.74fa05b0.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "La práctica hace al maestro."
+    },
+    "la-practica.cd35a83b.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Al principio me costaba ponerme la insulina, pero la práctica hace al maestro."
+    },
+    "lo-barato.41e5da21.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Compré las pastillas más baratas por internet, pero lo barato sale caro: no me hicieron nada."
+    },
+    "lo-barato.8e345687.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Lo barato sale caro."
+    },
+    "long-shot.718bbff9.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "It’s a long shot."
+    },
+    "long-shot.782c0bc5.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "This medication is a long shot, but we’d like to try it."
+    },
+    "mas-sabe-el-diablo.7595c354.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Más sabe el diablo por viejo que por diablo."
+    },
+    "mas-sabe-el-diablo.f9c06626.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Yo sabía que esa tos no era normal. Más sabe el diablo por viejo que por diablo."
+    },
+    "meando-fuera-del-tiesto.65c99321.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Estás meando fuera del tiesto."
+    },
+    "meando-fuera-del-tiesto.dc9cc394.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Mija, estás meando fuera del tiesto: estamos hablando de la operación, no del seguro."
+    },
+    "no-hay-mal.80b45709.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Me caí y así me encontraron el tumor a tiempo. No hay mal que por bien no venga."
+    },
+    "no-hay-mal.d5a9d0fc.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "No hay mal que por bien no venga."
+    },
+    "ojos-que-no-ven.51704c1a.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "No me diga los resultados todavía, doctor. Ojos que no ven, corazón que no siente."
+    },
+    "ojos-que-no-ven.be8e876f.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Ojos que no ven, corazón que no siente."
+    },
+    "on-the-mend.1fa81987.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Your numbers look good. You’re on the mend."
+    },
+    "on-the-mend.fe3e585e.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "You’re on the mend."
+    },
+    "out-of-the-woods.b5fe659a.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Her fever is down, but we’re not out of the woods yet."
+    },
+    "out-of-the-woods.f81af10c.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "We’re not out of the woods yet."
+    },
+    "piece-of-cake.93788da8.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "This procedure is a piece of cake."
+    },
+    "piece-of-cake.a14f61c7.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Don’t worry, this procedure is a piece of cake."
+    },
+    "play-it-by-ear.1da2c0ca.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "We’ll play it by ear."
+    },
+    "play-it-by-ear.7974aea0.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "We’ll play it by ear with the pain medicine after surgery."
+    },
+    "red-flag.1aee55ec.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Blood in your stool is a red flag. Call us right away."
+    },
+    "red-flag.e33ed300.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "That’s a red flag."
+    },
+    "rio-suena.665453a3.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Dicen que esa medicina daña el hígado. Cuando el río suena, piedras lleva."
+    },
+    "rio-suena.9cceeb50.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Cuando el río suena, piedras lleva."
+    },
+    "rule-out.845d67ae.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Your leg is swollen, so we want to rule out a blood clot."
+    },
+    "rule-out.a68b8855.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "We want to rule out a blood clot."
+    },
+    "sleep-on-it.6c044794.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Why don’t you sleep on it?"
+    },
+    "sleep-on-it.993cd556.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "You don’t have to decide about the surgery today. Why don’t you sleep on it?"
+    },
+    "solomo.833104ca.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "No había gelatina de fresa, así que me comí la de limón. Cuando no hay solomo, de todo como."
+    },
+    "solomo.cf49ef30.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Cuando no hay solomo, de todo como."
+    },
+    "sugarcoat.9c537bc0.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "I won’t sugarcoat it: the infection has spread."
+    },
+    "sugarcoat.bf4c31f1.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "I won’t sugarcoat it."
+    },
+    "take-it-easy.545fc14e.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Take it easy for a few days."
+    },
+    "take-it-easy.8c5ff437.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "After the biopsy, take it easy for a few days."
+    },
+    "touch-and-go.59d89d12.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "The next 24 hours are touch and go."
+    },
+    "touch-and-go.70108d62.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "It’s touch and go."
+    },
+    "turned-the-corner.24528ddb.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Since the new antibiotic, he’s turned the corner."
+    },
+    "turned-the-corner.5233ce1a.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "He’s turned the corner."
+    },
+    "under-the-weather.58141d6c.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Are you feeling under the weather?"
+    },
+    "under-the-weather.bd64e547.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "You seem a little under the weather today."
+    },
+    "vayas-donde-vayas.8d611b44.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Me mudé para dejar de beber, pero vayas donde vayas, llevas contigo la persona que eres."
+    },
+    "vayas-donde-vayas.c9c9816c.mp3": {
+      "lang": "es",
+      "voice": "KcKliqgJtBRggPgEeSop",
+      "text": "Vayas donde vayas, llevas contigo la persona que eres."
+    },
+    "wait-and-see.001cc311.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "The swelling may go down on its own. Let’s wait and see."
+    },
+    "wait-and-see.a2087839.mp3": {
+      "lang": "en",
+      "voice": "t0ES0NNCGSEHxmzC9j9v",
+      "text": "Let’s wait and see."
+    }
+  }
+}

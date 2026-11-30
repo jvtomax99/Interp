@@ -169,13 +169,15 @@ const PRECACHE = [
   './opening/music-1.m4a'
 ];
 // Kept over from the last version's cache: everything in opening/, so no
-// deploy fetches a loop again (a new clip gets a new name).
+// deploy fetches a loop again (a new clip gets a new name), and the Dichos
+// recordings heard so far (dichos/audio/), so they still play with no signal
+// after a deploy (a re-recorded line gets a new name, features/dichos.js).
 const carryOpening = async cache => {
   for (const k of await caches.keys()) {
     if (k === CACHE_VERSION) continue;
     const old = await caches.open(k);
     for (const req of await old.keys()) {
-      if (new URL(req.url).pathname.startsWith('/opening/') && !(await cache.match(req))) {
+      if (/^\/(?:opening|dichos\/audio)\//.test(new URL(req.url).pathname) && !(await cache.match(req))) {
         const hit = await old.match(req); if (hit) await cache.put(req, hit);
       }
     }
