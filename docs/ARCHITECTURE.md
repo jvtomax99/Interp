@@ -20,7 +20,7 @@ API, called only from `api/`, never from the phone.
 | `home-polish.css`, `home-polish.js` | Home's look and behaviour, loaded after `app.css` so they win |
 | `pin-icons.js`, `pins/` | Which pin each domain and tool gets; one pre-cut `.webp` per pin |
 | `features/` | 24 feature files, 22 of them moved out of `index.html` (Ask the Hub, Translate, campus, account, opening and more) |
-| `guide/`, `practice/`, `falsefriends/`, `soundalikes/`, `memory/` | Plain data: User Guide answers, CoreCHI questions, word lists, memory lines |
+| `guide/`, `practice/`, `falsefriends/`, `soundalikes/`, `dichos/`, `memory/` | Plain data: User Guide answers, CoreCHI questions, word lists, memory lines |
 | `api/` | 15 files: the endpoints (`translate`, `term-lookup`, `term-check`, `link-check`, `doctor-research`, `ask`, `push`, `sign-in`, `check-events`) and shared helpers (names starting with `_`) |
 | `sw.js` | Service worker: offline copy, update rules, push notifications |
 | `atlas/`, `brain/`, `campus3d/` | Separate pages run in frames: 3D Body, the two brains, the 3D campus |

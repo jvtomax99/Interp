@@ -90,7 +90,8 @@ meaning, the English to say and, for a trap, the English pairing that sounds
 right and means something else. Four groups, Study, Drill with the trap as
 the lure.
 - Done when: an interpreter finds a dicho in a few taps, sees the safe
-  rendering and the trap to avoid, and drills all 20 with the traps as lures.
+  rendering and the trap to avoid, and drills them ten at a time, every
+  trap in every mixed drill as the lure.
   TO FILL: a staff interpreter checks each entry (marked unchecked until then).
 
 **Memory trainer.** 60 practice lines in chunks, speakers beside the ring,

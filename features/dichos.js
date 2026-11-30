@@ -65,6 +65,13 @@ function dcStartDrill(g){
   render(); window.scrollTo(0, 0);
 }
 function setDCFilter(f){ dcFilter = f; render(); }
+// A global search hit opens the list on that one dicho, whatever mode the
+// screen was left in (a drill halfway, another group's list).
+function dcOpenOne(id){
+  const d = dcEntry(id);
+  dcHush(); dcMode = 'study'; dcFilter = 'all'; dcQuery = d ? d.es : '';
+  setCategory('dichos'); window.scrollTo(0, 0);
+}
 function dcSearch(value){
   dcQuery = value;
   // Only the list: redrawing the screen would throw away focus mid-word.
@@ -88,8 +95,12 @@ function dcOptionsFor(d){
   const options = shuffle([right, ...own, ...fill]);
   return { options, answer: options.indexOf(right), lures: own.map(x => options.indexOf(x)) };
 }
+// A mixed drill is ten, and always holds every trap: they are what it trains.
 function buildDCDrill(){
-  const list = shuffle(DICHOS.filter(d => dcInGroup(d, dcGroupKey))).slice(0, DC_DRILL_LENGTH);
+  const pool = DICHOS.filter(d => dcInGroup(d, dcGroupKey));
+  const traps = dcGroupKey === 'all' ? pool.filter(d => d.match === 'trap') : [];
+  const rest = shuffle(pool.filter(d => !traps.includes(d))).slice(0, Math.max(0, DC_DRILL_LENGTH - traps.length));
+  const list = shuffle([...traps, ...rest]);
   dcQuestions = list.map(d => Object.assign({ id: d.id }, dcOptionsFor(d)));
   dcIndex = 0; dcAnswers = []; dcRevealed = false; dcEntered = -1;
 }

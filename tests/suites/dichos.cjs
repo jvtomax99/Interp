@@ -59,6 +59,8 @@ function standIns(){
         const bad = [];
         for (let run = 0; run < 60; run++) {
           dcGroupKey = 'all'; buildDCDrill();
+          const trapIds = DICHOS.filter(d => d.match === 'trap').map(d => d.id);
+          if (!trapIds.every(t => dcQuestions.some(q => q.id === t))) bad.push('a mixed drill without every trap');
           for (const q of dcQuestions) {
             const d = DICHOS.find(x => x.id === q.id);
             const o = q.options;
@@ -73,7 +75,7 @@ function standIns(){
         }
         return { bad: [...new Set(bad)].slice(0, 10), len: dcQuestions.length };
       });
-      ok(!drill.bad.length && drill.len === 10, 'drill options, 60 builds: four each, the right one, the trap, no other right answer', drill);
+      ok(!drill.bad.length && drill.len === 10, 'drill, 60 builds: ten, every trap in, four options each, the right one, the trap, no other right answer', drill);
       await page.evaluate(() => { dcMode = 'home'; });
     }
 
@@ -163,6 +165,18 @@ function standIns(){
     ok(!errs.length, 'no page errors', errs);
     const exit = await page.evaluate(() => { [...document.querySelectorAll('.quiz-actions .btn')].find(b => b.textContent === 'All groups').click(); return !!document.querySelector('.dc-hero'); });
     ok(exit, 'All groups goes back to the front page', exit);
+
+    // Leave a drill halfway, then find a dicho with the global search: it opens on that dicho's card.
+    const found = await page.evaluate(async () => {
+      dcStartDrill('all'); answerDC(0); nextDC(); setCategory('home');
+      await new Promise(r => setTimeout(r, 300));
+      gsMatches = collectSearchMatches('tiesto'); const i = gsMatches.findIndex(m => m.group === 'Dichos'); gsGo(i);
+      await new Promise(r => setTimeout(r, 300));
+      const cards = [...document.querySelectorAll('#dcList .dc-card h2')].map(h => h.textContent);
+      return { cat: activeCategory, mode: dcMode, cards, quiz: !!document.querySelector('.quiz-card') };
+    });
+    ok(found.cat === 'dichos' && found.mode === 'study' && found.cards.length === 1 && /tiesto/.test(found.cards[0]) && !found.quiz,
+      'a global search hit opens on that dicho, even after leaving a drill halfway', found);
     await page.context().close();
   }
   await b.close();

@@ -54,12 +54,12 @@ const DICHOS = [
   {
     id:'meando-fuera-del-tiesto', es:'Estás meando fuera del tiesto.',
     means:'What you’re saying has nothing to do with the matter.',
-    say:'You’re missing the point.', en:'', alsoOk:['That’s beside the point.'],
+    say:'That’s got nothing to do with it.', en:'', alsoOk:['That’s beside the point.'],
     match:'trap', trap:'You’re barking up the wrong tree.',
-    careful:'The RAE defines it as getting off the subject, saying something that doesn’t apply. “Barking up the wrong tree” means chasing or blaming the wrong person or thing. It is also crude (mear is to piss): keep the speaker’s tone, no politer and no coarser.',
+    careful:'The RAE defines it as getting off the subject, saying something that doesn’t apply. “Barking up the wrong tree” means chasing or blaming the wrong person or thing. It is crude (mear is to piss) and English has no saying as crude, so render the meaning with the same edge, in your words and tone. No politer, and no coarser than the speaker.',
     register:'crude', rae:['tiesto'],
     heard:'Mija, estás meando fuera del tiesto: estamos hablando de la operación, no del seguro.',
-    heardEn:'Honey, you’re missing the point: we’re talking about the surgery, not the insurance.',
+    heardEn:'Honey, that’s got nothing to do with it: we’re talking about the surgery, not the insurance.',
     esChecked:false
   },
   {
@@ -100,7 +100,7 @@ const DICHOS = [
     means:'When the best isn’t there, I’ll take whatever there is.',
     say:'Beggars can’t be choosers.', en:'Beggars can’t be choosers.',
     match:'close', kin:['a-falta-de-pan'],
-    careful:'Solomo is a cut of meat. Not heard everywhere: if it’s new to you, ask. The Spanish is lighter than the English, often a joke about food.',
+    careful:'Solomo is a cut of meat. If the patient’s wording is new to you, ask. The Spanish is lighter than the English, often a joke about food.',
     register:'neutral',
     heard:'No había gelatina de fresa, así que me comí la de limón. Cuando no hay solomo, de todo como.',
     heardEn:'There was no strawberry Jell-O, so I ate the lemon one. Beggars can’t be choosers.',
@@ -122,7 +122,7 @@ const DICHOS = [
     means:'When you don’t have what you want, you use what there is.',
     say:'Make do with what you have.', en:'',
     match:'none', kin:['solomo'],
-    careful:'No English saying matches; the video’s plain line is a good rendering. “Beggars can’t be choosers” is near but harsher. In Spain it is often “A falta de pan, buenas son tortas.”',
+    careful:'No English saying matches; the video’s plain line is a good rendering. “Beggars can’t be choosers” is near but harsher.',
     register:'neutral',
     heard:'No tenía el inhalador nuevo, así que usé el viejo. A falta de pan, tortillas.',
     heardEn:'I didn’t have the new inhaler, so I used the old one. I made do with what I had.',
@@ -202,12 +202,12 @@ const DICHOS = [
   {
     id:'donde-hubo-fuego', es:'Donde hubo fuego, cenizas quedan.',
     means:'Feelings for a former partner never fully go away.',
-    say:'An old flame never dies.', en:'An old flame never dies.',
-    match:'same',
+    say:'Old flames die hard.', en:'Old flames die hard.',
+    match:'same', alsoOk:['An old flame never dies.'],
     careful:'It is about old love, almost always an ex.',
     register:'neutral',
     heard:'Mi exesposo me trajo hoy al hospital. Donde hubo fuego, cenizas quedan.',
-    heardEn:'My ex-husband brought me to the hospital today. An old flame never dies.',
+    heardEn:'My ex-husband brought me to the hospital today. Old flames die hard.',
     esChecked:false
   },
   {

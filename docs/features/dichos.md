@@ -45,7 +45,8 @@ Sound-Alikes (read, then drill), in the look of CoreCHI Practice.
     differs from Say, a red struck-through **Don't say** line for a trap,
     the note, the clinic line (its own speaker, the dicho picked out) and a
     **Crude** tag where it applies. Filter chips per group, and search.
-- **Drill**: up to ten questions (all of a smaller group). It shows the
+- **Drill**: up to ten questions (all of a smaller group). A mixed drill
+  always holds every trap, then random others. It shows the
   patient's line with the dicho picked out, plus a speaker, and asks which
   rendering keeps what the patient meant. There are four options: the right
   one, the entry's own trap when it has one, and other dichos' renderings,
@@ -58,6 +59,8 @@ Sound-Alikes (read, then drill), in the look of CoreCHI Practice.
   `DOMAIN_ICONS.quote`, colour `#C2763A`), first on Home's study rail, More
   under Study, global search (group "Dichos"), the screen title map,
   precached in `sw.js`, a User Guide answer (`dichos`) and a New lately card.
+  A global search hit opens the list on that dicho (`dcOpenOne`, from
+  `gsGo`), whatever mode the screen was left in.
 - **Checks**: `tests/suites/dichos.cjs`.
 - **Credit**: Jose gives the teammate the "idea" tag with the existing Give
   credit sheet (double-tap the title). No code needed.
@@ -71,6 +74,9 @@ Sound-Alikes (read, then drill), in the look of CoreCHI Practice.
 - Adding the dichos to Term Review, the Daily Drill, Ask the Hub or the
   memory trainer.
 - Saved scores or progress, or recorded human audio.
+- Speech stopping when you leave the screen, and Back from the list or a
+  drill landing on the Dichos front page. Both are as in Sound-Alikes; a fix
+  belongs to both screens at once.
 - More dichos than the video's 20 unless Jose approves them.
 
 ## How similar tools do it (2026-11-30)
@@ -102,6 +108,11 @@ actual mistake rather than recall of a pair.
   monk", and "clothes don't make the man" is the usual idiom
   ([Wiktionary](https://en.wiktionary.com/wiki/the_cowl_does_not_make_the_monk),
   [SpanishDict](https://www.spanishdict.com/translate/El%20h%C3%A1bito%20no%20hace%20al%20monje.)).
+- *Donde hubo fuego*: "Old flames die hard" is the usual idiom; the video's
+  "An old flame never dies" is kept as Also works. Unsourced.
+- *Cuando no hay solomo*: the cold review suggested "Cuando no hay lomo, de
+  todo como" may be the more common wording. Unverified: for the staff
+  interpreter to check.
 - Everything else (the meanings, renderings, notes and every clinic line) was
   written for this list and is unchecked until a staff interpreter flips
   `esChecked`. The clinic lines are invented and hold no patient details.

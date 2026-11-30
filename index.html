@@ -5243,7 +5243,7 @@ function collectSearchMatches(q){
     if(hit(d.es) || hit(d.say) || hit(d.en) || hit(d.means) || hit(d.trap)){
       out.push({ group:'Dichos', icon:ICON_CHAT, color:'#C2763A',
         title:d.es, sub:`Means: ${d.means} \u00b7 Say: ${d.say}`,
-        target:'dichos', rank: starts(d.es) ? 0 : 1 });
+        target:'dichos', dichoId:d.id, rank: starts(d.es) ? 0 : 1 });
     }
   });
 
@@ -5349,6 +5349,8 @@ function gsGo(i){
   if(m.guideId){ openGuideTopic(m.guideId); return; }
   // A term opens on that term, not at the top of its domain.
   if(m.termId){ revealTerm(m.target, m.termId); return; }
+  // A dicho opens on that dicho (features/dichos.js).
+  if(m.dichoId){ dcOpenOne(m.dichoId); return; }
   setCategory(m.target);
 }
 
