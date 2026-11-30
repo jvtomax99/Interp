@@ -4993,6 +4993,9 @@
   .dc-dont s{ color:var(--ink-soft); text-decoration-color:var(--danger); text-decoration-thickness:2px; }
   .dc-also{ margin:6px 0 0; font-size:var(--fs-foot); line-height:1.45; color:var(--ink-soft); }
   .ff-badge.dc-crude{ --ff-color:#8A6420; }
+  /* Patients say / Doctors say: the screen's main switch, so a full 44px thumb target. */
+  .dc-sides{ margin:0 0 17px; }
+  .dc-sides .ff-chip{ min-height:44px; padding-inline:17px; font-size:var(--fs-sub); }
   @media (max-width:900px), (pointer: coarse){
     #dcSearch{ font-size:var(--fs-call); }
   }

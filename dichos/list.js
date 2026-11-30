@@ -1,5 +1,6 @@
-/* The Dichos list (DICHOS, 20 entries): the Dichos screen
-   (features/dichos.js) and global search read it by name. Loaded by a plain
+/* The Dichos lists: DICHOS (20 Spanish sayings patients use) and
+   DOCTOR_IDIOMS (English idioms clinicians use, further down). The Dichos
+   screen (features/dichos.js) and global search read both by name. Loaded by a plain
    <script src> just before index.html's own script. Plain data only: no
    code, and no names from index.html. docs/features/dichos.md. */
 
@@ -248,6 +249,285 @@ const DICHOS = [
     register:'neutral',
     heard:'El doctor dice que baje de peso, pero del dicho al hecho hay mucho trecho.',
     heardEn:'The doctor says to lose weight, but that’s easier said than done.',
+    esChecked:false
+  },
+];
+
+/* ---------- Doctors' idioms (English idioms clinicians say to patients) ----------
+ *
+ * Added 2026-11-30. Clinicians are told to avoid idioms with an interpreter
+ * (AAFP, "Appropriate Use of Medical Interpreters", 2014) and use them all
+ * day anyway. Rendered word for word they confuse or alarm a patient: "hang
+ * in there" as "cuélguese ahí" reads as hanging yourself, and "rule out a
+ * clot" as "eliminar un coágulo" tells the patient they have one.
+ *
+ * Fields, as DICHOS but the other way round:
+ *   id, en      the idiom as the clinician says it
+ *   means       what it actually means, in plain English
+ *   say         the Spanish to use
+ *   alsoOk      other Spanish that also keeps the meaning
+ *   trap        the word-for-word (or near) Spanish that misleads ('' if the
+ *               literal works)
+ *   careful     why, or what to watch for
+ *   group       'outlook' | 'wait' | 'plain' | 'comfort'
+ *   register    'neutral'
+ *   heard       a line the way a clinician might say it
+ *   heardEs     that line rendered
+ *   mark        the words to pick out in the line, when it doesn't hold the
+ *               whole idiom
+ *   esChecked   false until a staff interpreter has checked the Spanish
+ *
+ * Spanish is in usted and avoids gendered endings where it can, so it fits
+ * any patient. Every line is invented and unchecked.
+ */
+const DOCTOR_IDIOMS = [
+  {
+    id:'out-of-the-woods', en:'We’re not out of the woods yet.',
+    means:'The danger hasn’t passed; things could still get worse.',
+    say:'Todavía no está fuera de peligro.', alsoOk:['Todavía no ha pasado el peligro.'],
+    trap:'Todavía no hemos salido del bosque.',
+    careful:'Clinicians say “we” and mean the patient. Keep clear who is still in danger.',
+    group:'outlook', register:'neutral',
+    heard:'Her fever is down, but we’re not out of the woods yet.',
+    heardEs:'Le bajó la fiebre, pero todavía no está fuera de peligro.',
+    esChecked:false
+  },
+  {
+    id:'touch-and-go', en:'It’s touch and go.',
+    mark:'touch and go',
+    means:'The outcome is very uncertain and could go either way, often life or death.',
+    say:'Es muy incierto; puede salir bien o mal.', alsoOk:['Es crítico; no sabemos cómo va a salir.'],
+    trap:'Es tocar y irse.',
+    careful:'Usually about survival. “Delicado” or “grave” says serious, but not that it could go either way: keep the uncertainty.',
+    group:'outlook', register:'neutral',
+    heard:'The next 24 hours are touch and go.',
+    heardEs:'Las próximas 24 horas son críticas; puede salir bien o mal.',
+    esChecked:false
+  },
+  {
+    id:'long-shot', en:'It’s a long shot.',
+    mark:'a long shot',
+    means:'It’s unlikely to work.',
+    say:'Hay pocas probabilidades de que funcione.',
+    trap:'Es un tiro largo.',
+    careful:'It says unlikely, not impossible. If the clinician adds that it’s worth trying, render that too; don’t add it yourself.',
+    group:'outlook', register:'neutral',
+    heard:'This medication is a long shot, but we’d like to try it.',
+    heardEs:'Hay pocas probabilidades de que este medicamento funcione, pero nos gustaría probarlo.',
+    esChecked:false
+  },
+  {
+    id:'on-the-mend', en:'You’re on the mend.',
+    means:'You’re getting better.',
+    say:'Se está recuperando.',
+    trap:'Está en el arreglo.',
+    group:'outlook', register:'neutral',
+    heard:'Your numbers look good. You’re on the mend.',
+    heardEs:'Sus resultados se ven bien. Se está recuperando.',
+    esChecked:false
+  },
+  {
+    id:'turned-the-corner', en:'He’s turned the corner.',
+    means:'The worst is over and he’s starting to improve.',
+    say:'Ya pasó lo peor y está mejorando.',
+    trap:'Ya dobló la esquina.',
+    group:'outlook', register:'neutral',
+    heard:'Since the new antibiotic, he’s turned the corner.',
+    heardEs:'Desde que empezó el nuevo antibiótico, ya pasó lo peor y está mejorando.',
+    esChecked:false
+  },
+  {
+    id:'back-on-your-feet', en:'We’ll have you back on your feet in no time.',
+    means:'You’ll recover and get back to normal soon.',
+    say:'Pronto se va a recuperar.', alsoOk:['Pronto va a poder volver a sus actividades.'],
+    trap:'Pronto lo vamos a tener de vuelta en sus pies.',
+    careful:'It is about recovering, not walking. With a patient who can’t stand, the literal would be cruel.',
+    group:'outlook', register:'neutral',
+    heard:'The surgery went well. We’ll have you back on your feet in no time.',
+    heardEs:'La cirugía salió bien. Pronto se va a recuperar.',
+    esChecked:false
+  },
+  {
+    id:'keep-an-eye', en:'Let’s keep an eye on it.',
+    means:'We’ll watch it over time; no treatment for now.',
+    say:'Vamos a vigilarlo.', alsoOk:['Vamos a estar pendientes de eso.'],
+    trap:'Vamos a mantener un ojo en eso.',
+    careful:'It means watching, not ignoring. Patients can hear “nothing will be done”: make sure the follow-up comes through.',
+    group:'wait', register:'neutral',
+    heard:'The spot on your lung is small. Let’s keep an eye on it.',
+    heardEs:'La mancha en el pulmón es pequeña. Vamos a vigilarla.',
+    esChecked:false
+  },
+  {
+    id:'wait-and-see', en:'Let’s wait and see.',
+    means:'We’ll wait for time or results before deciding.',
+    say:'Vamos a esperar a ver cómo evoluciona.', alsoOk:['Vamos a esperar y ver.'],
+    trap:'',
+    careful:'This one carries over almost word for word. “A ver cómo sigue” sounds natural.',
+    group:'wait', register:'neutral',
+    heard:'The swelling may go down on its own. Let’s wait and see.',
+    heardEs:'Puede que la hinchazón baje sola. Vamos a esperar a ver cómo evoluciona.',
+    esChecked:false
+  },
+  {
+    id:'play-it-by-ear', en:'We’ll play it by ear.',
+    means:'We’ll decide as we go, depending on how things develop.',
+    say:'Vamos a ir decidiendo según cómo vaya.',
+    trap:'Lo vamos a tocar de oído.',
+    careful:'“Tocar de oído” is real Spanish, but for playing music without sheet music. It won’t carry “decide as we go”.',
+    group:'wait', register:'neutral',
+    heard:'We’ll play it by ear with the pain medicine after surgery.',
+    heardEs:'Con el medicamento para el dolor después de la cirugía, vamos a ir decidiendo según cómo vaya.',
+    esChecked:false
+  },
+  {
+    id:'jury-is-out', en:'The jury is still out.',
+    means:'It isn’t known yet; the evidence is unclear.',
+    say:'Todavía no se sabe con certeza.',
+    trap:'El jurado todavía está afuera.',
+    careful:'A patient can hear “jurado” as something legal. Nothing here is in court.',
+    group:'wait', register:'neutral',
+    heard:'The jury is still out on whether that diet helps.',
+    heardEs:'Todavía no se sabe con certeza si esa dieta ayuda.',
+    esChecked:false
+  },
+  {
+    id:'cross-that-bridge', en:'We’ll cross that bridge when we come to it.',
+    means:'We’ll deal with that if and when it happens.',
+    say:'Si llega a pasar, lo vemos en ese momento.', alsoOk:['Si llega el momento, lo vemos.'],
+    trap:'Cruzaremos ese puente cuando lleguemos a él.',
+    group:'wait', register:'neutral',
+    heard:'Dialysis? We’ll cross that bridge when we come to it.',
+    heardEs:'¿Diálisis? Si llega a pasar, lo vemos en ese momento.',
+    esChecked:false
+  },
+  {
+    id:'rule-out', en:'We want to rule out a blood clot.',
+    means:'We want to make sure it is NOT a blood clot.',
+    say:'Queremos descartar un coágulo.',
+    trap:'Queremos eliminar un coágulo.',
+    careful:'“Eliminar” says there is a clot to remove. “Descartar” says they are checking there isn’t one. It changes what the patient thinks they have.',
+    group:'wait', register:'neutral',
+    heard:'Your leg is swollen, so we want to rule out a blood clot.',
+    heardEs:'Tiene la pierna hinchada, así que queremos descartar un coágulo.',
+    esChecked:false
+  },
+  {
+    id:'sugarcoat', en:'I won’t sugarcoat it.',
+    means:'I’ll say it directly, though it’s hard news.',
+    say:'Le voy a hablar con franqueza.', alsoOk:['Se lo voy a decir sin rodeos.'],
+    trap:'No se lo voy a cubrir de azúcar.',
+    careful:'It warns that bad news is coming. Keep the warning: the patient needs that second to brace.',
+    group:'plain', register:'neutral',
+    heard:'I won’t sugarcoat it: the infection has spread.',
+    heardEs:'Le voy a hablar con franqueza: la infección se ha extendido.',
+    esChecked:false
+  },
+  {
+    id:'bottom-line', en:'The bottom line is you need surgery.',
+    means:'The most important point is that you need surgery.',
+    say:'Lo más importante es que necesita cirugía.', alsoOk:['En resumen, necesita cirugía.'],
+    trap:'La línea de fondo es que necesita cirugía.',
+    group:'plain', register:'neutral',
+    heard:'We tried the medicines. The bottom line is you need surgery.',
+    heardEs:'Ya probamos los medicamentos. Lo más importante es que necesita cirugía.',
+    esChecked:false
+  },
+  {
+    id:'red-flag', en:'That’s a red flag.',
+    mark:'a red flag',
+    means:'That’s a warning sign of something serious.',
+    say:'Esa es una señal de alarma.',
+    trap:'Esa es una bandera roja.',
+    careful:'“Bandera roja” is spreading in some Spanish, but not every patient will know it. “Señal de alarma” is clear to all.',
+    group:'plain', register:'neutral',
+    heard:'Blood in your stool is a red flag. Call us right away.',
+    heardEs:'La sangre en las heces es una señal de alarma. Llámenos enseguida.',
+    esChecked:false
+  },
+  {
+    id:'ballpark', en:'Just give me a ballpark number.',
+    means:'Give me a rough estimate.',
+    say:'Dígame un número aproximado.', alsoOk:['Más o menos, ¿cuántos?'],
+    trap:'Deme un número de estadio.',
+    group:'plain', register:'neutral',
+    heard:'How many cigarettes a day? Just give me a ballpark number.',
+    heardEs:'¿Cuántos cigarrillos al día? Dígame un número aproximado.',
+    esChecked:false
+  },
+  {
+    id:'hang-in-there', en:'Hang in there.',
+    means:'Keep going; don’t give up.',
+    say:'Ánimo, no se rinda.', alsoOk:['Aguante, ánimo.'],
+    trap:'Cuélguese ahí.',
+    careful:'Word for word it reads as hanging yourself. Never render it literally.',
+    group:'comfort', register:'neutral',
+    heard:'I know the treatment is hard. Hang in there.',
+    heardEs:'Sé que el tratamiento es difícil. Ánimo, no se rinda.',
+    esChecked:false
+  },
+  {
+    id:'under-the-weather', en:'Are you feeling under the weather?',
+    mark:'under the weather',
+    means:'Are you feeling a bit sick?',
+    say:'¿Se siente un poco mal?',
+    trap:'¿Se siente bajo el clima?',
+    group:'comfort', register:'neutral',
+    heard:'You seem a little under the weather today.',
+    heardEs:'Parece que hoy se siente un poco mal.',
+    esChecked:false
+  },
+  {
+    id:'bite-the-bullet', en:'Sometimes you have to bite the bullet.',
+    means:'Sometimes you have to accept something unpleasant because it’s needed.',
+    say:'A veces hay que hacerlo aunque cueste.', alsoOk:['A veces hay que aguantarse.'],
+    trap:'A veces hay que morder la bala.',
+    group:'comfort', register:'neutral',
+    heard:'I know the shots hurt, but sometimes you have to bite the bullet.',
+    heardEs:'Sé que las inyecciones duelen, pero a veces hay que hacerlo aunque cueste.',
+    esChecked:false
+  },
+  {
+    id:'good-hands', en:'You’re in good hands.',
+    means:'The people caring for you are skilled; you can trust them.',
+    say:'Está en buenas manos.',
+    trap:'',
+    careful:'The same saying exists in Spanish. Use it.',
+    group:'comfort', register:'neutral',
+    heard:'Dr. Lee has done this hundreds of times. You’re in good hands.',
+    heardEs:'Dr. Lee ha hecho esto cientos de veces. Está en buenas manos.',
+    esChecked:false
+  },
+  {
+    id:'piece-of-cake', en:'This procedure is a piece of cake.',
+    means:'This procedure is very easy.',
+    say:'Este procedimiento es muy sencillo.', alsoOk:['Este procedimiento es pan comido.'],
+    trap:'Este procedimiento es un pedazo de pastel.',
+    careful:'Promise no more than the clinician did: easy for them may not feel easy to the patient.',
+    group:'comfort', register:'neutral',
+    heard:'Don’t worry, this procedure is a piece of cake.',
+    heardEs:'No se preocupe, este procedimiento es muy sencillo.',
+    esChecked:false
+  },
+  {
+    id:'sleep-on-it', en:'Why don’t you sleep on it?',
+    means:'Take the night to think before you decide.',
+    say:'¿Por qué no lo piensa con calma esta noche?', alsoOk:['Consúltelo con la almohada.'],
+    trap:'¿Por qué no duerme sobre eso?',
+    group:'comfort', register:'neutral',
+    heard:'You don’t have to decide about the surgery today. Why don’t you sleep on it?',
+    heardEs:'No tiene que decidir hoy lo de la cirugía. ¿Por qué no lo piensa con calma esta noche?',
+    esChecked:false
+  },
+  {
+    id:'take-it-easy', en:'Take it easy for a few days.',
+    means:'Rest and avoid effort for a few days.',
+    say:'Descanse y no haga esfuerzos por unos días.',
+    trap:'Tómelo con calma por unos días.',
+    careful:'“Tómelo con calma” can mean don’t worry or don’t rush. After a procedure the clinician means physical rest, so say that plainly.',
+    group:'comfort', register:'neutral',
+    heard:'After the biopsy, take it easy for a few days.',
+    heardEs:'Después de la biopsia, descanse y no haga esfuerzos por unos días.',
     esChecked:false
   },
 ];
