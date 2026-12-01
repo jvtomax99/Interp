@@ -114,6 +114,14 @@ the bell and Notifications screen.
 **Training and Events.** A daily check of CE feeds (`api/check-events.js`).
 - Done when: a new CE event shows in the app within a day of being posted.
 
+**Classes (planned, not built).** Bilingual study units on one clinical
+topic: lessons in English and Spanish, narration, vocabulary that joins the
+glossary, a self-check. First class: LVAD teaching. `docs/features/classes.md`.
+- Done when: an interpreter opens Classes, picks LVAD teaching, reads and
+  hears the lessons in English and Spanish on a phone, takes the self-check,
+  finds the class words in the glossary and Term Review, and can reopen the
+  class with no signal.
+
 **Team access and email sign-in.** Team code, members only, regions;
 email code sign-in, one account on every phone, practice and settings
 synced, titles by account.
