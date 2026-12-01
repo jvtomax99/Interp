@@ -5032,6 +5032,7 @@
     font-size:var(--fs-call); color:var(--ink-soft); }
   .cls-empty p{ margin:0; }
   .cls-btn{ min-height:44px; font-size:var(--fs-sub); }
+  .section-head .head-action.cls-up{ min-height:44px; }   /* a thumb's size: it's the way out of a class */
 
   .cls-unchecked{ margin:0 0 var(--sp-3); padding:var(--sp-2) var(--sp-3); border-radius:var(--r-sm); background:var(--warn-soft); color:var(--warn);
     font-size:var(--fs-foot); line-height:1.45; letter-spacing:var(--tr-sm); }
@@ -5095,15 +5096,19 @@
 
   /* Sideways on a phone: the slide fills the screen over the bars, and the
      controls stand upright in the space beside the 16:9 picture. */
-  @media (orientation:landscape) and (max-height:540px){
-    .cls-stage{ position:fixed; inset:0; z-index:1500; aspect-ratio:auto; border-radius:0; box-shadow:none; background:#0E1420; }
-    .cls-bar{ position:fixed; z-index:1501; right:max(8px, env(safe-area-inset-right)); top:50%; translate:0 -50%; margin:0; padding:5px;
+  /* Touch screens only: a short or zoomed desktop window keeps the normal
+     page. Above the tab bar and Dr. Smiley (60), under sheets and toasts. */
+  @media (orientation:landscape) and (max-height:540px) and (pointer:coarse){
+    .cls-stage{ position:fixed; inset:0; z-index:90; aspect-ratio:auto; border-radius:0; box-shadow:none; background:#0E1420; }
+    .cls-bar{ position:fixed; z-index:91; right:max(8px, env(safe-area-inset-right)); top:50%; translate:0 -50%; margin:0; padding:5px;
       border-radius:999px; background:var(--glass-bg); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
       box-shadow:var(--sh-2); }
     .cls-ctl{ flex-direction:column; gap:var(--sp-1); margin:0; }
     .cls-listen{ flex:none; width:48px; padding:0; }
     .cls-listen-label, .cls-listen-len{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-    .cls-prog, .cls-listen-note{ display:none; }
+    .cls-prog{ display:none; }
+    .cls-listen-note{ position:fixed; z-index:91; left:50%; bottom:max(10px, env(safe-area-inset-bottom)); translate:-50% 0; margin:0;
+      padding:var(--sp-1) var(--sp-3); border-radius:999px; background:var(--paper); box-shadow:var(--sh-2); white-space:nowrap; }
   }
   @media (prefers-reduced-motion:reduce){
     .cls-card{ animation:none; }

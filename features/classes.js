@@ -72,6 +72,14 @@ function clsOpen(id, from){
   setCategory('class');
   window.scrollTo(0, 0);
 }
+// "All classes": back to the library. Came from it? Then it's Back, so the
+// library's own Back still leads where you were before.
+function clsUp(){
+  clsHush();
+  const prev = typeof navStack !== 'undefined' && navStack[navStack.length - 1];
+  if(prev && prev.id === 'classes'){ try{ history.back(); return; }catch(e){} }
+  setCategory('classes');
+}
 function clsGo(step){
   const c = clsFind(CLS.id);
   if(!c) return;
@@ -80,14 +88,23 @@ function clsGo(step){
   clsHush();
   CLS.at = at;
   clsSavePlace(c.id, at);
+  // The control you used keeps the focus across the redraw (keyboard, screen reader).
+  const a = document.activeElement, keep = a && a.matches && a.matches('.cls-nav, .cls-listen')
+    ? (a.classList.contains('cls-listen') ? '.cls-listen' : `.cls-nav[aria-label="${a.getAttribute('aria-label')}"]`) : '';
   renderContent();
-  // Read to the bottom and tapped Next: the new slide starts at its picture.
+  if(keep){ const k = document.querySelector('#content ' + keep); if(k && !k.disabled) k.focus({ preventScroll: true }); }
+  // Read down the text and tapped Next: the new slide starts at its picture,
+  // just under the top bar (sideways the picture is the whole screen anyway).
   const stage = document.querySelector('#content .cls-stage');
-  if(stage && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: 'start' });
+  const bar = document.querySelector('.topbar-global');
+  const under = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+  if(stage && getComputedStyle(stage).position !== 'fixed' && stage.getBoundingClientRect().top < under + 4){
+    window.scrollTo(0, Math.max(0, window.scrollY + stage.getBoundingClientRect().top - under - 13));
+  }
 }
 // Swipe on the picture: a clear sideways move, not a scroll.
 function clsTouchStart(e){
-  const t = e.touches && e.touches[0];
+  const t = e.touches && e.touches.length === 1 && e.touches[0];   // two fingers are a pinch, not a swipe
   CLS.touch = t ? { x: t.clientX, y: t.clientY } : null;
 }
 function clsTouchEnd(e){
@@ -124,10 +141,20 @@ function clsListen(){
   if(!ac || !window.fetch) return fail();
   CLS_AUDIO.state = 'loading'; CLS_AUDIO.note = ''; clsPaintListen();
   const url = clsUrl(c, s.audio);
-  const got = CLS_AUDIO.got[url] || (CLS_AUDIO.got[url] = fetch(url)
-    .then(r => { if(!r.ok) throw new Error('clip ' + r.status); return r.arrayBuffer(); }));
+  let got = CLS_AUDIO.got[url];
+  if(!got){
+    const stop = window.AbortController ? new AbortController() : null;
+    got = CLS_AUDIO.got[url] = fetch(url, stop ? { signal: stop.signal } : undefined)
+      .then(r => { if(!r.ok) throw new Error('clip ' + r.status); return r.arrayBuffer(); });
+    got.stop = stop;
+  }
   got.catch(() => { if(CLS_AUDIO.got[url] === got) delete CLS_AUDIO.got[url]; });
-  const late = new Promise((_, no) => setTimeout(() => no(new Error('slow')), CLS_CLIP_WAIT));
+  // Too slow: give up on this download, so trying again starts a fresh one
+  // instead of waiting on a stalled one for the rest of the visit.
+  const late = new Promise((_, no) => setTimeout(() => {
+    no(new Error('slow'));
+    if(CLS_AUDIO.got[url] === got){ delete CLS_AUDIO.got[url]; if(got.stop) try{ got.stop.abort(); }catch(e){} }
+  }, CLS_CLIP_WAIT));
   Promise.race([got, late])
     .then(bytes => new Promise((ok, no) => ac.decodeAudioData(bytes.slice(0), ok, no)))
     .then(buffer => {
@@ -213,7 +240,11 @@ function renderClassPlayer(){
   const c = clsFind(CLS.id);
   if(!c){
     // Reloaded on the player, or the list isn't in yet: the library.
-    if(CLS.list){ setTimeout(() => setCategory('classes'), 0); return ''; }
+    // (as Back, so the missing player isn't added to the history again).
+    if(CLS.list){ setTimeout(() => { if(activeCategory === 'class') setCategory('classes', true); }, 0); return ''; }
+    if(CLS.failed) return `<div class="section-head"><h1>Classes</h1></div>
+      <div class="cls-empty"><p>Couldn’t load the class. Check the signal and try again.</p>
+        <button type="button" class="btn btn-primary cls-btn" onclick="clsRetry()">Try again</button></div>`;
     return `<div class="section-head"><h1>Classes</h1></div><div class="cls-empty" aria-busy="true"><p>Loading the class…</p></div>`;
   }
   const n = c.slides.length, at = CLS.at, s = c.slides[at];
@@ -227,11 +258,11 @@ function renderClassPlayer(){
     <div class="cls-end">
       <p>End of the class.</p>
       <button type="button" class="btn btn-ghost cls-btn" onclick="clsGo(-${n - 1})">Start again</button>
-      <button type="button" class="btn btn-primary cls-btn" onclick="setCategory('classes')">All classes</button>
+      <button type="button" class="btn btn-primary cls-btn" onclick="clsUp()">All classes</button>
     </div>` : '';
   return `
     <div class="section-head"><h1>${escapeHtml(c.title.en)}</h1><span class="sub">slide ${at + 1} of ${n}</span>
-      <button class="head-action" onclick="clsHush(); setCategory('classes')">All classes</button></div>
+      <button class="head-action cls-up" onclick="clsUp()">All classes</button></div>
     ${unchecked}
     <div class="cls-stage is-${s.tone === 'dark' ? 'dark' : 'light'}" ontouchstart="clsTouchStart(event)" ontouchend="clsTouchEnd(event)">
       <img class="cls-pic" src="${escapeAttr(clsUrl(c, s.picture))}" alt="Slide ${at + 1}: ${escapeAttr(s.title.en)}" width="1920" height="1080" decoding="async">
@@ -240,9 +271,9 @@ function renderClassPlayer(){
       <div class="cls-prog" role="progressbar" aria-label="Progress" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${at + 1}"><i style="width:${pct}%"></i></div>
       <div class="cls-ctl">
         <button type="button" class="cls-nav" onclick="clsGo(-1)" aria-label="Previous slide"${at === 0 ? ' disabled' : ''}>${ICON_CHEVRON_LEFT}</button>
-        <button type="button" class="cls-listen${st === 'playing' ? ' is-playing' : ''}" onclick="clsListen()" aria-pressed="${st === 'playing'}">
+        <button type="button" class="cls-listen${st === 'playing' ? ' is-playing' : st === 'loading' ? ' is-loading' : ''}" onclick="clsListen()" aria-pressed="${st === 'playing'}">
           <span class="cls-listen-ic" aria-hidden="true">${ICON_SPEAKER}</span>
-          <span class="cls-listen-label">${st === 'playing' ? 'Stop' : 'Listen'}</span>
+          <span class="cls-listen-label">${st === 'playing' ? 'Stop' : st === 'loading' ? 'Loading…' : 'Listen'}</span>
           <span class="cls-listen-len">${clsClock(s.seconds)}</span>
         </button>
         <span class="cls-count" aria-hidden="true">${at + 1} / ${n}</span>

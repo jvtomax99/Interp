@@ -335,6 +335,15 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
 
 ## Later (only when the trigger happens)
 
+- **Classes, two cache leftovers** (review of step 2, 2026-12-01). Slide
+  pictures carry no hash in their names, so after a deck is re-exported the
+  first view of each slide can show the old picture beside the new text;
+  and clips carried over deploys are never dropped, so each re-recording
+  leaves the old ones (about 6 MB a class) in the phone's cache. Dichos
+  has the same second one. Trigger: the first re-export or the ElevenLabs
+  re-recording (2026-12-12): give pictures a hash like the clips, and drop
+  carried clips no class points at.
+
 - **Dichos, next versions** (`docs/features/dichos.md`, "Not in this
   version"). Trigger: the team has used the 20 and asks for more.
   1. *Teammates add the dichos they hear on the floor.* Needs a Firestore

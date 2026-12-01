@@ -16,11 +16,16 @@ const ok = (c, m, d) => { console.log((c ? '  PASS ' : '  FAIL ') + m + (c || d 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function standIns(){
-  window.__fetched = []; window.__clips = []; window.__stops = 0; window.__clipFail = null;
+  window.__fetched = []; window.__clips = []; window.__stops = 0; window.__clipFail = null; window.__clipHold = null;
   const realFetch = window.fetch.bind(window);
   window.fetch = (u, o) => {
     const url = String(u && u.url || u);
     if (window.__clipFail && url.includes(window.__clipFail)) { __fetched.push({ url, status: 404 }); return Promise.resolve(new Response(null, { status: 404 })); }
+    // Held: the download finishes only when the test lets it (__release()).
+    if (window.__clipHold && url.includes(window.__clipHold)) {
+      __fetched.push({ url, status: 'held' });
+      return new Promise(ok => { window.__release = () => realFetch(u, o).then(ok); });
+    }
     return realFetch(u, o).then(r => { if (/classes\/.*\/audio\//.test(url)) __fetched.push({ url, status: r.status }); return r; });
   };
   window.AudioContext = class {
@@ -133,10 +138,34 @@ const tapAt = (page, sel) => page.evaluate(s => {
     const fail = await page.evaluate(() => ({ note: document.querySelector('.cls-listen-note').textContent, hidden: document.querySelector('.cls-listen-note').hidden, label: document.querySelector('.cls-listen-label').textContent }));
     ok(!fail.hidden && /Couldn’t load the narration/.test(fail.note) && fail.label === 'Listen', 'a clip that won\'t load says so', fail);
     await page.evaluate(() => { __clipFail = null; });
+    if (device === 'landscape') {
+      const shown = await page.evaluate(() => { const n = document.querySelector('.cls-listen-note'), r = n.getBoundingClientRect(); return { display: getComputedStyle(n).display, w: r.width, inView: r.bottom <= innerHeight && r.top >= 0 }; });
+      ok(shown.display !== 'none' && shown.w > 0 && shown.inView, 'sideways, the failed-clip note is still on screen', shown);
+    }
+
+    // Stop, Next or a redraw while the clip is still downloading: nothing
+    // plays later, and the button never lies about what it's doing.
+    await page.evaluate(() => { __clipHold = 'audio/power.'; __clips.length = 0; document.querySelector('.cls-listen').click(); });
+    await wait(150);
+    const loading = await page.evaluate(() => document.querySelector('.cls-listen-label').textContent);
+    await page.evaluate(() => renderContent()); await wait(150);
+    const redrawn = await page.evaluate(() => ({ label: document.querySelector('.cls-listen-label').textContent, cls: document.querySelector('.cls-listen').className }));
+    ok(loading === 'Loading…' && redrawn.label === 'Loading…' && /is-loading/.test(redrawn.cls), 'a redraw while it loads still says Loading…', { loading, redrawn });
+    await page.evaluate(() => document.querySelector('.cls-listen').click()); await wait(100);   // Stop, while loading
+    await page.evaluate(() => { __release(); }); await wait(600);
+    const late = await page.evaluate(() => ({ clips: __clips.length, label: document.querySelector('.cls-listen-label').textContent }));
+    ok(late.clips === 0 && late.label === 'Listen', 'a clip that arrives after Stop doesn\'t play', late);
+    await page.evaluate(() => { CLS_AUDIO.got = {}; __clipHold = 'audio/power.'; document.querySelector('.cls-listen').click(); }); await wait(150);
+    await page.evaluate(() => document.querySelectorAll('.cls-nav')[1].click()); await wait(100);
+    await page.evaluate(() => { __release(); }); await wait(600);
+    const late2 = await page.evaluate(() => ({ clips: __clips.length, at: CLS.at }));
+    ok(late2.clips === 0 && late2.at === 9, 'nor after moving to the next slide', late2);
+    await page.evaluate(() => { __clipHold = null; clsGo(-1); });
+    await wait(300);
 
     // The text under the picture.
     const text = await page.evaluate(() => {
-      const sizes = [...document.querySelectorAll('.cls-p, .cls-block-h, .cls-word dt, .cls-word dd')].map(e => parseFloat(getComputedStyle(e).fontSize));
+      const sizes = [...document.querySelectorAll('.cls-p, .cls-block-h, .cls-word dt, .cls-word dd, h2.cls-title, p.cls-title')].map(e => parseFloat(getComputedStyle(e).fontSize));
       return { min: Math.min(...sizes), n: sizes.length, es: document.querySelectorAll('.cls-text [lang="es"]').length,
         title: document.querySelector('.cls-title').textContent };
     });
@@ -144,7 +173,7 @@ const tapAt = (page, sel) => page.evaluate(s => {
     ok(text.es >= 2 && text.title === 'Never both power sources at once.', 'the Spanish lines are marked Spanish', text);
 
     // The controls take the tap.
-    for (const sel of ['.cls-nav', '.cls-listen', '.cls-ctl .cls-nav:last-child']) {
+    for (const sel of ['.cls-nav', '.cls-listen', '.cls-ctl .cls-nav:last-child'].concat(device === 'landscape' ? [] : ['.head-action.cls-up'])) {
       const t = await tapAt(page, sel);
       ok(t.w >= 44 && t.h >= 44 && t.mine, `${sel} is 44px or more and gets the tap`, t);
     }
@@ -160,6 +189,15 @@ const tapAt = (page, sel) => page.evaluate(s => {
       ok(land.barLeft >= land.slideRight - 1, 'the controls stand beside the slide, not on it', land);
     }
     await page.screenshot({ path: O + tag + '-slide9.png' });
+
+    // The last slide: Start again and All classes, thumb-sized.
+    if (device === 'iphone' && !dark) {
+      await page.evaluate(() => clsGo(99)); await wait(400);
+      await page.evaluate(() => document.querySelector('.cls-end').scrollIntoView({ block: 'center' })); await wait(300);
+      const ends = await page.evaluate(() => [...document.querySelectorAll('.cls-end .btn')].map(b => { const r = b.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { t: b.textContent, h: Math.round(r.height), mine: h === b || b.contains(h) }; }));
+      ok(ends.length === 2 && ends.every(e => e.h >= 44 && e.mine), 'the last slide offers Start again and All classes', ends);
+      await page.evaluate(() => clsGo(-17)); await wait(300);
+    }
 
     // The place is kept, and the card offers Continue.
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('ih_classPlace') || '{}').lvad);
@@ -181,8 +219,35 @@ const tapAt = (page, sel) => page.evaluate(s => {
     await page.evaluate(() => navigateBack()); await wait(600);
     const back2 = await page.evaluate(() => activeCategory);
     ok(back1.cat === 'classes' && back1.stops === before + 1 && back2 === 'home', 'Back goes to the library (stopping the sound), then Home', { back1: back1.cat, stopped: back1.stops - before, back2 });
+    // All classes, from a player opened from the library, is Back: the library's Back then leads Home.
+    await page.evaluate(() => setCategory('classes')); await wait(500);
+    await page.evaluate(() => clsOpen('lvad')); await wait(500);
+    await page.evaluate(() => clsUp()); await wait(700);
+    const up = await page.evaluate(() => activeCategory);
+    await page.evaluate(() => navigateBack()); await wait(600);
+    const upBack = await page.evaluate(() => activeCategory);
+    ok(up === 'classes' && upBack === 'home', 'All classes returns to the library without adding a step', { up, upBack });
+    // Leaving by the tab bar stops the sound too.
+    if (device === 'iphone' && !dark) {
+      await page.evaluate(() => clsOpen('lvad')); await wait(500);
+      await page.evaluate(() => document.querySelector('.cls-listen').click()); await wait(400);
+      const s0 = (await state(page)).stops;
+      await page.evaluate(() => document.querySelector('.tabbar-btn[aria-label="Chat"]').click()); await wait(700);
+      ok((await page.evaluate(() => __stops)) === s0 + 1, 'leaving by the tab bar stops the sound');
+    }
 
     ok(errors.length === 0, 'no page errors', errors);
+    await page.context().close();
+  }
+  // A short or zoomed desktop window (no touch) keeps the normal page: the
+  // slide never covers the screen with no way out.
+  {
+    const { page } = await L.boot(b, { device: 'desktop' });
+    await page.setViewportSize({ width: 1000, height: 430 });
+    await page.evaluate(() => setCategory('classes')); await wait(1200);
+    await page.evaluate(() => clsOpen('lvad', 0)); await wait(700);
+    const pos = await page.evaluate(() => getComputedStyle(document.querySelector('.cls-stage')).position);
+    ok(pos !== 'fixed', 'a short desktop window keeps the slide in the page', pos);
     await page.context().close();
   }
   await b.close();
