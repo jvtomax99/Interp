@@ -692,6 +692,7 @@
 <script src="./features/false-friends.js"></script>
 <script src="./features/sound-alikes.js"></script>
 <script src="./features/dichos.js"></script>
+<script src="./features/classes.js"></script>
 <script src="./features/knowledge-brain.js"></script>
 <script src="./features/guide-front.js"></script>
 <script src="./features/doctor-sheets.js"></script>
@@ -5680,6 +5681,7 @@ function getToolTiles(){
     { id:'falsefriends', name:'False Friends',     color:'#A85468', icon: DOMAIN_ICONS.book,   count: FALSE_FRIENDS.length, label:'traps' },
     { id:'soundalikes', name:'Sound-Alikes',       color:'#7A5BA8', icon: DOMAIN_ICONS.ear,    count: SOUND_ALIKES.length, label:'sets' },
     { id:'dichos',    name:'Dichos',               color:'#C2763A', icon: DOMAIN_ICONS.quote,  count: DICHOS.length + DOCTOR_IDIOMS.length, label:'sayings' },
+    { id:'classes',   name:'Classes',              color:'#3F6FB5', icon: DOMAIN_ICONS.layers, count: CLS.list ? CLS.list.length : null, label: CLS.list && CLS.list.length === 1 ? 'class' : 'classes' },
     { id:'chat',      name:'Team Chat',            color:'#2E8BD0', icon: DOMAIN_ICONS.chat,   count: CHAT_MESSAGES.length, label: CHAT_MESSAGES.length===1?'message':'messages' },
     { id:'providers', name:'Provider Pictures',     color:'#6F97AC', icon: DOMAIN_ICONS.person, count: PROVIDERS.length, label: PROVIDERS.length===1?'provider':'providers' },
     { id:'find-doctor', name:'Find a Doctor',       color:'#0079BD', icon: DOMAIN_ICONS.search, count: null, label: '', externalUrl: 'https://doctors.hackensackmeridianhealth.org/' },
@@ -6248,9 +6250,9 @@ function closeGuideSection(){ guideSection = null; refreshGuideList(); }
 const GUIDE_POPULAR = ['name', 'notfound', 'offline', 'edit'];
 // Newest first. A new feature gets a card here; the oldest drops off (its answer stays).
 const GUIDE_NEWS = [
-  { id:'dichos',      tone:'gd-n1', pin:'pins/chat.webp',             eyebrow:'A dicho, or a doctor\'s idiom?', title:'Dichos: what 20 Spanish sayings really mean, and now 23 idioms doctors say, like out of the woods, with the Spanish to use and the word-for-word trap. Then drill them' },
-  { id:'offline',     tone:'gd-n2', pin:'pins/doctor-prep.webp',      eyebrow:'No signal by the bedside?', title:'A doctor, a tip or a doctor\'s team term saved with no signal is kept on your phone and sent when the signal is back' },
-  { id:'checklink',   tone:'gd-n3', pin:'pins/directory.webp',        eyebrow:'Does that link still open?', title:'Check link, under Source link when you add or edit a term and on every Link Directory row, says if the page opens, moved, is gone, or it couldn\'t tell' },
+  { id:'classes',     tone:'gd-n1', pin:'pins/education.webp',        eyebrow:'An LVAD teaching tomorrow?', title:'Classes: watch and hear a short class slide by slide, English then Spanish, with the text written out under each slide. First one: LVAD teaching' },
+  { id:'dichos',      tone:'gd-n2', pin:'pins/chat.webp',             eyebrow:'A dicho, or a doctor\'s idiom?', title:'Dichos: what 20 Spanish sayings really mean, and now 23 idioms doctors say, like out of the woods, with the Spanish to use and the word-for-word trap. Then drill them' },
+  { id:'offline',     tone:'gd-n3', pin:'pins/doctor-prep.webp',      eyebrow:'No signal by the bedside?', title:'A doctor, a tip or a doctor\'s team term saved with no signal is kept on your phone and sent when the signal is back' },
 ];
 // The "Asking Dr. Smiley" tile shows the Hub's mark, not his face: one Dr.
 // Smiley at a time, and the one on this page is in the search box.
@@ -6387,7 +6389,7 @@ const GUIDE_STEPS = {
 // Which "Show me" each answer offers (keys of GUIDE_COACH).
 const GUIDE_SHOW = { name:'name', noname:'name', askmoves:'name', edit:'dots', history:'dots', attach:'dots', askexplain:'dots',
   askwhat:'dock', askquick:'dock', askcards:'dock', askremember:'dock', askcorrect:'dock', briefing:'brief', around:'tabs', search:'search', notfound:'search', accents:'search',
-  chat:'chat', mention:'chat', pin:'chat', updates:'bell', docprep:'docprep', doctors:'doctors', directory:'directory', providers:'providers' };
+  chat:'chat', mention:'chat', pin:'chat', updates:'bell', docprep:'docprep', doctors:'doctors', directory:'directory', providers:'providers', classes:'classes' };
 
 const ICON_GD_SHOW = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" opacity=".55"/></svg>';
 
@@ -6581,6 +6583,8 @@ const GUIDE_COACH = {
             text:'Open More, then Open beside Doctors on a phone, or Doctors in the sidebar on a computer.' },
   directory: { page:'doctors', scroll:true, sel:[`.qa-card[onclick="setCategory('doctor-directory')"]`],
             text:'Doctor Directory opens the research your team has saved, together with their tips about each doctor.' },
+  classes: { page:'home', scroll:true, sel:[`.qa-card[onclick="setCategory('classes')"]`],
+            text:'Classes: tap one, then Listen on each slide. Its text is written out underneath.' },
   providers: { page:'home', scroll:true, sel:[`.qa-card[onclick="setCategory('providers')"]`],
             text:'Provider Pictures helps you put a face to a name. Search by name, specialty or facility, or add a provider.' },
 };
@@ -7717,7 +7721,7 @@ let renderedCategory = null;
 const HOME_DOC_TITLE = document.title;
 const SCREEN_TITLES = { ask: 'Ask the Hub', doctors: 'Doctors', 'doctor-research': 'Doctor Prep', providers: 'Provider Pictures',
   directory: 'Link Directory', updates: 'Recent Updates', events: 'Training & Events', resources: 'Professional Resources',
-  ethics: 'Code of Ethics', soundalikes: 'Sound-Alikes', dichos: 'Dichos', memory: 'Memory trainer', 'team-access': 'Team access',
+  ethics: 'Code of Ethics', soundalikes: 'Sound-Alikes', dichos: 'Dichos', classes: 'Classes', class: 'Classes', memory: 'Memory trainer', 'team-access': 'Team access',
   notifications: 'Notifications', trash: 'Recently deleted' };
 function syncDocTitle(){
   const id = activeCategory, cat = DATA && DATA.categories.find(c => c.id === id);
@@ -7770,6 +7774,8 @@ function render(opts){
   } else if(activeCategory === 'soundalikes'){
     showTopbar = false;
   } else if(activeCategory === 'dichos'){
+    showTopbar = false;
+  } else if(activeCategory === 'classes' || activeCategory === 'class'){
     showTopbar = false;
   } else if(activeCategory === 'practice'){
     showTopbar = false;
@@ -8868,6 +8874,11 @@ function renderContent(){
     return;
   }
 
+  if(activeCategory === 'classes' || activeCategory === 'class'){
+    content.innerHTML = renderClasses();   // features/classes.js
+    return;
+  }
+
   if(activeCategory === 'memory'){
     // A repaint that would draw the same thing is skipped, so a flag being
     // typed or the ring mid-line isn't thrown away by chat arriving.
@@ -9505,6 +9516,7 @@ function setCategory(id, isBack, returnState){
   closeAllOverlays();
   if(id === 'events') eventsMarkSeen();   // More's "new" count starts again from here
   if(activeCategory === 'memory' && id !== 'memory') memLeave();
+  if(activeCategory === 'class' && id !== 'class') clsHush();   // Listen stops when you leave the slide
   termRenderLimit = isBack && returnState ? returnState.termRenderLimit || 120 : 120;
   if(!isBack && activeCategory !== id){
     // A repeated destination is still a new visit. Record the screen we
@@ -11391,7 +11403,7 @@ const MOTIVATIONAL_QUOTES = [
 // simple touch, without needing to press and hold. Pointer events cover touch
 // and stylus; mouse still uses :hover.
 (function(){
-  const LIFTS = '.lc-btn, .lc-use, .more-sub-back, .acct-pick-opt, .tg-back, .tg-brand, .tg-icon-btn, .tg-avatar, .link-pill, .ff-mode, .ff-chip, .sa-all, .ethics-filter-pill, .cp-tag, .activity-delete, .icon-btn, .dl-prep, .dd-detail-close, .home-sec-more, .home-sec-add, .gd-tour, .gd-face-btn, .gd-week-hide, .gd-show, .ask-mem-link, .ask-chip, .chat-reaction, .tc-attach, .sa-pair-say, .group-mark, .card-more, .domain-banner-more, .domain-add, .tr-swap, .home-feed-row, .tc-pinned-bar, .chat-quote, .head-action, .group-toggle, summary, .chat-link, ' + /* the small controls given press feedback 2026-11-04 (feel audit, phase 5; the rule is beside .tg-sync:active in app.css) */
+  const LIFTS = '.cls-card, .cls-nav, .cls-listen, .lc-btn, .lc-use, .more-sub-back, .acct-pick-opt, .tg-back, .tg-brand, .tg-icon-btn, .tg-avatar, .link-pill, .ff-mode, .ff-chip, .sa-all, .ethics-filter-pill, .cp-tag, .activity-delete, .icon-btn, .dl-prep, .dd-detail-close, .home-sec-more, .home-sec-add, .gd-tour, .gd-face-btn, .gd-week-hide, .gd-show, .ask-mem-link, .ask-chip, .chat-reaction, .tc-attach, .sa-pair-say, .group-mark, .card-more, .domain-banner-more, .domain-add, .tr-swap, .home-feed-row, .tc-pinned-bar, .chat-quote, .head-action, .group-toggle, summary, .chat-link, ' + /* the small controls given press feedback 2026-11-04 (feel audit, phase 5; the rule is beside .tg-sync:active in app.css) */
     '.cp-play, .cp-3d, .cp-exam, .cp-key, .cp-folk, .cp-folk-no, .mastery-go, .study-mode, .quiz-option, .conf-btn, .mem-chunk, .mem-seg button, .mem-flag-chip, .home-tile, .qa-tile, .qa-card, .card, .domain-family, .folder-tile, .domain-chip, .home-search, .subgroup-pill, .subgroup-pill-all, .crumb-up, .smw, .sec-fold-toggle, .sec-fold-open, .dt-tile, .tg-sync, .tc-icon-btn, .tc-send, .tc-photo, .ask-do-btn, .ask-stop, .ds-mode-seg button, .mem-opts button, .tc-chan, .place-row, .place-row-edit, .place-field, .group-icon-pick, .dp-ib, .dp-go, .dp-rb, .dp-say, .dp-wide, .dp-navy-btn, .dp-tip, .home-promo-btn, .dt-act, .dl-card, .dl-add, .dl-tidy, .dl-need, .dl-sortmenu, .dl-recent-btn, .dl-mine button, .dp-gl, .kb-mini, .credit-tag, .credit-btn';
   const HOLD_MS = 260;
   document.addEventListener('pointerdown', (e) => {
@@ -12838,7 +12850,7 @@ function renderTabBar(){
    so a new tool that is in none of them fails the tests. */
 const MORE_GROUPS = [
   { key:'ask',       ids:['ask'] },
-  { key:'study',     title:'Study',     ids:['practice', 'review', 'falsefriends', 'soundalikes', 'dichos', 'ethics', 'events'] },
+  { key:'study',     title:'Study',     ids:['practice', 'review', 'classes', 'falsefriends', 'soundalikes', 'dichos', 'ethics', 'events'] },
   { key:'doctors',   title:'Doctors',   open:'doctors', ids:['doctor-research', 'doctor-directory', 'providers', 'find-doctor', 'medifind'] },
   { key:'reference', title:'Reference', ids:['__domains', '__resources', 'anatomy', 'directory', 'userguide', 'updates'] },
   { key:'you',       title:'You',       ids:['__account', 'notifications', '__opening', '__voice', '__meter', 'trash', 'team-access'] }
@@ -13093,6 +13105,7 @@ function renderHome(){
      exactly why the tool could not be found on the day it shipped. New
      tools go at the front until they are known. */
   const studyCards = [
+    qaCard('#3F6FB5', DOMAIN_ICONS.layers,   'Classes',          'Slide classes to watch and hear', `setCategory('classes')`),
     qaCard('#C2763A', DOMAIN_ICONS.quote,    'Dichos',           'What the saying really means', `setCategory('dichos')`),
     qaCard('#7A5BA8', DOMAIN_ICONS.ear,      'Sound-Alikes',     'Same sound, other meaning',    `setCategory('soundalikes')`),
     qaCard('#A85468', DOMAIN_ICONS.book,     'False Friends',    'Words that betray you',        `setCategory('falsefriends')`),

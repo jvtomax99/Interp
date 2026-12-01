@@ -36,7 +36,8 @@ const read = page => page.evaluate(() => {
       'groups in order: Ask the Hub, Study, Doctors, Reference, You', r.groups.map(g => [g.key, g.head]));
     const all = r.groups.flatMap(g => g.rows);
     ok(!all.includes('Translate') && !all.includes('Team Chat') && !all.includes('Doctors'), 'no Translate or Team Chat (tabs) and no Doctors row (the heading\'s Open)', all);
-    ok(r.chips === all.length && all.length <= 26 && all.includes('Terminology domains'), 'no domain list: one Terminology domains row', { rows: all.length, chips: r.chips });
+    // 27 tool rows since Classes joined Study (2026-12-01); a domain list would add 20 or more.
+    ok(r.chips === all.length && all.length <= 27 && all.includes('Terminology domains'), 'no domain list: one Terminology domains row', { rows: all.length, chips: r.chips });
     ok(r.groups[4].rows.join() === 'Your account,Notifications,Opening,Voice and mic check,Smoothness meter,Recently deleted,Team access', 'You: the settings, Recently deleted and Team access', r.groups[4].rows);
     ok(r.taps.every(t => t.h >= 44 && t.mine), 'every row 44px or more and takes its own tap', r.taps.filter(t => t.h < 44 || !t.mine));
     ok(!r.wide && r.scrollH < r.vh * 2.4, 'nothing wider than the screen; under two and a half screens long', { scrollH: r.scrollH, vh: r.vh });

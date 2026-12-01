@@ -189,8 +189,11 @@ a phase finishes but the next phase continues here.
    own line (rows about 50px taller).
 4. **Classes: plan OK'd (#302), building now, ahead of the saves**
    (Jose, 2026-12-01: "Inside the Hub", then "Start now, new chat").
-   Step 1 (the format and the LVAD class: `classes/`) is in its pull
-   request; step 2, the library and the player, is next once Jose pushes.
+   Step 1 (the format and the LVAD class: `classes/`) is live (#303,
+   b1201.1805). Step 2, the library and the player (plan OK'd
+   2026-12-01), is in its pull request; step 3, the words into the
+   glossary, is next. The User Guide answer came with step 2 (every
+   visible change carries its guide), so step 6 is a final guide pass.
    Open: re-record the narration with ElevenLabs after his credits refill
    on 2026-12-12 (Kokoro for now, his pick).
    Bilingual study units, first one LVAD teaching, shipped as files in the
@@ -331,6 +334,15 @@ the page, or something on top of it like Dr. Smiley's lean or the tab bar.
 The S-steps and their numbers are in `docs/PLAN-done.md`.
 
 ## Later (only when the trigger happens)
+
+- **Classes, two cache leftovers** (review of step 2, 2026-12-01). Slide
+  pictures carry no hash in their names, so after a deck is re-exported the
+  first view of each slide can show the old picture beside the new text;
+  and clips carried over deploys are never dropped, so each re-recording
+  leaves the old ones (about 6 MB a class) in the phone's cache. Dichos
+  has the same second one. Trigger: the first re-export or the ElevenLabs
+  re-recording (2026-12-12): give pictures a hash like the clips, and drop
+  carried clips no class points at.
 
 - **Dichos, next versions** (`docs/features/dichos.md`, "Not in this
   version"). Trigger: the team has used the 20 and asks for more.

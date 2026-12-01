@@ -1,7 +1,7 @@
 # Classes
 
-Status: **step 1 (the format and the LVAD class) built, in its pull
-request; step 2 next.** Jose moved it ahead of the
+Status: **step 1 live (#303); step 2, the library and the player, in
+its pull request.** Jose moved it ahead of the
 kept-on-the-phone saves on 2026-12-01 ("Start now, new chat"). Source
 material for the LVAD class, `classes-lvad-source/` beside this note: the
 deck's text and diagrams (`slides_build.py`), the narration
@@ -166,6 +166,38 @@ to this: each slide's picture and clip on disk, both languages everywhere,
 vocabulary and self-check whole, nothing unused left in the folder, each
 picture under 450 KB and the class under 20 MB, nothing that looks like
 patient information.
+
+## The library and the player (step 2)
+
+`features/classes.js`, two screens on the history stack: `classes` (the
+library) and `class` (the player). Ways in: a study card on Home (first in
+the rail), a row in More under Study, the tool tile. The icon is
+`DOMAIN_ICONS.layers` until Jose wants a drawn pin.
+
+- **Library:** a card per class in `list.json`: its first slide, the
+  English and Spanish title, "26 slides · 14 min", an amber **Unchecked**
+  chip while `checked` is null, and **Continue: slide N** once you've been
+  in it.
+- **Player:** the slide picture (16:9), a progress bar, Back, **Listen**
+  (with the clip's length), the count, Next; then the slide's text from
+  `class.json` at 16px, each English line with its Spanish under it
+  (`lang="es"`), its words as pairs and its note. The first slide of an
+  unchecked class carries an amber notice. Swipe on the picture and the
+  arrow keys move too; the next slide's picture loads in the background.
+- **Listen** plays the slide's clip through Web Audio as Dichos does,
+  woken inside the tap. It turns into **Stop**; moving to another slide or
+  leaving the screen stops it. Nothing plays untapped. A clip that hasn't
+  arrived in 12 seconds says "Couldn't load the narration" (no phone-voice
+  stand-in: a minute of robot voice is worse than nothing).
+- **Sideways on a phone** (landscape, height 540px or less) the slide fills
+  the screen over the bars and the controls stand in a glass column in the
+  margin beside it. Reading the text is for upright.
+- **Where you are** stays on the phone (`ih_classPlace`, `{lvad: 8}`).
+- **Offline so far:** `sw.js` keeps every slide and clip you've seen over
+  deploys, and `class.json` is network-first with the app's code so it
+  never points at a clip a newer deploy renamed. A whole class offline
+  without opening every slide is step 5.
+- **Checks:** `tests/suites/classes.cjs` (phone, dark, sideways, desktop).
 
 **Adding a class later.** Jose asks Claude for a deck on a topic (as with
 LVAD). Claude builds the deck, then makes the class folder from it: the

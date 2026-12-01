@@ -5,6 +5,10 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-01 Classes step 1: the class format and the LVAD class (#303, live b1201.1805). `classes/list.json`
+  plus `classes/lvad/` (class.json with 26 slides' text in both languages, narration scripts, 68 words, 6-question
+  self-check; 26 WebP slides, 1.7 MB; 26 Kokoro clips, 14.3 min, 5.8 MB). `tests/tools/class-narration.py`,
+  `tests/suites/classes-format.mjs`. Unchecked until a clinician reads it. Nothing on screen yet.
 - 2026-11-30 Dichos, natural voices (PR number on merge). Jose: the phone's voice sounded robotic. All 86 lines (each
   saying and clinic line) recorded once with ElevenLabs, Sarah (Mexican Spanish) and Cody (US English), picked by
   ear from samples; about 4,100 characters of his credits. `dichos/audio/`, `tests/tools/dichos-voices.cjs`; played

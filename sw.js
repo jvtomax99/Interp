@@ -81,6 +81,7 @@ const PRECACHE = [
   './features/false-friends.js',
   './features/sound-alikes.js',
   './features/dichos.js',
+  './features/classes.js',
   './features/knowledge-brain.js',
   './features/guide-front.js',
   './features/doctor-sheets.js',
@@ -171,13 +172,17 @@ const PRECACHE = [
 // Kept over from the last version's cache: everything in opening/, so no
 // deploy fetches a loop again (a new clip gets a new name), and the Dichos
 // recordings heard so far (dichos/audio/), so they still play with no signal
-// after a deploy (a re-recorded line gets a new name, features/dichos.js).
+// after a deploy (a re-recorded line gets a new name, features/dichos.js),
+// and the Classes slides and narration seen so far (classes/<id>/slides and
+// audio; a re-recorded clip gets a new name, tests/tools/class-narration.py).
+// A class's text (class.json) is network-first with the app's code below, so
+// it never points at a clip that a newer deploy renamed.
 const carryOpening = async cache => {
   for (const k of await caches.keys()) {
     if (k === CACHE_VERSION) continue;
     const old = await caches.open(k);
     for (const req of await old.keys()) {
-      if (/^\/(?:opening|dichos\/audio)\//.test(new URL(req.url).pathname) && !(await cache.match(req))) {
+      if (/^\/(?:opening|dichos\/audio|classes\/[\w-]+\/(?:audio|slides))\//.test(new URL(req.url).pathname) && !(await cache.match(req))) {
         const hit = await old.match(req); if (hit) await cache.put(req, hit);
       }
     }
@@ -365,7 +370,7 @@ self.addEventListener('fetch', event => {
    * page, so a deploy's page and its code always arrive together. As stale-while-revalidate these were
    * one open behind: the first open after a deploy ran the new page with the
    * old Home code. Offline, or the network taking over 3 s: the saved copy. */
-  const appCode = /\/(?:app\.css|guide\/topics\.js|practice\/questions\.js|falsefriends\/list\.js|soundalikes\/list\.js|dichos\/list\.js|features\/[\w-]+\.js|home-polish\.(?:js|css)|pin-icons\.js)$/.test(url.pathname);
+  const appCode = /\/(?:app\.css|guide\/topics\.js|practice\/questions\.js|falsefriends\/list\.js|soundalikes\/list\.js|dichos\/list\.js|classes\/(?:list|[\w-]+\/class)\.json|features\/[\w-]+\.js|home-polish\.(?:js|css)|pin-icons\.js)$/.test(url.pathname);
   // A page that opened from the saved copy runs the saved code beside it.
   if (appCode && fromSaved.has(event.clientId)) {
     event.respondWith(caches.match(req).then(hit => hit || fetch(req)));
