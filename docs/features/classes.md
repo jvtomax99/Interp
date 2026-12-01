@@ -1,28 +1,39 @@
 # Classes
 
-Status: **planned, not built.** Jose's OK on the plan below is needed
-before any code (2026-12-01: "Inside the Hub", "Plan it now, build after"
-the kept-on-the-phone saves step).
+Status: **step 1 (the format and the LVAD class) built, in its pull
+request; step 2 next.** Jose moved it ahead of the
+kept-on-the-phone saves on 2026-12-01 ("Start now, new chat"). Source
+material for the LVAD class, `classes-lvad-source/` beside this note: the
+deck's text and diagrams (`slides_build.py`), the narration
+(`narration_scripts.py`), the 27-term spreadsheet (`lvad-terms.csv`), the
+deck's look (`deck.css`) and the rendered slides (`slides/`,
+`render_slides.py`). Medical content is general LVAD knowledge, not HUMC's
+teaching material: where programs differ it says "many programs" or "the
+team sets it".
 
 ## What it does
 
-A **Classes** area in the Hub. A class is a short, bilingual study unit
-on one clinical topic, so an interpreter learns what the thing *is* as well
-as how to say it. The first class is **LVAD teaching** (the 26-slide study
-deck Jose had made on 2026-12-01 for an LVAD teaching assignment on the
-cardiac surgery step-down).
+A **Classes** library in the Hub: Jose's slide decks, stored as **mini
+classes** an interpreter can open, watch and hear, and come back to.
+More classes will be added over time; the first is **LVAD teaching** (the
+26-slide study deck made on 2026-12-01 for an LVAD teaching assignment on
+the cardiac surgery step-down).
 
-A class has:
-- **Lessons**, read one at a time on a phone held upright: a title in
-  English and Spanish, the explanation in English and Spanish, and a
-  picture or diagram where it helps.
-- **Narration** on each lesson, English then Spanish, from a Listen
-  button. Nothing plays by itself.
-- **Vocabulary** (every technical word with its Spanish: submerged,
-  *sumergido*; watts, *vatios*), each with a speaker button. These words
-  join the team glossary, so Term Review and the Daily Drill can use them.
-- **A self-check** at the end: a few questions with answers revealed on a
-  tap, written and checked like the CoreCHI seed questions.
+**The player (Jose's pick, 2026-12-01: "Slide + readable text").** One
+slide at a time:
+- **The slide exactly as designed** (a picture of it), full width.
+  Turning the phone sideways fills the screen with the slide.
+- **A Listen button**: that slide's narration, English then Spanish.
+  Nothing plays by itself.
+- **The slide's English and Spanish text underneath, at normal reading
+  size**, because a wide slide on a phone held upright shrinks its own
+  text to about 10px.
+- Next and Back, swipe, and a progress bar.
+
+Each class also carries its **vocabulary** (every technical word with its
+Spanish: submerged, *sumergido*; watts, *vatios*), which joins the team
+glossary so Term Review and the Daily Drill can use it, and its
+**self-check** questions, answers revealed on a tap.
 
 ## Who it's for
 
@@ -62,31 +73,105 @@ which classes go in.
   every word. *Better:* spaced practice already exists here (Term Review),
   and offline costs nothing.
 
-Our edge over all three: the explanation, the Spanish and the practice live
-in the same place the team already looks up words, and every class word
-becomes a glossary term the whole team shares.
+Our edge over all three: the slides, the narration in both languages and
+the practice live in the same place the team already looks up words, and
+every class word becomes a glossary term the whole team shares.
 
 ## The plan (plain words)
 
 One pull request per step, each with its checks and screenshots.
 
 1. **The class format and the LVAD class.** A class is a folder in the
-   repo (`classes/lvad/`): one text file with every lesson in English and
-   Spanish, the vocabulary and the self-check, plus the pictures and the
-   narration clips. The 26-slide deck becomes lessons laid out for an
-   upright phone, not shrunk slides.
-2. **The Classes screen and the lesson viewer.** A Classes entry (a Home
-   quick tile and a row in More). The list shows each class with its
-   length. Inside: one lesson per screen, swipe or Next/Back, a progress
-   bar, the Listen button, the vocabulary with speakers.
-3. **Vocabulary into the glossary.** The class words are added once to the
-   Cardiac domain (a migration with its own flag, as the rules require),
-   marked as coming from the class, so Term Review picks them up.
+   repo, `classes/<id>/`: one text file (title, and per slide: the
+   picture, the narration clip, the English and Spanish text), plus the
+   slide pictures and the narration clips; the vocabulary and the
+   self-check in the same file. A list file names every class, so adding
+   a class is adding a folder and a line.
+2. **The Classes library and the player.** A Classes entry (a Home quick
+   tile and a row in More). The library shows each class as a card with
+   its first slide, title and length. The player is described above.
+3. **Vocabulary into the glossary.** A class's words are added once to the
+   right domain (for LVAD, Cardiac; a migration with its own flag, as the
+   rules require), marked as coming from the class, so Term Review picks
+   them up. Check first for words already imported by spreadsheet.
 4. **The self-check**, at the end of the class, answers on a tap, the
    result kept on that phone only.
-5. **Works with no signal.** A class you've opened stays on the phone;
-   a "Keep for offline" button saves its narration too.
+5. **Works with no signal.** A class you've opened stays on the phone; a
+   "Keep for offline" button saves its pictures and narration too.
 6. **The User Guide**: a "Classes" answer and a "New lately" card.
+
+## The class format (step 1)
+
+Everything about a class is in its folder, `classes/<id>/`, and the app
+reads only files: no database, no new rules.
+
+```
+classes/
+  list.json              ["lvad"]: one line per class, in library order
+  lvad/
+    class.json           everything to read: slides, vocabulary, self-check
+    slides/01-cover.webp the slide pictures, 1920 x 1080, in order
+    audio/cover.d7a1d119.mp3      one narration clip per slide
+```
+
+`class.json`, the fields:
+
+- `format` (1), `id` (the folder name), `title` and `summary` (`en`, `es`),
+  `domain` (the glossary domain its words join: "Cardiac"), `made` (date).
+- `checked`: `null` until someone who knows the topic has read it, then
+  `{"by": "VAD coordinator", "date": "2027-01-10"}`. `null` shows the class
+  as **unchecked**. `checkNote` says what still needs checking.
+- `slideShape` ([16, 9]) and `voices` (the engine and voices the clips were
+  read with, written by the recording tool).
+- `slides`, in order. Each: `id`, `picture`, `audio`, `seconds`, `tone`
+  ("light" or "dark", for the player around it), `eyebrow`, `title`
+  (`en`, `es`), `text` (what is read under the picture: a list of
+  `{en, es}` paragraphs, or `{head: {en, es}, en, es}` for a card with a
+  heading), `words` (optional `[english, spanish]` pairs shown on the
+  slide), `note` (optional, `{en, es}`: a footnote such as "Example
+  values"), `say` (the narration script, `en`, `es`) and
+  `spanishFirst` (the clip reads Spanish first: "Questions that come up").
+- `vocabulary`: every technical word on the slides, `{en, es}`, plus `def`
+  and `note` where there is one; `csv: true` marks the 27 that are also in
+  `lvad-terms.csv` (the spreadsheet import), so step 3 can skip any already
+  in the glossary; `glossary: false` marks an everyday word kept for study
+  (leafy greens, wall outlet) that step 3 does not add to the glossary.
+- `selfCheck`: `{q: {en, es}, a: {en, es}}`.
+
+**The clips.** `tests/tools/class-narration.py <id>` reads each slide's
+`say`, records English, a short pause, then Spanish, and writes the clip
+and its length back into `class.json`. A clip is named for its slide
+(`audio/quiz.d0e09efc.mp3`), never its position, so moving a slide
+re-records nothing; the name carries a hash of its words and voices, so changed words or a new voice give a new file and no
+phone keeps an old clip; words edited without re-recording fail the check
+(`tests/suites/classes-format.mjs`). The LVAD clips are Kokoro (`af_heart`,
+`ef_dora` as Latin American), 2026-12-01. **ElevenLabs later:** Jose's
+pick (2026-12-01) was Kokoro now and a swap to ElevenLabs (Bella for
+English, a Latin American voice such as Veronica for Spanish) once his
+credits refill on 2026-12-12: about 13,100 characters, and the starter
+plan had 4,698 left. The tool needs an ElevenLabs branch for that; the key
+reaches the speech endpoint from a cloud session (its reply carries the
+audio, so nothing has to be downloaded from a link).
+
+**The pictures.** The LVAD ones were rendered by the deck chat
+(`classes-lvad-source/render_slides.py`: the deck's own fonts, its icons
+and connector lines redrawn, the quiz answers hidden) as 1920 x 1080 PNG,
+then saved as WebP at quality 82 and full size (1.7 MB for all 26; 1280
+wide would save only 0.6 MB and goes soft when the phone is turned
+sideways). For a new class, the deck's own export (Share, Export, slides
+as pictures) is the first choice.
+
+**The check** (`classes-format.mjs`, no browser) holds every listed class
+to this: each slide's picture and clip on disk, both languages everywhere,
+vocabulary and self-check whole, nothing unused left in the folder, each
+picture under 450 KB and the class under 20 MB, nothing that looks like
+patient information.
+
+**Adding a class later.** Jose asks Claude for a deck on a topic (as with
+LVAD). Claude builds the deck, then makes the class folder from it: the
+slide pictures (best from the deck's own export, "slides as pictures", which
+draws its icons and connector lines exactly), the narration, the text and
+the vocabulary. One pull request, Jose's "push", and it's in the library.
 
 ## Assumptions (check these)
 
@@ -103,7 +188,7 @@ One pull request per step, each with its checks and screenshots.
 
 ## Done when
 
-An interpreter opens Classes, picks LVAD teaching, reads and hears the
-lessons in English and Spanish on a phone, takes the self-check, finds the
+An interpreter opens Classes, picks LVAD teaching, watches and hears each
+slide with its English and Spanish text readable on a phone, takes the self-check, finds the
 class words in the glossary and Term Review, and can reopen the class with
 no signal.

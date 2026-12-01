@@ -187,8 +187,19 @@ a phase finishes but the next phase continues here.
    one). Left: he shows the team the working button. If the short
    address beside Check on a phone's row bothers them, Check moves to its
    own line (rows about 50px taller).
-4. **Kept-on-the-phone saves: the plan is OK'd, four steps, one change
-   each** (`docs/features/kept-on-phone-saves.md`; Jose, 2026-11-26:
+4. **Classes: plan OK'd (#302), building now, ahead of the saves**
+   (Jose, 2026-12-01: "Inside the Hub", then "Start now, new chat").
+   Step 1 (the format and the LVAD class: `classes/`) is in its pull
+   request; step 2, the library and the player, is next once Jose pushes.
+   Open: re-record the narration with ElevenLabs after his credits refill
+   on 2026-12-12 (Kokoro for now, his pick).
+   Bilingual study units, first one LVAD teaching, shipped as files in the
+   repo. Six steps, one pull request each: format and the LVAD class, the
+   screen and viewer, words into the glossary, the self-check, offline,
+   the User Guide. `docs/features/classes.md` has the plan, what it does
+   not do, the three tools compared and the assumptions to check.
+5. **Kept-on-the-phone saves: the plan is OK'd, four steps, one change
+   each; paused for Classes, 2026-12-01** (`docs/features/kept-on-phone-saves.md`; Jose, 2026-11-26:
    "All four steps"). Step 1, team terms added and removed one at a
    time (a live bug: an old copy erased a teammate's term), is live
    (#297, build b1126.1318; undo: revert #297). Step 2 is built (a
@@ -202,13 +213,6 @@ a phase finishes but the next phase continues here.
    Wi-Fi is dead. `filesAfter` is ready for the chat delete. Then step
    4, an upload that stalls says so. Files themselves stay "needs a
    connection".
-5. **Classes: the plan waits for Jose's OK, build after item 4**
-   (Jose, 2026-12-01: "Inside the Hub", "Plan it now, build after").
-   Bilingual study units, first one LVAD teaching, shipped as files in the
-   repo. Six steps, one pull request each: format and the LVAD class, the
-   screen and viewer, words into the glossary, the self-check, offline,
-   the User Guide. `docs/features/classes.md` has the plan, what it does
-   not do, the three tools compared and the assumptions to check.
 6. **Smaller files: a plan for Jose to OK, no code first** (same ask).
    `index.html` is 1.0 MB and `app.css` 556 KB, sent as written, comments
    and all. Shrinking them needs a build step, which this project has
@@ -231,6 +235,18 @@ The feel audit, the `index.html` split, the campus
 with buttons.
 
 ## Waiting on Jose (nothing to build until he does)
+
+- **Three open questions, carried from the 2026-12-01 handoff:** (1) ask
+  the team before saves step 3: a chat message deleted with no signal is
+  hidden on that phone, but teammates still see it until the phone
+  reconnects; acceptable with a plain message? (2) Make the repository
+  private? "Not yet" (2026-11-25); it matters more now that classes ship
+  as files in the public repo, so a class may only hold general teaching.
+  (3) Read the reworded False Friends and Code of Ethics lines? "Not yet"
+  (2026-11-25).
+- **Classes, LVAD:** the VAD coordinator (or another clinician) reads the
+  class; until then it shows as unchecked (`checked` in
+  `classes/lvad/class.json`). Jose also checks the Kokoro voices by ear.
 
 - **Security audit, 2026-11-15: the rest of what it found** (the two serious
   holes were fixed, `docs/PLAN-done.md`). Each needs Jose's pick; the first
