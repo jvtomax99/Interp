@@ -1,0 +1,1563 @@
+{
+ "format": 1,
+ "id": "lvad",
+ "title": {
+  "en": "LVAD teaching",
+  "es": "Enseñanza sobre el LVAD"
+ },
+ "summary": {
+  "en": "What to expect as the interpreter: the device, the care, and the Spanish to say it.",
+  "es": "Qué esperar como intérprete: el dispositivo, los cuidados y cómo decirlo en español."
+ },
+ "domain": "Cardiac",
+ "made": "2026-12-01",
+ "checked": null,
+ "checkNote": "General LVAD teaching, not HUMC's own material. Unchecked until the VAD coordinator or another clinician has read it. Where programs differ it says \"many programs\" or \"the team sets it\" (aspirin, dressing-change schedule, registering with the electric company, example readout values).",
+ "slideShape": [
+  16,
+  9
+ ],
+ "voices": {
+  "engine": "Kokoro v1.0",
+  "en": {
+   "voice": "af_heart",
+   "lang": "en-us",
+   "speed": 0.95
+  },
+  "es": {
+   "voice": "ef_dora",
+   "lang": "es-419",
+   "speed": 0.92
+  }
+ },
+ "slides": [
+  {
+   "id": "cover",
+   "picture": "slides/01-cover.webp",
+   "audio": "audio/01-cover.d7a1d119.mp3",
+   "tone": "dark",
+   "eyebrow": "Interpreter study deck · Bilingual",
+   "title": {
+    "en": "LVAD teaching",
+    "es": "Enseñanza sobre el LVAD"
+   },
+   "text": [
+    {
+     "en": "The device, the care, and the Spanish to say it.",
+     "es": "El dispositivo, los cuidados y cómo decirlo en español."
+    }
+   ],
+   "say": {
+    "en": "L-vad teaching. A bilingual study deck: the device, the care, and the Spanish to say it.",
+    "es": "Enseñanza sobre el L-vad. Una guía bilingüe: el dispositivo, los cuidados y cómo decirlo en español."
+   },
+   "seconds": 13.6
+  },
+  {
+   "id": "hf",
+   "picture": "slides/02-hf.webp",
+   "audio": "audio/02-hf.73fd466a.mp3",
+   "tone": "light",
+   "eyebrow": "The condition",
+   "title": {
+    "en": "Why the heart needs help",
+    "es": "Por qué el corazón necesita ayuda"
+   },
+   "text": [
+    {
+     "en": "In advanced heart failure the left ventricle can’t pump enough blood to the body. Ejection fraction, the share of blood pushed out with each beat, falls far below normal. Patients are short of breath at rest, tire easily and retain fluid, despite full medical treatment.",
+     "es": "En la insuficiencia cardíaca avanzada, el ventrículo izquierdo no logra bombear suficiente sangre al cuerpo. La fracción de eyección, el porcentaje de sangre que expulsa en cada latido, cae muy por debajo de lo normal. El paciente tiene falta de aire en reposo, se cansa con facilidad y retiene líquido, pese a un tratamiento médico completo."
+    },
+    {
+     "head": {
+      "en": "Normal EF",
+      "es": "FE normal"
+     },
+     "en": "55 to 70%",
+     "es": "del 55 al 70 %"
+    },
+    {
+     "head": {
+      "en": "Advanced heart failure",
+      "es": "IC avanzada"
+     },
+     "en": "Often 25% or less",
+     "es": "Muchas veces 25 % o menos"
+    }
+   ],
+   "say": {
+    "en": "In advanced heart failure, the left ventricle can't pump enough blood to the body. Ejection fraction, the share of blood pushed out with each beat, falls far below normal: normally fifty-five to seventy percent, and in advanced heart failure often twenty-five percent or less. Patients are short of breath at rest, tire easily and retain fluid, despite full medical treatment.",
+    "es": "En la insuficiencia cardíaca avanzada, el ventrículo izquierdo no logra bombear suficiente sangre al cuerpo. La fracción de eyección, el porcentaje de sangre que expulsa en cada latido, cae muy por debajo de lo normal: lo normal es entre cincuenta y cinco y setenta por ciento, y en la insuficiencia avanzada, muchas veces veinticinco por ciento o menos. El paciente tiene falta de aire en reposo, se cansa con facilidad y retiene líquido, pese a un tratamiento médico completo."
+   },
+   "seconds": 52.8
+  },
+  {
+   "id": "what",
+   "picture": "slides/03-what.webp",
+   "audio": "audio/03-what.fd6a6955.mp3",
+   "tone": "light",
+   "eyebrow": "The device",
+   "title": {
+    "en": "Apex in, aorta out",
+    "es": "Entra por el ápice, sale a la aorta"
+   },
+   "text": [
+    {
+     "en": "The pump sits at the apex of the left ventricle. It pulls blood in and sends it through an outflow graft to the ascending aorta. A driveline runs out through the skin of the abdomen.",
+     "es": "La bomba se coloca en la punta (ápice) del ventrículo izquierdo. Toma la sangre y la envía por un injerto de salida a la aorta ascendente. Un cable sale a través de la piel del abdomen."
+    }
+   ],
+   "words": [
+    [
+     "pump",
+     "bomba"
+    ],
+    [
+     "outflow graft",
+     "injerto de salida"
+    ],
+    [
+     "driveline",
+     "cable de transmisión"
+    ],
+    [
+     "left ventricle (LV)",
+     "ventrículo izquierdo (VI)"
+    ]
+   ],
+   "say": {
+    "en": "The pump sits at the apex of the left ventricle. It pulls blood in and sends it through an outflow graft to the ascending aorta. A driveline runs out through the skin of the abdomen.",
+    "es": "La bomba se coloca en la punta, o ápice, del ventrículo izquierdo. Toma la sangre y la envía por un injerto de salida a la aorta ascendente. Un cable sale a través de la piel del abdomen."
+   },
+   "seconds": 24.0
+  },
+  {
+   "id": "how",
+   "picture": "slides/04-how.webp",
+   "audio": "audio/04-how.eb49e4d0.mp3",
+   "tone": "light",
+   "eyebrow": "How it works",
+   "title": {
+    "en": "A rotor floating on magnets",
+    "es": "Un rotor suspendido por imanes"
+   },
+   "text": [
+    {
+     "en": "Inside, a rotor spins while held in place by magnets, so it never touches the housing. That means less wear and less damage to blood cells. It spins thousands of times a minute and pushes blood forward without stopping: continuous flow. That’s why the pulse can be faint or absent.",
+     "es": "Adentro, un rotor gira suspendido por imanes, sin tocar la carcasa. Eso significa menos desgaste y menos daño a los glóbulos rojos. Gira miles de veces por minuto y empuja la sangre sin parar: flujo continuo. Por eso el pulso puede ser débil o no sentirse."
+    }
+   ],
+   "words": [
+    [
+     "rotor",
+     "rotor"
+    ],
+    [
+     "magnetically levitated",
+     "levitado magnéticamente"
+    ],
+    [
+     "housing",
+     "carcasa"
+    ],
+    [
+     "continuous flow",
+     "flujo continuo"
+    ]
+   ],
+   "say": {
+    "en": "Inside, a rotor spins while held in place by magnets, so it never touches the housing. That means less wear and less damage to blood cells. It spins thousands of times a minute and pushes blood forward without stopping: continuous flow. That's why the pulse can be faint or absent.",
+    "es": "Adentro, un rotor gira suspendido por imanes, sin tocar la carcasa. Eso significa menos desgaste y menos daño a los glóbulos rojos. Gira miles de veces por minuto y empuja la sangre sin parar: flujo continuo. Por eso el pulso puede ser débil o no sentirse."
+   },
+   "seconds": 35.6
+  },
+  {
+   "id": "who",
+   "picture": "slides/05-who.webp",
+   "audio": "audio/05-who.058668af.mp3",
+   "tone": "light",
+   "eyebrow": "Indications",
+   "title": {
+    "en": "Who gets one, and why",
+    "es": "Quién lo recibe y por qué"
+   },
+   "text": [
+    {
+     "head": {
+      "en": "Bridge to transplant",
+      "es": "Puente al trasplante"
+     },
+     "en": "Keeps the patient alive, and stronger, until a donor heart is available.",
+     "es": "Mantiene al paciente con vida, y más fuerte, hasta que haya un corazón donado."
+    },
+    {
+     "head": {
+      "en": "Destination therapy",
+      "es": "Terapia de destino"
+     },
+     "en": "Permanent, for patients who can’t receive a transplant.",
+     "es": "Permanente, para pacientes que no pueden recibir un trasplante."
+    },
+    {
+     "head": {
+      "en": "Bridge to candidacy",
+      "es": "Puente a la candidatura"
+     },
+     "en": "Buys time to see if the patient can become a transplant candidate.",
+     "es": "Da tiempo para ver si el paciente puede llegar a ser candidato a trasplante."
+    }
+   ],
+   "say": {
+    "en": "There are three reasons to implant one. Bridge to transplant keeps the patient alive, and stronger, until a donor heart is available. Destination therapy is permanent, for patients who can't receive a transplant. And bridge to candidacy buys time to see if the patient can become a transplant candidate.",
+    "es": "Hay tres motivos para implantarlo. El puente al trasplante mantiene al paciente con vida, y más fuerte, hasta que haya un corazón donado. La terapia de destino es permanente, para pacientes que no pueden recibir un trasplante. Y el puente a la candidatura da tiempo para ver si el paciente puede llegar a ser candidato a trasplante."
+   },
+   "seconds": 39.7
+  },
+  {
+   "id": "surgery",
+   "picture": "slides/06-surgery.webp",
+   "audio": "audio/06-surgery.b30a507a.mp3",
+   "tone": "light",
+   "eyebrow": "Surgery and recovery",
+   "title": {
+    "en": "From the OR to the step-down unit",
+    "es": "Del quirófano a cuidados intermedios"
+   },
+   "text": [
+    {
+     "head": {
+      "en": "1. Surgery",
+      "es": "1. Cirugía"
+     },
+     "en": "Open-heart, usually through the breastbone, on the heart-lung machine.",
+     "es": "A corazón abierto, normalmente por el esternón, con circulación extracorpórea."
+    },
+    {
+     "head": {
+      "en": "2. ICU",
+      "es": "2. Cuidados intensivos"
+     },
+     "en": "Ventilator, drains and lines at first.",
+     "es": "Al principio, respirador, drenajes y vías."
+    },
+    {
+     "head": {
+      "en": "3. Step-down",
+      "es": "3. Cuidados intermedios"
+     },
+     "en": "Walking, weaning lines, teaching starts.",
+     "es": "Empieza a caminar, le retiran vías y comienza la enseñanza."
+    },
+    {
+     "head": {
+      "en": "4. Discharge",
+      "es": "4. Alta"
+     },
+     "en": "Only after patient and caregiver pass teach-back.",
+     "es": "Solo cuando el paciente y el cuidador aprueban la demostración."
+    }
+   ],
+   "words": [
+    [
+     "breastbone / sternotomy",
+     "esternón / esternotomía"
+    ],
+    [
+     "heart-lung machine",
+     "circulación extracorpórea"
+    ],
+    [
+     "drains",
+     "drenajes"
+    ],
+    [
+     "ventilator",
+     "respirador"
+    ]
+   ],
+   "say": {
+    "en": "The implant is open-heart surgery, usually through the breastbone, on the heart-lung machine. Patients wake up in intensive care, with a ventilator, drains and lines at first. Then they move to a step-down unit, where they start walking and teaching begins. They go home only after patient and caregiver pass teach-back.",
+    "es": "El implante es una cirugía a corazón abierto, normalmente por el esternón, con circulación extracorpórea. El paciente despierta en cuidados intensivos, al principio con respirador, drenajes y vías. Luego pasa a cuidados intermedios, donde empieza a caminar y comienza la enseñanza. Recibe el alta solo cuando el paciente y el cuidador aprueban la demostración."
+   },
+   "seconds": 42.9
+  },
+  {
+   "id": "session",
+   "picture": "slides/07-session.webp",
+   "audio": "audio/07-session.39daa2c2.mp3",
+   "tone": "light",
+   "eyebrow": "The teaching session",
+   "title": {
+    "en": "The usual running order",
+    "es": "El orden habitual"
+   },
+   "text": [
+    {
+     "en": "1. Equipment · 2. Power · 3. Alarms · 4. Dressing · 5. Meds · 6. Teach-back",
+     "es": "1. El equipo · 2. La energía · 3. Las alarmas · 4. El vendaje · 5. Los medicamentos · 6. La demostración"
+    },
+    {
+     "en": "Expect hours, often split across visits. The caregiver learns everything and is tested too.",
+     "es": "Puede durar horas, a menudo en varias visitas. El cuidador aprende todo y también lo evalúan."
+    }
+   ],
+   "say": {
+    "en": "Teaching usually runs in this order: the equipment, power, alarms, the dressing change, medications, and teach-back. Expect hours, often split across visits. The caregiver learns everything and is tested too.",
+    "es": "La enseñanza suele seguir este orden: el equipo, la energía, las alarmas, el cambio de vendaje, los medicamentos y la demostración. Puede durar horas, a menudo en varias visitas. El cuidador aprende todo y también lo evalúan."
+   },
+   "seconds": 28.9
+  },
+  {
+   "id": "hardware",
+   "picture": "slides/08-hardware.webp",
+   "audio": "audio/08-hardware.9b0c32fa.mp3",
+   "tone": "light",
+   "eyebrow": "The system",
+   "title": {
+    "en": "What’s connected to what",
+    "es": "Qué se conecta con qué"
+   },
+   "text": [
+    {
+     "head": {
+      "en": "Pump",
+      "es": "Bomba"
+     },
+     "en": "Inside the chest. The driveline links it to the controller.",
+     "es": "En el pecho. El cable de transmisión la une al controlador."
+    },
+    {
+     "head": {
+      "en": "System controller",
+      "es": "Controlador"
+     },
+     "en": "On the belt.",
+     "es": "En el cinturón."
+    },
+    {
+     "head": {
+      "en": "Two batteries",
+      "es": "Dos baterías"
+     },
+     "en": "Power by day.",
+     "es": "Energía de día."
+    },
+    {
+     "head": {
+      "en": "Mobile power unit",
+      "es": "Unidad de alimentación"
+     },
+     "en": "Power by night, at the wall.",
+     "es": "Energía de noche, en la pared."
+    },
+    {
+     "head": {
+      "en": "Backup controller",
+      "es": "Controlador de respaldo"
+     },
+     "en": "Goes everywhere.",
+     "es": "Va a todas partes."
+    }
+   ],
+   "say": {
+    "en": "Here's how it connects. The driveline links the pump in the chest to the system controller on the belt. Two batteries power it by day, and the mobile power unit takes over at night. A backup controller goes everywhere.",
+    "es": "Así se conecta. El cable de transmisión une la bomba, en el pecho, con el controlador, en el cinturón. Dos baterías le dan energía de día, y de noche, la unidad de alimentación. Y el controlador de respaldo va a todas partes."
+   },
+   "seconds": 28.1
+  },
+  {
+   "id": "power",
+   "picture": "slides/09-power.webp",
+   "audio": "audio/09-power.da04bd17.mp3",
+   "tone": "dark",
+   "eyebrow": "The rule they’ll drill most",
+   "title": {
+    "en": "Never both power sources at once.",
+    "es": "Nunca desconecte las dos fuentes de energía a la vez."
+   },
+   "text": [
+    {
+     "en": "With both off, the pump stops.",
+     "es": "Si las dos se desconectan, la bomba se detiene."
+    }
+   ],
+   "say": {
+    "en": "The rule they'll drill the most: never disconnect both power sources at once. With both off, the pump stops.",
+    "es": "La regla que más van a practicar: nunca desconecte las dos fuentes de energía a la vez. Si las dos se desconectan, la bomba se detiene."
+   },
+   "seconds": 16.1
+  },
+  {
+   "id": "energy",
+   "picture": "slides/10-energy.webp",
+   "audio": "audio/10-energy.1eb9c82b.mp3",
+   "tone": "light",
+   "eyebrow": "Power, day and night",
+   "title": {
+    "en": "Batteries, wall power, outages",
+    "es": "Baterías, corriente y apagones"
+   },
+   "text": [
+    {
+     "en": "By day, two batteries clip onto the controller. They swap one at a time for a charged battery. At night, the system plugs into the mobile power unit at the wall. Patients are often told to register with their electric company in case of an outage, and to carry charged spares everywhere.",
+     "es": "De día, dos baterías se conectan al controlador. Se cambian una a la vez por una batería cargada. De noche, el sistema se conecta a la unidad de alimentación en la pared. Muchas veces se le indica al paciente que se registre con la compañía de electricidad por si hay un apagón, y que lleve baterías cargadas de repuesto a todas partes."
+    }
+   ],
+   "words": [
+    [
+     "battery charger",
+     "cargador de baterías"
+    ],
+    [
+     "wall outlet",
+     "tomacorriente"
+    ],
+    [
+     "power outage",
+     "apagón"
+    ],
+    [
+     "spare batteries",
+     "baterías de repuesto"
+    ],
+    [
+     "charged",
+     "cargada"
+    ]
+   ],
+   "say": {
+    "en": "By day, two batteries clip onto the controller. They swap one at a time for a charged battery. At night, the system plugs into the mobile power unit at the wall. Patients are often told to register with their electric company in case of an outage, and to carry charged spares everywhere.",
+    "es": "De día, dos baterías se conectan al controlador. Se cambian una a la vez por una batería cargada. De noche, el sistema se conecta a la unidad de alimentación en la pared. Muchas veces se le indica al paciente que se registre con la compañía de electricidad por si hay un apagón, y que lleve baterías cargadas de repuesto a todas partes."
+   },
+   "seconds": 39.2
+  },
+  {
+   "id": "alarms",
+   "picture": "slides/11-alarms.webp",
+   "audio": "audio/11-alarms.8731082a.mp3",
+   "tone": "light",
+   "eyebrow": "Alarms",
+   "title": {
+    "en": "The controller only speaks English",
+    "es": "El controlador solo habla inglés"
+   },
+   "text": [
+    {
+     "head": {
+      "en": "Yellow: advisory",
+      "es": "Amarilla: alarma de advertencia"
+     },
+     "en": "Low battery, low flow.",
+     "es": "Batería baja, flujo bajo."
+    },
+    {
+     "head": {
+      "en": "Red: hazard",
+      "es": "Roja: alarma de peligro"
+     },
+     "en": "Pump off, driveline disconnected.",
+     "es": "Bomba detenida, cable desconectado."
+    }
+   ],
+   "note": {
+    "en": "Keep the prompt in English: “la alarma que dice ‘Low Flow’.”",
+    "es": "Deje el aviso en inglés: “la alarma que dice ‘Low Flow’.”"
+   },
+   "say": {
+    "en": "Alarms come in two levels. Yellow is advisory, such as low battery or low flow. Red is hazard, such as the pump stopping or the driveline disconnecting. The controller speaks English only, so keep the alarm words in English inside your Spanish rendition.",
+    "es": "Las alarmas tienen dos niveles. La amarilla es de advertencia, como batería baja o flujo bajo. La roja es de peligro, como cuando la bomba se detiene o el cable se desconecta. El controlador solo habla inglés, así que diga, por ejemplo: la alarma que dice Low Flow."
+   },
+   "seconds": 34.3
+  },
+  {
+   "id": "readings",
+   "picture": "slides/12-readings.webp",
+   "audio": "audio/12-readings.2cfee49a.mp3",
+   "tone": "light",
+   "eyebrow": "The readout",
+   "title": {
+    "en": "What the numbers mean",
+    "es": "Qué significan los números"
+   },
+   "text": [
+    {
+     "head": {
+      "en": "Speed · 5,400 rpm",
+      "es": "Velocidad · revoluciones por minuto"
+     },
+     "en": "Set by the team. It doesn’t change on its own.",
+     "es": "La fija el equipo. No cambia sola."
+    },
+    {
+     "head": {
+      "en": "Flow · 4.8 L/min",
+      "es": "Flujo · litros por minuto"
+     },
+     "en": "Calculated from power and speed, not measured.",
+     "es": "Se calcula con la potencia y la velocidad; no se mide."
+    },
+    {
+     "head": {
+      "en": "Power · 4.2 watts",
+      "es": "Potencia · vatios"
+     },
+     "en": "A steady rise can mean a clot in the pump.",
+     "es": "Si sube y se mantiene, puede indicar un coágulo."
+    },
+    {
+     "head": {
+      "en": "PI · 3.5",
+      "es": "IP · índice de pulsatilidad"
+     },
+     "en": "Reflects the heart’s own beats. A drop can mean low fluid.",
+     "es": "Refleja los latidos propios. Si baja, puede faltar volumen."
+    }
+   ],
+   "note": {
+    "en": "Example values. The team sets each patient’s targets.",
+    "es": "Valores de ejemplo. El equipo fija las metas de cada paciente."
+   },
+   "say": {
+    "en": "Four numbers on the controller. Speed, in R P M, is set by the team and doesn't change on its own. Flow, in liters per minute, is calculated from power and speed, not measured. Power, in watts: a steady rise can mean a clot in the pump. And the pulsatility index reflects the heart's own beats; a drop can mean low fluid.",
+    "es": "Cuatro números en el controlador. La velocidad, en revoluciones por minuto, la fija el equipo y no cambia sola. El flujo, en litros por minuto, se calcula con la potencia y la velocidad; no se mide. La potencia, en vatios: si sube y se mantiene, puede indicar un coágulo en la bomba. Y el índice de pulsatilidad refleja los latidos propios del corazón; si baja, puede faltar volumen."
+   },
+   "seconds": 45.1
+  },
+  {
+   "id": "map",
+   "picture": "slides/13-map.webp",
+   "audio": "audio/13-map.e23ecbeb.mp3",
+   "tone": "light",
+   "eyebrow": "Blood pressure",
+   "title": {
+    "en": "No pulse? Measure by Doppler",
+    "es": "¿Sin pulso? Se mide con Doppler"
+   },
+   "text": [
+    {
+     "en": "With continuous flow the pulse is often too weak to feel, and automatic cuffs may fail. The nurse inflates a manual cuff and listens with a Doppler probe. The pressure where the first sound returns is recorded as the MAP. The team sets the target range.",
+     "es": "Con flujo continuo, el pulso suele ser demasiado débil para sentirlo, y los tensiómetros automáticos pueden fallar. La enfermera infla un manguito manual y escucha con una sonda Doppler. La presión en la que vuelve el primer sonido se anota como la presión arterial media. El equipo fija el rango deseado."
+    }
+   ],
+   "words": [
+    [
+     "cuff",
+     "manguito"
+    ],
+    [
+     "Doppler probe",
+     "sonda Doppler"
+    ],
+    [
+     "blood pressure monitor",
+     "tensiómetro"
+    ],
+    [
+     "mean arterial pressure",
+     "presión arterial media"
+    ],
+    [
+     "pulse you can feel",
+     "pulso palpable"
+    ]
+   ],
+   "say": {
+    "en": "With continuous flow, the pulse is often too weak to feel, and automatic cuffs may fail. The nurse inflates a manual cuff and listens with a Doppler probe. The pressure where the first sound returns is recorded as the mean arterial pressure. The team sets the target range.",
+    "es": "Con flujo continuo, el pulso suele ser demasiado débil para sentirlo, y los tensiómetros automáticos pueden fallar. La enfermera infla un manguito manual y escucha con una sonda Doppler. La presión en la que vuelve el primer sonido se anota como la presión arterial media. El equipo fija el rango deseado."
+   },
+   "seconds": 37.2
+  },
+  {
+   "id": "meds",
+   "picture": "slides/14-meds.webp",
+   "audio": "audio/14-meds.4a1c3d68.mp3",
+   "tone": "light",
+   "eyebrow": "Medications",
+   "title": {
+    "en": "Blood thinners, for life",
+    "es": "Anticoagulantes, de por vida"
+   },
+   "text": [
+    {
+     "en": "Blood can clot on the pump, so patients take warfarin, adjusted with INR blood tests to stay in the team’s range. Many programs add aspirin. Vitamin K, found in leafy greens, changes how warfarin works, so the diet should stay consistent. Ibuprofen and similar painkillers are avoided unless the team approves.",
+     "es": "La sangre puede coagularse en la bomba, así que el paciente toma warfarina, que se ajusta con análisis de INR para mantenerse en el rango del equipo. Muchos programas agregan aspirina. La vitamina K, que está en las verduras de hoja verde, cambia el efecto de la warfarina, así que la dieta debe ser constante. Se evitan el ibuprofeno y analgésicos parecidos, salvo que el equipo lo autorice."
+    }
+   ],
+   "words": [
+    [
+     "blood thinner",
+     "anticoagulante"
+    ],
+    [
+     "warfarin",
+     "warfarina"
+    ],
+    [
+     "leafy greens",
+     "verduras de hoja verde"
+    ],
+    [
+     "painkiller",
+     "analgésico"
+    ],
+    [
+     "blood test",
+     "análisis de sangre"
+    ]
+   ],
+   "say": {
+    "en": "Blood can clot on the pump, so patients take warfarin, adjusted with I N R blood tests to stay in the team's range. Many programs add aspirin. Vitamin K, found in leafy greens, changes how warfarin works, so the diet should stay consistent. Ibuprofen and similar painkillers are avoided unless the team approves.",
+    "es": "La sangre puede coagularse en la bomba, así que el paciente toma warfarina, que se ajusta con análisis de I N R para mantenerse en el rango del equipo. Muchos programas agregan aspirina. La vitamina K, que está en las verduras de hoja verde, cambia el efecto de la warfarina, así que la dieta debe ser constante. Se evitan el ibuprofeno y analgésicos parecidos, salvo que el equipo lo autorice."
+   },
+   "seconds": 45.0
+  },
+  {
+   "id": "driveline",
+   "picture": "slides/15-driveline.webp",
+   "audio": "audio/15-driveline.86da3951.mp3",
+   "tone": "light",
+   "eyebrow": "Driveline care",
+   "title": {
+    "en": "Keeping the exit site clean",
+    "es": "Cómo mantener limpio el sitio de salida"
+   },
+   "text": [
+    {
+     "en": "The exit site is an open path for bacteria. Dressing changes use sterile technique: mask, sterile gloves and an antiseptic such as chlorhexidine, on the program’s schedule. An anchor keeps the cable still, because tugging damages the site. Redness, drainage, odor or fever get reported right away.",
+     "es": "El sitio de salida es una entrada para las bacterias. El cambio de vendaje se hace con técnica estéril: mascarilla, guantes estériles y un antiséptico como la clorhexidina, con la frecuencia que indique el programa. Un fijador mantiene quieto el cable, porque los tirones dañan el sitio. El enrojecimiento, la secreción, el mal olor o la fiebre se reportan de inmediato."
+    }
+   ],
+   "words": [
+    [
+     "exit site",
+     "sitio de salida"
+    ],
+    [
+     "sterile gloves",
+     "guantes estériles"
+    ],
+    [
+     "anchor",
+     "fijador"
+    ],
+    [
+     "drainage",
+     "secreción"
+    ],
+    [
+     "tugging",
+     "tirones"
+    ],
+    [
+     "redness",
+     "enrojecimiento"
+    ]
+   ],
+   "say": {
+    "en": "The exit site is an open path for bacteria. Dressing changes use sterile technique: mask, sterile gloves, and an antiseptic such as chlorhexidine, on the program's schedule. An anchor keeps the cable still, because tugging damages the site. Redness, drainage, odor or fever get reported right away.",
+    "es": "El sitio de salida es una entrada para las bacterias. El cambio de vendaje se hace con técnica estéril: mascarilla, guantes estériles y un antiséptico como la clorhexidina, con la frecuencia que indique el programa. Un fijador mantiene quieto el cable, porque los tirones dañan el sitio. El enrojecimiento, la secreción, el mal olor o la fiebre se reportan de inmediato."
+   },
+   "seconds": 42.6
+  },
+  {
+   "id": "risks",
+   "picture": "slides/16-risks.webp",
+   "audio": "audio/16-risks.ee43221e.mp3",
+   "tone": "light",
+   "eyebrow": "Warning signs",
+   "title": {
+    "en": "What they’ll be told to watch",
+    "es": "Señales de alarma"
+   },
+   "text": [
+    {
+     "en": "Exit-site infection",
+     "es": "Infección en el sitio de salida"
+    },
+    {
+     "en": "Bleeding: nose, black stools",
+     "es": "Sangrado: nariz, heces negras"
+    },
+    {
+     "en": "Stroke",
+     "es": "Derrame cerebral, ACV"
+    },
+    {
+     "en": "Low flow, often dehydration",
+     "es": "Flujo bajo, a menudo deshidratación"
+    },
+    {
+     "en": "Right heart failure",
+     "es": "Insuficiencia cardíaca derecha"
+    },
+    {
+     "head": {
+      "en": "Pump thrombosis",
+      "es": "Trombosis de la bomba"
+     },
+     "en": "Destroyed red cells (hemolysis) darken the urine: usual, then tea-colored, then cola-colored.",
+     "es": "Los glóbulos rojos destruidos (hemólisis) oscurecen la orina: normal, luego “color té”, luego “Coca-Cola”."
+    }
+   ],
+   "say": {
+    "en": "The warning signs they'll learn: exit-site infection, bleeding from the nose or black stools, stroke, low flow, often from dehydration, right heart failure, and pump thrombosis. In pump thrombosis, destroyed red cells darken the urine, to the color of tea or cola.",
+    "es": "Las señales de alarma: infección en el sitio de salida, sangrado por la nariz o heces negras, derrame cerebral, flujo bajo, a menudo por deshidratación, insuficiencia cardíaca derecha y trombosis de la bomba. En la trombosis, los glóbulos rojos destruidos oscurecen la orina, hasta el color del té o de la Coca-Cola."
+   },
+   "seconds": 37.8
+  },
+  {
+   "id": "complications",
+   "picture": "slides/17-complications.webp",
+   "audio": "audio/17-complications.d99cddd4.mp3",
+   "tone": "light",
+   "eyebrow": "Complications",
+   "title": {
+    "en": "Why they happen",
+    "es": "Por qué ocurren"
+   },
+   "text": [
+    {
+     "head": {
+      "en": "GI bleeding",
+      "es": "Sangrado gastrointestinal"
+     },
+     "en": "Continuous flow helps fragile vessels form in the gut; blood thinners make them bleed.",
+     "es": "El flujo continuo favorece vasos frágiles en el intestino; los anticoagulantes los hacen sangrar."
+    },
+    {
+     "head": {
+      "en": "Stroke",
+      "es": "Derrame cerebral (ACV)"
+     },
+     "en": "From a clot or a bleed in the brain.",
+     "es": "Por un coágulo o un sangrado en el cerebro."
+    },
+    {
+     "head": {
+      "en": "Right heart failure",
+      "es": "Insuficiencia cardíaca derecha"
+     },
+     "en": "The right side may not keep up with what the pump moves.",
+     "es": "El lado derecho puede no dar abasto con lo que mueve la bomba."
+    },
+    {
+     "head": {
+      "en": "Arrhythmias",
+      "es": "Arritmias"
+     },
+     "en": "Many patients also have an ICD, an implanted defibrillator.",
+     "es": "Muchos también tienen un DAI, un desfibrilador implantable."
+    }
+   ],
+   "say": {
+    "en": "Why complications happen. G I bleeding: continuous flow helps fragile vessels form in the gut, and blood thinners make them bleed. Stroke comes from a clot or a bleed in the brain. In right heart failure, the right side can't keep up with what the pump moves. And for arrhythmias, many patients also have an implanted defibrillator.",
+    "es": "Por qué ocurren las complicaciones. Sangrado gastrointestinal: el flujo continuo favorece vasos frágiles en el intestino, y los anticoagulantes los hacen sangrar. El derrame cerebral viene de un coágulo o un sangrado en el cerebro. En la insuficiencia cardíaca derecha, el lado derecho no da abasto con lo que mueve la bomba. Y por las arritmias, muchos pacientes también tienen un desfibrilador implantable."
+   },
+   "seconds": 45.2
+  },
+  {
+   "id": "home",
+   "picture": "slides/18-home.webp",
+   "audio": "audio/18-home.63184e04.mp3",
+   "tone": "light",
+   "eyebrow": "Life at home",
+   "title": {
+    "en": "The rules that surprise patients",
+    "es": "Las reglas que sorprenden"
+   },
+   "text": [
+    {
+     "head": {
+      "en": "Never submerge",
+      "es": "Nunca sumergir"
+     },
+     "en": "No baths, pools or swimming.",
+     "es": "Nada de bañeras, piscinas ni natación."
+    },
+    {
+     "head": {
+      "en": "Keep it dry",
+      "es": "Mantenerlo seco"
+     },
+     "en": "Controller and connections never get wet.",
+     "es": "El controlador y las conexiones nunca se mojan."
+    },
+    {
+     "head": {
+      "en": "Shower kit only",
+      "es": "Solo con bolsa para la ducha"
+     },
+     "en": "Once the team clears it.",
+     "es": "Cuando el equipo lo autorice."
+    },
+    {
+     "head": {
+      "en": "No MRI",
+      "es": "Nada de resonancia magnética"
+     },
+     "en": "The magnet and the pump don’t mix.",
+     "es": "El imán y la bomba no son compatibles."
+    },
+    {
+     "head": {
+      "en": "No contact sports",
+      "es": "Nada de deportes de contacto"
+     },
+     "en": "A hit can pull the driveline.",
+     "es": "Un golpe puede jalar el cable."
+    },
+    {
+     "head": {
+      "en": "Travel with everything",
+      "es": "Viajar con todo el equipo"
+     },
+     "en": "Spares, backup controller, charger.",
+     "es": "Repuestos, controlador de respaldo, cargador."
+    }
+   ],
+   "say": {
+    "en": "Home rules that surprise patients. Never submerge: no baths, pools or swimming. Keep the controller and connections dry. Shower only with the shower kit, once the team clears it. No M R I. No contact sports. And travel with everything: spares, the backup controller, and the charger.",
+    "es": "Reglas para la casa. Nunca sumergir: nada de bañeras, piscinas ni natación. Mantener secos el controlador y las conexiones. Ducharse solo con la bolsa para la ducha, cuando el equipo lo autorice. Nada de resonancia magnética. Nada de deportes de contacto. Y viajar con todo: repuestos, el controlador de respaldo y el cargador."
+   },
+   "seconds": 40.1
+  },
+  {
+   "id": "emergency",
+   "picture": "slides/19-emergency.webp",
+   "audio": "audio/19-emergency.a4e88d07.mp3",
+   "tone": "dark",
+   "eyebrow": "Emergencies",
+   "title": {
+    "en": "When something goes wrong",
+    "es": "Cuando algo sale mal"
+   },
+   "text": [
+    {
+     "en": "In a true emergency, call 911, then the VAD team. Show responders the emergency card: it explains the device and that a pulse may not be felt. Bring the backup controller and spare batteries to the hospital. The card and the team guide decisions such as chest compressions.",
+     "es": "En una emergencia real, llame al 911 y después al equipo de VAD. Muestre la tarjeta de emergencia a los paramédicos: explica el dispositivo y que quizá no se sienta el pulso. Lleve al hospital el controlador de respaldo y baterías de repuesto. La tarjeta y el equipo orientan decisiones como las compresiones torácicas."
+    }
+   ],
+   "words": [
+    [
+     "emergency card",
+     "tarjeta de emergencia"
+    ],
+    [
+     "paramedics",
+     "paramédicos"
+    ],
+    [
+     "chest compressions",
+     "compresiones torácicas"
+    ],
+    [
+     "unresponsive",
+     "que no responde"
+    ]
+   ],
+   "say": {
+    "en": "In a true emergency, call 911, then the VAD team. Show responders the emergency card: it explains the device, and that a pulse may not be felt. Bring the backup controller and spare batteries to the hospital. The card and the team guide decisions such as chest compressions.",
+    "es": "En una emergencia real, llame al 911 y después al equipo de VAD. Muestre la tarjeta de emergencia a los paramédicos: explica el dispositivo, y que quizá no se sienta el pulso. Lleve al hospital el controlador de respaldo y baterías de repuesto. La tarjeta y el equipo orientan decisiones como las compresiones torácicas."
+   },
+   "seconds": 39.7
+  },
+  {
+   "id": "glossary1",
+   "picture": "slides/20-glossary1.webp",
+   "audio": "audio/20-glossary1.edd21517.mp3",
+   "tone": "light",
+   "eyebrow": "Glossary 1",
+   "title": {
+    "en": "The device",
+    "es": "El dispositivo"
+   },
+   "text": [],
+   "words": [
+    [
+     "Apex",
+     "ápice, punta"
+    ],
+    [
+     "Outflow graft",
+     "injerto de salida"
+    ],
+    [
+     "Ascending aorta",
+     "aorta ascendente"
+    ],
+    [
+     "Rotor",
+     "rotor"
+    ],
+    [
+     "Magnetically levitated",
+     "levitado magnéticamente"
+    ],
+    [
+     "Continuous flow",
+     "flujo continuo"
+    ],
+    [
+     "Driveline",
+     "cable de transmisión"
+    ],
+    [
+     "Controller",
+     "controlador"
+    ],
+    [
+     "Mobile power unit",
+     "unidad de alimentación"
+    ],
+    [
+     "Battery charger",
+     "cargador de baterías"
+    ],
+    [
+     "Watts",
+     "vatios"
+    ],
+    [
+     "Revolutions per minute",
+     "revoluciones por minuto"
+    ]
+   ],
+   "say": {
+    "en": "Device vocabulary. Apex. Outflow graft. Ascending aorta. Rotor. Magnetically levitated. Continuous flow. Driveline. Controller. Mobile power unit. Battery charger. Watts. Revolutions per minute.",
+    "es": "Ápice. Injerto de salida. Aorta ascendente. Rotor. Levitado magnéticamente. Flujo continuo. Cable de transmisión. Controlador. Unidad de alimentación. Cargador de baterías. Vatios. Revoluciones por minuto."
+   },
+   "seconds": 30.0
+  },
+  {
+   "id": "glossary2",
+   "picture": "slides/21-glossary2.webp",
+   "audio": "audio/21-glossary2.81dc4762.mp3",
+   "tone": "light",
+   "eyebrow": "Glossary 2",
+   "title": {
+    "en": "Care and complications",
+    "es": "Cuidados y complicaciones"
+   },
+   "text": [],
+   "words": [
+    [
+     "Submerge, submerged",
+     "sumergir, sumergido"
+    ],
+    [
+     "Shower kit",
+     "bolsa para la ducha"
+    ],
+    [
+     "Sterile dressing change",
+     "cambio de vendaje estéril"
+    ],
+    [
+     "Anchor",
+     "fijador"
+    ],
+    [
+     "Cuff",
+     "manguito"
+    ],
+    [
+     "Pulsatility index",
+     "índice de pulsatilidad"
+    ],
+    [
+     "Hemolysis",
+     "hemólisis"
+    ],
+    [
+     "Pump thrombosis",
+     "trombosis de la bomba"
+    ],
+    [
+     "GI bleed",
+     "sangrado gastrointestinal"
+    ],
+    [
+     "Ejection fraction",
+     "fracción de eyección"
+    ],
+    [
+     "Power outage",
+     "apagón"
+    ],
+    [
+     "Chest compressions",
+     "compresiones torácicas"
+    ]
+   ],
+   "say": {
+    "en": "Care vocabulary. Submerge, submerged. Shower kit. Sterile dressing change. Anchor. Cuff. Pulsatility index. Hemolysis. Pump thrombosis. G I bleed. Ejection fraction. Power outage. Chest compressions.",
+    "es": "Sumergir, sumergido. Bolsa para la ducha. Cambio de vendaje estéril. Fijador. Manguito. Índice de pulsatilidad. Hemólisis. Trombosis de la bomba. Sangrado gastrointestinal. Fracción de eyección. Apagón. Compresiones torácicas."
+   },
+   "seconds": 31.0
+  },
+  {
+   "id": "lines-en",
+   "picture": "slides/22-lines-en.webp",
+   "audio": "audio/22-lines-en.2a435ad5.mp3",
+   "tone": "light",
+   "eyebrow": "From the team",
+   "title": {
+    "en": "Lines you’ll hear, rendered",
+    "es": "Frases del equipo, interpretadas"
+   },
+   "text": [
+    {
+     "en": "“Keep the driveline secured to your body.”",
+     "es": "“Mantenga el cable fijo al cuerpo.”"
+    },
+    {
+     "en": "“Never submerge the controller.”",
+     "es": "“Nunca sumerja el controlador.”"
+    },
+    {
+     "en": "“A continuous alarm means call us right away.”",
+     "es": "“Si la alarma es continua, llámenos de inmediato.”"
+    },
+    {
+     "en": "“Your INR goal is between two and three.”",
+     "es": "“Su meta de INR es entre dos y tres.”"
+    }
+   ],
+   "say": {
+    "en": "Keep the driveline secured to your body. Never submerge the controller. A continuous alarm means call us right away. Your I N R goal is between two and three.",
+    "es": "Mantenga el cable fijo al cuerpo. Nunca sumerja el controlador. Si la alarma es continua, llámenos de inmediato. Su meta de I N R es entre dos y tres."
+   },
+   "seconds": 21.4
+  },
+  {
+   "id": "lines-es",
+   "picture": "slides/23-lines-es.webp",
+   "audio": "audio/23-lines-es.81781580.mp3",
+   "tone": "light",
+   "eyebrow": "From the patient",
+   "title": {
+    "en": "Questions that come up",
+    "es": "Preguntas que surgen"
+   },
+   "text": [
+    {
+     "en": "“What if the power goes out?”",
+     "es": "“¿Y si se va la luz?”"
+    },
+    {
+     "en": "“Can I sleep on my side?”",
+     "es": "“¿Puedo dormir de lado?”"
+    },
+    {
+     "en": "“Is this going to hum for the rest of my life?”",
+     "es": "“¿Esto va a sonar toda la vida?”"
+    },
+    {
+     "en": "“What if I want it taken out?”",
+     "es": "“¿Y si me lo quiero quitar?”"
+    }
+   ],
+   "spanishFirst": true,
+   "say": {
+    "en": "What if the power goes out? Can I sleep on my side? Is this going to hum for the rest of my life? What if I want it taken out?",
+    "es": "¿Y si se va la luz? ¿Puedo dormir de lado? ¿Esto va a sonar toda la vida? ¿Y si me lo quiero quitar?"
+   },
+   "seconds": 14.3
+  },
+  {
+   "id": "traps",
+   "picture": "slides/24-traps.webp",
+   "audio": "audio/24-traps.4d2cf1ae.mp3",
+   "tone": "light",
+   "eyebrow": "Traps",
+   "title": {
+    "en": "Four that bite in this setting",
+    "es": "Cuatro trampas en este contexto"
+   },
+   "text": [
+    {
+     "head": {
+      "en": "Discharge",
+      "es": "Discharge"
+     },
+     "en": "At the exit site: secreción, supuración. Not “alta”.",
+     "es": "En el sitio de salida: secreción, supuración. No “alta”."
+    },
+    {
+     "head": {
+      "en": "Blood thinner",
+      "es": "Blood thinner"
+     },
+     "en": "Anticoagulante. “Adelgazar” can sound like weight loss.",
+     "es": "Anticoagulante. “Adelgazar” puede sonar a bajar de peso."
+    },
+    {
+     "head": {
+      "en": "Stroke",
+      "es": "Stroke"
+     },
+     "en": "Derrame cerebral, ACV. “Ataque” alone is ambiguous.",
+     "es": "Derrame cerebral, ACV. “Ataque” solo es ambiguo."
+    },
+    {
+     "head": {
+      "en": "Low flow",
+      "es": "Low flow"
+     },
+     "en": "Flujo bajo. Not “fluido”.",
+     "es": "Flujo bajo. No “fluido”."
+    }
+   ],
+   "say": {
+    "en": "Four traps in this setting. Discharge at the exit site is drainage, not going home. Blood thinner shouldn't sound like weight loss. Stroke needs a specific term. And low flow is flow, not fluid.",
+    "es": "Discharge en el sitio de salida: secreción o supuración, no alta. Blood thinner: anticoagulante, no adelgazar. Stroke: derrame cerebral o A C V, no solo ataque. Low flow: flujo bajo, no fluido."
+   },
+   "seconds": 26.3
+  },
+  {
+   "id": "hard",
+   "picture": "slides/25-hard.webp",
+   "audio": "audio/25-hard.a2498755.mp3",
+   "tone": "dark",
+   "eyebrow": "Where it gets tricky",
+   "title": {
+    "en": "Specific to LVAD teaching",
+    "es": "Lo difícil de esta enseñanza"
+   },
+   "text": [
+    {
+     "head": {
+      "en": "No standard term for driveline",
+      "es": "No hay un término estándar para driveline"
+     },
+     "en": "Set one with the coordinator up front, then hold it.",
+     "es": "Acuerde uno con la coordinadora desde el principio y manténgalo."
+    },
+    {
+     "head": {
+      "en": "Silent demos",
+      "es": "Demostraciones en silencio"
+     },
+     "en": "Hands-on steps go quiet. Ask for narration; confirm what “this one” is.",
+     "es": "Los pasos prácticos se quedan en silencio. Pida que narren; confirme qué es “este”."
+    },
+    {
+     "head": {
+      "en": "Two learners tested",
+      "es": "Dos personas evaluadas"
+     },
+     "en": "Caregiver gets a teach-back too. Errors stay errors in your rendition.",
+     "es": "Al cuidador también lo evalúan. Un error sigue siendo un error en su interpretación."
+    },
+    {
+     "head": {
+      "en": "Deactivation questions",
+      "es": "Preguntas sobre apagarlo"
+     },
+     "en": "With destination therapy, they can surface mid-teaching.",
+     "es": "En la terapia de destino, pueden surgir en plena enseñanza."
+    }
+   ],
+   "say": {
+    "en": "Where these sessions get tricky. Driveline has no standard Spanish term, so set one and hold it. Hands-on demos go silent, so ask for narration. The caregiver gets a teach-back too. And with destination therapy, deactivation questions can surface mid-teaching.",
+    "es": "Donde se complica. Driveline no tiene un término estándar en español: acuerde uno y manténgalo. Las demostraciones se quedan en silencio: pida que narren. Al cuidador también lo evalúan. Y en la terapia de destino, pueden surgir preguntas sobre apagar el dispositivo."
+   },
+   "seconds": 34.8
+  },
+  {
+   "id": "quiz",
+   "picture": "slides/26-quiz.webp",
+   "audio": "audio/26-quiz.d8f8baa1.mp3",
+   "tone": "light",
+   "eyebrow": "Check yourself",
+   "title": {
+    "en": "Six quick ones",
+    "es": "Seis preguntas rápidas"
+   },
+   "text": [
+    {
+     "en": "Answer each one out loud, then tap to reveal the answer.",
+     "es": "Conteste cada una en voz alta y toque para ver la respuesta."
+    }
+   ],
+   "say": {
+    "en": "Six quick checks. Answer each one out loud, then click to reveal the answer.",
+    "es": "Seis preguntas rápidas. Conteste cada una en voz alta, y haga clic para ver la respuesta."
+   },
+   "seconds": 12.0
+  }
+ ],
+ "vocabulary": [
+  {
+   "en": "Left ventricular assist device (LVAD)",
+   "es": "Dispositivo de asistencia ventricular izquierda (DAVI)",
+   "def": "Mechanical pump attached to the bottom of the left ventricle that pushes blood into the aorta. Used for advanced heart failure.",
+   "note": "Most patients and staff just say \"el LVAD\".",
+   "csv": true
+  },
+  {
+   "en": "Bridge to transplant",
+   "es": "Puente al trasplante",
+   "def": "LVAD used to keep the patient alive until a heart transplant.",
+   "csv": true
+  },
+  {
+   "en": "Destination therapy",
+   "es": "Terapia de destino",
+   "def": "Permanent LVAD for a patient who is not a transplant candidate.",
+   "note": "Can lead into goals-of-care conversations.",
+   "csv": true
+  },
+  {
+   "en": "Pump (LVAD)",
+   "es": "Bomba",
+   "def": "The implanted part of the LVAD, inside the chest.",
+   "csv": true
+  },
+  {
+   "en": "Driveline",
+   "es": "Cable de transmisión / cable percutáneo",
+   "def": "Cable that leaves the body through the skin of the abdomen and connects the pump to the controller.",
+   "note": "No settled Spanish term: pick one at the start of the session and keep it.",
+   "csv": true
+  },
+  {
+   "en": "Driveline exit site",
+   "es": "Sitio de salida del cable",
+   "def": "Spot on the abdomen where the driveline comes out of the skin. Main infection risk.",
+   "csv": true
+  },
+  {
+   "en": "System controller",
+   "es": "Controlador (del sistema)",
+   "def": "Small computer worn on a belt that runs the pump, shows its numbers and sounds alarms.",
+   "note": "Screen and voice prompts are in English.",
+   "csv": true
+  },
+  {
+   "en": "Backup controller",
+   "es": "Controlador de respaldo",
+   "def": "Spare controller the patient must always carry.",
+   "csv": true
+  },
+  {
+   "en": "Mobile power unit",
+   "es": "Unidad de alimentación móvil / fuente de poder",
+   "def": "Wall power the LVAD plugs into at night instead of batteries.",
+   "note": "Never disconnect both power sources at once.",
+   "csv": true
+  },
+  {
+   "en": "Battery clips",
+   "es": "Portabaterías",
+   "def": "Holders that connect the two batteries to the controller.",
+   "note": "Swap one battery at a time.",
+   "csv": true
+  },
+  {
+   "en": "Pump flow",
+   "es": "Flujo de la bomba",
+   "def": "How much blood the pump moves, in liters per minute.",
+   "note": "Logged daily.",
+   "csv": true
+  },
+  {
+   "en": "Pump speed",
+   "es": "Velocidad de la bomba",
+   "def": "How fast the pump spins, in RPM (around 5,000 to 6,000 on a HeartMate 3).",
+   "note": "Logged daily.",
+   "csv": true
+  },
+  {
+   "en": "Pump power",
+   "es": "Potencia de la bomba",
+   "def": "Electricity the pump uses, in watts. A sudden rise can mean a clot.",
+   "note": "Logged daily.",
+   "csv": true
+  },
+  {
+   "en": "Pulsatility index (PI)",
+   "es": "Índice de pulsatilidad",
+   "def": "Number showing how much the heart is still pumping on its own on top of the LVAD.",
+   "note": "Logged daily.",
+   "csv": true
+  },
+  {
+   "en": "Advisory alarm",
+   "es": "Alarma de advertencia",
+   "def": "Yellow LVAD alarm, e.g. low battery or low flow. Needs attention soon.",
+   "csv": true
+  },
+  {
+   "en": "Hazard alarm",
+   "es": "Alarma de peligro",
+   "def": "Red LVAD alarm, e.g. pump stopped or driveline disconnected. Act immediately.",
+   "csv": true
+  },
+  {
+   "en": "Low flow alarm",
+   "es": "Alarma de flujo bajo",
+   "def": "LVAD alarm when the pump moves less blood than expected, often from dehydration or bleeding.",
+   "note": "Keep the English words on the screen: \"la alarma que dice 'Low Flow'\".",
+   "csv": true
+  },
+  {
+   "en": "Sterile dressing change",
+   "es": "Cambio de vendaje estéril",
+   "def": "Cleaning and redressing the driveline exit site with mask and sterile gloves.",
+   "csv": true
+  },
+  {
+   "en": "Anticoagulant (blood thinner)",
+   "es": "Anticoagulante",
+   "def": "Medicine that keeps clots from forming. LVAD patients usually take warfarin plus aspirin.",
+   "note": "Patients may say \"para aclarar la sangre\" or \"para adelgazar la sangre\".",
+   "csv": true
+  },
+  {
+   "en": "International normalized ratio (INR)",
+   "es": "Índice internacional normalizado (INR)",
+   "def": "Blood test that measures how thin the blood is on warfarin.",
+   "note": "Most patients just say \"el INR\".",
+   "csv": true
+  },
+  {
+   "en": "Pump thrombosis",
+   "es": "Trombosis de la bomba / coágulo en la bomba",
+   "def": "Blood clot inside the LVAD pump. Emergency.",
+   "csv": true
+  },
+  {
+   "en": "Hemolysis",
+   "es": "Hemólisis",
+   "def": "Destruction of red blood cells. In LVAD patients, a warning sign of pump thrombosis; urine turns dark.",
+   "note": "Warning sign: \"orina color té o Coca-Cola\".",
+   "csv": true
+  },
+  {
+   "en": "Right heart failure",
+   "es": "Insuficiencia cardíaca derecha",
+   "def": "Failure of the right side of the heart, a known complication after an LVAD.",
+   "csv": true
+  },
+  {
+   "en": "Mean arterial pressure (MAP)",
+   "es": "Presión arterial media",
+   "def": "Average blood pressure; the main BP number tracked for LVAD patients.",
+   "csv": true
+  },
+  {
+   "en": "Doppler blood pressure",
+   "es": "Presión arterial por Doppler",
+   "def": "BP taken with a Doppler probe because LVAD patients may have no pulse you can feel.",
+   "note": "Patients are often surprised they have no palpable pulse.",
+   "csv": true
+  },
+  {
+   "en": "Caregiver",
+   "es": "Cuidador / cuidadora",
+   "def": "Person trained alongside the patient to manage the LVAD at home.",
+   "csv": true
+  },
+  {
+   "en": "Shower kit (LVAD)",
+   "es": "Bolsa para la ducha",
+   "def": "Waterproof bag that protects the controller and batteries while showering. No baths or swimming.",
+   "csv": true
+  },
+  {
+   "en": "Apex",
+   "es": "ápice, punta"
+  },
+  {
+   "en": "Outflow graft",
+   "es": "injerto de salida"
+  },
+  {
+   "en": "Ascending aorta",
+   "es": "aorta ascendente"
+  },
+  {
+   "en": "Rotor",
+   "es": "rotor"
+  },
+  {
+   "en": "Magnetically levitated",
+   "es": "levitado magnéticamente"
+  },
+  {
+   "en": "Continuous flow",
+   "es": "flujo continuo"
+  },
+  {
+   "en": "Battery charger",
+   "es": "cargador de baterías"
+  },
+  {
+   "en": "Watts",
+   "es": "vatios"
+  },
+  {
+   "en": "Revolutions per minute",
+   "es": "revoluciones por minuto"
+  },
+  {
+   "en": "Submerge, submerged",
+   "es": "sumergir, sumergido"
+  },
+  {
+   "en": "Anchor",
+   "es": "fijador"
+  },
+  {
+   "en": "Cuff",
+   "es": "manguito"
+  },
+  {
+   "en": "GI bleed",
+   "es": "sangrado gastrointestinal"
+  },
+  {
+   "en": "Ejection fraction",
+   "es": "fracción de eyección"
+  },
+  {
+   "en": "Power outage",
+   "es": "apagón"
+  },
+  {
+   "en": "Chest compressions",
+   "es": "compresiones torácicas"
+  },
+  {
+   "en": "Housing",
+   "es": "carcasa"
+  },
+  {
+   "en": "Breastbone / sternotomy",
+   "es": "esternón / esternotomía"
+  },
+  {
+   "en": "Heart-lung machine",
+   "es": "circulación extracorpórea"
+  },
+  {
+   "en": "Drains",
+   "es": "drenajes"
+  },
+  {
+   "en": "Ventilator",
+   "es": "respirador"
+  },
+  {
+   "en": "Wall outlet",
+   "es": "tomacorriente"
+  },
+  {
+   "en": "Spare batteries",
+   "es": "baterías de repuesto"
+  },
+  {
+   "en": "Doppler probe",
+   "es": "sonda Doppler"
+  },
+  {
+   "en": "Blood pressure monitor",
+   "es": "tensiómetro"
+  },
+  {
+   "en": "Warfarin",
+   "es": "warfarina"
+  },
+  {
+   "en": "Leafy greens",
+   "es": "verduras de hoja verde"
+  },
+  {
+   "en": "Painkiller",
+   "es": "analgésico"
+  },
+  {
+   "en": "Blood test",
+   "es": "análisis de sangre"
+  },
+  {
+   "en": "Sterile gloves",
+   "es": "guantes estériles"
+  },
+  {
+   "en": "Emergency card",
+   "es": "tarjeta de emergencia"
+  },
+  {
+   "en": "Paramedics",
+   "es": "paramédicos"
+  },
+  {
+   "en": "Unresponsive",
+   "es": "que no responde"
+  }
+ ],
+ "selfCheck": [
+  {
+   "q": {
+    "en": "What does the PI reflect?",
+    "es": "¿Qué refleja el IP?"
+   },
+   "a": {
+    "en": "The heart’s own beats.",
+    "es": "Los latidos propios del corazón."
+   }
+  },
+  {
+   "q": {
+    "en": "Why is blood pressure taken by Doppler?",
+    "es": "¿Por qué se toma la presión con Doppler?"
+   },
+   "a": {
+    "en": "Continuous flow: the pulse is weak or absent.",
+    "es": "Flujo continuo: el pulso es débil o no se siente."
+   }
+  },
+  {
+   "q": {
+    "en": "Cola-colored urine suggests…",
+    "es": "La orina color Coca-Cola indica…"
+   },
+   "a": {
+    "en": "Hemolysis, possible pump thrombosis.",
+    "es": "Hemólisis, posible trombosis de la bomba."
+   }
+  },
+  {
+   "q": {
+    "en": "“Watts” in Spanish?",
+    "es": "¿Cómo se dice “watts” en español?"
+   },
+   "a": {
+    "en": "Vatios.",
+    "es": "Vatios."
+   }
+  },
+  {
+   "q": {
+    "en": "Render: “Never submerge the controller.”",
+    "es": "Interprete: “Never submerge the controller.”"
+   },
+   "a": {
+    "en": "“Nunca sumerja el controlador.”",
+    "es": "“Nunca sumerja el controlador.”"
+   }
+  },
+  {
+   "q": {
+    "en": "“Discharge” at the exit site?",
+    "es": "¿“Discharge” en el sitio de salida?"
+   },
+   "a": {
+    "en": "Secreción or supuración, not “alta”.",
+    "es": "Secreción o supuración, no “alta”."
+   }
+  }
+ ]
+}
