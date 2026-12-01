@@ -10,12 +10,24 @@ Jose wants **Classes** in the Hub now, ahead of kept-on-the-phone saves
 step 3 (2026-12-01: "Start now, new chat"). The plan is OK'd and merged
 (#302, `docs/features/classes.md`); read it first.
 
-**Step 1: the class format and the LVAD class.** Decide the class file
-format (lessons in English and Spanish, a picture per lesson where it
-helps, narration clip per lesson, vocabulary, self-check), write it up in
-`docs/features/classes.md`, and build `classes/lvad/` from the source
-material below. Lessons are for a phone held upright, not shrunk 16:9
-slides. Then steps 2 to 6 as the note lists, one pull request each.
+**What Jose wants (2026-12-01, his words):** "a section where these
+slides can be stored ... like mini classes that an Interp can refer to and
+watch and hear the slides. I plan on making more in the future." His pick
+for the player: **the slide exactly as designed, a Listen button, and the
+slide's English and Spanish text underneath at normal size** (a wide slide
+on an upright phone shrinks its text to about 10px). Sideways fills the
+screen with the slide.
+
+**Step 1: the class format and the LVAD class.** Write the format into
+`docs/features/classes.md` (it already sketches it: `classes/<id>/`, one
+text file per class, slide pictures, narration clips, a list file of
+classes) and build `classes/lvad/`. Slide pictures: ask Jose to export the
+deck as pictures (deck page: Share, Export, "slides as pictures") and
+attach them; that draws the icons and connector lines exactly. Rendering
+the slides from `slides_build.py` with Playwright is the fallback, but a
+plain browser does not draw the deck's `x-icon` and `x-connector`, and
+Google Fonts are blocked in a cloud session. Then steps 2 to 6, one pull
+request each.
 
 ## The source material (in `docs/features/classes-lvad-source/`)
 
