@@ -3,9 +3,9 @@
 
 Each slide's clip says its `say` text from class.json: English, a short
 pause, then Spanish (Spanish first when the slide has "spanishFirst").
-A clip is named <NN-slide>.<hash>.mp3, the hash covering the voices and the
+A clip is named <slide id>.<hash>.mp3, the hash covering the voices and the
 words, so re-recording with new words or a new voice gives a new name and no
-phone can keep an old clip. The tool writes each clip's path and length
+phone can keep an old clip; moving a slide re-records nothing. The tool writes each clip's path and length
 (`audio`, `seconds`) and the voices used (`voices`) back into class.json, and
 removes clips no slide points at any more.
 
@@ -31,9 +31,18 @@ VOICES = {
 GAP, HEAD, TAIL = 0.9, 0.3, 0.4  # seconds of silence: between languages, before, after
 
 
+def whole(v):
+    # 1.0 is written as 1, the way JavaScript reads it back
+    # (tests/suites/classes-format.mjs recomputes this hash).
+    if isinstance(v, float) and v.is_integer(): return int(v)
+    if isinstance(v, dict): return {k: whole(x) for k, x in v.items()}
+    if isinstance(v, list): return [whole(x) for x in v]
+    return v
+
+
 def clip_hash(slide):
     say = slide["say"]
-    blob = json.dumps([VOICES, say["en"], say["es"], bool(slide.get("spanishFirst"))], ensure_ascii=False, sort_keys=True)
+    blob = json.dumps(whole([VOICES, say["en"], say["es"], bool(slide.get("spanishFirst"))]), ensure_ascii=False, sort_keys=True)
     return hashlib.sha1(blob.encode("utf-8")).hexdigest()[:8]
 
 
@@ -50,14 +59,27 @@ def main():
     adir = os.path.join(cdir, "audio")
     os.makedirs(adir, exist_ok=True)
 
-    todo = []
-    for i, s in enumerate(doc["slides"], 1):
-        name = f"audio/{i:02d}-{s['id']}.{clip_hash(s)}.mp3"
-        if s.get("audio") != name or not os.path.exists(os.path.join(cdir, name)):
+    def save():
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(doc, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+
+    todo, moved = [], False
+    for s in doc["slides"]:
+        name = f"audio/{s['id']}.{clip_hash(s)}.mp3"
+        if os.path.exists(os.path.join(cdir, name)):
+            if s.get("audio") != name and not dry:
+                s["audio"] = name; moved = True  # the same words, already recorded
+        else:
             todo.append((s, name))
+    if moved:
+        save()
     chars = sum(len(s["say"]["en"]) + len(s["say"]["es"]) for s, _ in todo)
     print(f"{len(todo)} of {len(doc['slides'])} clips to record, {chars} characters")
-    if dry or not todo:
+    if dry:
+        return
+    if not todo:
+        tidy(doc, adir)
         return
 
     import numpy as np, soundfile as sf
@@ -83,11 +105,12 @@ def main():
         s["audio"] = name
         s["seconds"] = round(len(wav) / sr, 1)
         doc["voices"] = VOICES
-        with open(path, "w", encoding="utf-8") as f:  # saved after every clip
-            json.dump(doc, f, ensure_ascii=False, indent=1)
-            f.write("\n")
+        save()  # after every clip
         print(f"  {name}  {s['seconds']} s", flush=True)
+    tidy(doc, adir)
 
+
+def tidy(doc, adir):
     keep = {os.path.basename(s["audio"]) for s in doc["slides"] if s.get("audio")}
     for fn in os.listdir(adir):
         if fn.endswith(".mp3") and fn not in keep:

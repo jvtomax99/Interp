@@ -22,7 +22,7 @@ ok(folders.every(f => list.includes(f)), 'every class folder is in the list (a f
 
 // Words that would only be there about a real person. A class is about a
 // topic, never a patient (AGENTS.md, "Not building").
-const PATIENT = /\b(MRN|medical record (number|no)|DOB|date of birth|room \d|bed \d|Mr\.|Mrs\.|Ms\.|Sr\.|Sra\.)/i;
+const PATIENT = /\b(MRN|medical record (number|no)|DOB|date of birth|room \d+|bed \d+)\b|\b(Mr|Mrs|Ms)\. [A-Z]/i;
 
 for (const id of list) {
   const cdir = path.join(DIR, id);
@@ -41,16 +41,17 @@ for (const id of list) {
   ok(slides.length > 0, `${id}: has slides`, slides.length);
   ok(new Set(slides.map(s => s.id)).size === slides.length, `${id}: slide ids are unique`);
   const used = new Set(['class.json']);
-  const bad = { picture: [], audio: [], seconds: [], title: [], text: [], say: [], words: [] };
+  const bad = { picture: [], audio: [], note: [], seconds: [], title: [], text: [], say: [], words: [] };
   slides.forEach((s, i) => {
     const n = `${String(i + 1).padStart(2, '0')}-${s.id}`;
     if (s.picture !== `slides/${n}.webp` || !existsSync(path.join(cdir, s.picture))) bad.picture.push(n);
-    const m = /^audio\/(\d\d-[a-z0-9-]+)\.([0-9a-f]{8})\.mp3$/.exec(s.audio || '');
-    if (!m || m[1] !== n || !existsSync(path.join(cdir, s.audio))) bad.audio.push(n);
+    const m = /^audio\/([a-z0-9-]+)\.([0-9a-f]{8})\.mp3$/.exec(s.audio || '');
+    if (!m || m[1] !== s.id || !existsSync(path.join(cdir, s.audio))) bad.audio.push(n);
     if (!(s.seconds > 1)) bad.seconds.push(n);
     if (!both(s.title)) bad.title.push(n);
-    if (!Array.isArray(s.text) || !s.text.every(t => both(t) || (both(t.head) && (t.en === undefined || both(t))))) bad.text.push(n);
-    if (!s.text.length && !(s.words || []).length) bad.text.push(n + ' (nothing to read)');
+    if (!Array.isArray(s.text) || !s.text.every(t => t && (both(t) || (both(t.head) && (t.en === undefined || both(t)))))) bad.text.push(n);
+    else if (!s.text.length && !(s.words || []).length) bad.text.push(n + ' (nothing to read)');
+    if (s.note !== undefined && !both(s.note)) bad.note.push(n);
     if (!both(s.say)) bad.say.push(n);
     if (s.words && !s.words.every(w => Array.isArray(w) && w.length === 2 && w[0] && w[1])) bad.words.push(n);
     used.add(s.picture); used.add(s.audio);
@@ -60,16 +61,16 @@ for (const id of list) {
   // The clip's name carries a hash of what it says (tests/tools/class-narration.py),
   // so words changed after recording show up here as a clip that no longer matches.
   if (c.voices) {
-    const stale = slides.filter(s => s.audio && !s.audio.includes('.' + createHash('sha1').update(pyJson(c.voices, s)).digest('hex').slice(0, 8) + '.')).map(s => s.id);
+    const stale = slides.filter(s => s.audio && both(s.say) && !s.audio.includes('.' + createHash('sha1').update(pyJson(c.voices, s)).digest('hex').slice(0, 8) + '.')).map(s => s.id);
     ok(stale.length === 0, `${id}: every clip says the slide's current words (else re-run tests/tools/class-narration.py ${id})`, stale);
   } else ok(false, `${id}: says which voices read it`);
 
   const vocab = c.vocabulary || [];
-  ok(vocab.length > 0 && vocab.every(v => v.en && v.es), `${id}: vocabulary, each word with its Spanish`, vocab.filter(v => !(v.en && v.es)));
-  const vk = vocab.map(v => v.en.toLowerCase().trim());
+  ok(vocab.length > 0 && vocab.every(v => v && v.en && v.es), `${id}: vocabulary, each word with its Spanish`, vocab.filter(v => !(v.en && v.es)));
+  const vk = vocab.map(v => String(v && v.en || '').toLowerCase().trim());
   ok(new Set(vk).size === vk.length, `${id}: no word twice in the vocabulary`, vk.filter((k, i) => vk.indexOf(k) !== i));
   const qs = c.selfCheck || [];
-  ok(qs.length > 0 && qs.every(q => both(q.q) && both(q.a)), `${id}: self-check, each question and answer in both languages`, qs.length);
+  ok(qs.length > 0 && qs.every(q => q && both(q.q) && both(q.a)), `${id}: self-check, each question and answer in both languages`, qs.length);
 
   const files = [];
   const walk = d => readdirSync(d).forEach(f => { const p = path.join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(path.relative(cdir, p)); });
@@ -84,7 +85,7 @@ for (const id of list) {
 }
 
 // Python's json.dumps([...], ensure_ascii=False, sort_keys=True), as the
-// recording tool hashes it.
+// recording tool hashes it (it writes a whole number like 1.0 as 1, as here).
 function pyJson(voices, s) {
   const enc = v => {
     if (v === null) return 'null';

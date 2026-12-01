@@ -82,7 +82,7 @@ every class word becomes a glossary term the whole team shares.
 One pull request per step, each with its checks and screenshots.
 
 1. **The class format and the LVAD class.** A class is a folder in the
-   repo, `classes/<id>/`: one text file (title, length, and per slide: the
+   repo, `classes/<id>/`: one text file (title, and per slide: the
    picture, the narration clip, the English and Spanish text), plus the
    slide pictures and the narration clips; the vocabulary and the
    self-check in the same file. A list file names every class, so adding
@@ -111,7 +111,7 @@ classes/
   lvad/
     class.json           everything to read: slides, vocabulary, self-check
     slides/01-cover.webp the slide pictures, 1920 x 1080, in order
-    audio/01-cover.d7a1d119.mp3   one narration clip per slide
+    audio/cover.d7a1d119.mp3      one narration clip per slide
 ```
 
 `class.json`, the fields:
@@ -128,18 +128,21 @@ classes/
   (`en`, `es`), `text` (what is read under the picture: a list of
   `{en, es}` paragraphs, or `{head: {en, es}, en, es}` for a card with a
   heading), `words` (optional `[english, spanish]` pairs shown on the
-  slide), `note` (optional), `say` (the narration script, `en`, `es`) and
+  slide), `note` (optional, `{en, es}`: a footnote such as "Example
+  values"), `say` (the narration script, `en`, `es`) and
   `spanishFirst` (the clip reads Spanish first: "Questions that come up").
-- `vocabulary`: every technical word, `{en, es}`, plus `def` and `note`
-  where there is one; `csv: true` marks the 27 that are also in
+- `vocabulary`: every technical word on the slides, `{en, es}`, plus `def`
+  and `note` where there is one; `csv: true` marks the 27 that are also in
   `lvad-terms.csv` (the spreadsheet import), so step 3 can skip any already
-  in the glossary.
+  in the glossary; `glossary: false` marks an everyday word kept for study
+  (leafy greens, wall outlet) that step 3 does not add to the glossary.
 - `selfCheck`: `{q: {en, es}, a: {en, es}}`.
 
 **The clips.** `tests/tools/class-narration.py <id>` reads each slide's
 `say`, records English, a short pause, then Spanish, and writes the clip
-and its length back into `class.json`. A clip's name carries a hash of its
-words and voices, so changed words or a new voice give a new file and no
+and its length back into `class.json`. A clip is named for its slide
+(`audio/quiz.d0e09efc.mp3`), never its position, so moving a slide
+re-records nothing; the name carries a hash of its words and voices, so changed words or a new voice give a new file and no
 phone keeps an old clip; words edited without re-recording fail the check
 (`tests/suites/classes-format.mjs`). The LVAD clips are Kokoro (`af_heart`,
 `ef_dora` as Latin American), 2026-12-01. **ElevenLabs later:** Jose's

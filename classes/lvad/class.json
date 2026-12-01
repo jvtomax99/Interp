@@ -34,7 +34,7 @@
   {
    "id": "cover",
    "picture": "slides/01-cover.webp",
-   "audio": "audio/01-cover.d7a1d119.mp3",
+   "audio": "audio/cover.d7a1d119.mp3",
    "tone": "dark",
    "eyebrow": "Interpreter study deck · Bilingual",
    "title": {
@@ -56,7 +56,7 @@
   {
    "id": "hf",
    "picture": "slides/02-hf.webp",
-   "audio": "audio/02-hf.73fd466a.mp3",
+   "audio": "audio/hf.73fd466a.mp3",
    "tone": "light",
    "eyebrow": "The condition",
    "title": {
@@ -94,7 +94,7 @@
   {
    "id": "what",
    "picture": "slides/03-what.webp",
-   "audio": "audio/03-what.fd6a6955.mp3",
+   "audio": "audio/what.fd6a6955.mp3",
    "tone": "light",
    "eyebrow": "The device",
    "title": {
@@ -134,7 +134,7 @@
   {
    "id": "how",
    "picture": "slides/04-how.webp",
-   "audio": "audio/04-how.eb49e4d0.mp3",
+   "audio": "audio/how.eb49e4d0.mp3",
    "tone": "light",
    "eyebrow": "How it works",
    "title": {
@@ -174,7 +174,7 @@
   {
    "id": "who",
    "picture": "slides/05-who.webp",
-   "audio": "audio/05-who.058668af.mp3",
+   "audio": "audio/who.058668af.mp3",
    "tone": "light",
    "eyebrow": "Indications",
    "title": {
@@ -216,7 +216,7 @@
   {
    "id": "surgery",
    "picture": "slides/06-surgery.webp",
-   "audio": "audio/06-surgery.b30a507a.mp3",
+   "audio": "audio/surgery.b30a507a.mp3",
    "tone": "light",
    "eyebrow": "Surgery and recovery",
    "title": {
@@ -284,7 +284,7 @@
   {
    "id": "session",
    "picture": "slides/07-session.webp",
-   "audio": "audio/07-session.39daa2c2.mp3",
+   "audio": "audio/session.39daa2c2.mp3",
    "tone": "light",
    "eyebrow": "The teaching session",
    "title": {
@@ -310,7 +310,7 @@
   {
    "id": "hardware",
    "picture": "slides/08-hardware.webp",
-   "audio": "audio/08-hardware.9b0c32fa.mp3",
+   "audio": "audio/hardware.9b0c32fa.mp3",
    "tone": "light",
    "eyebrow": "The system",
    "title": {
@@ -368,7 +368,7 @@
   {
    "id": "power",
    "picture": "slides/09-power.webp",
-   "audio": "audio/09-power.da04bd17.mp3",
+   "audio": "audio/power.da04bd17.mp3",
    "tone": "dark",
    "eyebrow": "The rule they’ll drill most",
    "title": {
@@ -390,7 +390,7 @@
   {
    "id": "energy",
    "picture": "slides/10-energy.webp",
-   "audio": "audio/10-energy.1eb9c82b.mp3",
+   "audio": "audio/energy.1eb9c82b.mp3",
    "tone": "light",
    "eyebrow": "Power, day and night",
    "title": {
@@ -434,7 +434,7 @@
   {
    "id": "alarms",
    "picture": "slides/11-alarms.webp",
-   "audio": "audio/11-alarms.8731082a.mp3",
+   "audio": "audio/alarms.8731082a.mp3",
    "tone": "light",
    "eyebrow": "Alarms",
    "title": {
@@ -472,7 +472,7 @@
   {
    "id": "readings",
    "picture": "slides/12-readings.webp",
-   "audio": "audio/12-readings.2cfee49a.mp3",
+   "audio": "audio/readings.2cfee49a.mp3",
    "tone": "light",
    "eyebrow": "The readout",
    "title": {
@@ -483,7 +483,7 @@
     {
      "head": {
       "en": "Speed · 5,400 rpm",
-      "es": "Velocidad · revoluciones por minuto"
+      "es": "Velocidad · 5400 rpm (revoluciones por minuto)"
      },
      "en": "Set by the team. It doesn’t change on its own.",
      "es": "La fija el equipo. No cambia sola."
@@ -491,7 +491,7 @@
     {
      "head": {
       "en": "Flow · 4.8 L/min",
-      "es": "Flujo · litros por minuto"
+      "es": "Flujo · 4,8 L/min (litros por minuto)"
      },
      "en": "Calculated from power and speed, not measured.",
      "es": "Se calcula con la potencia y la velocidad; no se mide."
@@ -499,7 +499,7 @@
     {
      "head": {
       "en": "Power · 4.2 watts",
-      "es": "Potencia · vatios"
+      "es": "Potencia · 4,2 vatios"
      },
      "en": "A steady rise can mean a clot in the pump.",
      "es": "Si sube y se mantiene, puede indicar un coágulo."
@@ -507,7 +507,7 @@
     {
      "head": {
       "en": "PI · 3.5",
-      "es": "IP · índice de pulsatilidad"
+      "es": "IP · 3,5 (índice de pulsatilidad)"
      },
      "en": "Reflects the heart’s own beats. A drop can mean low fluid.",
      "es": "Refleja los latidos propios. Si baja, puede faltar volumen."
@@ -526,7 +526,7 @@
   {
    "id": "map",
    "picture": "slides/13-map.webp",
-   "audio": "audio/13-map.e23ecbeb.mp3",
+   "audio": "audio/map.e23ecbeb.mp3",
    "tone": "light",
    "eyebrow": "Blood pressure",
    "title": {
@@ -570,7 +570,7 @@
   {
    "id": "meds",
    "picture": "slides/14-meds.webp",
-   "audio": "audio/14-meds.4a1c3d68.mp3",
+   "audio": "audio/meds.4a1c3d68.mp3",
    "tone": "light",
    "eyebrow": "Medications",
    "title": {
@@ -614,7 +614,7 @@
   {
    "id": "driveline",
    "picture": "slides/15-driveline.webp",
-   "audio": "audio/15-driveline.86da3951.mp3",
+   "audio": "audio/driveline.86da3951.mp3",
    "tone": "light",
    "eyebrow": "Driveline care",
    "title": {
@@ -662,7 +662,7 @@
   {
    "id": "risks",
    "picture": "slides/16-risks.webp",
-   "audio": "audio/16-risks.ee43221e.mp3",
+   "audio": "audio/risks.ee43221e.mp3",
    "tone": "light",
    "eyebrow": "Warning signs",
    "title": {
@@ -708,7 +708,7 @@
   {
    "id": "complications",
    "picture": "slides/17-complications.webp",
-   "audio": "audio/17-complications.d99cddd4.mp3",
+   "audio": "audio/complications.d99cddd4.mp3",
    "tone": "light",
    "eyebrow": "Complications",
    "title": {
@@ -758,7 +758,7 @@
   {
    "id": "home",
    "picture": "slides/18-home.webp",
-   "audio": "audio/18-home.63184e04.mp3",
+   "audio": "audio/home.63184e04.mp3",
    "tone": "light",
    "eyebrow": "Life at home",
    "title": {
@@ -824,7 +824,7 @@
   {
    "id": "emergency",
    "picture": "slides/19-emergency.webp",
-   "audio": "audio/19-emergency.a4e88d07.mp3",
+   "audio": "audio/emergency.a4e88d07.mp3",
    "tone": "dark",
    "eyebrow": "Emergencies",
    "title": {
@@ -864,7 +864,7 @@
   {
    "id": "glossary1",
    "picture": "slides/20-glossary1.webp",
-   "audio": "audio/20-glossary1.edd21517.mp3",
+   "audio": "audio/glossary1.edd21517.mp3",
    "tone": "light",
    "eyebrow": "Glossary 1",
    "title": {
@@ -931,7 +931,7 @@
   {
    "id": "glossary2",
    "picture": "slides/21-glossary2.webp",
-   "audio": "audio/21-glossary2.81dc4762.mp3",
+   "audio": "audio/glossary2.81dc4762.mp3",
    "tone": "light",
    "eyebrow": "Glossary 2",
    "title": {
@@ -998,7 +998,7 @@
   {
    "id": "lines-en",
    "picture": "slides/22-lines-en.webp",
-   "audio": "audio/22-lines-en.2a435ad5.mp3",
+   "audio": "audio/lines-en.2a435ad5.mp3",
    "tone": "light",
    "eyebrow": "From the team",
    "title": {
@@ -1032,7 +1032,7 @@
   {
    "id": "lines-es",
    "picture": "slides/23-lines-es.webp",
-   "audio": "audio/23-lines-es.81781580.mp3",
+   "audio": "audio/lines-es.81781580.mp3",
    "tone": "light",
    "eyebrow": "From the patient",
    "title": {
@@ -1067,7 +1067,7 @@
   {
    "id": "traps",
    "picture": "slides/24-traps.webp",
-   "audio": "audio/24-traps.4d2cf1ae.mp3",
+   "audio": "audio/traps.4d2cf1ae.mp3",
    "tone": "light",
    "eyebrow": "Traps",
    "title": {
@@ -1117,7 +1117,7 @@
   {
    "id": "hard",
    "picture": "slides/25-hard.webp",
-   "audio": "audio/25-hard.a2498755.mp3",
+   "audio": "audio/hard.a2498755.mp3",
    "tone": "dark",
    "eyebrow": "Where it gets tricky",
    "title": {
@@ -1131,7 +1131,7 @@
       "es": "No hay un término estándar para driveline"
      },
      "en": "Set one with the coordinator up front, then hold it.",
-     "es": "Acuerde uno con la coordinadora desde el principio y manténgalo."
+     "es": "Acuérdelo desde el principio con quien coordina la enseñanza y manténgalo."
     },
     {
      "head": {
@@ -1167,7 +1167,7 @@
   {
    "id": "quiz",
    "picture": "slides/26-quiz.webp",
-   "audio": "audio/26-quiz.d8f8baa1.mp3",
+   "audio": "audio/quiz.d0e09efc.mp3",
    "tone": "light",
    "eyebrow": "Check yourself",
    "title": {
@@ -1181,10 +1181,10 @@
     }
    ],
    "say": {
-    "en": "Six quick checks. Answer each one out loud, then click to reveal the answer.",
-    "es": "Seis preguntas rápidas. Conteste cada una en voz alta, y haga clic para ver la respuesta."
+    "en": "Six quick checks. Answer each one out loud, then tap to reveal the answer.",
+    "es": "Seis preguntas rápidas. Conteste cada una en voz alta y toque para ver la respuesta."
    },
-   "seconds": 12.0
+   "seconds": 11.7
   }
  ],
  "vocabulary": [
@@ -1391,7 +1391,8 @@
   },
   {
    "en": "Battery charger",
-   "es": "cargador de baterías"
+   "es": "cargador de baterías",
+   "glossary": false
   },
   {
    "en": "Watts",
@@ -1423,7 +1424,8 @@
   },
   {
    "en": "Power outage",
-   "es": "apagón"
+   "es": "apagón",
+   "glossary": false
   },
   {
    "en": "Chest compressions",
@@ -1434,12 +1436,18 @@
    "es": "carcasa"
   },
   {
-   "en": "Breastbone / sternotomy",
-   "es": "esternón / esternotomía"
+   "en": "Breastbone",
+   "es": "esternón"
+  },
+  {
+   "en": "Sternotomy",
+   "es": "esternotomía",
+   "def": "Opening the chest through the breastbone, the usual way in for the implant."
   },
   {
    "en": "Heart-lung machine",
-   "es": "circulación extracorpórea"
+   "es": "máquina de circulación extracorpórea",
+   "note": "The slide says “circulación extracorpórea”: that is the procedure; the machine is the “máquina”."
   },
   {
    "en": "Drains",
@@ -1451,11 +1459,13 @@
   },
   {
    "en": "Wall outlet",
-   "es": "tomacorriente"
+   "es": "tomacorriente",
+   "glossary": false
   },
   {
    "en": "Spare batteries",
-   "es": "baterías de repuesto"
+   "es": "baterías de repuesto",
+   "glossary": false
   },
   {
    "en": "Doppler probe",
@@ -1471,15 +1481,18 @@
   },
   {
    "en": "Leafy greens",
-   "es": "verduras de hoja verde"
+   "es": "verduras de hoja verde",
+   "glossary": false
   },
   {
    "en": "Painkiller",
-   "es": "analgésico"
+   "es": "analgésico",
+   "glossary": false
   },
   {
    "en": "Blood test",
-   "es": "análisis de sangre"
+   "es": "análisis de sangre",
+   "glossary": false
   },
   {
    "en": "Sterile gloves",
@@ -1491,11 +1504,46 @@
   },
   {
    "en": "Paramedics",
-   "es": "paramédicos"
+   "es": "paramédicos",
+   "glossary": false
   },
   {
    "en": "Unresponsive",
-   "es": "que no responde"
+   "es": "que no responde",
+   "glossary": false
+  },
+  {
+   "en": "Bridge to candidacy",
+   "es": "puente a la candidatura",
+   "def": "LVAD that buys time to see if the patient can become a transplant candidate."
+  },
+  {
+   "en": "Teach-back",
+   "es": "demostración",
+   "def": "The patient and caregiver show the team they can do each step; discharge waits for it."
+  },
+  {
+   "en": "Stroke",
+   "es": "derrame cerebral, ACV",
+   "note": "“Ataque” alone is ambiguous."
+  },
+  {
+   "en": "Drainage",
+   "es": "secreción, supuración",
+   "note": "“Discharge” at the exit site means drainage, not “alta”."
+  },
+  {
+   "en": "Arrhythmia",
+   "es": "arritmia"
+  },
+  {
+   "en": "Implantable cardioverter-defibrillator (ICD)",
+   "es": "desfibrilador automático implantable (DAI)"
+  },
+  {
+   "en": "Magnetic resonance imaging (MRI)",
+   "es": "resonancia magnética",
+   "note": "Not allowed with an LVAD."
   }
  ],
  "selfCheck": [
