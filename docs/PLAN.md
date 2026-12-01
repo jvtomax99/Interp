@@ -190,9 +190,8 @@ a phase finishes but the next phase continues here.
 4. **Classes: plan OK'd (#302), building now, ahead of the saves**
    (Jose, 2026-12-01: "Inside the Hub", then "Start now, new chat").
    Step 1 (the format and the LVAD class: `classes/`) is live (#303,
-   b1201.1805). Step 2, the library and the player (plan OK'd
-   2026-12-01), is in its pull request; step 3, the words into the
-   glossary, is next. The User Guide answer came with step 2 (every
+   b1201.1805). Step 2, the library and the player, is live (#304).
+   **Step 3, the words into the glossary, is next.** The User Guide answer came with step 2 (every
    visible change carries its guide), so step 6 is a final guide pass.
    Open: re-record the narration with ElevenLabs after his credits refill
    on 2026-12-12 (Kokoro for now, his pick).

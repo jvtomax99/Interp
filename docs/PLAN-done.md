@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-01 Classes step 2: the library and the player (#304). `features/classes.js` (screens `classes` and
+  `class`), Home study card, More row, tool tile; Listen (Web Audio, Stop, stops on moving or leaving, nothing
+  autoplays), swipe, keys, the slide's text at 16px, sideways full screen on touch screens, the place kept on the
+  phone. `--warn` tokens. Guide answer, news card, Show me. `tests/suites/classes.cjs` (141 checks). Not yet tried
+  on a real iPhone.
 - 2026-12-01 Classes step 1: the class format and the LVAD class (#303, live b1201.1805). `classes/list.json`
   plus `classes/lvad/` (class.json with 26 slides' text in both languages, narration scripts, 68 words, 6-question
   self-check; 26 WebP slides, 1.7 MB; 26 Kokoro clips, 14.3 min, 5.8 MB). `tests/tools/class-narration.py`,
