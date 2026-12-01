@@ -3,7 +3,13 @@
 Status: **step 1 (the format and the LVAD class) built, in its pull
 request; step 2 next.** Jose moved it ahead of the
 kept-on-the-phone saves on 2026-12-01 ("Start now, new chat"). Source
-material for the LVAD class: `classes-lvad-source/` beside this note.
+material for the LVAD class, `classes-lvad-source/` beside this note: the
+deck's text and diagrams (`slides_build.py`), the narration
+(`narration_scripts.py`), the 27-term spreadsheet (`lvad-terms.csv`), the
+deck's look (`deck.css`) and the rendered slides (`slides/`,
+`render_slides.py`). Medical content is general LVAD knowledge, not HUMC's
+teaching material: where programs differ it says "many programs" or "the
+team sets it".
 
 ## What it does
 
@@ -144,8 +150,13 @@ plan had 4,698 left. The tool needs an ElevenLabs branch for that; the key
 reaches the speech endpoint from a cloud session (its reply carries the
 audio, so nothing has to be downloaded from a link).
 
-**The pictures** come from the deck's own export (Share, Export, slides
-as pictures), turned into WebP at 1920 x 1080.
+**The pictures.** The LVAD ones were rendered by the deck chat
+(`classes-lvad-source/render_slides.py`: the deck's own fonts, its icons
+and connector lines redrawn, the quiz answers hidden) as 1920 x 1080 PNG,
+then saved as WebP at quality 82 and full size (1.7 MB for all 26; 1280
+wide would save only 0.6 MB and goes soft when the phone is turned
+sideways). For a new class, the deck's own export (Share, Export, slides
+as pictures) is the first choice.
 
 **The check** (`classes-format.mjs`, no browser) holds every listed class
 to this: each slide's picture and clip on disk, both languages everywhere,

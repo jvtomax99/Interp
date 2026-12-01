@@ -236,6 +236,18 @@ with buttons.
 
 ## Waiting on Jose (nothing to build until he does)
 
+- **Three open questions, carried from the 2026-12-01 handoff:** (1) ask
+  the team before saves step 3: a chat message deleted with no signal is
+  hidden on that phone, but teammates still see it until the phone
+  reconnects; acceptable with a plain message? (2) Make the repository
+  private? "Not yet" (2026-11-25); it matters more now that classes ship
+  as files in the public repo, so a class may only hold general teaching.
+  (3) Read the reworded False Friends and Code of Ethics lines? "Not yet"
+  (2026-11-25).
+- **Classes, LVAD:** the VAD coordinator (or another clinician) reads the
+  class; until then it shows as unchecked (`checked` in
+  `classes/lvad/class.json`). Jose also checks the Kokoro voices by ear.
+
 - **Security audit, 2026-11-15: the rest of what it found** (the two serious
   holes were fixed, `docs/PLAN-done.md`). Each needs Jose's pick; the first
   two need a plan he OKs, because tightening them can lock teammates out.
