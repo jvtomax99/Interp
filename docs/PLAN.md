@@ -202,7 +202,14 @@ a phase finishes but the next phase continues here.
    Wi-Fi is dead. `filesAfter` is ready for the chat delete. Then step
    4, an upload that stalls says so. Files themselves stay "needs a
    connection".
-5. **Smaller files: a plan for Jose to OK, no code first** (same ask).
+5. **Classes: the plan waits for Jose's OK, build after item 4**
+   (Jose, 2026-12-01: "Inside the Hub", "Plan it now, build after").
+   Bilingual study units, first one LVAD teaching, shipped as files in the
+   repo. Six steps, one pull request each: format and the LVAD class, the
+   screen and viewer, words into the glossary, the self-check, offline,
+   the User Guide. `docs/features/classes.md` has the plan, what it does
+   not do, the three tools compared and the assumptions to check.
+6. **Smaller files: a plan for Jose to OK, no code first** (same ask).
    `index.html` is 1.0 MB and `app.css` 556 KB, sent as written, comments
    and all. Shrinking them needs a build step, which this project has
    avoided on purpose (`AGENTS.md`, Deploying: "There is no build step"),

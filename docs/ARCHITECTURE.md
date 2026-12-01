@@ -208,6 +208,7 @@ touch before changing it; update it in the same commit when the behaviour change
 - The smoothness meter at the bottom of More (`frameMeterStart`, `ih_frameMeter`): `frame-meter.md`
 - Sound-Alikes, words that sound the same (`SOUND_ALIKES`, `renderSoundAlikes`, `saSpeak`): `sound-alikes.md`
 - Dichos, Spanish sayings and the trap pairings (`DICHOS`, `renderDichos`, `dcOptionsFor`): `dichos.md`
+- Classes, bilingual study units (planned, not built yet): `classes.md`
 - The memory trainer (consecutive practice) and its Voice and mic check in More (`voiceCheckOpen`): `memory-trainer.md`
 - Practice scenes, the speakers beside the trainer's ring (`memSceneHtml`, `figures/`): `practice-scenes.md`
 - CoreCHI Practice dashboard: score trend, Focus next, its motion (`renderScoreTrend`, `playPracticeMotion`): `practice-dashboard.md`
