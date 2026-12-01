@@ -21,12 +21,13 @@ screen with the slide.
 **Step 1: the class format and the LVAD class.** Write the format into
 `docs/features/classes.md` (it already sketches it: `classes/<id>/`, one
 text file per class, slide pictures, narration clips, a list file of
-classes) and build `classes/lvad/`. Slide pictures: ask Jose to export the
-deck as pictures (deck page: Share, Export, "slides as pictures") and
-attach them; that draws the icons and connector lines exactly. Rendering
-the slides from `slides_build.py` with Playwright is the fallback, but a
-plain browser does not draw the deck's `x-icon` and `x-connector`, and
-Google Fonts are blocked in a cloud session. Then steps 2 to 6, one pull
+classes) and build `classes/lvad/`. **The 26 slide pictures are ready**
+in `docs/features/classes-lvad-source/slides/` (1920x1080 PNG, numbered in
+deck order, rendered 2026-12-01 with the deck's real fonts, icons and
+connector lines by `render_slides.py`; the quiz slide's answers are
+hidden, as on the deck). Use those; only ask Jose for the deck's own
+export if one looks wrong. Shrink them for phones (WebP, about 1280 wide)
+before they go in `classes/lvad/`. Then steps 2 to 6, one pull
 request each.
 
 ## The source material (in `docs/features/classes-lvad-source/`)

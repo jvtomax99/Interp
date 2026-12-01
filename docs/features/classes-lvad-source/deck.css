@@ -143,3 +143,6 @@ section.alt .v{background:#FBFBF8}
 .tl .es,.tl4 .es{font-size:24px;margin:0 0 8px}
 .tight .card{padding:24px 32px}
 .tight .card h3{font-size:30px}
+section.dark .body{color:#C9D3E3}
+section.dark .body.es-b{color:#F6F5F1}
+section.dark .lang{color:var(--accent-on-dark)}
