@@ -5101,7 +5101,7 @@
     transition:transform .368s var(--spring0); }
   .cls-wordlink svg{ width:20px; height:20px; color:var(--accent-2); flex-shrink:0; }
   .cls-wordlink span{ flex:1; }
-  .cls-wordlink em{ font-style:normal; font-size:var(--fs-foot); font-weight:600; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .cls-wordlink em{ font-style:normal; font-size:var(--fs-foot); font-weight:550; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
   .cls-wordlink:active, .cls-wordlink.is-pressed{ transform:scale(.98); }
   .cls-wordlink:focus-visible, .cls-w-open:focus-visible, .cls-w-speak:focus-visible{ outline:2px solid var(--accent-2); outline-offset:2px; }
   .cls-wlist{ display:grid; gap:var(--sp-2); max-width:960px; margin:var(--sp-3) 0 0; padding:0; list-style:none; }
