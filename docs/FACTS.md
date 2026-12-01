@@ -813,3 +813,21 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
 - The cloud machine restarted twice in this chat, each time while a
   button question was open; the answer still arrived. Branches pushed
   early lost nothing.
+
+## Classes (2026-12-01)
+
+- ElevenLabs from a cloud session: the key the proxy adds reaches the
+  speech endpoint (`POST /v1/text-to-speech/<voice>` gets past auth; the
+  reply carries the audio, so nothing is downloaded from a link), but it
+  lacks `user_read` and `voices_read` (401 on subscription and voices).
+  Use the ElevenLabs connector for the voice list and the credit balance:
+  starter plan, 40,000 a month, refills on the 12th; 4,698 left on
+  2026-12-01. Bella is `hpp4J3VqNfWAUOO0d1Us` (premade); a Latin American
+  Spanish e-learning voice: Veronica, `UcpB3f4Ne4RRTJYYSYto`.
+- Kokoro on this machine: about 30 s of work per slide clip; installs with
+  `pip install kokoro-onnx soundfile` and the two model files from GitHub
+  (github.com is reachable). Clips came out at 13 to 16 characters a second.
+- Slide pictures: 26 at 1920 x 1080 WebP quality 82 are 1.64 MB; 1280 wide
+  only saves 0.6 MB.
+- A patient-details pattern needs a closing word boundary: without it
+  `DOB` matches "dobutamine" and `MRN` matches "mRNA".

@@ -189,8 +189,9 @@ a phase finishes but the next phase continues here.
    own line (rows about 50px taller).
 4. **Classes: plan OK'd (#302), building now, ahead of the saves**
    (Jose, 2026-12-01: "Inside the Hub", then "Start now, new chat").
-   Step 1 (the format and the LVAD class: `classes/`) is in its pull
-   request; step 2, the library and the player, is next once Jose pushes.
+   Step 1 (the format and the LVAD class: `classes/`) is live (#303,
+   b1201.1805). **Step 2, the library and the player, is next**: a plan
+   Jose OKs first (a new screen).
    Open: re-record the narration with ElevenLabs after his credits refill
    on 2026-12-12 (Kokoro for now, his pick).
    Bilingual study units, first one LVAD teaching, shipped as files in the
