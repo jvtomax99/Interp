@@ -42,11 +42,14 @@ same names.
 | `--danger-soft` | `#FBECEF` | `#3A2029` | Behind danger text |
 | `--good` | `#2B7354` | `#6FC79C` | Correct, done, saved (was #2F7D5B, 4.4:1 on its soft tint; 5.0 since 2026-11-04) |
 | `--good-soft` | `#E7F5EE` | `#16302A` | Behind good text |
+| `--warn` | `#8A6420` | `#E3BC6A` | Amber, caution: Check link's "Moved", Classes' "Unchecked" (a token since 2026-12-01, its third use) |
+| `--warn-soft` | `#FBEEDC` | `#3A2F17` | Behind warn text |
 
 Domain colors (one per glossary domain) feed the icons through `--ic-fill`
 and `--ic-line`. Every neutral is blue-shifted; there is no pure gray.
 
-- **Amber (caution) has no token yet.** Two places use the same pair by hand: the offline badge (`.tg-sync.is-offline`) and Check link's "Moved" (`.lc-moved`): `#8A6420` on `#FBEEDC`; in the dark theme "Moved" is `#E3BC6A` on `#3A2F17`. A third use should make it a token (`--warn`, `--warn-soft`).
+- The offline badge (`.tg-sync.is-offline`) still writes the light pair by hand, in both themes; moving it onto `--warn` would change its dark look, so it waits for Jose's OK.
+- **Classes' Listen button** (`.cls-listen`) is the primary gradient; in the dark theme it keeps the light theme's pair (`#2E8BD0` to `#0F5FA6`), since the dark accents leave white text at 2.4:1.
 
 ## Typography
 

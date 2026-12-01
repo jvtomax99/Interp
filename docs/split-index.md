@@ -34,8 +34,9 @@ move each, with the same proof every time and nothing visible changing.
   must arrive together, as `home-polish.js` does), and `.vercelignore`
   untouched.
 - **Three lists to update with every new file:** `sw.js` (precache +
-  network-first regex), `.github/bump-version.cjs` (which paths count as
-  "the app changed" for the version bump), `tests/support/harness.cjs`
+  network-first regex), `.github/bump-version.cjs` (it lists no files any more: the bump runs
+  on any push outside `paths-ignore` in `bump-version.yml`, so a new file
+  needs nothing there; checked 2026-12-01), `tests/support/harness.cjs`
   (`route()` serves `home-polish.*` and `pin-icons.js` from the checkout and
   honours `POLISH_DIR`; a new file needs the same). And the feature list in
   `AGENTS.md` and the file map in `docs/ARCHITECTURE.md`.
