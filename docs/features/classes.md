@@ -1,6 +1,7 @@
 # Classes
 
-Status: **plan OK'd (#302), step 1 next.** Jose moved it ahead of the
+Status: **step 1 (the format and the LVAD class) built, in its pull
+request; step 2 next.** Jose moved it ahead of the
 kept-on-the-phone saves on 2026-12-01 ("Start now, new chat"). Source
 material for the LVAD class: `classes-lvad-source/` beside this note.
 
@@ -92,6 +93,65 @@ One pull request per step, each with its checks and screenshots.
 5. **Works with no signal.** A class you've opened stays on the phone; a
    "Keep for offline" button saves its pictures and narration too.
 6. **The User Guide**: a "Classes" answer and a "New lately" card.
+
+## The class format (step 1)
+
+Everything about a class is in its folder, `classes/<id>/`, and the app
+reads only files: no database, no new rules.
+
+```
+classes/
+  list.json              ["lvad"]: one line per class, in library order
+  lvad/
+    class.json           everything to read: slides, vocabulary, self-check
+    slides/01-cover.webp the slide pictures, 1920 x 1080, in order
+    audio/01-cover.d7a1d119.mp3   one narration clip per slide
+```
+
+`class.json`, the fields:
+
+- `format` (1), `id` (the folder name), `title` and `summary` (`en`, `es`),
+  `domain` (the glossary domain its words join: "Cardiac"), `made` (date).
+- `checked`: `null` until someone who knows the topic has read it, then
+  `{"by": "VAD coordinator", "date": "2027-01-10"}`. `null` shows the class
+  as **unchecked**. `checkNote` says what still needs checking.
+- `slideShape` ([16, 9]) and `voices` (the engine and voices the clips were
+  read with, written by the recording tool).
+- `slides`, in order. Each: `id`, `picture`, `audio`, `seconds`, `tone`
+  ("light" or "dark", for the player around it), `eyebrow`, `title`
+  (`en`, `es`), `text` (what is read under the picture: a list of
+  `{en, es}` paragraphs, or `{head: {en, es}, en, es}` for a card with a
+  heading), `words` (optional `[english, spanish]` pairs shown on the
+  slide), `note` (optional), `say` (the narration script, `en`, `es`) and
+  `spanishFirst` (the clip reads Spanish first: "Questions that come up").
+- `vocabulary`: every technical word, `{en, es}`, plus `def` and `note`
+  where there is one; `csv: true` marks the 27 that are also in
+  `lvad-terms.csv` (the spreadsheet import), so step 3 can skip any already
+  in the glossary.
+- `selfCheck`: `{q: {en, es}, a: {en, es}}`.
+
+**The clips.** `tests/tools/class-narration.py <id>` reads each slide's
+`say`, records English, a short pause, then Spanish, and writes the clip
+and its length back into `class.json`. A clip's name carries a hash of its
+words and voices, so changed words or a new voice give a new file and no
+phone keeps an old clip; words edited without re-recording fail the check
+(`tests/suites/classes-format.mjs`). The LVAD clips are Kokoro (`af_heart`,
+`ef_dora` as Latin American), 2026-12-01. **ElevenLabs later:** Jose's
+pick (2026-12-01) was Kokoro now and a swap to ElevenLabs (Bella for
+English, a Latin American voice such as Veronica for Spanish) once his
+credits refill on 2026-12-12: about 13,100 characters, and the starter
+plan had 4,698 left. The tool needs an ElevenLabs branch for that; the key
+reaches the speech endpoint from a cloud session (its reply carries the
+audio, so nothing has to be downloaded from a link).
+
+**The pictures** come from the deck's own export (Share, Export, slides
+as pictures), turned into WebP at 1920 x 1080.
+
+**The check** (`classes-format.mjs`, no browser) holds every listed class
+to this: each slide's picture and clip on disk, both languages everywhere,
+vocabulary and self-check whole, nothing unused left in the folder, each
+picture under 450 KB and the class under 20 MB, nothing that looks like
+patient information.
 
 **Adding a class later.** Jose asks Claude for a deck on a topic (as with
 LVAD). Claude builds the deck, then makes the class folder from it: the
