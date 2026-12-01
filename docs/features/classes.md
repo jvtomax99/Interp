@@ -1,8 +1,8 @@
 # Classes
 
-Status: **planned, not built.** Jose's OK on the plan below is needed
-before any code (2026-12-01: "Inside the Hub", "Plan it now, build after"
-the kept-on-the-phone saves step).
+Status: **plan OK'd (#302), step 1 next.** Jose moved it ahead of the
+kept-on-the-phone saves on 2026-12-01 ("Start now, new chat"). Source
+material for the LVAD class: `classes-lvad-source/` beside this note.
 
 ## What it does
 

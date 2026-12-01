@@ -187,8 +187,17 @@ a phase finishes but the next phase continues here.
    one). Left: he shows the team the working button. If the short
    address beside Check on a phone's row bothers them, Check moves to its
    own line (rows about 50px taller).
-4. **Kept-on-the-phone saves: the plan is OK'd, four steps, one change
-   each** (`docs/features/kept-on-phone-saves.md`; Jose, 2026-11-26:
+4. **Classes: plan OK'd (#302), building now, ahead of the saves**
+   (Jose, 2026-12-01: "Inside the Hub", then "Start now, new chat").
+   Step 1 is next; its source material is in
+   `docs/features/classes-lvad-source/` (`HANDOFF.md` says what's where).
+   Bilingual study units, first one LVAD teaching, shipped as files in the
+   repo. Six steps, one pull request each: format and the LVAD class, the
+   screen and viewer, words into the glossary, the self-check, offline,
+   the User Guide. `docs/features/classes.md` has the plan, what it does
+   not do, the three tools compared and the assumptions to check.
+5. **Kept-on-the-phone saves: the plan is OK'd, four steps, one change
+   each; paused for Classes, 2026-12-01** (`docs/features/kept-on-phone-saves.md`; Jose, 2026-11-26:
    "All four steps"). Step 1, team terms added and removed one at a
    time (a live bug: an old copy erased a teammate's term), is live
    (#297, build b1126.1318; undo: revert #297). Step 2 is built (a
@@ -202,13 +211,6 @@ a phase finishes but the next phase continues here.
    Wi-Fi is dead. `filesAfter` is ready for the chat delete. Then step
    4, an upload that stalls says so. Files themselves stay "needs a
    connection".
-5. **Classes: the plan waits for Jose's OK, build after item 4**
-   (Jose, 2026-12-01: "Inside the Hub", "Plan it now, build after").
-   Bilingual study units, first one LVAD teaching, shipped as files in the
-   repo. Six steps, one pull request each: format and the LVAD class, the
-   screen and viewer, words into the glossary, the self-check, offline,
-   the User Guide. `docs/features/classes.md` has the plan, what it does
-   not do, the three tools compared and the assumptions to check.
 6. **Smaller files: a plan for Jose to OK, no code first** (same ask).
    `index.html` is 1.0 MB and `app.css` 556 KB, sent as written, comments
    and all. Shrinking them needs a build step, which this project has
