@@ -99,6 +99,7 @@ const everyday = CLASS.vocabulary.filter(v => v.glossary === false).map(v => v.e
   ];
   const db = fakeDb({ terms: seed });
   await load(db).migrateClassWords();
+  ok(JSON.stringify(db.store['terminology-meta'].get('migrations')?.classWordsLvadSkipped || []).includes('Stroke'), 'what it skipped is kept beside the flag');
   const added = [...db.store.terms.values()].filter(t => t.fromClass);
   const has = en => added.some(t => t.en === en);
   ok(!has('Left ventricular assist device (LVAD)'), 'skips a word already there in other capitals');
@@ -109,6 +110,29 @@ const everyday = CLASS.vocabulary.filter(v => v.glossary === false).map(v => v.e
   ok(has('Pump (LVAD)') && has('Shower kit (LVAD)'), '"Pump (LVAD)" and "Shower kit (LVAD)" are not the word LVAD');
   ok(added.length === wanted.length - 5, `adds the other ${wanted.length - 5}`, added.length);
   ok(db.store.terms.get('a').en === 'LEFT VENTRICULAR ASSIST DEVICE (LVAD)', 'never changes a word that was already there');
+}
+
+// 3b. Lookalikes that are other words stay out of the way; true variants match.
+{
+  const seed = [
+    { id: 'p1', categoryId: 'neuro', en: 'Protease inhibitor (PI)', es: 'x' },   // other PI, other domain
+    { id: 'p2', categoryId: 'neuro', en: 'Pump (insulin)', es: 'x' },            // other pump, other domain
+    { id: 'p3', categoryId: 'neuro', en: 'MAP (muscle action potential)', es: 'x' },
+    { id: 'p4', categoryId: 'neuro', en: 'Stroke / CVA', es: 'x' },              // a slash: either side
+    { id: 'p5', categoryId: 'cardiac', en: 'Pump', es: 'x' },                    // the pump, in Cardiac itself
+    { id: 'p6', categoryId: 'neuro', en: 'INR (international normalized ratio)', es: 'x' },   // brackets the other way round
+  ];
+  const db = fakeDb({ terms: seed });
+  await load(db).migrateClassWords();
+  const added = [...db.store.terms.values()].filter(t => t.fromClass).map(t => t.en);
+  ok(added.includes('Pulsatility index (PI)'), '"Protease inhibitor (PI)" doesn\'t stop "Pulsatility index (PI)"');
+  ok(added.includes('Mean arterial pressure (MAP)'), 'another MAP doesn\'t stop "Mean arterial pressure (MAP)"');
+  ok(!added.includes('Stroke'), '"Stroke / CVA" counts as Stroke');
+  ok(!added.includes('Pump (LVAD)'), '"Pump" in Cardiac counts as "Pump (LVAD)"');
+  ok(!added.includes('International normalized ratio (INR)'), '"INR (international normalized ratio)" counts as "International normalized ratio (INR)"');
+  const db2 = fakeDb({ terms: [seed[1]] });
+  await load(db2).migrateClassWords();
+  ok([...db2.store.terms.values()].some(t => t.en === 'Pump (LVAD)'), 'a pump in another domain doesn\'t stop "Pump (LVAD)"');
 }
 
 // 4. Two phones at once: both read "not done", both write; still no doubles.
@@ -139,6 +163,6 @@ const everyday = CLASS.vocabulary.filter(v => v.glossary === false).map(v => v.e
 {
   const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const body = html.slice(html.indexOf('async function loadData(){'), html.indexOf('/* ---------- Slang domains ---------- */'));
-  const at = body.indexOf('await migrateClassWords();');
+  const at = body.indexOf('await migrateClassWords();');   // behind a typeof guard
   ok(at > body.indexOf('await hubAuthReady;') && at > body.indexOf('startTermsListener();'), 'loadData awaits it after the sign-in and the first paint');
 }

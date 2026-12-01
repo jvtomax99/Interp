@@ -2213,7 +2213,7 @@ async function loadData(){
     render();
     // One-time: the LVAD class's words join the glossary, after the first
     // paint so nobody waits on it (features/classes.js, migrateClassWords).
-    await migrateClassWords();
+    if(typeof migrateClassWords === 'function') await migrateClassWords();
   }catch(err){
     console.error('loadData failed:', err);
     // A network failure must not swap the team's glossary for the 51-term

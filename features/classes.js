@@ -315,22 +315,52 @@ function clsFold(s){
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
-// Every way a glossary entry can be the same word. "Magnetic resonance
-// imaging (MRI)" is also "magnetic resonance imaging" and, the brackets being
-// its initials, "mri"; "Anticoagulant (blood thinner)" is also
-// "anticoagulant", but never "blood thinner"; "Pump (LVAD)" never "lvad".
+// The ways a glossary entry can be the same word, in two strengths.
+// Strong keys count in any domain: the whole entry, the spelled-out form
+// when the brackets are its initials ("Magnetic resonance imaging (MRI)" is
+// "magnetic resonance imaging"), the initials themselves when 3 letters or
+// more ("mri"; a 2-letter one like PI means too many things), and each side
+// of a slash ("Stroke / CVA"). Weak keys count only inside the class's own
+// domain: the part outside other brackets ("Pump (LVAD)" is "pump" in
+// Cardiac, never an insulin pump elsewhere) and short initials.
+// A glossary entry offers only its strong keys plus, in the class's domain,
+// its weak ones; its own initials (abbr) are never strong for it, so
+// "Protease inhibitor (PI)" or "MAP (muscle action potential)" never
+// matches the class's PI or MAP.
 function clsWordKeys(en){
-  const raw = String(en || ''), keys = new Set();
+  const raw = String(en || ''), strong = new Set(), weak = new Set();
+  let abbr = '';
   const full = clsFold(raw);
-  if(full) keys.add(full);
+  if(full) strong.add(full);
+  raw.split(/\s\/\s/).forEach(part => { const f = clsFold(part); if(f && part !== raw) strong.add(f); });
   const m = /^(.*?)\(([^)]*)\)(.*)$/.exec(raw);
   if(m){
     const out = clsFold(m[1] + ' ' + m[3]), inn = clsFold(m[2]);
     const initials = s => s.split(' ').map(w => w[0]).join('');
-    if(out) keys.add(out);
-    if(inn && out && (initials(out) === inn.replace(/ /g, '') || initials(inn) === out.replace(/ /g, ''))) keys.add(inn);
+    const squash = s => s.replace(/ /g, '');
+    if(inn && out && initials(out) === squash(inn)){ abbr = inn; strong.add(out); (squash(inn).length >= 3 ? strong : weak).add(inn); }
+    else if(inn && out && initials(inn) === squash(out)){ abbr = out; strong.add(inn); (squash(out).length >= 3 ? strong : weak).add(out); }
+    else if(out) weak.add(out);
   }
-  return [...keys];
+  return { strong: [...strong], weak: [...weak].filter(k => !strong.has(k)), abbr };
+}
+// Is a class word already in the glossary? Returns the entry it matches.
+// An existing entry's initials (its bracket) are weak for it: it matches by
+// them only in the same domain.
+function clsGlossaryMatcher(terms, domainId){
+  const any = new Map(), here = new Map();
+  (terms || []).forEach(t => {
+    if(!t || !t.en) return;
+    const k = clsWordKeys(t.en);
+    k.strong.forEach(x => { if(x !== k.abbr && !any.has(x)) any.set(x, t); });
+    if(t.categoryId === domainId) k.strong.concat(k.weak).forEach(x => { if(!here.has(x)) here.set(x, t); });
+  });
+  return en => {
+    const k = clsWordKeys(en);
+    for(const x of k.strong){ if(any.has(x)) return any.get(x); if(here.has(x)) return here.get(x); }
+    for(const x of k.weak){ if(here.has(x)) return here.get(x); }
+    return null;
+  };
 }
 function clsWordId(classId, en){
   return 'class-' + classId + '-' + clsFold(en).replace(/ /g, '-').slice(0, 80);
@@ -341,16 +371,13 @@ function clsWordId(classId, en){
 function clsWordsPlan(c, terms, categories, opts){
   const dom = (categories || []).find(d => d && d.id === c.domainId);
   if(!dom) return { ok: false, why: 'no domain with the id ' + c.domainId, add: [], skip: [] };
-  const seen = new Set();
-  (terms || []).forEach(t => clsWordKeys(t && t.en).forEach(k => seen.add(k)));
+  const known = (terms || []).slice();
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const checked = c.checked && c.checked.by ? `Checked by ${c.checked.by}, ${c.checked.date}.` : 'Not yet checked by a clinician.';
   const add = [], skip = [];
   (c.vocabulary || []).forEach(v => {
     if(!v || !v.en || !v.es || v.glossary === false) return;
-    const keys = clsWordKeys(v.en);
-    if(keys.some(k => seen.has(k))){ skip.push(v.en); return; }
-    keys.forEach(k => seen.add(k));
+    if(clsGlossaryMatcher(known, dom.id)(v.en)){ skip.push(v.en); return; }
     const t = {
       id: clsWordId(c.id, v.en), categoryId: dom.id,
       en: cap(String(v.en).trim()), es: cap(String(v.es).trim()), def: v.def || '',
@@ -360,6 +387,7 @@ function clsWordsPlan(c, terms, categories, opts){
     if(v.note) t.notes = v.note;
     if(opts && opts.editedOn) t.editedOn = opts.editedOn;
     add.push(t);
+    known.push(t);
   });
   return { ok: true, add, skip, domain: dom.name };
 }
@@ -382,7 +410,8 @@ async function migrateClassWords(){
     if(!plan.ok){ console.warn('Class words not added:', plan.why); return; }
     const batch = db.batch();
     plan.add.forEach(t => batch.set(db.collection('terms').doc(t.id), stripUndefined(t)));
-    batch.set(flagRef, { [m.flag]: true }, { merge: true });
+    // What it skipped stays beside the flag, so the owner can check it.
+    batch.set(flagRef, { [m.flag]: true, [m.flag + 'Skipped']: plan.skip }, { merge: true });
     await batch.commit();
     console.info(`Class words: ${plan.add.length} added to ${plan.domain}, ${plan.skip.length} already in the glossary.`);
   }catch(err){
@@ -402,22 +431,20 @@ function clsWordsBack(){
   if(prev && prev.id === 'class'){ try{ history.back(); return; }catch(e){} }
   setCategory('class');
 }
-// The glossary entry for each key, so a class word can open its card.
-function clsGlossaryIndex(){
-  const at = new Map();
-  ((typeof DATA !== 'undefined' && DATA.categories) || []).forEach(cat => (cat.terms || []).forEach(t => {
-    clsWordKeys(t.en).forEach(k => { if(!at.has(k)) at.set(k, { cat: cat.id, id: t.id }); });
-  }));
-  return at;
+// Finds a class word's glossary entry, so it can open its card.
+function clsGlossaryFinder(c){
+  const terms = [];
+  ((typeof DATA !== 'undefined' && DATA.categories) || []).forEach(cat => (cat.terms || []).forEach(t => terms.push({ ...t, categoryId: cat.id })));
+  return clsGlossaryMatcher(terms, c.domainId);
 }
 function renderClassWords(){
   const c = clsFind(CLS.id);
   if(!c) return renderClassPlayer();   // same loading and fallback as the player
   const words = c.vocabulary || [];
-  const index = clsGlossaryIndex();
+  const find = clsGlossaryFinder(c);
   let inGlossary = 0;
   const rows = words.map(v => {
-    const hit = clsWordKeys(v.en).map(k => index.get(k)).find(Boolean);
+    const t = find(v.en), hit = t && { cat: t.categoryId, id: t.id };
     if(hit) inGlossary++;
     const open = hit && safeId(hit.id) && safeId(hit.cat)
       ? `<button type="button" class="cls-w-open" onclick="revealTerm(${jsArg(hit.cat)}, ${jsArg(hit.id)})">Glossary card</button>` : '';

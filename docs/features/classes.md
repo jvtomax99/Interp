@@ -239,12 +239,19 @@ now, marked unchecked.
   (`cardiac`; its name in the app is "Heart Failure & Cardiac", which is
   also why `lvad-terms.csv`'s "Cardiac" rows would not import by name).
 - **Which words.** Every vocabulary word except `glossary: false` (9
-  everyday ones): 59. Any of them already in the glossary, in any domain,
-  is skipped and left as it is. Same word means the same English with
-  capitals and accents ignored, and the bracket part counted both ways when
-  it is the initials: "Magnetic resonance imaging (MRI)" is "MRI" too;
-  "Pump (LVAD)" is not "LVAD"; "Anticoagulant (blood thinner)" is
-  "Anticoagulant" but not "Blood thinner".
+  everyday ones): 59. Any of them already in the glossary is skipped and
+  left as it is; what was skipped is kept beside the flag
+  (`classWordsLvadSkipped`). Same word, anywhere in the glossary: the same
+  English with capitals and accents ignored; the spelled-out form when the
+  brackets are its initials ("Magnetic resonance imaging (MRI)" is
+  "Magnetic resonance imaging"); initials of 3 letters or more ("MRI");
+  either side of a slash ("Stroke / CVA" is "Stroke"). Only inside the
+  class's own domain: the part outside other brackets ("Pump" in Cardiac
+  is "Pump (LVAD)"; an insulin pump elsewhere is not) and 2-letter
+  initials. An entry's own initials never count elsewhere, so "Protease
+  inhibitor (PI)" never stops "Pulsatility index (PI)". Not matched, so
+  added as a second card: plurals ("Drain"/"Drains") and synonyms
+  ("Blood thinner").
 - **Each word added** carries the class's English, Spanish (first letter
   capital), definition and note, source "Class: LVAD teaching (2026-12-01).
   Not yet checked by a clinician.", `fromClass: "lvad"`, edited by
