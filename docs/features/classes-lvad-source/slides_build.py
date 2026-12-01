@@ -102,7 +102,7 @@ S["hardware"] = sec("hardware", hdr("The system","What’s connected to what","Q
 <x-connector class="wire" x1="380" y1="270" x2="640" y2="270" head="none"></x-connector>
 <x-connector class="wire-day" x1="1040" y1="230" x2="1300" y2="110" route="elbow" head="end"></x-connector>
 <x-connector class="wire-night" x1="1040" y1="310" x2="1300" y2="440" route="elbow" head="end"></x-connector>
-<div class="node" style="left:0;top:160px;width:380px;height:220px"><x-icon name="Activity"></x-icon><h3>Pump</h3><p class="es">Bomba</p><p class="txt">Inside the chest · <i>en el pecho</i></p></div>
+<div class="node" style="left:0;top:160px;width:380px;height:220px"><x-icon name="Activity"></x-icon><h3>Pump</h3><p class="es">Bomba</p><p class="txt">Chest · <i>en el pecho</i></p></div>
 <p class="wire-label" style="left:390px;top:196px;width:240px">driveline<br>cable de transmisión</p>
 <div class="node" style="left:640px;top:160px;width:400px;height:220px"><x-icon name="Settings"></x-icon><h3>System controller</h3><p class="es">Controlador</p><p class="txt">On the belt · <i>en el cinturón</i></p></div>
 <div class="node" style="left:1300px;top:0;width:364px;height:220px"><x-icon name="Lightning"></x-icon><h3>Two batteries</h3><p class="es">Dos baterías</p><p class="txt">Day · <i>de día</i></p></div>
