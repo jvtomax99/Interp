@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-01 Classes step 3: the class's words into the glossary, and the Words list (PR to come). A one-time
+  update (`migrateClassWords`, flag `classWordsLvad`) adds the 59 glossary words to Cardiac by id, skipping any
+  already anywhere in the glossary (capitals, accents, brackets ignored), fixed ids, one all-or-nothing batch,
+  online only. Words screen (`class-words`): all 68 words, EN and ES speakers in the phone's voice, Glossary card.
+  `tests/suites/class-words.mjs`; Words checks in `classes.cjs`. Guide answer updated.
 - 2026-12-01 Classes step 2: the library and the player (#304). `features/classes.js` (screens `classes` and
   `class`), Home study card, More row, tool tile; Listen (Web Audio, Stop, stops on moving or leaving, nothing
   autoplays), swipe, keys, the slide's text at 16px, sideways full screen on touch screens, the place kept on the

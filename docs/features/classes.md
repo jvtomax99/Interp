@@ -1,7 +1,7 @@
 # Classes
 
-Status: **step 1 live (#303); step 2, the library and the player, in
-its pull request.** Jose moved it ahead of the
+Status: **steps 1 and 2 live (#303, #304); step 3, the words into the
+glossary, in its pull request.** Jose moved it ahead of the
 kept-on-the-phone saves on 2026-12-01 ("Start now, new chat"). Source
 material for the LVAD class, `classes-lvad-source/` beside this note: the
 deck's text and diagrams (`slides_build.py`), the narration
@@ -224,3 +224,44 @@ An interpreter opens Classes, picks LVAD teaching, watches and hears each
 slide with its English and Spanish text readable on a phone, takes the self-check, finds the
 class words in the glossary and Term Review, and can reopen the class with
 no signal.
+
+## The words (step 3)
+
+Jose's picks, 2026-12-01: skip a word the glossary already has in any
+domain; the phone's own voice for the word list; the unchecked words go in
+now, marked unchecked.
+
+- **Into the glossary, once.** `migrateClassWords` (`features/classes.js`),
+  awaited at the end of `loadData()` after the first paint. It reads its
+  flag (`classWordsLvad` in `terminology-meta/migrations`); if unset, it
+  reads `class.json` and the whole glossary fresh from the database, and
+  adds the class's words to the domain whose **id** is `domainId`
+  (`cardiac`; its name in the app is "Heart Failure & Cardiac", which is
+  also why `lvad-terms.csv`'s "Cardiac" rows would not import by name).
+- **Which words.** Every vocabulary word except `glossary: false` (9
+  everyday ones): 59. Any of them already in the glossary, in any domain,
+  is skipped and left as it is. Same word means the same English with
+  capitals and accents ignored, and the bracket part counted both ways when
+  it is the initials: "Magnetic resonance imaging (MRI)" is "MRI" too;
+  "Pump (LVAD)" is not "LVAD"; "Anticoagulant (blood thinner)" is
+  "Anticoagulant" but not "Blood thinner".
+- **Each word added** carries the class's English, Spanish (first letter
+  capital), definition and note, source "Class: LVAD teaching (2026-12-01).
+  Not yet checked by a clinician.", `fromClass: "lvad"`, edited by
+  "Classes", and a fixed id (`class-lvad-pump-flow`), so two phones running
+  it at once write the same documents, never doubles.
+- **All or nothing.** The words and the flag go in one batch, online only,
+  never through the outbox: a failure leaves nothing and tries again next
+  launch. It never throws into `loadData()`.
+- **Then delete it.** Once the flag reads true in the live database, remove
+  `migrateClassWords` and its call (AGENTS.md, Migrations). A later class
+  gets its own one-time update in its own step; a general one is "Later".
+- **The Words screen** (`class-words`, on the history stack): "Words in
+  this class" under the player's controls, and Words on the last slide.
+  All 68 words (the everyday ones too: they are study words), English and
+  Spanish at 16px, the definition where there is one, an EN and an ES
+  speaker (44px, `speakText`, the phone's voice, as glossary cards), and
+  **Glossary card** (`revealTerm`) for a word the glossary has. Back
+  returns to the same slide.
+- **Checks:** `tests/suites/class-words.mjs` (the update against a fake
+  database) and the Words part of `tests/suites/classes.cjs`.

@@ -33,6 +33,9 @@ for (const id of list) {
   ok(c.format === 1 && c.id === id, `${id}: format 1, its id is its folder`, { format: c.format, id: c.id });
   ok(both(c.title) && both(c.summary), `${id}: title and summary in English and Spanish`);
   ok(typeof c.domain === 'string' && c.domain !== '', `${id}: names the glossary domain its words join`, c.domain);
+  // The one-time glossary update finds the domain by its id, never its name:
+  // the name is editable ("Cardiac" is "Heart Failure & Cardiac" in the app).
+  ok(typeof c.domainId === 'string' && /^[a-z0-9-]+$/.test(c.domainId), `${id}: gives that domain's id`, c.domainId);
   ok(c.checked === null || (c.checked && c.checked.by && /^\d{4}-\d\d-\d\d$/.test(c.checked.date)),
     `${id}: checked is empty (shown as unchecked) or says who checked it and when`, c.checked);
   ok(Array.isArray(c.slideShape) && c.slideShape.length === 2, `${id}: slide shape given`, c.slideShape);

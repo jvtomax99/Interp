@@ -195,8 +195,52 @@ const tapAt = (page, sel) => page.evaluate(s => {
       await page.evaluate(() => clsGo(99)); await wait(400);
       await page.evaluate(() => document.querySelector('.cls-end').scrollIntoView({ block: 'center' })); await wait(300);
       const ends = await page.evaluate(() => [...document.querySelectorAll('.cls-end .btn')].map(b => { const r = b.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { t: b.textContent, h: Math.round(r.height), mine: h === b || b.contains(h) }; }));
-      ok(ends.length === 2 && ends.every(e => e.h >= 44 && e.mine), 'the last slide offers Start again and All classes', ends);
+      ok(ends.length === 3 && ends.every(e => e.h >= 44 && e.mine), 'the last slide offers Start again, Words and All classes', ends);
       await page.evaluate(() => clsGo(-17)); await wait(300);
+    }
+
+    // The class's words (step 3): a link under the controls opens every
+    // word, a speaker per language in the phone's voice, the glossary card
+    // when there is one; Back returns to the same slide.
+    if (device !== 'landscape') {
+      await page.evaluate(() => {
+        window.__said = [];
+        speechSynthesis.cancel = () => {};
+        speechSynthesis.speak = u => __said.push({ text: u.text, lang: u.lang });
+        // A word the glossary already has, so its card is offered.
+        const cat = DATA.categories.find(c => c.id === 'cardiac') || DATA.categories[0];
+        cat.terms.push({ id: 'tst-stroke', categoryId: cat.id, en: 'Stroke', es: 'Derrame cerebral' });
+      });
+      const link = await tapAt(page, '.cls-wordlink');
+      ok(link.h >= 44 && link.mine, 'the Words link is thumb-sized and gets the tap', link);
+      await page.evaluate(() => document.querySelector('.cls-wordlink').click()); await wait(600);
+      const w = await page.evaluate(() => ({
+        cat: activeCategory, rows: document.querySelectorAll('.cls-w').length,
+        es: document.querySelectorAll('.cls-w-es[lang="es"]').length,
+        lead: (document.querySelector('.cls-lead') || {}).textContent || '',
+        open: [...document.querySelectorAll('.cls-w-open')].map(b => b.closest('.cls-w').querySelector('.cls-w-en').textContent),
+        min: Math.min(...[...document.querySelectorAll('.cls-w-en, .cls-w-es')].map(e => parseFloat(getComputedStyle(e).fontSize))),
+      }));
+      ok(w.cat === 'class-words' && w.rows === 68 && w.es === 68, 'Words lists all 68 words, the Spanish marked Spanish', w);
+      ok(w.min >= 16, 'the words are at reading size', w.min);
+      ok(w.open.includes('Stroke') && /in the team glossary/.test(w.lead), 'a word in the glossary offers its card', w);
+      const sp = await tapAt(page, '.cls-w-speak');
+      ok(sp.w >= 44 && sp.h >= 44 && sp.mine, 'a speaker is 44px or more and gets the tap', sp);
+      await page.evaluate(() => { const b = document.querySelectorAll('.cls-w')[1].querySelectorAll('.cls-w-speak'); b[0].click(); b[1].click(); });
+      const said = await page.evaluate(() => __said);
+      ok(said.length === 2 && said[0].text === 'Bridge to transplant' && said[0].lang === 'en-US' && said[1].text === 'Puente al trasplante' && /^es/.test(said[1].lang), 'the speakers say the word in English, then in Spanish', said);
+      await page.screenshot({ path: O + tag + '-words.png' });
+      const atBefore = await page.evaluate(() => CLS.at);
+      await page.evaluate(() => navigateBack()); await wait(600);
+      const back = await page.evaluate(() => ({ cat: activeCategory, at: CLS.at }));
+      ok(back.cat === 'class' && back.at === atBefore, 'Back returns to the same slide', back);
+      await page.evaluate(() => clsWordsOpen()); await wait(400);
+      await page.evaluate(() => [...document.querySelectorAll('.cls-w-open')][0].click()); await wait(900);
+      const card = await page.evaluate(() => ({ cat: activeCategory, flash: !!document.querySelector('.card[data-term-id="tst-stroke"]') }));
+      ok(card.flash, 'Glossary card opens that term in its domain', card);
+      await page.evaluate(() => navigateBack()); await wait(500);
+      await page.evaluate(() => navigateBack()); await wait(500);
+      ok(await page.evaluate(() => activeCategory) === 'class', 'and Back leads to the words, then the slide');
     }
 
     // The place is kept, and the card offers Continue.

@@ -17,6 +17,7 @@ const SUITES = [
   ['events-login.mjs',    'Events watcher login (no browser)'],
   ['shards.mjs',          'Shares (no browser): every file in suites/ is listed here, and GitHub\'s shares together run each suite exactly once'],
   ['classes-format.mjs',  'Classes, the format (no browser): every listed class whole, each slide with its picture, clip and both languages, vocabulary and self-check, nothing unused, light enough, no patient details'],
+  ['class-words.mjs',     'Classes, the words into the glossary (no browser): the one-time update adds the right words to the class\'s domain, skips any already in the glossary, sets its flag in the same batch, never twice, no doubles, nothing offline'],
   ['deploy-rule.mjs',     'Deploy rule (no browser): only the bump commit deploys, its title matches, nothing the bump skips is deployed'],
   ['sign-in.mjs',         'Email sign-in (no browser): who may ask, the code and its limits, the ticket, the owner keeps the Hub, the mail conversation'],
   ['daily-limit.mjs',     'The daily AI ceiling (no browser): one phone\'s count, the refusal past it, a new day, never blocking when the count can\'t be kept'],

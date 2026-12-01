@@ -831,3 +831,11 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   only saves 0.6 MB.
 - A patient-details pattern needs a closing word boundary: without it
   `DOB` matches "dobutamine" and `MRN` matches "mRNA".
+- The spreadsheet `lvad-terms.csv` says domain "Cardiac", but the app's
+  domain is "Heart Failure & Cardiac" (id `cardiac`), and the CSV importer
+  (`features/csv.js`) matches the name exactly: those rows would all be
+  refused. Find a domain by id, not name.
+- `window.speechSynthesis` can't be replaced in Chromium (a getter); a test
+  stands in for it by overwriting `speechSynthesis.speak` and `.cancel`.
+- The test harness's stand-in database runs `migrateClassWords` on boot, so
+  in `classes.cjs` all 59 class words show as in the glossary.

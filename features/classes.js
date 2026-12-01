@@ -39,7 +39,7 @@ function clsLoad(){
 }
 function clsRetry(){ CLS.failed = false; clsLoad(); clsRedraw(); }
 function clsRedraw(){
-  if(typeof activeCategory !== 'undefined' && (activeCategory === 'classes' || activeCategory === 'class')) renderContent();
+  if(typeof activeCategory !== 'undefined' && (activeCategory === 'classes' || activeCategory === 'class' || activeCategory === 'class-words')) renderContent();
 }
 function clsFind(id){ return (CLS.list || []).find(c => c.id === id) || null; }
 function clsUrl(c, path){ return `classes/${c.id}/${path}`; }
@@ -193,6 +193,7 @@ function clsPaintListen(){
 function renderClasses(){
   if(!CLS.list && !CLS.failed) clsLoad();
   if(activeCategory === 'class') return renderClassPlayer();
+  if(activeCategory === 'class-words') return renderClassWords();
   const head = n => `<div class="section-head"><h1>Classes</h1><span class="sub">${n}</span></div>`;
   if(CLS.failed) return head('') + `
     <div class="cls-empty"><p>Couldn’t load the classes. Check the signal and try again.</p>
@@ -241,7 +242,7 @@ function renderClassPlayer(){
   if(!c){
     // Reloaded on the player, or the list isn't in yet: the library.
     // (as Back, so the missing player isn't added to the history again).
-    if(CLS.list){ setTimeout(() => { if(activeCategory === 'class') setCategory('classes', true); }, 0); return ''; }
+    if(CLS.list){ setTimeout(() => { if(activeCategory === 'class' || activeCategory === 'class-words') setCategory('classes', true); }, 0); return ''; }
     if(CLS.failed) return `<div class="section-head"><h1>Classes</h1></div>
       <div class="cls-empty"><p>Couldn’t load the class. Check the signal and try again.</p>
         <button type="button" class="btn btn-primary cls-btn" onclick="clsRetry()">Try again</button></div>`;
@@ -258,6 +259,7 @@ function renderClassPlayer(){
     <div class="cls-end">
       <p>End of the class.</p>
       <button type="button" class="btn btn-ghost cls-btn" onclick="clsGo(-${n - 1})">Start again</button>
+      <button type="button" class="btn btn-ghost cls-btn" onclick="clsWordsOpen()">Words</button>
       <button type="button" class="btn btn-primary cls-btn" onclick="clsUp()">All classes</button>
     </div>` : '';
   return `
@@ -281,6 +283,161 @@ function renderClassPlayer(){
       </div>
       <p class="cls-listen-note" role="status"${CLS_AUDIO.note ? '' : ' hidden'}>${escapeHtml(CLS_AUDIO.note)}</p>
     </div>
+    ${(c.vocabulary || []).length ? `<button type="button" class="cls-wordlink" onclick="clsWordsOpen()">${ICON_SPEAKER}<span>Words in this class</span><em>${c.vocabulary.length}</em></button>` : ''}
     ${clsTextHtml(s)}
     ${end}`;
+}
+
+/* ---------- Classes: the class's words ---------- */
+/* Step 3 (docs/features/classes.md, "The words"). Two halves:
+
+   1. A one-time update puts a class's words in the team glossary, in the
+      class's domain (found by its id, class.json "domainId"), so Term Review
+      and the Daily Drill can use them. It skips the everyday words
+      (glossary: false) and any word the glossary already has, in ANY domain:
+      capitals and accents ignored, and "Magnetic resonance imaging (MRI)"
+      counts as "MRI" too. Each word gets a fixed document id, so two phones
+      running it at once write the same documents rather than doubles. The
+      words and the done flag go in one batch: all or nothing, so a failure
+      simply tries again on the next launch. Online only, never through the
+      outbox: a half-sent update with its flag set would never finish.
+      Once the flag reads true in the live database, delete
+      migrateClassWords and its call in loadData() (AGENTS.md, Migrations).
+
+   2. The Words screen ('class-words', on the history stack): every word of
+      the class, English and Spanish, a speaker for each in the phone's own
+      voice (as every glossary card), and the glossary card when there is
+      one. */
+
+const CLS_WORDS_MIGRATION = { id: 'lvad', flag: 'classWordsLvad' };
+
+function clsFold(s){
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+// Every way a glossary entry can be the same word. "Magnetic resonance
+// imaging (MRI)" is also "magnetic resonance imaging" and, the brackets being
+// its initials, "mri"; "Anticoagulant (blood thinner)" is also
+// "anticoagulant", but never "blood thinner"; "Pump (LVAD)" never "lvad".
+function clsWordKeys(en){
+  const raw = String(en || ''), keys = new Set();
+  const full = clsFold(raw);
+  if(full) keys.add(full);
+  const m = /^(.*?)\(([^)]*)\)(.*)$/.exec(raw);
+  if(m){
+    const out = clsFold(m[1] + ' ' + m[3]), inn = clsFold(m[2]);
+    const initials = s => s.split(' ').map(w => w[0]).join('');
+    if(out) keys.add(out);
+    if(inn && out && (initials(out) === inn.replace(/ /g, '') || initials(inn) === out.replace(/ /g, ''))) keys.add(inn);
+  }
+  return [...keys];
+}
+function clsWordId(classId, en){
+  return 'class-' + classId + '-' + clsFold(en).replace(/ /g, '-').slice(0, 80);
+}
+
+// What the update would add, worked out from the class and the glossary as
+// the database has it: { ok, add: [term documents], skip: [English], domain }.
+function clsWordsPlan(c, terms, categories, opts){
+  const dom = (categories || []).find(d => d && d.id === c.domainId);
+  if(!dom) return { ok: false, why: 'no domain with the id ' + c.domainId, add: [], skip: [] };
+  const seen = new Set();
+  (terms || []).forEach(t => clsWordKeys(t && t.en).forEach(k => seen.add(k)));
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const checked = c.checked && c.checked.by ? `Checked by ${c.checked.by}, ${c.checked.date}.` : 'Not yet checked by a clinician.';
+  const add = [], skip = [];
+  (c.vocabulary || []).forEach(v => {
+    if(!v || !v.en || !v.es || v.glossary === false) return;
+    const keys = clsWordKeys(v.en);
+    if(keys.some(k => seen.has(k))){ skip.push(v.en); return; }
+    keys.forEach(k => seen.add(k));
+    const t = {
+      id: clsWordId(c.id, v.en), categoryId: dom.id,
+      en: cap(String(v.en).trim()), es: cap(String(v.es).trim()), def: v.def || '',
+      source: `Class: ${c.title.en} (${c.made}). ${checked}`,
+      fromClass: c.id, editedBy: 'Classes'
+    };
+    if(v.note) t.notes = v.note;
+    if(opts && opts.editedOn) t.editedOn = opts.editedOn;
+    add.push(t);
+  });
+  return { ok: true, add, skip, domain: dom.name };
+}
+
+// Awaited at the end of loadData(), after the first paint. Never throws:
+// loadData's catch would swap the glossary for the starter set.
+async function migrateClassWords(){
+  const m = CLS_WORDS_MIGRATION;
+  try{
+    if(typeof db === 'undefined' || !db || navigator.onLine === false) return;
+    const flagRef = db.collection('terminology-meta').doc('migrations');
+    const flags = await flagRef.get();
+    if(flags.exists && (flags.data() || {})[m.flag] === true) return;
+    const res = await fetch(`classes/${m.id}/class.json`);
+    if(!res.ok) return;
+    const c = await res.json();
+    // The glossary as the database has it now, not this phone's saved copy.
+    const snap = await db.collection('terms').get();
+    const plan = clsWordsPlan(c, snap.docs.map(d => d.data()), DATA.categories, { editedOn: timeAgoLabel() });
+    if(!plan.ok){ console.warn('Class words not added:', plan.why); return; }
+    const batch = db.batch();
+    plan.add.forEach(t => batch.set(db.collection('terms').doc(t.id), stripUndefined(t)));
+    batch.set(flagRef, { [m.flag]: true }, { merge: true });
+    await batch.commit();
+    console.info(`Class words: ${plan.add.length} added to ${plan.domain}, ${plan.skip.length} already in the glossary.`);
+  }catch(err){
+    console.warn('Class words not added this time:', err && (err.code || err.message));
+  }
+}
+
+/* ---- The Words screen ---- */
+function clsWordsOpen(){
+  clsHush();
+  setCategory('class-words');
+  window.scrollTo(0, 0);
+}
+// Back to the slide: Back when that's where you came from.
+function clsWordsBack(){
+  const prev = typeof navStack !== 'undefined' && navStack[navStack.length - 1];
+  if(prev && prev.id === 'class'){ try{ history.back(); return; }catch(e){} }
+  setCategory('class');
+}
+// The glossary entry for each key, so a class word can open its card.
+function clsGlossaryIndex(){
+  const at = new Map();
+  ((typeof DATA !== 'undefined' && DATA.categories) || []).forEach(cat => (cat.terms || []).forEach(t => {
+    clsWordKeys(t.en).forEach(k => { if(!at.has(k)) at.set(k, { cat: cat.id, id: t.id }); });
+  }));
+  return at;
+}
+function renderClassWords(){
+  const c = clsFind(CLS.id);
+  if(!c) return renderClassPlayer();   // same loading and fallback as the player
+  const words = c.vocabulary || [];
+  const index = clsGlossaryIndex();
+  let inGlossary = 0;
+  const rows = words.map(v => {
+    const hit = clsWordKeys(v.en).map(k => index.get(k)).find(Boolean);
+    if(hit) inGlossary++;
+    const open = hit && safeId(hit.id) && safeId(hit.cat)
+      ? `<button type="button" class="cls-w-open" onclick="revealTerm(${jsArg(hit.cat)}, ${jsArg(hit.id)})">Glossary card</button>` : '';
+    return `
+      <li class="cls-w">
+        <div class="cls-w-text">
+          <span class="cls-w-en">${escapeHtml(v.en)}</span>
+          <span class="cls-w-es" lang="es">${escapeHtml(v.es)}</span>
+          ${v.def ? `<span class="cls-w-def">${escapeHtml(v.def)}</span>` : ''}
+          ${open}
+        </div>
+        <div class="cls-w-say">
+          <button type="button" class="copy-btn cls-w-speak" aria-label="Hear ${escapeAttr(v.en)}" onclick="speakText(this, ${jsArg(v.en)}, 'en-US')">${ICON_SPEAKER}<b>EN</b></button>
+          <button type="button" class="copy-btn cls-w-speak" aria-label="Hear ${escapeAttr(v.es)} in Spanish" onclick="speakText(this, ${jsArg(v.es)}, 'es-US')">${ICON_SPEAKER}<b>ES</b></button>
+        </div>
+      </li>`;
+  }).join('');
+  return `
+    <div class="section-head"><h1>Words</h1><span class="sub">${escapeHtml(c.title.en)} · ${words.length} words</span>
+      <button class="head-action cls-up" onclick="clsWordsBack()">Back to the class</button></div>
+    <p class="cls-lead">Every word in this class. ${inGlossary} of them are in the team glossary, so Term Review can ask them. The speakers use your phone’s voice.</p>
+    <ul class="cls-wlist">${rows}</ul>`;
 }
