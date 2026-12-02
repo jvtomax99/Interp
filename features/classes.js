@@ -484,7 +484,8 @@ function renderClassWords(){
    and never called mastery. Screen 'class-check', on the history stack. */
 
 const CLS_CHECK_KEY = 'ih_classCheck';
-const CLS_CHK = { i: 0, shown: false, marks: [] };
+// id: the class this run belongs to; a run never carries into another class.
+const CLS_CHK = { id: null, i: 0, shown: false, marks: [] };
 
 function clsChecks(){
   try{ return JSON.parse(localStorage.getItem(CLS_CHECK_KEY) || '{}') || {}; }catch(e){ return {}; }
@@ -498,7 +499,7 @@ function clsSaveCheck(id, knew, of){
 }
 function clsCheckOpen(){
   clsHush();
-  CLS_CHK.i = 0; CLS_CHK.shown = false; CLS_CHK.marks = [];
+  CLS_CHK.id = CLS.id; CLS_CHK.i = 0; CLS_CHK.shown = false; CLS_CHK.marks = [];
   if(activeCategory === 'class-check') renderContent(); else setCategory('class-check');
   window.scrollTo(0, 0);
 }
@@ -518,7 +519,7 @@ function clsCheckShow(){
 }
 function clsCheckMark(knew){
   const c = clsFind(CLS.id);
-  if(!c || !CLS_CHK.shown) return;
+  if(!c || !CLS_CHK.shown || CLS_CHK.id !== c.id) return;
   const qs = c.selfCheck || [], keys = clsKeyFocus();
   CLS_CHK.marks[CLS_CHK.i] = !!knew;
   CLS_CHK.i++; CLS_CHK.shown = false;
@@ -531,11 +532,14 @@ function clsCheckMark(knew){
 function renderClassCheck(){
   const c = clsFind(CLS.id);
   if(!c) return renderClassPlayer();   // same loading and fallback as the player
+  // Back can land here after another class was opened: start that one fresh.
+  if(CLS_CHK.id !== c.id){ CLS_CHK.id = c.id; CLS_CHK.i = 0; CLS_CHK.shown = false; CLS_CHK.marks = []; }
   const qs = c.selfCheck || [], n = qs.length, i = Math.min(CLS_CHK.i, n);
   const head = `
     <div class="section-head"><h1>Check yourself</h1><span class="sub">${escapeHtml(c.title.en)} · ${n} questions</span>
       <button class="head-action cls-up" onclick="clsCheckBack()">Back to the class</button></div>`;
   const pair = (o, cls) => `<p class="${cls}">${escapeHtml(o.en)}</p>${o.es && o.es !== o.en ? `<p class="${cls} cls-es" lang="es">${escapeHtml(o.es)}</p>` : ''}`;
+  if(!n) return head + `<div class="cls-empty"><p>This class has no self-check yet.</p></div>`;
   if(i >= n){
     const knew = CLS_CHK.marks.filter(Boolean).length;
     const again = qs.map((q, k) => CLS_CHK.marks[k] ? '' : `

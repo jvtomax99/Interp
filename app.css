@@ -5157,7 +5157,7 @@
     .cls-ctl{ flex-direction:column; gap:var(--sp-1); margin:0; }
     .cls-listen{ flex:none; width:48px; padding:0; }
     .cls-listen-label, .cls-listen-len{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-    .cls-prog{ display:none; }
+    .cls-bar .cls-prog{ display:none; }   /* the self-check's own bar stays */
     .cls-listen-note{ position:fixed; z-index:91; left:50%; bottom:max(10px, env(safe-area-inset-bottom)); translate:-50% 0; margin:0;
       padding:var(--sp-1) var(--sp-3); border-radius:999px; background:var(--paper); box-shadow:var(--sh-2); white-space:nowrap; }
   }

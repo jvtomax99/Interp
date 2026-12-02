@@ -281,6 +281,16 @@ const tapAt = (page, sel) => page.evaluate(s => {
       if (device === 'iphone') await page.screenshot({ path: O + tag + '-check-done.png' });
       await page.evaluate(() => navigateBack()); await wait(600);
       ok(await page.evaluate(() => activeCategory) === 'class', 'Back returns to the class');
+      // A run left halfway never carries into another class: Back lands on a fresh start.
+      const fresh = await page.evaluate(() => {
+        clsCheckOpen(); document.querySelector('.cls-q-show').click(); document.querySelector('.cls-q-not').click();
+        const half = CLS_CHK.i;
+        CLS_CHK.id = 'another-class';   // as if another class's run were left halfway
+        renderContent();
+        return { half, i: CLS_CHK.i, marks: CLS_CHK.marks.length, eyebrow: (document.querySelector('.cls-q .cls-eyebrow') || {}).textContent };
+      });
+      ok(fresh.half === 1 && fresh.i === 0 && fresh.marks === 0 && fresh.eyebrow === 'Question 1 of 6', 'another class\'s half-done run starts fresh here', fresh);
+      await page.evaluate(() => navigateBack()); await wait(500);
       await page.evaluate(() => setCategory('classes')); await wait(600);
       const last = await page.evaluate(() => (document.querySelector('.cls-last') || {}).textContent);
       ok(last === 'Self-check: 4 of 6', 'the library card shows the last result', last);
