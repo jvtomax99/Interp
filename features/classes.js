@@ -418,7 +418,6 @@ async function migrateClassWords(){
     // What it skipped stays beside the flag, so the owner can check it.
     batch.set(flagRef, { [m.flag]: true, [m.flag + 'Skipped']: plan.skip }, { merge: true });
     await batch.commit();
-    console.info(`Class words: ${plan.add.length} added to ${plan.domain}, ${plan.skip.length} already in the glossary.`);
   }catch(err){
     console.warn('Class words not added this time:', err && (err.code || err.message));
   }
