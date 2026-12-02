@@ -27,6 +27,20 @@ const read = f => fs.readFileSync(R + f, 'utf8');
   ok(w === 1200 && h === 630 && meta('og:image:width') === '1200' && meta('og:image:height') === '630', 'og-image.jpg is 1200 x 630, as the tags say', { w, h });
   ok(jpg.length < 400 * 1024, 'og-image.jpg stays under 400 KB', jpg.length);
 
+  // The page's own shape, as "view source" and a validator read it
+  // (2026-12-02): <head> opens before any script, and the charset sits in
+  // the first 1024 bytes, where a browser looks for it.
+  const page0 = read('index.html');
+  ok(page0.indexOf('<head>') > 0 && page0.indexOf('<head>') < page0.indexOf('<script'), 'index.html: <head> opens before the first script');
+  ok(page0.slice(0, 1024).includes('<meta charset="UTF-8">'), 'index.html: the charset is in the first 1024 bytes');
+  // The installed app's splash (Android) is the page's own background, not another colour.
+  const bg = (read('app.css').match(/--bg:(#[0-9A-Fa-f]{6})/) || [])[1];
+  ok(JSON.parse(read('manifest.webmanifest')).background_color === bg, 'the installed app opens on the page\'s own background colour', bg);
+  // Nothing chats in the browser's console but the one build line.
+  const logs = ['index.html', 'sw.js', 'home-polish.js', 'pin-icons.js', ...fs.readdirSync(R + 'features').filter(f => f.endsWith('.js')).map(f => 'features/' + f)]
+    .flatMap(f => read(f).split('\n').map((l, i) => /console\.(log|info|debug|table|trace)\(|\bdebugger\b/.test(l) ? f + ':' + (i + 1) : null).filter(Boolean));
+  ok(logs.length === 1 && /^index\.html:/.test(logs[0]), 'one console line in the app (the build line)', logs);
+
   const robots = read('robots.txt'), map = read('sitemap.xml');
   ok(/^User-agent: \*$/m.test(robots) && /^Disallow: \/api\/$/m.test(robots), 'robots.txt keeps crawlers out of /api/');
   ok(robots.includes('Sitemap: ' + site + 'sitemap.xml'), 'robots.txt points at the sitemap');
@@ -127,6 +141,21 @@ const read = f => fs.readFileSync(R + f, 'utf8');
       c.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily; return c.measureText(el.placeholder).width > el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); })() }; }));
   ok(boxes.every(x => x.fs >= 16), 'Doctor Prep: each box is 16px or more (no iPhone zoom)', boxes.map(x => x.id + ' ' + x.fs));
   ok(boxes.every(x => !x.cut), 'Doctor Prep: no hint is cut off in its box', boxes.filter(x => x.cut).map(x => x.ph));
+  // Dr. Smiley's "Ask" tag is inside a <button>, which does not take the
+  // page's face by itself: it was drawn in Arial on every screen (2026-12-02).
+  const tagFace = await page.evaluate(() => { const t = document.querySelector('.dock-smiley-tag'); return t ? getComputedStyle(t).fontFamily : ''; });
+  ok(/^"?Inter/.test(tagFace), 'Dr. Smiley\'s Ask tag is set in Inter', tagFace);
+  // No button, box or picker anywhere on the page falls back to the browser's own face
+  // (words only: a lone symbol such as a close button's cross is drawn by a symbol font either way).
+  const strays = await page.evaluate(() => [...new Set([...document.querySelectorAll('button, input, select, textarea')]
+    .filter(e => [...e.querySelectorAll('*'), e].some(x => [...x.childNodes].some(n => n.nodeType === 3 && /[A-Za-z]/.test(n.textContent)) && !/^"?(Inter|Parisienne|Lora|IBM Plex|ui-rounded)/.test(getComputedStyle(x).fontFamily)))
+    .map(e => e.tagName + '.' + String(e.className).slice(0, 30)))]);
+  ok(!strays.length, 'no control with text in the browser\'s default face', strays);
+  // 320 wide with Back showing: "Interpreter Hub" is whole (the logo steps aside).
+  await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(500);
+  const cut = await page.evaluate(() => { const back = document.querySelector('.tg-back'), n = document.querySelector('.tg-brand-name');
+    return { back: back.classList.contains('is-visible'), text: n.textContent, cut: n.scrollWidth - n.clientWidth }; });
+  ok(cut.back && cut.cut <= 0, '320 wide, Back showing: the title is not cut', cut);
   ok(!page.__errors.length, 'no page errors', page.__errors);
   await b.close();
 })();
