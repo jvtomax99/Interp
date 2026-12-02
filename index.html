@@ -7778,7 +7778,7 @@ function render(opts){
     showTopbar = false;
   } else if(activeCategory === 'dichos'){
     showTopbar = false;
-  } else if(activeCategory === 'classes' || activeCategory === 'class' || activeCategory === 'class-words'){
+  } else if(activeCategory === 'classes' || activeCategory === 'class' || activeCategory === 'class-words' || activeCategory === 'class-check'){
     showTopbar = false;
   } else if(activeCategory === 'practice'){
     showTopbar = false;
@@ -8877,7 +8877,7 @@ function renderContent(){
     return;
   }
 
-  if(activeCategory === 'classes' || activeCategory === 'class' || activeCategory === 'class-words'){
+  if(activeCategory === 'classes' || activeCategory === 'class' || activeCategory === 'class-words' || activeCategory === 'class-check'){
     content.innerHTML = renderClasses();   // features/classes.js
     return;
   }
@@ -11406,7 +11406,7 @@ const MOTIVATIONAL_QUOTES = [
 // simple touch, without needing to press and hold. Pointer events cover touch
 // and stylus; mouse still uses :hover.
 (function(){
-  const LIFTS = '.cls-card, .cls-nav, .cls-listen, .cls-wordlink, .cls-w-open, .cls-w-speak, .lc-btn, .lc-use, .more-sub-back, .acct-pick-opt, .tg-back, .tg-brand, .tg-icon-btn, .tg-avatar, .link-pill, .ff-mode, .ff-chip, .sa-all, .ethics-filter-pill, .cp-tag, .activity-delete, .icon-btn, .dl-prep, .dd-detail-close, .home-sec-more, .home-sec-add, .gd-tour, .gd-face-btn, .gd-week-hide, .gd-show, .ask-mem-link, .ask-chip, .chat-reaction, .tc-attach, .sa-pair-say, .group-mark, .card-more, .domain-banner-more, .domain-add, .tr-swap, .home-feed-row, .tc-pinned-bar, .chat-quote, .head-action, .group-toggle, summary, .chat-link, ' + /* the small controls given press feedback 2026-11-04 (feel audit, phase 5; the rule is beside .tg-sync:active in app.css) */
+  const LIFTS = '.cls-card, .cls-nav, .cls-listen, .cls-wordlink, .cls-w-open, .cls-w-speak, .cls-btn, .lc-btn, .lc-use, .more-sub-back, .acct-pick-opt, .tg-back, .tg-brand, .tg-icon-btn, .tg-avatar, .link-pill, .ff-mode, .ff-chip, .sa-all, .ethics-filter-pill, .cp-tag, .activity-delete, .icon-btn, .dl-prep, .dd-detail-close, .home-sec-more, .home-sec-add, .gd-tour, .gd-face-btn, .gd-week-hide, .gd-show, .ask-mem-link, .ask-chip, .chat-reaction, .tc-attach, .sa-pair-say, .group-mark, .card-more, .domain-banner-more, .domain-add, .tr-swap, .home-feed-row, .tc-pinned-bar, .chat-quote, .head-action, .group-toggle, summary, .chat-link, ' + /* the small controls given press feedback 2026-11-04 (feel audit, phase 5; the rule is beside .tg-sync:active in app.css) */
     '.cp-play, .cp-3d, .cp-exam, .cp-key, .cp-folk, .cp-folk-no, .mastery-go, .study-mode, .quiz-option, .conf-btn, .mem-chunk, .mem-seg button, .mem-flag-chip, .home-tile, .qa-tile, .qa-card, .card, .domain-family, .folder-tile, .domain-chip, .home-search, .subgroup-pill, .subgroup-pill-all, .crumb-up, .smw, .sec-fold-toggle, .sec-fold-open, .dt-tile, .tg-sync, .tc-icon-btn, .tc-send, .tc-photo, .ask-do-btn, .ask-stop, .ds-mode-seg button, .mem-opts button, .tc-chan, .place-row, .place-row-edit, .place-field, .group-icon-pick, .dp-ib, .dp-go, .dp-rb, .dp-say, .dp-wide, .dp-navy-btn, .dp-tip, .home-promo-btn, .dt-act, .dl-card, .dl-add, .dl-tidy, .dl-need, .dl-sortmenu, .dl-recent-btn, .dl-mine button, .dp-gl, .kb-mini, .credit-tag, .credit-btn';
   const HOLD_MS = 260;
   document.addEventListener('pointerdown', (e) => {

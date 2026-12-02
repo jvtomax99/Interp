@@ -114,7 +114,7 @@ the bell and Notifications screen.
 **Training and Events.** A daily check of CE feeds (`api/check-events.js`).
 - Done when: a new CE event shows in the app within a day of being posted.
 
-**Classes (being built: steps 1 to 3 of 6, the class files, the player, the words into the glossary).** A library of mini classes: Jose's slide
+**Classes (being built: steps 1 to 4 of 6, the class files, the player, the words into the glossary, the self-check).** A library of mini classes: Jose's slide
 decks, watched and heard slide by slide, each slide with its English and
 Spanish text readable below it; vocabulary that joins the glossary; a
 self-check. First class: LVAD teaching; more to come. `docs/features/classes.md`.

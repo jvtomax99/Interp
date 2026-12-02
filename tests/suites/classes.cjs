@@ -195,7 +195,7 @@ const tapAt = (page, sel) => page.evaluate(s => {
       await page.evaluate(() => clsGo(99)); await wait(400);
       await page.evaluate(() => document.querySelector('.cls-end').scrollIntoView({ block: 'center' })); await wait(300);
       const ends = await page.evaluate(() => [...document.querySelectorAll('.cls-end .btn')].map(b => { const r = b.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { t: b.textContent, h: Math.round(r.height), mine: h === b || b.contains(h) }; }));
-      ok(ends.length === 3 && ends.every(e => e.h >= 44 && e.mine), 'the last slide offers Start again, Words and All classes', ends);
+      ok(ends.length === 4 && ends.every(e => e.h >= 44 && e.mine), 'the last slide offers Start again, Words, Check yourself and All classes', ends);
       await page.evaluate(() => clsGo(-17)); await wait(300);
     }
 
@@ -241,6 +241,60 @@ const tapAt = (page, sel) => page.evaluate(s => {
       await page.evaluate(() => navigateBack()); await wait(500);
       await page.evaluate(() => navigateBack()); await wait(500);
       ok(await page.evaluate(() => activeCategory) === 'class', 'and Back leads to the words, then the slide');
+    }
+
+    // The self-check (step 4): one question at a time, the answer on a tap,
+    // "I knew it" or "Not yet", the total kept on this phone only.
+    if (device !== 'landscape') {
+      await page.evaluate(() => { try{ localStorage.removeItem('ih_classCheck'); }catch(e){} });
+      const link = await tapAt(page, '.cls-checklink');
+      ok(link.h >= 44 && link.mine, 'the Check yourself link is thumb-sized and gets the tap', link);
+      await page.evaluate(() => document.querySelector('.cls-checklink').click()); await wait(600);
+      const q1 = await page.evaluate(() => ({
+        cat: activeCategory, eyebrow: (document.querySelector('.cls-q .cls-eyebrow') || {}).textContent,
+        ask: (document.querySelector('.cls-q-ask') || {}).textContent, es: !!document.querySelector('.cls-q-ask[lang="es"]'),
+        answer: !!document.querySelector('.cls-q-a'), size: parseFloat(getComputedStyle(document.querySelector('.cls-q-ask')).fontSize),
+      }));
+      ok(q1.cat === 'class-check' && q1.eyebrow === 'Question 1 of 6' && q1.ask === 'What does the PI reflect?' && q1.es, 'the first question, in English and Spanish', q1);
+      ok(!q1.answer, 'the answer is hidden until asked for', q1);
+      const show = await tapAt(page, '.cls-q-show');
+      ok(show.h >= 44 && show.mine, 'Show answer is thumb-sized and gets the tap', show);
+      await page.evaluate(() => document.querySelector('.cls-q-show').click()); await wait(400);
+      const a1 = await page.evaluate(() => (document.querySelector('.cls-q-a .cls-q-text') || {}).textContent);
+      ok(a1 === 'The heart’s own beats.', 'Show answer reveals the answer', a1);
+      if (device === 'iphone') await page.screenshot({ path: O + tag + '-check.png' });
+      const marks = [await tapAt(page, '.cls-q-knew'), await tapAt(page, '.cls-q-not')];
+      ok(marks.every(m => m.h >= 44 && m.mine), 'I knew it and Not yet are thumb-sized and get the tap', marks);
+      // Knew 4, not 2 (questions 3 and 5).
+      for (const knew of [true, true, false, true, false, true]) {
+        await page.evaluate(k => { if (document.querySelector('.cls-q-show')) document.querySelector('.cls-q-show').click(); }, knew); await wait(150);
+        await page.evaluate(k => document.querySelector(k ? '.cls-q-knew' : '.cls-q-not').click(), knew); await wait(250);
+      }
+      const done = await page.evaluate(() => ({
+        score: (document.querySelector('.cls-check-score') || {}).textContent,
+        again: [...document.querySelectorAll('.cls-q-again .cls-q-ask, .cls-q-again > .cls-q-text:not(.cls-es)')].map(e => e.textContent),
+        kept: JSON.parse(localStorage.getItem('ih_classCheck') || '{}').lvad,
+      }));
+      ok(done.score === '4 of 6', 'the end says how many you knew', done.score);
+      ok(done.again.length === 2 && /Cola-colored/.test(done.again[0]) && /Render/.test(done.again[1]), 'and lists the ones to look at again, with their answers', done.again);
+      ok(done.kept && done.kept.knew === 4 && done.kept.of === 6 && /^\d{4}-\d\d-\d\d$/.test(done.kept.on), 'the result is kept on this phone', done.kept);
+      if (device === 'iphone') await page.screenshot({ path: O + tag + '-check-done.png' });
+      await page.evaluate(() => navigateBack()); await wait(600);
+      ok(await page.evaluate(() => activeCategory) === 'class', 'Back returns to the class');
+      // A run left halfway never carries into another class: Back lands on a fresh start.
+      const fresh = await page.evaluate(() => {
+        clsCheckOpen(); document.querySelector('.cls-q-show').click(); document.querySelector('.cls-q-not').click();
+        const half = CLS_CHK.i;
+        CLS_CHK.id = 'another-class';   // as if another class's run were left halfway
+        renderContent();
+        return { half, i: CLS_CHK.i, marks: CLS_CHK.marks.length, eyebrow: (document.querySelector('.cls-q .cls-eyebrow') || {}).textContent };
+      });
+      ok(fresh.half === 1 && fresh.i === 0 && fresh.marks === 0 && fresh.eyebrow === 'Question 1 of 6', 'another class\'s half-done run starts fresh here', fresh);
+      await page.evaluate(() => navigateBack()); await wait(500);
+      await page.evaluate(() => setCategory('classes')); await wait(600);
+      const last = await page.evaluate(() => (document.querySelector('.cls-last') || {}).textContent);
+      ok(last === 'Self-check: 4 of 6', 'the library card shows the last result', last);
+      await page.evaluate(() => navigateBack()); await wait(600);
     }
 
     // The place is kept, and the card offers Continue.
