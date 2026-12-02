@@ -5,7 +5,7 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
-- 2026-12-02 Classes step 4: the self-check (PR to come). Screen `class-check`: the class's 6 written questions one
+- 2026-12-02 Classes step 4: the self-check (#307). Screen `class-check`: the class's 6 written questions one
   at a time in English and Spanish, Show answer, I knew it or Not yet, then the total and the ones to look at again
   with their answers. Kept on the phone only (`ih_classCheck`), the library card shows the last result. Ways in: a
   link under Words, and Check yourself on the last slide. Checks in `classes.cjs`; guide answer updated.
