@@ -368,6 +368,11 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
      (`CLAUDE.md`, `AGENTS.md`, the commit trailers). Making it private
      is a setting only he can change; he was given the steps on
      2026-11-25.
+     Checked 2026-12-02 (`docs/FACTS.md`, "Private repository"): private
+     would cost about $150 a month in test time at the current pace, and
+     GitHub Pages publishes a second public copy of everything, notes
+     included, at `jvtomax99.github.io/Interp/`. His pick that day: leave
+     both as they are.
   3. *Long dashes still shown, on purpose:* terms the team typed into the
      glossary, and `HMH_NETWORK_LABEL`, which saved doctor records may hold
      word for word. The AI's answers are asked not to use them
