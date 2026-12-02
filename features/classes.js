@@ -39,7 +39,7 @@ function clsLoad(){
 }
 function clsRetry(){ CLS.failed = false; clsLoad(); clsRedraw(); }
 function clsRedraw(){
-  if(typeof activeCategory !== 'undefined' && (activeCategory === 'classes' || activeCategory === 'class' || activeCategory === 'class-words')) renderContent();
+  if(typeof activeCategory !== 'undefined' && (activeCategory === 'classes' || activeCategory === 'class' || activeCategory === 'class-words' || activeCategory === 'class-check')) renderContent();
 }
 function clsFind(id){ return (CLS.list || []).find(c => c.id === id) || null; }
 function clsUrl(c, path){ return `classes/${c.id}/${path}`; }
@@ -194,15 +194,18 @@ function renderClasses(){
   if(!CLS.list && !CLS.failed) clsLoad();
   if(activeCategory === 'class') return renderClassPlayer();
   if(activeCategory === 'class-words') return renderClassWords();
+  if(activeCategory === 'class-check') return renderClassCheck();
   const head = n => `<div class="section-head"><h1>Classes</h1><span class="sub">${n}</span></div>`;
   if(CLS.failed) return head('') + `
     <div class="cls-empty"><p>Couldn’t load the classes. Check the signal and try again.</p>
       <button type="button" class="btn btn-primary cls-btn" onclick="clsRetry()">Try again</button></div>`;
   if(!CLS.list) return head('') + `<div class="cls-empty" aria-busy="true"><p>Loading the classes…</p></div>`;
-  const places = clsPlaces();
+  const places = clsPlaces(), checks = clsChecks();
   const cards = CLS.list.map((c, i) => {
     const at = places[c.id];
     const resume = at > 0 && at < c.slides.length ? `<span class="cls-resume">Continue: slide ${at + 1}</span>` : '';
+    const chk = checks[c.id];
+    const last = chk && chk.of ? `<span class="cls-last">Self-check: ${chk.knew | 0} of ${chk.of | 0}</span>` : '';
     const first = c.slides[0];
     return `
       <button type="button" class="cls-card" style="--i:${i}" onclick="clsOpen('${escapeAttr(c.id)}')">
@@ -211,7 +214,7 @@ function renderClasses(){
           <span class="cls-card-title">${escapeHtml(c.title.en)}</span>
           <span class="cls-card-es" lang="es">${escapeHtml(c.title.es)}</span>
           <span class="cls-card-meta">${c.slides.length} slides · ${clsMinutes(c)} min${c.checked ? '' : ' <span class="cls-chip">Unchecked</span>'}</span>
-          ${resume}
+          ${resume}${last}
         </span>
       </button>`;
   }).join('');
@@ -242,7 +245,7 @@ function renderClassPlayer(){
   if(!c){
     // Reloaded on the player, or the list isn't in yet: the library.
     // (as Back, so the missing player isn't added to the history again).
-    if(CLS.list){ setTimeout(() => { if(activeCategory === 'class' || activeCategory === 'class-words') setCategory('classes', true); }, 0); return ''; }
+    if(CLS.list){ setTimeout(() => { if(activeCategory === 'class' || activeCategory === 'class-words' || activeCategory === 'class-check') setCategory('classes', true); }, 0); return ''; }
     if(CLS.failed) return `<div class="section-head"><h1>Classes</h1></div>
       <div class="cls-empty"><p>Couldn’t load the class. Check the signal and try again.</p>
         <button type="button" class="btn btn-primary cls-btn" onclick="clsRetry()">Try again</button></div>`;
@@ -260,6 +263,7 @@ function renderClassPlayer(){
       <p>End of the class.</p>
       <button type="button" class="btn btn-ghost cls-btn" onclick="clsGo(-${n - 1})">Start again</button>
       <button type="button" class="btn btn-ghost cls-btn" onclick="clsWordsOpen()">Words</button>
+      ${(c.selfCheck || []).length ? `<button type="button" class="btn btn-ghost cls-btn" onclick="clsCheckOpen()">Check yourself</button>` : ''}
       <button type="button" class="btn btn-primary cls-btn" onclick="clsUp()">All classes</button>
     </div>` : '';
   return `
@@ -284,6 +288,7 @@ function renderClassPlayer(){
       <p class="cls-listen-note" role="status"${CLS_AUDIO.note ? '' : ' hidden'}>${escapeHtml(CLS_AUDIO.note)}</p>
     </div>
     ${(c.vocabulary || []).length ? `<button type="button" class="cls-wordlink" onclick="clsWordsOpen()">${ICON_SPEAKER}<span>Words in this class</span><em>${c.vocabulary.length}</em></button>` : ''}
+    ${(c.selfCheck || []).length ? `<button type="button" class="cls-wordlink cls-checklink" onclick="clsCheckOpen()">${ICON_CHECK}<span>Check yourself</span><em>${c.selfCheck.length} questions</em></button>` : ''}
     ${clsTextHtml(s)}
     ${end}`;
 }
@@ -467,4 +472,99 @@ function renderClassWords(){
       <button class="head-action cls-up" onclick="clsWordsBack()">Back to the class</button></div>
     <p class="cls-lead">Every word in this class. ${inGlossary} of them are in the team glossary, so Term Review can ask them. The speakers use your phone’s voice.</p>
     <ul class="cls-wlist">${rows}</ul>`;
+}
+
+/* ---------- Classes: the self-check ---------- */
+/* Step 4 (docs/features/classes.md, "The self-check"). The class's own
+   written questions (class.json selfCheck), one at a time, English and
+   Spanish: Show answer, then "I knew it" or "Not yet". At the end, how many
+   you knew and the ones to look at again. The result stays on this phone
+   only (ih_classCheck, { lvad: { knew: 4, of: 6, on: '2026-12-02' } }):
+   never in Firestore, never in account sync, never shown to anyone else,
+   and never called mastery. Screen 'class-check', on the history stack. */
+
+const CLS_CHECK_KEY = 'ih_classCheck';
+const CLS_CHK = { i: 0, shown: false, marks: [] };
+
+function clsChecks(){
+  try{ return JSON.parse(localStorage.getItem(CLS_CHECK_KEY) || '{}') || {}; }catch(e){ return {}; }
+}
+function clsSaveCheck(id, knew, of){
+  try{
+    const all = clsChecks();
+    all[id] = { knew, of, on: new Date().toISOString().slice(0, 10) };
+    localStorage.setItem(CLS_CHECK_KEY, JSON.stringify(all));
+  }catch(e){}
+}
+function clsCheckOpen(){
+  clsHush();
+  CLS_CHK.i = 0; CLS_CHK.shown = false; CLS_CHK.marks = [];
+  if(activeCategory === 'class-check') renderContent(); else setCategory('class-check');
+  window.scrollTo(0, 0);
+}
+function clsCheckBack(){
+  const prev = typeof navStack !== 'undefined' && navStack[navStack.length - 1];
+  if(prev && prev.id === 'class'){ try{ history.back(); return; }catch(e){} }
+  setCategory('class');
+}
+// Focus follows only a keyboard (a tap would leave a focus ring on a phone).
+function clsKeyFocus(){ const a = document.activeElement; try{ return !!a && a.matches(':focus-visible'); }catch(e){ return false; } }
+function clsCheckShow(){
+  const keys = clsKeyFocus();
+  CLS_CHK.shown = true;
+  renderContent();
+  const b = keys && document.querySelector('#content .cls-q-knew');
+  if(b) b.focus({ preventScroll: true });
+}
+function clsCheckMark(knew){
+  const c = clsFind(CLS.id);
+  if(!c || !CLS_CHK.shown) return;
+  const qs = c.selfCheck || [], keys = clsKeyFocus();
+  CLS_CHK.marks[CLS_CHK.i] = !!knew;
+  CLS_CHK.i++; CLS_CHK.shown = false;
+  if(CLS_CHK.i >= qs.length) clsSaveCheck(c.id, CLS_CHK.marks.filter(Boolean).length, qs.length);
+  renderContent();
+  const f = keys && document.querySelector('#content .cls-q-show, #content .cls-check-done .btn-primary');
+  if(f) f.focus({ preventScroll: true });
+}
+
+function renderClassCheck(){
+  const c = clsFind(CLS.id);
+  if(!c) return renderClassPlayer();   // same loading and fallback as the player
+  const qs = c.selfCheck || [], n = qs.length, i = Math.min(CLS_CHK.i, n);
+  const head = `
+    <div class="section-head"><h1>Check yourself</h1><span class="sub">${escapeHtml(c.title.en)} · ${n} questions</span>
+      <button class="head-action cls-up" onclick="clsCheckBack()">Back to the class</button></div>`;
+  const pair = (o, cls) => `<p class="${cls}">${escapeHtml(o.en)}</p>${o.es && o.es !== o.en ? `<p class="${cls} cls-es" lang="es">${escapeHtml(o.es)}</p>` : ''}`;
+  if(i >= n){
+    const knew = CLS_CHK.marks.filter(Boolean).length;
+    const again = qs.map((q, k) => CLS_CHK.marks[k] ? '' : `
+      <li class="cls-q-again">${pair(q.q, 'cls-q-text')}<div class="cls-q-a">${pair(q.a, 'cls-q-text')}</div></li>`).join('');
+    return head + `
+      <div class="cls-check-done">
+        <p class="cls-check-score"><b>${knew}</b> of ${n}</p>
+        <p class="cls-check-line">${knew === n ? 'You knew every one.' : `You knew ${knew}. The ${n - knew === 1 ? 'one' : n - knew} to look at again ${n - knew === 1 ? 'is' : 'are'} below.`}</p>
+        <p class="cls-check-mine">Kept on this phone only.</p>
+        <div class="cls-check-btns">
+          <button type="button" class="btn btn-ghost cls-btn" onclick="clsCheckOpen()">Go again</button>
+          <button type="button" class="btn btn-primary cls-btn" onclick="clsCheckBack()">Done</button>
+        </div>
+      </div>
+      ${again ? `<ul class="cls-q-list">${again}</ul>` : ''}`;
+  }
+  const q = qs[i];
+  const pct = ((i + (CLS_CHK.shown ? 1 : 0)) / n * 100).toFixed(2);
+  return head + `
+    <div class="cls-prog cls-check-prog" role="progressbar" aria-label="Questions" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${i}"><i style="width:${pct}%"></i></div>
+    <article class="cls-q">
+      <p class="cls-eyebrow">Question ${i + 1} of ${n}</p>
+      ${pair(q.q, 'cls-q-ask')}
+      ${CLS_CHK.shown ? `
+        <div class="cls-q-a" role="status">${pair(q.a, 'cls-q-text')}</div>
+        <div class="cls-q-btns">
+          <button type="button" class="btn btn-ghost cls-btn cls-q-not" onclick="clsCheckMark(false)">Not yet</button>
+          <button type="button" class="btn btn-primary cls-btn cls-q-knew" onclick="clsCheckMark(true)">I knew it</button>
+        </div>` : `
+        <button type="button" class="btn btn-primary cls-btn cls-q-show" onclick="clsCheckShow()">Show answer</button>`}
+    </article>`;
 }

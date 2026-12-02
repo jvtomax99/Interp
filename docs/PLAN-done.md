@@ -5,7 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
-- 2026-12-01 Classes step 3: the class's words into the glossary, and the Words list (PR to come). A one-time
+- 2026-12-02 Classes step 4: the self-check (PR to come). Screen `class-check`: the class's 6 written questions one
+  at a time in English and Spanish, Show answer, I knew it or Not yet, then the total and the ones to look at again
+  with their answers. Kept on the phone only (`ih_classCheck`), the library card shows the last result. Ways in: a
+  link under Words, and Check yourself on the last slide. Checks in `classes.cjs`; guide answer updated.
+- 2026-12-01 Classes step 3: the class's words into the glossary, and the Words list (#305, live b1202.1209). A one-time
   update (`migrateClassWords`, flag `classWordsLvad`) adds the 59 glossary words to Cardiac by id, skipping any
   already anywhere in the glossary (capitals, accents, brackets ignored), fixed ids, one all-or-nothing batch,
   online only. Words screen (`class-words`): all 68 words, EN and ES speakers in the phone's voice, Glossary card.

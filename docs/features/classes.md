@@ -1,7 +1,7 @@
 # Classes
 
-Status: **steps 1 and 2 live (#303, #304); step 3, the words into the
-glossary, in its pull request.** Jose moved it ahead of the
+Status: **steps 1 to 3 live (#303, #304, #305); step 4, the self-check,
+in its pull request.** Jose moved it ahead of the
 kept-on-the-phone saves on 2026-12-01 ("Start now, new chat"). Source
 material for the LVAD class, `classes-lvad-source/` beside this note: the
 deck's text and diagrams (`slides_build.py`), the narration
@@ -272,3 +272,21 @@ now, marked unchecked.
   returns to the same slide.
 - **Checks:** `tests/suites/class-words.mjs` (the update against a fake
   database) and the Words part of `tests/suites/classes.cjs`.
+
+## The self-check (step 4)
+
+`class-check`, a screen on the history stack. Ways in: **Check yourself**
+under Words in this class, and on the last slide beside Words.
+
+- The class's own written questions (`selfCheck`), one at a time, English
+  then Spanish, never made up in the app. The answer is hidden until
+  **Show answer**; then **I knew it** or **Not yet** (you judge yourself:
+  nothing is typed, nothing is graded).
+- At the end: how many you knew ("4 of 6"), the ones to look at again with
+  their answers, **Go again** and **Done**. "Kept on this phone only."
+- The result stays on that phone (`ih_classCheck`,
+  `{ lvad: { knew, of, on } }`): not in Firestore, not in account sync,
+  never shown to anyone else, never called mastery. The library card shows
+  "Self-check: 4 of 6".
+- Focus follows the keyboard only (a tap would leave a focus ring).
+- **Checks:** the self-check part of `tests/suites/classes.cjs`.

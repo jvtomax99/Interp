@@ -191,9 +191,9 @@ a phase finishes but the next phase continues here.
    (Jose, 2026-12-01: "Inside the Hub", then "Start now, new chat").
    Step 1 (the format and the LVAD class: `classes/`) is live (#303,
    b1201.1805). Step 2, the library and the player, is live (#304).
-   Step 3, the words into the glossary and the Words list, is in its
-   pull request. **Step 4, the self-check, is next.** After step 3 is
-   live: once `classWordsLvad` reads true in `terminology-meta/migrations`,
+   Step 3, the words into the glossary and the Words list, is live
+   (#305, b1202.1209). Step 4, the self-check, is in its pull request.
+   **Step 5, works with no signal, is next.** Now that step 3 is live: once `classWordsLvad` reads true in `terminology-meta/migrations`,
    delete `migrateClassWords` and its call in `loadData()`. The User Guide answer came with step 2 (every
    visible change carries its guide), so step 6 is a final guide pass.
    Open: re-record the narration with ElevenLabs after his credits refill
