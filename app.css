@@ -5134,7 +5134,7 @@
   .cls-q-show{ width:100%; margin-top:var(--sp-4); }
   .cls-q-btns, .cls-check-btns{ display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-2); margin-top:var(--sp-4); }
   .cls-check-score{ margin:0; font-size:var(--fs-call); color:var(--ink-soft); letter-spacing:var(--tr-body); }
-  .cls-check-score b{ font-size:var(--fs-t1); font-weight:650; letter-spacing:var(--tr-title); color:var(--ink); font-variant-numeric:tabular-nums; }
+  .cls-check-score b{ font-size:var(--fs-t1); font-weight:650; letter-spacing:var(--tr-big); color:var(--ink); font-variant-numeric:tabular-nums; }
   .cls-check-line{ margin:var(--sp-2) 0 0; font-size:var(--fs-call); letter-spacing:var(--tr-body); line-height:1.45; }
   .cls-check-mine{ margin:var(--sp-1) 0 0; font-size:var(--fs-foot); letter-spacing:var(--tr-sm); color:var(--ink-soft); }
   .cls-q-list{ display:grid; gap:var(--sp-2); max-width:960px; margin:var(--sp-3) 0 0; padding:0; list-style:none; }
