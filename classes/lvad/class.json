@@ -10,6 +10,7 @@
   "es": "Qué esperar como intérprete: el dispositivo, los cuidados y cómo decirlo en español."
  },
  "domain": "Cardiac",
+ "domainId": "cardiac",
  "made": "2026-12-01",
  "checked": null,
  "checkNote": "General LVAD teaching, not HUMC's own material. Unchecked until the VAD coordinator or another clinician has read it. Where programs differ it says \"many programs\" or \"the team sets it\" (aspirin, dressing-change schedule, registering with the electric company, example readout values).",
