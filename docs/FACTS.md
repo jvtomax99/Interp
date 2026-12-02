@@ -685,6 +685,33 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
 - `campus3d/index.html` is generated (`docs/mockups/cchi-city/live/gen.py`),
   so its head was left alone; it has a title but no description or icon.
 
+## The second "thrown together" pass (2026-12-02)
+
+- Re-measured after Classes, 29 screens (Classes, the briefing and More
+  added) at 320, 360, 393, 820, 844x390, 1024x600, 1440 and 2560 wide: no
+  sideways scroll, no broken picture, none without `alt`, no doubled id, no
+  page error, no stray "undefined" or "NaN" on screen, every tab title its
+  own. The only failed requests were the test stand-in's own.
+- On the live site (read through the Vercel connector, which a cloud
+  session can use although the site itself is blocked): a made-up address
+  gets `404.html` with a real 404, and `/AGENTS.md`, `/docs/PLAN.md` and
+  `/tests/package.json` are not served (`.vercelignore` works).
+- Fixed, `site-front.cjs` holds each: Dr. Smiley's "Ask" tag was in Arial
+  on every phone screen (a `<button>` does not take the page's face; the
+  tag now names `--sans`); a `console.info` left in `features/classes.js`;
+  the manifest's `background_color` was the old cream `#F5F3EC`, now
+  `--bg`; `index.html` opened a `<script>` before `<head>`, which pushed
+  the charset past the first 1024 bytes; at 320 wide with Back showing the
+  title read "Interpreter H" (76 of 108px), so at 340 and under the logo
+  steps aside there.
+- Left as they are: the two close buttons' cross (`.dd-detail-close`,
+  `.folder-close`) is drawn by the browser's own face, a symbol either way;
+  boxes on a computer (901px and up) are 13 to 15px, the 16px rule is the
+  phone's; `campus3d/index.html` has no icon or description, but it is
+  only shown inside the Hub and `robots.txt` keeps it out of search.
+- Sizes as sent (gzip): `index.html` 331 KB of 1.05 MB, `app.css` 125 KB
+  of 578 KB, `features/` and the lists about 900 KB before compression.
+
 ## Long dashes (2026-11-25)
 
 - On-screen wording has none; `site-front.cjs` reads every string in the

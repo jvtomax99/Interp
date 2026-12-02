@@ -283,6 +283,11 @@
      Not for the few seconds of "Syncing": the title would jump on every save. */
   @media (max-width:380px){
     .topbar-global.has-sync-held .tg-back.is-visible ~ .tg-brand .tg-mark{ display:none; } }
+  /* 340 wide and under (an iPhone SE of the first kind, or a phone set to
+     large display): with Back showing the title was cut to "Interpreter H"
+     even with no badge, so there the logo always steps aside. */
+  @media (max-width:340px){
+    .topbar-global .tg-back.is-visible ~ .tg-brand .tg-mark{ display:none; } }
   .tg-sync-mark{ font-variant-numeric:tabular-nums; font-weight:650; }
   @media (max-width:900px){
     .topbar-global{

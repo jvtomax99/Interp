@@ -6,7 +6,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F5F3EC",
+  "background_color": "#F4F6FA",
   "theme_color": "#252E6D",
   "categories": ["medical", "productivity", "education"],
   "icons": [
