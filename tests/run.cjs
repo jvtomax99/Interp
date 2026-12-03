@@ -2,6 +2,8 @@
 
      cd tests && node run.cjs            all suites
      node run.cjs daily-drill guide      just these
+     node run.cjs --quick                only the suites that need no browser
+                                         (what GitHub runs on every change)
      node run.cjs --shard=2/6            the 2nd of 6 even shares (GitHub runs
                                          the shares side by side, one machine each)
      node run.cjs --shard=2/6 --list     only name that share's suites
@@ -102,12 +104,19 @@ function shares(n) {
   for (const f of order) { const b = bins.reduce((m, x) => (x.t < m.t ? x : m), bins[0]); b.t += w(f); b.files.push(f); }
   return bins.map(b => b.files);
 }
-module.exports = { SUITES, shares };
+/* The quick set: the suites that need no browser (the .mjs files). GitHub
+   runs only these on every change, in about two minutes, so a private
+   repository stays inside the free plan's minutes; the full set runs in
+   the session before a change is opened, and on GitHub once a week
+   (docs/FACTS.md, "Private repository"; 2026-12-03). */
+const QUICK = SUITES.map(([f]) => f).filter(f => f.endsWith('.mjs'));
+module.exports = { SUITES, shares, QUICK };
 if (require.main !== module) return;
 
 const args = process.argv.slice(2);
 const only = args.filter(a => !a.startsWith('--'));
 let pick = only.length ? SUITES.filter(([f]) => only.some(o => f.startsWith(o))) : SUITES;
+if (args.includes('--quick')) pick = pick.filter(([f]) => QUICK.includes(f));
 const shard = (args.find(a => a.startsWith('--shard=')) || '').match(/^--shard=(\d+)\/(\d+)$/);
 if (args.some(a => a.startsWith('--shard')) && !(shard && +shard[2] >= 1 && +shard[1] >= 1 && +shard[1] <= +shard[2])) { console.error('--shard=K/N, with K from 1 to N'); process.exit(2); }
 if (shard) { const mine = shares(+shard[2])[+shard[1] - 1]; pick = pick.filter(([f]) => mine.includes(f)); console.log(`Share ${shard[1]} of ${shard[2]}: ${pick.length} of ${SUITES.length} suites`); }

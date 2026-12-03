@@ -93,10 +93,10 @@ moved eleven commits.
 - **Never without asking**, and if he asks for one, first explain what it
   will do and what can't be undone: force push, deleting a branch with work
   not in `main`, rewriting history (`git reset --hard`, rebase on `main`),
-  changing repo settings (the repo is public; Vercel works with a private
-  one, but making it private is his call).
+  changing repo settings (making the repo private is his call, planned
+  2026-12-03; the steps are in `docs/FACTS.md`, "Private repository").
 - **Never commit secrets, keys or `.env` files** (`.gitignore` keeps them
-  out). The repo is public, so paid raw assets can't be committed either
+  out). The repo is public (or may be again), so paid raw assets can't be committed either
   (`docs/assets.md`, section 9). Warn him before committing a file over
   100 MB (GitHub rejects it) and suggest compressing it or Git LFS.
 - **Never hand back a whole rewritten file to be uploaded.** Edit in place
@@ -203,10 +203,16 @@ are no preview links (branches do not deploy).
 ## Checks before pushing
 
 **The checks are in `tests/`** (`cd tests && npm install && node run.cjs`,
-about 8 minutes; `tests/README.md`). GitHub runs the same suites on every
-pull request and every push to `main`, whoever made the change; "App
-checks result" is the one line that says how it went. A change to nothing
-but `docs/`, `.claude/` and `*.md` files skips them and still goes green.
+about 8 minutes; `tests/README.md`). **Run the full set before you open a
+pull request, every time, whichever tool you are, and say in the pull
+request that it passed.** GitHub no longer does it for you (2026-12-03, so
+the repository can be private on GitHub's free minutes; `docs/FACTS.md`,
+"Private repository"): on every pull request and push to `main` it runs
+only the quick check (the syntax and the suites that need no browser,
+`node run.cjs --quick`, about a minute), and the full set once a week and
+from the Run workflow button. "App checks result" is the one line that
+says how it went. A change to nothing but `docs/`, `.claude/` and `*.md`
+files skips the quick check and still goes green.
 Add or update a check with any change to what a suite covers (a new suite
 needs only its line in `run.cjs`), and never weaken one to get green.
 

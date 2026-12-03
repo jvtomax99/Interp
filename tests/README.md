@@ -56,18 +56,23 @@ node run.cjs daily-drill guide   # just these
 A suite fails when it prints a `FAIL` line, crashes, or checks nothing.
 Screenshots and logs go to `tests/out/` (not kept in git).
 
-GitHub runs the same thing on every pull request and every push to `main`
-(`.github/workflows/tests.yml`), so a change from any tool gets a green
-check or a red X once its pull request is open.
+GitHub runs two sizes (`.github/workflows/tests.yml`; 2026-12-03, so the
+repository can be private on GitHub's free minutes). On every pull request
+and every push to `main`, the quick check: the syntax of the app's scripts
+and the suites that need no browser (`node run.cjs --quick`, about a
+minute), so a change from any tool gets a green check or a red X once its
+pull request is open. The full set runs once a week (Monday 04:23 UTC) and
+from the Run workflow button, which is why every tool runs it here before
+opening a pull request (`AGENTS.md`, "Checks before pushing").
 
-There the suites run as six even shares side by side, one machine each
+For the full set, the suites run as six even shares side by side, one machine each
 (`node run.cjs --shard=2/6` is the second share; add `--list` to only name
 its suites). `run.cjs` splits them by how long each took on GitHub
 (`shard-times.json`; a suite not in it counts as a middling one, so a new
 suite needs nothing but its line in `run.cjs`). One machine took about 40
 minutes; refresh the seconds from a run's log if the shares drift apart. A
 change that touches only `docs/`, `.claude/` and `*.md` files skips the
-suites (none reads those files). "App checks result" is the one line that
+quick check (no suite reads those files). "App checks result" is the one line that
 says how the whole run went. Screenshots and logs are attached to the run
 as `test-output-1` to `-6` and `test-output-webkit`.
 

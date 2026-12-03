@@ -685,6 +685,39 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
 - `campus3d/index.html` is generated (`docs/mockups/cchi-city/live/gen.py`),
   so its head was left alone; it has a title but no description or icon.
 
+## Private repository (2026-12-02 and 03)
+
+- Why the tests changed: GitHub's test time is free only on a public
+  repository. A private one gets $12 a month on the free plan, $18 on Pro
+  (Jose has Pro, $3.99 a month through Apple), at $0.006 a Linux minute:
+  about 2,000 and 3,000 minutes. With the full set on every change, one
+  change cost 141 billed minutes (#306: 70 on the pull request, 71 on
+  `main`), and the 30 days to 2026-12-02 held at least 397 full runs,
+  about 28,000 minutes (an estimate: each counted as #306's).
+- Jose's rule: pay nothing. So (his OK, 2026-12-03) GitHub runs only the
+  quick check on each change (`run.cjs --quick`: the 10 `.mjs` suites, 8 s
+  of suites on the cloud machine, one job), and the full set weekly and by
+  hand; every tool runs the full set before opening a pull request
+  (`AGENTS.md`). Estimate, to measure after the first week: about 1,500
+  minutes a month. The version bump takes 12 to 24 s a run.
+- What a private repository does not change: the app and its address.
+  Vercel's "commit author must be the owner" rule "does not apply to
+  collaborators on personal Git accounts" (vercel.com/docs/git, "Deploying
+  private Git repositories"), and this repository is on a personal
+  account, so the robot's bump commit should still deploy. Confirm with the
+  first change after the flip; flipping back to public undoes it.
+- GitHub Pages is on: `jvtomax99.github.io/Interp/` serves the whole of
+  `main`, notes included (`/AGENTS.md`, `/CLAUDE.md`, `/docs/PLAN.md`
+  answered 200 on 2026-12-02). `.vercelignore` covers only Vercel. On Pro,
+  Pages keeps publishing from a private repository, so it has to be
+  switched off too.
+- The steps, Jose's, after the test change is live: Settings, Pages,
+  Source: None; then Settings, General, Danger Zone, Change visibility,
+  Make private. No card on GitHub means extra minutes can't be charged;
+  they stop until the 1st.
+- Forks 0, stars 0, watchers 0 on 2026-12-02. Plain downloads leave no
+  trace.
+
 ## The second "thrown together" pass (2026-12-02)
 
 - Re-measured after Classes, 29 screens (Classes, the briefing and More

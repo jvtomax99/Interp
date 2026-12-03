@@ -1,9 +1,16 @@
-# Runs the app's checks (tests/) in a headless browser on every push to main
-# and every pull request, whichever tool made the change (Claude, ChatGPT/Codex, an upload).
-# A red X next to a commit on GitHub means a check failed; the screenshots
-# and logs are attached to the run as "test-output-1" to "-6" (one per share
-# of the suites) and "test-output-webkit".
-name: App checks
+# Runs the app's checks (tests/), whichever tool made the change (Claude,
+# ChatGPT/Codex, an upload), in two sizes (2026-12-03, Jose's OK: so the
+# repository can be private and stay inside GitHub's free minutes; the
+# numbers are in docs/FACTS.md, "Private repository"):
+# - Every pull request and every push to main: the quick check. The syntax
+#   of the app's own scripts and the suites that need no browser
+#   (`run.cjs --quick`), about a minute on one machine.
+# - Once a week (Monday 04:23 UTC, Sunday night in New Jersey) and from
+#   the Run workflow button: the full set, six shares side by side plus the
+#   WebKit (Safari) run. Its screenshots and logs are attached to the run
+#   as "test-output-1" to "-6" and "test-output-webkit".
+# The full set also runs in the session before a change is opened
+# (AGENTS.md, "Checks before pushing").
 
 on:
   # main on every push; any other branch through its pull request. A push
@@ -13,24 +20,27 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '23 4 * * 1'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.ref }}
+  # The event is in the name so a push to main never cancels the weekly run.
+  group: tests-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # Notes only? A change that touches nothing but docs/, .claude/ and *.md
-  # files cannot change what a suite sees (no suite reads them), so the
-  # browser jobs below are skipped for it (2026-11-10: such a change used to
-  # wait 40 minutes like any other). Anything else, tests/ and .github/
-  # included, gets the full run, and so does any doubt: a list of files that
-  # can't be read, is empty, follows a forced push or is cut off (GitHub stops at 300 files for a
-  # push and 3000 for a pull request).
-  changes:
+  # The quick check, on every change. One job, so one machine's minute is
+  # billed, not two. Notes only? A change that touches nothing but docs/,
+  # .claude/ and *.md files cannot change what a suite sees (no suite reads
+  # them), so it stops after this step. Anything else, tests/ and .github/
+  # included, gets the check, and so does any doubt: a list of files that
+  # can't be read, is empty, follows a forced push or is cut off (GitHub
+  # stops at 300 files for a push and 3000 for a pull request).
+  quick:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -64,13 +74,39 @@ jobs:
           echo "Run the suites: $run"
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
+      - if: steps.what.outputs.run == 'true'
+        uses: actions/checkout@v4
+      - if: steps.what.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax of the app's own scripts
+        if: steps.what.outputs.run == 'true'
+        working-directory: .
+        run: |
+          node -e "
+            const s = require('fs').readFileSync('index.html', 'utf8');
+            const blocks = [...s.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+            require('fs').writeFileSync('/tmp/inline.js', blocks.join('\n;\n'));
+          "
+          node --check /tmp/inline.js
+          node --check home-polish.js
+          node --check pin-icons.js
+          node --check sw.js
+          for f in api/*.js; do node --check "$f"; done
+      - name: The suites that need no browser
+        if: steps.what.outputs.run == 'true'
+        working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          node run.cjs --quick
+
   # The suites, in six even shares side by side, one machine each (2026-11-10;
   # one machine took 37-42 min, the shares about 7 min of suites each).
   # tests/run.cjs works out who gets what; tests/suites/shards.mjs fails if a
   # suite is in no share. More machines: add a number to `shard`, nothing else.
   checks:
-    needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -125,8 +161,7 @@ jobs:
   # the job ran out of time before any check ran (#158, #160). The tag must
   # match the playwright version in tests/package.json.
   webkit:
-    needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
@@ -149,25 +184,27 @@ jobs:
           path: tests/out
           retention-days: 7
 
-  # One line that says how it all went, whatever ran: green when every share
-  # and WebKit passed, green when they were skipped for a notes-only change,
-  # red otherwise. If main ever gets a "checks must pass" rule, this is the
+  # One line that says how it all went, whatever ran: on a change, green
+  # when the quick check passed (or was skipped for a notes-only change);
+  # on the weekly or by-hand run, green only when every share and WebKit
+  # passed too; red otherwise. If main ever gets a "checks must pass" rule, this is the
   # one job to name in it (a skipped job would leave such a rule waiting).
   result:
     name: App checks result
-    needs: [changes, checks, webkit]
+    needs: [quick, checks, webkit]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Did everything pass?
         env:
-          RUN: ${{ needs.changes.outputs.run }}
-          CHANGES: ${{ needs.changes.result }}
+          EVENT: ${{ github.event_name }}
+          QUICK: ${{ needs.quick.result }}
           CHECKS: ${{ needs.checks.result }}
           WEBKIT: ${{ needs.webkit.result }}
         run: |
-          echo "run the suites: $RUN; changes: $CHANGES, checks: $CHECKS, webkit: $WEBKIT"
-          [ "$CHANGES" = success ] || exit 1
-          if [ "$RUN" = false ]; then exit 0; fi
-          [ "$CHECKS" = success ] && [ "$WEBKIT" = success ]
+          echo "event: $EVENT; quick: $QUICK, checks: $CHECKS, webkit: $WEBKIT"
+          [ "$QUICK" = success ] || exit 1
+          if [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_dispatch ]; then
+            [ "$CHECKS" = success ] && [ "$WEBKIT" = success ]
+          fi
