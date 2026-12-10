@@ -22,19 +22,19 @@ REMOTION_BROWSER=/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/head
 3-second starter title card in the app's colours, 1280 x 720 at 30 fps
 like `media/hub-promo.mp4`.
 
-`src/SmileyClock.tsx` is "Smiley vs the clock", a comedy video for the
-team, upright 1080 x 1920 (plan and words: `smiley-clock/SCRIPT.md`). So
-far it is the first 22 seconds. Its picture is drawn with WebGL
-(`src/smiley-clock/stage.ts`); the words and the clock are page elements
-over it. A half-size draft takes about 35 seconds:
+`src/BetweenAssignments.tsx` is "Between assignments", a wide (1920 x 1080)
+comedy video for the team; plan, words and Jose's decisions are in
+`between-assignments/SCRIPT.md`. So far it is the first 27 seconds. Its
+picture is one WebGL shader (`src/between/stage.ts`); the words and the
+clock are page elements over it. A half-size draft takes about 45 seconds
+(`--scale` must give whole pixels: 0.5 does, 0.6667 does not):
 
 ```
-npx remotion render SmileyClock out/smiley-clock-look.mp4 --scale=0.5
+npx remotion render BetweenAssignments out/between-assignments-look.mp4 --scale=0.5
 ```
 
-`public/` holds what the videos load: copies of Dr. Smiley's frames
-(`../drsmiley/`) and the fonts from `hub-blend/fonts/`. If his art changes
-in the app, copy it again.
+`public/` holds what the videos load: the fonts, copied from
+`hub-blend/fonts/`.
 
 Licence (`node_modules/remotion/LICENSE.md`): free for individuals,
 non-profits and companies of up to three people; other for-profit
