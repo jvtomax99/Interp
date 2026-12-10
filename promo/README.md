@@ -32,7 +32,7 @@ of which file holds what are in `between-assignments/SCRIPT.md`.
 
 ```
 npm run between:render     # makes the sound, then writes out/between-assignments.mp4
-npm run between:parts      # the same file, rendered as three parts at once and joined
+npm run between:parts      # the same file, drawn in 13 pieces, three at a time, and joined
 npm run between:sound      # only the sound: public/between/sound.wav
 ```
 
@@ -43,18 +43,44 @@ npm run between:sound      # only the sound: public/between/sound.wav
   same timeline, so after changing a beat run `between:sound` again. The
   WAV is made, not kept: `.gitignore` leaves it out, and `between:render`
   makes it first. Run `between:sound` once before `npm run studio`.
-- In a cloud session the picture is drawn by the processor (up to 3.4
-  seconds a frame at full size) and one browser uses about one core. So
-  use `between:parts` there (`between-assignments/render-parts.cjs`): three
-  browsers, each on its own stretch of the video, then one join with no
-  second encode. Measured on 4 cores: 20 minutes, where the three parts'
-  own times add up to 43. The cut points were evened out after that run,
-  which should save a few more minutes; that has not been timed.
-- A half-size draft takes about 7 minutes the plain way (`--scale` must
-  give whole pixels: 0.5 does, 0.6667 does not):
+- The sound is two layers, effects and music. A music track made somewhere
+  else can replace the written music: fit it to the video's beat with
+  `between-assignments/fit-bed.py` (Python with numpy; ffmpeg for anything
+  that is not a WAV), then hand it to the sound:
+
+```
+python3 between-assignments/fit-bed.py track.mp3 out/bed.wav
+node out/sound.cjs public/between/sound.wav 1 out/bed.wav
+```
+
+  `BETWEEN_ONLY=music node out/sound.cjs out/music.wav` writes the written
+  music by itself. A bought or generated track stays out of the repo (it
+  is public): keep it in `out/`, which is ignored, and credit it here.
+- In a cloud session the picture is drawn by the processor (about 2
+  seconds a frame at full size where the dust is) and one browser uses
+  about one core. So use `between:parts` there
+  (`between-assignments/render-parts.cjs`): it cuts the video into 13
+  pieces on the timeline's beats, draws three at a time, keeps them in
+  `out/pieces/` and joins them with no second encode: 18 minutes on 4
+  cores (measured 2026-12-10), 14 of them the name in lights.
+  After a change, `-- --only=8,9` draws those pieces again and reuses the
+  rest; `-- --join` only lays new sound under them; `-- --list` prints the
+  pieces.
+- A half-size draft is much quicker (about 7 minutes the plain way in
+  round 5, before the city was added; not timed since). `--scale` must
+  give whole pixels: 0.5 does, 0.6667 does not:
 
 ```
 npm run between:render -- --scale=0.5
+```
+
+- To check a change without drawing the video, draw single frames
+  (`between-assignments/stills.cjs`) and put them on one labelled page
+  (`between-assignments/sheet.py`, Python with Pillow):
+
+```
+node between-assignments/stills.cjs /tmp/look 0.5 1168 1192 1216
+python3 between-assignments/sheet.py /tmp/look.jpg 3 480 /tmp/look 1168 1192 1216
 ```
 
 `public/` holds what the videos load. The fonts are Inter Tight, Instrument

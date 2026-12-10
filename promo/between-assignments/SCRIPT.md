@@ -16,7 +16,9 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
 - **Not shot for shot.** He was offered "follow their video shot for shot" and did not pick it.
   It borrows their kinds of shot (a ring that carries the video, a tunnel, a flight, a wall, a
   kaleidoscope, a cut to black), with the Hub's own things in them.
-- **"Keep refining until it's something similar to the Reddit video."** Rounds 4 and 5 below.
+- **"Keep refining until it's something similar to the Reddit video."** Rounds 4 to 6 below.
+- **After round 5:** picture "closer, not there yet" (no moments named); sound "try generated
+  music". Round 6 and the Sound section below.
 
 ## What it is
 
@@ -25,11 +27,11 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
 | File (`promo/src/`) | What it holds |
 |---|---|
 | `between/timeline.ts` | Every beat (`T`, in frames), every spoken line (`TERMINAL`, `SAY`, `LAST`), the clock's costs, and the numbers each scene is drawn from at a given frame. Change the video's timing here. |
-| `between/glsl.ts` | The shaders: the gradient room and the glass ring, the tunnel, the word flight, the name in lights, the dust (name, heart, brain, the room of nodes), the wall and kaleidoscope, the finishing pass. |
+| `between/glsl.ts` | The shaders: the gradient room and the glass ring, the tunnel, the word flight, the name in lights, the dust (the name, the heart, its burst, the city of lit windows), the air over the avenue, the signs, the wall and kaleidoscope, the finishing pass. |
 | `between/stage.ts` | Runs the shaders: buffers, motion blur, bloom, one frame at a time. |
-| `between/shapes.ts` | The shapes the dust takes: the heart, the brain net, the room. The seeded dice. |
-| `between/friends.ts` | 42 false friends copied from `falsefriends/list.js`, for the tunnel, the room's labels and the wall. |
-| `between/sound.ts` | The soundtrack, made from arithmetic and timed off `timeline.ts`. |
+| `between/shapes.ts` | The shapes the dust takes: the heart (with the way its surface faces, for the light on it) and the city (towers, windows, the road and its heartbeat line, where the signs hang). The seeded dice. |
+| `between/friends.ts` | 42 false friends copied from `falsefriends/list.js`, for the tunnel, the city's shop signs and the wall. |
+| `between/sound.ts` | The soundtrack, made from arithmetic and timed off `timeline.ts`: the effects, and the music unless a music track is handed to it. |
 | `BetweenAssignments.tsx` | The words over the picture: terminal, list, lockups, clock, captions, pager, end card. |
 
 One object carries the first half, as their orange ring does: **the ring**. It is the loading
@@ -44,7 +46,8 @@ gradient-filled disc, a glass ball, a glass ring. Then the camera goes through i
 - No voice. Every line is typed on screen.
 - No upright cut.
 - Nothing inside the app: no button, no screen, no stored data.
-- No bought pictures, models, sounds or music. Everything is drawn or synthesised by code.
+- No bought pictures, models or sounds: everything is drawn or synthesised by code. The music
+  is too, in this cut; a generated track is the open question (Sound, below).
 - No count of the false friends on screen: the list has about a hundred, the video uses 42.
 
 ## Rules it keeps
@@ -64,32 +67,67 @@ gradient-filled disc, a glass ball, a glass ring. Then the camera goes through i
 | 5 to 7 | The camera dives into the spinner after his line. It closes into a ring. | |
 | 7 to 9 | A list on the left; the clock in the corner starts at 4:00 and runs in real time. | WHILE YOU'RE HERE / *Four more that don't mean what they look like:* |
 | 9 to 21 | Four words, one every three seconds. Each turns over to its meaning and its row is ticked; each costs 6 seconds. The ring fills to a disc, the disc fills with colour, the colour floods the room, the disc becomes a glass ball, the ball opens into a glass ring. | EMBARAZADA ISN'T EMBARRASSED, MEANS PREGNANT / CONSTIPADO ISN'T CONSTIPATED, MEANS CONGESTED / ONCE MEANS ELEVEN / SANO ISN'T SANE, MEANS HEALTHY |
-| 21 to 24 | The room starts to turn round the ring. | `• That's the list.` / `> perfect, thanks` / `• No.` |
-| 24 to 27 | The swirl winds up and the camera goes through the ring. The colour drains to a spiral of sand. | `• Watch this.` |
-| 27 to 32 | A tunnel of false friends, slowly enough to read, then floored. | clock: "false friends, as a tunnel", 30 s |
-| 32 to 36 | The Hub's name in lights, a light crossing it. | Interpreter *Hub* / clock: "its own name in lights", 15 s |
-| 36 to 40 | The name blows away as sand and gathers into a beating heart. | `> is that a heart` / `• Corazón. In 3D.` / clock: 30 s |
-| 40 to 42 | On a beat the heart bursts past the camera. A brain of nodes and threads is left behind. | `> i really have to go` / clock: "the knowledge brain", 25 s |
-| 42 to 47 | The room round the brain lights up: nodes, threads, soft light and the false friends themselves, hanging in space. The camera flies through it on the music's beat. | `• Almost there.` |
-| 47 to 51 | A flash, and a wall of word cards that turn over. Three times the wall steps back and there are more of them. | `> i asked for ONE word` / `• Have them all.` / clock: "the daily drill, all of it", 35 s |
-| 51 to 55 | The wall opens into a kaleidoscope. A light starts to write the name across it. The clock runs to 0:00. | `> please stop` / `• And now, the grand fina` |
+| 21 to 23 | The room starts to turn round the ring. | `• That's the list.` / `> perfect, thanks` / `• No.` |
+| 23 to 27 | The swirl winds up and the camera goes through the ring. The colour drains to a spiral of sand. | `• Watch this.` |
+| 27 to 30 | A tunnel of false friends, slowly enough to read, then floored. | clock: "false friends, as a tunnel", 30 s |
+| 30 to 34 | The Hub's name in lights, a light crossing it. | Interpreter *Hub* / clock: "its own name in lights", 15 s |
+| 34 to 39 | The name blows away as sand and gathers into a heart: solid, lit from one side, turning, and beating every two beats of the music. | `> is that a heart` / `• Corazón. In 3D.` / clock: "corazón, in 3D", 30 s |
+| 39 to 41 | On the bar line the heart bursts into sparks. They come down as the plan of a city. The skyline goes up some way down the avenue first; the ring of rising towers reaches the camera on the next bar line. | |
+| 41 to 48 | The glossary as a city. The camera flies down the avenue, one block a beat, banking: towers of lit windows in the domain colours, the domains' names in lights (GENETICS, ONCOLOGY, CARDIAC and seven more, the app's own), false friends as shop signs, a heartbeat line down the road that flashes with each beat, a light at the far end. | `> i really have to go` / `• Almost there.` / clock: "the glossary, as a city", 25 s |
+| 48 to 51 | The light is a wall of word cards, seen at an angle, that turn over. Three times, two beats apart, the wall steps back and there are more of them. | `> i asked for ONE word` / `• Have them all.` / clock: "the daily drill, all of it", 35 s |
+| 51 to 55 | The wall opens into a kaleidoscope. A light starts to write the name across it. The clock runs to 0:00. | `> please stop` / `• And now, the grand fina` / clock: "a kaleidoscope", 20 s |
 | 55 to 56 | The picture breaks up and cuts to black. Silence. | |
 | 56 to 58 | The pager. | PAGER · INTERPRETER NEEDED / Emergency Department. Now. |
 | 58 to 60 | Black. | *Anyway.* |
 | 60 to 65 | The end card. A box ticks itself, with confetti. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING / intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
 
+**The beat.** One beat is 13 frames (138.46 a minute) and a bar is four. Bar lines fall every 52
+frames from frame 24, and from "No." on every big moment sits on one: "No." (700), through the
+ring (752), the tunnel (804), the name (908), the sand (1012), the burst (1168), the city (1220),
+the wall (1428), the kaleidoscope (1532), the name again (1584). The four words are 7 beats
+apart. A music track at that tempo therefore lands on the cuts without the video being touched.
+
 ## Sound
 
-Made by `between/sound.ts`: key clicks under every typed letter, two or three soft notes when
-the Hub speaks, a bar of music for each of the four words, a riser through the ring, a line that
-speeds up down the tunnel, a chord for the name, a heartbeat, a fast beat (138 a minute, the
-13-frame beat the later cuts sit on) for the flight, the wall and the kaleidoscope, a chopped
-break-up, true silence, the pager's beeps, a calm chord for the end card.
+`between/sound.ts` makes two layers and mixes them:
 
-It was written without being heard: a cloud session has no ears. What was measured against the
-Reddit video's own track: loudness -14.8 LUFS in the finished file (theirs -14.8), range 12.1 LU (theirs 12.2), peak
--0.6 dB (theirs -1.0), the same spread of low, middle and high, and digital silence before the pager. Whether
-it sounds good is Jose's call; "no sound" and "music from a generator" stay open (below).
+- **Effects**, always: key clicks under every typed letter, two or three soft notes when the Hub
+  speaks, a tick for each list row, air and hits on the moves, the heartbeat (every two beats,
+  with the picture), a block of the city going by on each beat, the chopped break-up, true
+  silence, the pager's beeps, a calm chord for the end card.
+- **Music**: a bar for each of the four words, a build down the tunnel, a chord for the name,
+  then the fast beat for the city (four bars), the wall (two) and the kaleidoscope. It is written
+  in the same file, in D minor, and sits on the bar lines above.
+
+A music track made somewhere else can take the music's place: `node out/sound.cjs <out.wav> 1
+<bed.wav>` plays the effects over that track and leaves the written music silent. The track is
+kept low and muffled under the terminal, opens as the camera goes in, steps back for "That's
+the list." and stops dead at the cut to black. `between-assignments/fit-bed.py` cuts a track to
+the video first: it measures the track's tempo after its drop, plays it a fraction faster or
+slower so a beat is exactly 13 frames, puts the drop on the frame the flight begins, and sets
+its level. Tested on this video's own music slowed by 0.35% and moved 350 ms: it came back
+within 1 ms of where it started, over the whole length.
+
+**Generated music (Jose, 2026-12-10: "try generated music").** Not made yet: it spends his
+credits, and he was promised the cost first. What was read, with nothing charged:
+
+- ElevenLabs' price list has music at 15 cents a minute, the same through its API and its app.
+  On his plan that came to 775 credits for 62 seconds (their own estimate), so about 715 for
+  the 57 seconds asked for here. He has 896 left until the month's refill (2026-12-11, evening,
+  Eastern). Runway offers the same model, but his credits there are at 0.
+- The request is a plan of six sections on this video's bar lengths (intro 4 bars, groove 9,
+  build 4, impact 2, a heartbeat breakdown 4, drop 10): the API keeps each section to its
+  length, which is what puts the track's hits on the cuts.
+- Their music terms (dated 2026-10-09), Starter plan: for an individual's use; all online and
+  offline commercial use except film, TV, radio and studio games; no release on music streaming
+  services; no credit line needed; the track may not be offered to others as a music library.
+  So it stays out of this public repo (`out/` is ignored), and a use by the hospital itself
+  would need a bigger plan.
+
+The written music was made without being heard: a cloud session has no ears. What was measured,
+against the Reddit video's own track: loudness -14.8 LUFS (theirs -14.8), range 11.9 LU (theirs
+12.2), peak -1.2 dB (theirs -1.0), and digital silence before the pager. Whether it sounds good
+is Jose's call.
 
 ## Build it
 
@@ -100,17 +138,38 @@ npm run between:render     # makes the sound, then writes out/between-assignment
 ```
 
 `npm run between:sound` alone rewrites `public/between/sound.wav` (not kept in the repo); run
-it after changing a beat, and before `npm run studio`. A half-size draft, about 7 minutes in a
-cloud session: add `-- --scale=0.5`. Full size is slow there (the picture is drawn by the
-processor, 8 passes a frame for motion blur, up to 3.4 seconds a frame), so use
-`npm run between:parts`, which renders three stretches at once and joins them: 20 minutes
-measured on 4 cores, against about 43 for the plain command.
+it after changing a beat, and before `npm run studio`.
+
+Full size is slow in a cloud session: the picture is drawn by the processor, 8 passes a frame
+for motion blur, about 2 seconds a frame where the dust is (the heart, the city). So use
+`npm run between:parts` there. It cuts the video into 13 pieces on the timeline's beats, draws
+three at a time, keeps them in `out/pieces/`, and joins them with the sound: 18 minutes on 4
+cores (1,069 seconds, measured 2026-12-10), where round 5's picture took about 43 minutes the
+plain way. The slow piece is the name in lights (14 minutes by itself: its rays are drawn 8
+times a frame); the two city pieces take about 5 minutes each. After a change, draw only what
+it touched:
+
+```
+npm run between:parts -- --list         # the pieces and their frames
+npm run between:parts -- --only=8,9     # those again, the rest reused, then the join
+npm run between:parts -- --join         # new sound only, no drawing (seconds)
+npm run between:parts -- --scale=0.5    # a half-size draft
+```
+
+To look at a change before drawing any of that, draw single frames and put them on one page
+(about 2 seconds a frame at half size; the second tool needs Python with Pillow):
+
+```
+node between-assignments/stills.cjs /tmp/look 0.5 1168 1180 1192 1204 1216
+python3 between-assignments/sheet.py /tmp/look.jpg 5 480 /tmp/look 1168 1180 1192 1204 1216
+```
+
+A still shows a frame, not how it moves: watch the piece at speed before calling it right.
 
 ## To settle with Jose
 
-- Whether this now holds up next to theirs.
-- The sound: keep the coded one, swap in generated music (ElevenLabs or Runway, which spend his
-  credits), or none.
+- Which moments still fall short of theirs (he said "closer, not there yet" and named none).
+- The generated music: his OK on the credits, then whether it beats the written music.
 - Whether it goes to `media/` or is posted anywhere.
 
 ## Rounds so far
@@ -127,3 +186,10 @@ measured on 4 cores, against about 43 for the plain command.
    the brain gets a second on its own, the flight is fuller (light in the room, twice the words,
    nothing flaring white as it passes the camera), a longer black before the pager, and the
    soundtrack. To Jose 2026-12-10.
+6. "Closer, not there yet", no moments named, so round 5 was watched next to theirs again. The
+   brain and its room (a cloud of sparks next to their city) became the glossary as a city; the
+   heart became a solid, lit thing that beats on the music; the wall is seen at an angle and its
+   cards have depth and gloss; from "No." on every cut sits on a bar line. A clock label that
+   ran into "PAGER ON" (it did in round 5 too) has room now. Sound: split into effects and
+   music, so a generated track can take the music's place, with `fit-bed.py` to cut one to the
+   video. To Jose 2026-12-10, with the cost of one generated take.
