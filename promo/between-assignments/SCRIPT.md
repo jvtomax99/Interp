@@ -87,8 +87,8 @@ speeds up down the tunnel, a chord for the name, a heartbeat, a fast beat (138 a
 break-up, true silence, the pager's beeps, a calm chord for the end card.
 
 It was written without being heard: a cloud session has no ears. What was measured against the
-Reddit video's own track: loudness -14.7 LUFS (theirs -14.8), range 12.1 LU (theirs 12.2), peak
--1.2 dB, the same spread of low, middle and high, and digital silence before the pager. Whether
+Reddit video's own track: loudness -14.8 LUFS in the finished file (theirs -14.8), range 12.1 LU (theirs 12.2), peak
+-0.6 dB (theirs -1.0), the same spread of low, middle and high, and digital silence before the pager. Whether
 it sounds good is Jose's call; "no sound" and "music from a generator" stay open (below).
 
 ## Build it
@@ -102,8 +102,9 @@ npm run between:render     # makes the sound, then writes out/between-assignment
 `npm run between:sound` alone rewrites `public/between/sound.wav` (not kept in the repo); run
 it after changing a beat, and before `npm run studio`. A half-size draft, about 7 minutes in a
 cloud session: add `-- --scale=0.5`. Full size is slow there (the picture is drawn by the
-processor, 8 passes a frame for motion blur, about 3 seconds a frame), so use
-`npm run between:parts`, which renders three stretches at once and joins them.
+processor, 8 passes a frame for motion blur, up to 3.4 seconds a frame), so use
+`npm run between:parts`, which renders three stretches at once and joins them: 20 minutes
+measured on 4 cores, against about 43 for the plain command.
 
 ## To settle with Jose
 

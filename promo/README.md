@@ -43,11 +43,13 @@ npm run between:sound      # only the sound: public/between/sound.wav
   same timeline, so after changing a beat run `between:sound` again. The
   WAV is made, not kept: `.gitignore` leaves it out, and `between:render`
   makes it first. Run `between:sound` once before `npm run studio`.
-- In a cloud session the picture is drawn by the processor, at about 3
-  seconds a frame at full size, and one browser uses one core. So use
-  `between:parts` there (`between-assignments/render-parts.cjs`): three
+- In a cloud session the picture is drawn by the processor (up to 3.4
+  seconds a frame at full size) and one browser uses about one core. So
+  use `between:parts` there (`between-assignments/render-parts.cjs`): three
   browsers, each on its own stretch of the video, then one join with no
-  second encode.
+  second encode. Measured on 4 cores: 20 minutes, where the three parts'
+  own times add up to 43. The cut points were evened out after that run,
+  which should save a few more minutes; that has not been timed.
 - A half-size draft takes about 7 minutes the plain way (`--scale` must
   give whole pixels: 0.5 does, 0.6667 does not):
 

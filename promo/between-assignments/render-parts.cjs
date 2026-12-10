@@ -1,6 +1,6 @@
 // Renders "Between assignments" as three parts at the same time and joins
-// them. Same picture and sound as `npm run between:render`, in about a third
-// of the time on a machine where the picture is drawn by the processor (a
+// them. Same picture and sound as `npm run between:render`, in less than
+// half the time on a machine where the picture is drawn by the processor (a
 // cloud session), because each part gets its own browser.
 //
 //   npm run between:parts                  full size, to out/between-assignments.mp4
@@ -24,7 +24,10 @@ const built = esbuild.buildSync({entryPoints: [path.join(root, 'src/between/time
 const mod = {exports: {}};
 new Function('module', 'exports', 'require', built.outputFiles[0].text)(mod, mod.exports, require);
 const {T} = mod.exports;
-const cuts = [0, T.title, T.fly + 28, T.end];          // the room and the tunnel; the name, the heart and the brain; the flight and everything after
+// Measured in a cloud session with the cuts at the name and 28 frames into the flight: frames 0 to 949 took 596 s,
+// 950 to 1299 took 1183 s (3.4 s a frame: the heart, the brain and the flight are 220,000 points, 8 passes each),
+// 1300 to 1959 took 794 s. These cuts give the first part more and the slow middle less. Not yet timed.
+const cuts = [0, T.heart, T.fly + 48, T.end];
 
 run(['esbuild', 'src/between/sound.ts', '--bundle', '--platform=node', '--format=cjs', '--outfile=out/sound.cjs', '--log-level=warning']);
 execFileSync('node', ['out/sound.cjs', 'public/between/sound.wav'], {cwd: root, stdio: 'inherit'});
