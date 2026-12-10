@@ -282,6 +282,25 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().size() <= 40;
     }
+    // Documents: blank hospital forms the team reads page by page
+    // (features/documents.js, docs/features/documents.md). Only the owner
+    // adds or removes one, which keeps filled-in patient forms out. Each
+    // page is a picture under attachments/documents/<id>/ in Storage.
+    match /hub-documents/{id} {
+      allow read: if team();
+      allow create, update: if isOwner() && validDocument();
+      allow delete: if isOwner();
+    }
+    function validDocument() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['title', 'lang', 'pages', 'addedAt', 'uid'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.lang in ['es', 'en', 'both']
+        && d.pages is list && d.pages.size() > 0 && d.pages.size() <= 60
+        && d.addedAt is number
+        && d.uid == request.auth.uid;
+    }
+
     // Idea credits: whose idea a screen was (features/credits.js,
     // docs/features/credits.md). One document per credited screen, keyed by
     // its title. The whole team reads them; only the owner gives, changes or

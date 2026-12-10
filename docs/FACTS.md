@@ -899,3 +899,18 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   stands in for it by overwriting `speechSynthesis.speak` and `.cancel`.
 - The test harness's stand-in database runs `migrateClassWords` on boot, so
   in `classes.cjs` all 59 class words show as in the glossary.
+
+## Documents (2026-12-10)
+
+- iPhone Safari draws only the first page of a PDF in an iframe or embed
+  (WebKit bug 253671), so Documents turns every page into a JPEG on the
+  owner's phone with pdf.js and readers load pictures only.
+- pdf.js 6.5.438's legacy build is two ES modules (`pdf.min.mjs` 538 KB,
+  `pdf.worker.min.mjs` 1.3 MB); renamed `.js` in `vendor/pdfjs/` so Vercel
+  (and its `nosniff` header) serve them as JavaScript. Loaded with
+  `import()` against `document.baseURI`, not the feature file's folder. In
+  6.x `PDFDocumentProxy` has no `destroy()`: destroy the loading task.
+- `safeSrc()` drops a relative image URL: test fixtures need absolute ones
+  (`https://interp.test/hero.jpg`).
+- Desktop tool screens hide the sidebar: check a sidebar row from Home.
+- Jose's 6-page CamScanner scan: 1.1 s to 6 JPEGs of 1600 px, 2.4 MB total.

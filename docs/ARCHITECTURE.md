@@ -19,7 +19,7 @@ API, called only from `api/`, never from the phone.
 | `app.css` | Styles for every screen but Home |
 | `home-polish.css`, `home-polish.js` | Home's look and behaviour, loaded after `app.css` so they win |
 | `pin-icons.js`, `pins/` | Which pin each domain and tool gets; one pre-cut `.webp` per pin |
-| `features/` | 24 feature files, 22 of them moved out of `index.html` (Ask the Hub, Translate, campus, account, opening and more) |
+| `features/` | 26 feature files, 22 of them moved out of `index.html` (Ask the Hub, Translate, campus, account, opening and more) |
 | `guide/`, `practice/`, `falsefriends/`, `soundalikes/`, `dichos/`, `memory/` | Plain data: User Guide answers, CoreCHI questions, word lists, memory lines |
 | `api/` | 15 files: the endpoints (`translate`, `term-lookup`, `term-check`, `link-check`, `doctor-research`, `ask`, `push`, `sign-in`, `check-events`) and shared helpers (names starting with `_`) |
 | `sw.js` | Service worker: offline copy, update rules, push notifications |
@@ -29,6 +29,7 @@ API, called only from `api/`, never from the phone.
 | `docs/` | `PLAN.md` (what's next), `PLAN-done.md` (finished phases) and `FACTS.md` (what was measured or settled), both for looking up; `features/` (one note per feature), mockups, art |
 | `firestore.rules`, `storage.rules` | Firebase rules, published by hand in the console |
 | `vercel.json` | Deploy rule, the daily cron, the walled-off headers for `atlas/` |
+| `vendor/pdfjs/` | pdf.js (Apache 2.0), loaded only when the owner adds a PDF to Documents |
 
 ## Load order
 
@@ -82,6 +83,7 @@ hub-lessons/{id}                                                     <-- Ask the
 hub-admins/{uid}                                                     <-- Admin titles in Team Chat (team-access.md)
 hub-titles/{account}                                                 <-- Titles the owner gives to an email account (email-sign-in.md, E3)
 hub-credits/{key}                                                    <-- Idea credits, one per credited screen (credits.md)
+hub-documents/{id}                                                   <-- Documents: blank forms, owner writes; pages in Storage attachments/documents/ (documents.md)
 push-subs/{id}  push-sent/{msgId}  push-log/{id}                     <-- Notifications (notifications.md)
 accounts/{uid}  sign-in-codes/{id}  account-sync/{uid}               <-- Email sign-in (email-sign-in.md)
 ai-usage/{uid}_{day}                                              <-- Server only: one phone's AI requests that day (api/_hub-access.js, 400 a day)
@@ -148,6 +150,7 @@ Moved here from CLAUDE.md on 2026-11-10. `index.html` measured 18,407 lines that
 | `features/account.js` | 249 | Your account, email sign-in on the phone: More's "Your account" card (`accountMoreHtml`), the email then the 6-digit code (`accountSend`, `accountCheck`), signing in with the server's ticket (`signInWithCustomToken`, `accountAdopt`), the name following the account (`accountSaveName`, `accountBoot`), sign out back to a plain team phone (`accountSignOut`). The team-code screen's "Sign in with email" for an account already in the team (`accountLockToggle`, `accountLockSend`, `accountLockCheck`; `#accessEmail`). `ih_account`, `ih_accountPending`, `ih_accountNameAt`. 2026-11-06, phase E1; `docs/features/email-sign-in.md` |
 | `features/account-sync.js` | 257 | What follows your account (phase E2): practice, streak, badges, memory trainer, Daily Drill, campus, knowledge count and settings (never Dr. Smiley's memory of you, `AGENTS.md`), kept in `account-sync/{uid}` and joined between phones (`accountSync`, `syncDecide`, `ACCT_SYNC_MERGE`, fingerprints in `ih_syncBase`). When the app opens, at sign-in, when you leave it, every 2 min while changed. 2026-11-06; `docs/features/email-sign-in.md` |
 | `features/photo-adjust.js` | 190 | Adjust your photo: after you pick one in the name sheet, drag and zoom it in a square frame with Team Chat's ring, live previews round (chat) and tall (the badge), Save draws the 320 px square for `uploadAvatar` (`photoAdjust`, `paSave`, `paClamp`). 2026-11-06; `docs/features/photo-adjust.md` |
+| `features/documents.js` | 316 | Documents: the owner's library of blank hospital forms. The list (`renderDocuments`, read once a visit by `loadDocuments`), a form's pages in the photo viewer (`openDocument`), the owner's add sheet (`openAddDocument`, `saveDocument`: a PDF through pdf.js or photos, each page a 1600 px JPEG under `attachments/documents/<id>/`) and `removeDocument`. 2026-12-10; `docs/features/documents.md` |
 | `features/link-check.js` | 155 | Check link: the Check button under a term's Source link and on Link Directory rows, the four answers (Opens, Moved, Not found, Couldn't tell), `linkCheckRun`, `linkCheckField`, `linkCheckUse`, `linkCheckRow`. `docs/features/link-check.md` |
 | `opening/` | — | The opening's pavilion in three lights by the clock (`openingLook`): `pavilion-1` midday, `pavilion-morning-1`, `pavilion-evening-1`, each an 8 s seamless loop (`.mp4` ~0.7 MB, `.webm`) and its still (`.webp`); rendered once from `docs/mockups/opening/`. `music-1.m4a` (0.34 MB), the opening's music, an original 28 s loop from `docs/mockups/opening/music/compose.py`. A new clip gets a new name (`sw.js` carries this one over between versions) |
 | `figures/*.webp` | 3 files | The doctor, nurse and visitor beside the memory trainer's ring (practice scenes), cut out of Jose's drawing. `docs/features/practice-scenes.md` |
@@ -222,6 +225,7 @@ touch before changing it; update it in the same commit when the behaviour change
 - The opening, Badge in: when it plays, the loop, More's card (`openingStart`, `ih_opening`, `opening/`): `opening.md`
 - Adjust your photo, the frame before it's saved (`photoAdjust`, `uploadAvatar`'s `ready`): `photo-adjust.md`
 - Check link, does a term's source still open (`linkCheckRun`, `api/link-check.js`): `link-check.md`
+- Documents, blank forms read page by page (`renderDocuments`, `saveDocument`, `hub-documents`): `documents.md`
 - Email sign-in, one account on every phone: the code, the ticket, the owner carried over, what syncs and what doesn't yet (`api/sign-in.js`, `features/account.js`, `accounts/`): `email-sign-in.md`
 - Your knowledge brain, its small live copy atop Term Review (`kbMiniHtml`), the CoreCHI Practice tile, your record and the daily count (`knowledgeBrainData`, `ih_knowledgeLog`, `brain/you.html`): `knowledge-brain.md`
 - Screen morph, a tile's pin and name travelling into the domain banner and back, and a doctor card's photo and name into the doctor's page (`morphNav`, `morphFlush`, `morphOpenDomain`, `morphOpenDoctor`, `morphCloseDoctor`): `screen-morph.md`
