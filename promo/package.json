@@ -4,7 +4,9 @@
   "description": "Remotion project for the Hub's promo videos (media/). Not part of the app; kept out of the deploy by .vercelignore.",
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render HubTitle out/hub-title.mp4"
+    "render": "remotion render HubTitle out/hub-title.mp4",
+    "between:sound": "esbuild src/between/sound.ts --bundle --platform=node --format=cjs --outfile=out/sound.cjs --log-level=warning && node out/sound.cjs public/between/sound.wav",
+    "between:render": "npm run between:sound && remotion render BetweenAssignments out/between-assignments.mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.537",
@@ -13,7 +15,9 @@
     "remotion": "4.0.537"
   },
   "devDependencies": {
+    "@types/node": "26.6.5",
     "@types/react": "19.2.2",
+    "esbuild": "0.28.1",
     "typescript": "5.9.3"
   }
 }

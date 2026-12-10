@@ -2,206 +2,303 @@
 // for every frame from that frame's numbers alone (nothing carried between
 // frames, so any frame renders the same on any machine).
 //
-// One full-screen shader: the dark room, the liquid gradient that floods it,
-// the giant word that slides behind the glass, and the ring. The ring is the
-// same object all the way: a loading spinner, a ring, a disc, a glass ball,
-// a glass ring turning in space.
+// A frame is a Shot: which scenes are on (the room, the tunnel and the words
+// that fly up it, the name in lights, the dust, the wall of cards) and their
+// numbers. The scenes are
+// drawn into a picture that can hold light brighter than white; where a
+// shot moves fast it is drawn several times across the frame and averaged
+// (motion blur); then one last pass adds the glow, the colour fringes, the
+// grain and the break-up at the end.
 //
-// All positions are in the video's own pixels, 1920 x 1080, y down.
+// The shaders are in glsl.ts. All positions are in the video's own pixels,
+// 1920 x 1080, y down.
+
+import {FRIENDS} from './friends';
+import {FS_BLUR, FS_BRIGHT, FS_COPY, FS_DUST, FS_FLIGHT, FS_LABEL, FS_POST, FS_ROOM, FS_TITLE, FS_TUNNEL, FS_WALL, VS_DUST, VS_FLIGHT, VS_FULL, VS_LABEL} from './glsl';
+import {buildField, buildNet, dice, fieldLengths, fieldPoint, heartPoint, netPoint} from './shapes';
 
 export const W = 1920, H = 1080;
+export const NAME = {x: 960, y: 520, w: 1760, h: 440};        // where the name in lights sits
 
-const VS = `#version 300 es
-in vec2 aPos;
-void main(){ gl_Position = vec4(aPos, 0., 1.); }`;
+export type Room = {flood: number; ring: [number, number, number]; inner: number; arc: [number, number]; fill: number; glass: number; morph: number; rot: [number, number]; word: [number, number]; dig: [number, number]; twirl: number; zoom: number; echo: [number, number, number]};
+export type Tunnel = {a: number; b: number; travel: number; twist: number; spin: number; glow: number; twirl: number; zoom: number; gain: number};
+export type Title = {blur: number; light: [number, number]; rays: number; gain: number; sweep: number};
+export type Flight = {travel: number; spin: number; gain: number};
+export type Dust = {m1: number; m2: number; yawH: number; beat: number; lit: number; yawN: number; dolly: number; roll: number; field: number; warm: number; gain: number; dof: number; show: number};
+export type Wall = {cells: number; flip: number; kal: number; rot: number; gain: number; name: [number, number]};
+export type Post = {bloom: [number, number]; thr: number; ca: number; glitch: number; flash: number; fade: number; grain: number; vig: number};
+export type Shot = {t: number; room?: Room; tunnel?: Tunnel; flight?: Flight; title?: Title; dust?: Dust; wall?: Wall; post: Post; blur: number};
 
-const FS = `#version 300 es
-precision highp float;
-uniform vec2 uRes;
-uniform float uT;
-uniform float uFlood;     // how far the gradient has spread from the ring, 0..1
-uniform vec3 uRing;       // centre x, y, radius
-uniform float uInner;     // the hole, as a share of the radius (0 = a disc)
-uniform vec2 uArc;        // how much of the ring is drawn (0..1), and its turn
-uniform float uFill;      // flat cyan (0) to gradient-filled (1)
-uniform float uGlass;     // flat shape (0) to glass body (1)
-uniform float uMorph;     // glass ball (0) to glass ring (1)
-uniform vec2 uRot;        // the glass ring's tumble: about x, about y
-uniform sampler2D uTxt;   // two rows: one word each
-uniform vec4 uBand;       // scroll x, row (0 or 1), period (screen px), opacity
-out vec4 o;
+export type Faces = {sans: string; serif: string};
+export const GLASS_WORD = 'ONCE', GLASS_NUMBER = '11';
+const POINTS = 220000, PAIRS = 34;
+const BRAIN = 0.22;                 // the share of the points that make the brain; the rest fill the room behind it
 
-const vec3 CYAN = vec3(.004, .722, .902);
-const vec3 INK = vec3(.03, .04, .16);
-
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p){
-  vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++){ s += a * noise(p); p = p * 1.9 + 17.; a *= .5; } return s / .875; }
-
-// The liquid gradient: the Hub's cyan and navy, warmed with violet, rose and amber.
-// Few octaves and wide blends on purpose: soft like light, never blotchy.
-vec3 grad(vec2 p){
-  vec2 q = p / 1500.;
-  vec2 w = vec2(fbm(q * 1.1 + vec2(0., uT * .11)), fbm(q * 1.1 + vec2(5.2, -uT * .09)));
-  float n = fbm(q * .9 + 1.5 * w + uT * .03);
-  float m = fbm(q * .8 - 1.3 * w.yx + 7.3);
-  vec3 c = mix(vec3(.2, .22, .78), vec3(.6, .4, 1.), smoothstep(.2, .7, n));
-  c = mix(c, vec3(.1, .76, .96), smoothstep(.35, .8, m) * .85);
-  c = mix(c, vec3(1., .46, .7), smoothstep(.42, .85, n * .9 + .35 * w.x));
-  c = mix(c, vec3(1., .72, .36), smoothstep(.5, 1., m * n * 2.4 + .2 * w.y));
-  return c;
-}
-
-float word(vec2 p){
-  float top = uRing.y - 190.;
-  float v = (p.y - top) / 380.;
-  if (v < 0. || v > 1. || uBand.w <= 0.) return 0.;
-  float u = fract((p.x - uBand.x) / uBand.z);
-  return texture(uTxt, vec2(u, (v + uBand.y) * .5)).r * uBand.w;
-}
-
-vec3 room(vec2 p){
-  float d = distance(p, uRing.xy);
-  vec3 dark = vec3(.018, .024, .045) + vec3(.02, .05, .12) * smoothstep(1100., 0., d);
-  float reach = uFlood * 2500.;
-  float lit = smoothstep(reach, reach - 420., d) * step(.001, uFlood);
-  return mix(dark, grad(p), lit);
-}
-vec3 scene(vec2 p){ return mix(room(p), INK, word(p)); }
-
-mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-float body(vec3 p){
-  float ball = length(p) - 1.;
-  vec3 q = p; q.yz = rot(uRot.x) * q.yz; q.xz = rot(uRot.y) * q.xz;
-  float ring = length(vec2(length(q.xy) - .66, q.z)) - .34;
-  return mix(ball, ring, uMorph);
-}
-
-void main(){
-  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) * (1920. / uRes.x);
-  vec3 c = scene(p);
-  float R = max(uRing.z, .001);
-  vec2 d = (p - uRing.xy) / R;
-  float r = length(d);
-  float px = 1.6 / R;                                   // one screen pixel, in ring units
-
-  // The flat ring: spinner, ring, disc.
-  if (uGlass < 1.){
-    float a = (1. - smoothstep(1. - px, 1. + px, r)) * smoothstep(uInner - px, uInner + px, r);
-    float ang = fract((atan(d.y, d.x) - uArc.y) / 6.28318);
-    a *= uArc.x >= 1. ? 1. : smoothstep(uArc.x, uArc.x - .04, ang) * smoothstep(0., .03, ang);
-    vec3 face = mix(CYAN, grad(uRing.xy + d * R * 2.4) * 1.05, uFill);
-    float halo = exp(-max(r - 1., 0.) * 3.2) * .16 + exp(-abs(r - 1.) * 14.) * .1;
-    c += CYAN * halo * (1. - uGlass) * (1. - uFlood) * min(uArc.x * 3., 1.);
-    c = mix(c, face, a * (1. - uGlass));
-  }
-
-  // The glass body: marched as a solid, then lit like glass.
-  if (uGlass > 0. && r < 1.3){
-    vec3 ro = vec3(d, 2.2), rd = vec3(0., 0., -1.);
-    float t = 0., near = 9., hit = 0.;
-    for (int i = 0; i < 56; i++){
-      float s = body(ro + rd * t);
-      near = min(near, s);
-      if (s < .0015){ hit = 1.; break; }
-      t += s * .9;
-      if (t > 4.4) break;
+class Prog {
+  p: WebGLProgram;
+  private at = new Map<string, WebGLUniformLocation | null>();
+  constructor(private gl: WebGL2RenderingContext, name: string, vs: string, fs: string, attribs: string[]){
+    const gl2 = gl, p = gl2.createProgram()!;
+    for (const [type, src] of [[gl2.VERTEX_SHADER, vs], [gl2.FRAGMENT_SHADER, fs]] as const){
+      const s = gl2.createShader(type)!; gl2.shaderSource(s, src); gl2.compileShader(s);
+      if (!gl2.getShaderParameter(s, gl2.COMPILE_STATUS)) throw new Error(`Shader "${name}": ${gl2.getShaderInfoLog(s)}`);
+      gl2.attachShader(p, s);
     }
-    float cov = max(hit, 1. - smoothstep(0., px * 1.5, near));
-    if (cov > 0.){
-      vec3 q = ro + rd * t;
-      vec2 e = vec2(.004, 0.);
-      vec3 n = normalize(vec3(body(q + e.xyy) - body(q - e.xyy), body(q + e.yxy) - body(q - e.yxy), body(q + e.yyx) - body(q - e.yyx)));
-      float facing = clamp(n.z, 0., 1.);
-      // What you see through it: pulled towards the edges, split a little by colour.
-      float bend = R * (.2 + .62 * (1. - facing));
-      vec2 at = p - n.xy * bend;
-      vec3 g = room(at);
-      vec3 through = vec3(mix(g.r, INK.r, word(p - n.xy * bend * 1.07)), mix(g.g, INK.g, word(at)), mix(g.b, INK.b, word(p - n.xy * bend * .93)));
-      through = mix(through, vec3(1.), .06);
-      float fres = pow(1. - facing, 2.8);
-      vec3 col = through * (1. - .1 * fres) + vec3(.96, .98, 1.) * fres * .62;
-      vec3 L1 = normalize(vec3(-.5, -.62, .6)), L2 = normalize(vec3(.62, .5, .6));
-      vec3 hv = normalize(L1 + vec3(0., 0., 1.));
-      col += vec3(1.) * pow(max(dot(n, hv), 0.), 90.) * 1.1;                     // the window
-      col += vec3(1., .97, .98) * pow(max(dot(n, L1), 0.), 7.) * .13;            // its soft bloom
-      col += vec3(.85, .93, 1.) * pow(max(dot(n, L2), 0.), 18.) * .22;           // light coming through
-      col += grad(at + 300.) * pow(1. - facing, 1.4) * .16;                      // colour caught at the edge
-      c = mix(c, col, cov * uGlass);
-    }
+    attribs.forEach((a, i) => gl2.bindAttribLocation(p, i, a));
+    gl2.linkProgram(p);
+    if (!gl2.getProgramParameter(p, gl2.LINK_STATUS)) throw new Error(`Program "${name}": ${gl2.getProgramInfoLog(p)}`);
+    this.p = p;
   }
+  use(){ this.gl.useProgram(this.p); return this; }
+  private loc(n: string){ if (!this.at.has(n)) this.at.set(n, this.gl.getUniformLocation(this.p, n)); return this.at.get(n)!; }
+  f(n: string, ...v: number[]){
+    const gl = this.gl, l = this.loc(n);
+    if (v.length === 1) gl.uniform1f(l, v[0]); else if (v.length === 2) gl.uniform2f(l, v[0], v[1]); else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]); else gl.uniform4f(l, v[0], v[1], v[2], v[3]);
+    return this;
+  }
+  tex(n: string, unit: number, t: WebGLTexture){ const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(this.loc(n), unit); return this; }
+}
 
-  c *= 1. - .34 * smoothstep(.5, 1.3, length((p - vec2(960., 540.)) / vec2(1250., 800.)));
-  c += (hash(p + fract(uT) * 91.7) - .5) * .03;
-  o = vec4(c, 1.);
-}`;
-
-export type Frame = {
-  t: number; flood: number;
-  ring: [number, number, number];
-  inner: number; arc: [number, number]; fill: number;
-  glass: number; morph: number; rot: [number, number];
-  band: {x: number; row: number; a: number};
-};
-
-export const WORDS = ['ONCE', 'SANO'];   // the two words that pass behind the glass
+type Target = {fbo: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number};
 
 export class Stage {
   gl: WebGL2RenderingContext;
-  prog: WebGLProgram;
-  vao: WebGLVertexArrayObject;
-  tex: WebGLTexture;
-  period = 1;
+  samples: number;                    // drawings per frame where a shot asks for motion blur
+  private deep: boolean;              // the picture can hold light brighter than white
+  private tri: WebGLVertexArrayObject;
+  private points: WebGLVertexArrayObject;
+  private quads: WebGLVertexArrayObject;
+  private tags: WebGLVertexArrayObject; private tagCount = 0;
+  private room: Prog; private tunnel: Prog; private flight: Prog; private title: Prog; private wall: Prog; private dust: Prog; private label: Prog;
+  private copy: Prog; private bright: Prog; private blurP: Prog; private post: Prog;
+  private txt: WebGLTexture; private name: WebGLTexture; private cards: WebGLTexture;
+  private scene: Target; private sum: Target; private a1: Target; private a2: Target; private b1: Target; private b2: Target;
 
-  constructor(canvas: HTMLCanvasElement, font: string){
+  constructor(canvas: HTMLCanvasElement, faces: Faces, samples: number){
     const gl = canvas.getContext('webgl2', {antialias: false, alpha: false, preserveDrawingBuffer: true});
     if (!gl) throw new Error('This browser gave no WebGL2: the video needs it.');
-    this.gl = gl;
-    const p = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const){
-      const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('Shader: ' + gl.getShaderInfoLog(s));
-      gl.attachShader(p, s);
-    }
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Program: ' + gl.getProgramInfoLog(p));
-    this.prog = p;
-    this.vao = gl.createVertexArray()!; gl.bindVertexArray(this.vao);
+    this.gl = gl; this.samples = samples;
+    this.deep = !!gl.getExtension('EXT_color_buffer_float');
+    gl.getExtension('OES_texture_float_linear');
+
+    const full = (name: string, fs: string) => new Prog(gl, name, VS_FULL, fs, ['aPos']);
+    this.room = full('room', FS_ROOM); this.tunnel = full('tunnel', FS_TUNNEL); this.title = full('title', FS_TITLE); this.wall = full('wall', FS_WALL);
+    this.copy = full('copy', FS_COPY); this.bright = full('bright', FS_BRIGHT); this.blurP = full('blur', FS_BLUR); this.post = full('post', FS_POST);
+    this.dust = new Prog(gl, 'dust', VS_DUST, FS_DUST, ['aTxt', 'aHeart', 'aNet', 'aSeed']);
+    this.flight = new Prog(gl, 'flight', VS_FLIGHT, FS_FLIGHT, ['aCorner', 'aPlace', 'aCell']);
+    this.label = new Prog(gl, 'label', VS_LABEL, FS_LABEL, ['aCorner', 'aNode']);
+
+    this.tri = gl.createVertexArray()!; gl.bindVertexArray(this.tri);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(p, 'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-    // The giant words, drawn once, one row each, repeated sideways by the shader.
-    const c = document.createElement('canvas'), x = c.getContext('2d')!;
-    const size = 400; x.font = `900 ${size}px ${font}`;
-    this.period = Math.ceil(Math.max(...WORDS.map((w) => x.measureText(w).width)) + 300);
-    c.width = this.period; c.height = 760;
-    x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
-    x.fillStyle = '#fff'; x.font = `900 ${size}px ${font}`; x.textBaseline = 'middle';
-    if ('letterSpacing' in x) (x as any).letterSpacing = '-12px';
-    WORDS.forEach((w, i) => x.fillText(w, 0, 190 + i * 380 + 14));
-    this.tex = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, this.tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    // ---- the words, drawn once each onto a 2D canvas and handed to the shaders
+    const paper = (w: number, h: number, paint: (x: CanvasRenderingContext2D) => void, o: {repeat?: boolean; levels?: boolean} = {}) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', {willReadFrequently: true})!;
+      x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.textBaseline = 'middle';
+      paint(x);
+      const t = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      if (o.levels) gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, o.levels ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, o.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return {t, x};
+    };
+    const spaced = (x: CanvasRenderingContext2D, px: number) => { if ('letterSpacing' in x) (x as unknown as {letterSpacing: string}).letterSpacing = px + 'px'; };
+
+    // The room's two rows: the word that slides behind the glass, the number inside it.
+    this.txt = paper(1024, 768, (x) => {
+      x.textAlign = 'center'; x.font = `900 320px ${faces.sans}`; spaced(x, -10);
+      x.fillText(GLASS_WORD, 512 - 5, 192 + 12); x.fillText(GLASS_NUMBER, 512 - 5, 576 + 12);
+    }).t;
+
+    // The name, and the points of light that are made from it.
+    const nm = paper(2048, 512, (x) => {
+      const a = 'Interpreter ', b = 'Hub', normal = (px: number) => `400 ${px}px ${faces.serif}`, italic = (px: number) => `italic 400 ${px}px ${faces.serif}`;
+      x.font = normal(100); const wa = x.measureText(a).width; x.font = italic(100); const wb = x.measureText(b).width;
+      const px = Math.floor(100 * 1700 / (wa + wb));
+      const left = (2048 - (wa + wb) * px / 100) / 2;
+      x.textAlign = 'left';
+      x.font = normal(px); x.fillText(a, left, 250);
+      x.font = italic(px); x.fillText(b, left + wa * px / 100, 250);
+    }, {levels: true});
+    this.name = nm.t;
+
+    // The list's words, for the flight and the wall: 32 of them, the Spanish on
+    // rows 0-7 and what each means on rows 8-15. A cell is 512 x 128.
+    this.cards = paper(2048, 2048, (x) => {
+      x.textAlign = 'center';
+      for (let i = 0; i < 32; i++) for (const side of [0, 1]){
+        const text = FRIENDS[i][side];
+        let px = 88; x.font = `800 ${px}px ${faces.sans}`; spaced(x, -1.5);
+        const w = x.measureText(text).width; if (w > 470) px = Math.floor(px * 470 / w);
+        x.font = `800 ${px}px ${faces.sans}`;
+        x.fillText(text, (i % 4) * 512 + 256, (Math.floor(i / 4) + side * 8) * 128 + 68);
+      }
+    }, {levels: true}).t;
+
+    // ---- the flight: a card of light for each word, and one for what it means, hung under it
+    const fr = dice(31), cells = new Float32Array(PAIRS * 2 * 8);
+    for (let i = 0; i < PAIRS; i++){
+      const ang = i * 2.39996 + fr() * 0.5, far = 330 + fr() * 420, along = (i + fr() * 0.6) / PAIRS, high = 92 + fr() * 38, word = (i * 7) % 32;
+      cells.set([ang, far, along, high, word, 0, 0, 0], i * 16);
+      cells.set([ang, far, along, high * 0.6, word, 1, 1 + (i % 2), high * 0.84], i * 16 + 8);
+    }
+    this.quads = gl.createVertexArray()!; gl.bindVertexArray(this.quads);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, cells, gl.STATIC_DRAW);
+    for (const i of [1, 2]){ gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, (i - 1) * 16); gl.vertexAttribDivisor(i, 1); }
+    gl.bindVertexArray(null);
+
+    // ---- the points of light
+    const r = dice(20261210);
+    const lit: number[] = [], img = nm.x.getImageData(0, 0, 2048, 512).data;
+    for (let i = 0; i < 2048 * 512; i++) if (img[i * 4] > 110) lit.push(i);
+    const net = buildNet(dice(4242));
+    const lengths = net.edges.map(([i, j]) => Math.hypot(net.nodes[i][0] - net.nodes[j][0], net.nodes[i][1] - net.nodes[j][1], net.nodes[i][2] - net.nodes[j][2]));
+    const total = lengths.reduce((s, l) => s + l, 0);
+    const field = buildField(dice(777), 480), flengths = fieldLengths(field), ftotal = flengths.reduce((s, l) => s + l, 0);
+    const data = new Float32Array(POINTS * 12);
+    for (let i = 0; i < POINTS; i++){
+      const px = lit.length ? lit[Math.floor(r() * lit.length)] : 0, o = i * 12;
+      data[o] = NAME.x + (((px % 2048) + r()) / 2048 - 0.5) * NAME.w;
+      data[o + 1] = NAME.y + ((Math.floor(px / 2048) + r()) / 512 - 0.5) * NAME.h;
+      const h = heartPoint(r); data[o + 2] = h[0]; data[o + 3] = h[1]; data[o + 4] = h[2];
+      const n = r() < BRAIN ? netPoint(net, lengths, total, r) : fieldPoint(field, flengths, ftotal, r); data[o + 5] = n.p[0]; data[o + 6] = n.p[1]; data[o + 7] = n.p[2];
+      data[o + 8] = r(); data[o + 9] = r(); data[o + 10] = n.along; data[o + 11] = n.phase;
+    }
+    // every fourth node of the room has one of the list's words hanging under it
+    const tagged = field.nodes.filter((_, i) => i % 4 === 0), tags = new Float32Array(tagged.length * 4);
+    tagged.forEach((n, i) => tags.set([n[0], n[1], n[2], (i * 7) % 32], i * 4));
+    this.tagCount = tagged.length;
+    this.tags = gl.createVertexArray()!; gl.bindVertexArray(this.tags);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, tags, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
+    this.points = gl.createVertexArray()!; gl.bindVertexArray(this.points);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    [2, 3, 3, 4].reduce((off, size, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 48, off); return off + size * 4; }, 0);
+    gl.bindVertexArray(null);
+
+    // ---- the pictures the passes draw into
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    this.scene = this.target(w, h); this.sum = this.target(w, h);
+    this.a1 = this.target(480, 270); this.a2 = this.target(480, 270);
+    this.b1 = this.target(160, 90); this.b2 = this.target(160, 90);
   }
 
-  draw(f: Frame){
-    const gl = this.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+  private target(w: number, h: number): Target {
+    const gl = this.gl, tex = gl.createTexture()!, fbo = gl.createFramebuffer()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, this.deep ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, this.deep ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('The browser would not make a picture to draw into.');
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return {fbo, tex, w, h};
+  }
+  private into(t: Target | null){
+    const gl = this.gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fbo : null);
+    const w = t ? t.w : gl.drawingBufferWidth, h = t ? t.h : gl.drawingBufferHeight;
     gl.viewport(0, 0, w, h);
-    gl.useProgram(this.prog);
-    const u = (n: string) => gl.getUniformLocation(this.prog, n);
-    gl.uniform2f(u('uRes'), w, h); gl.uniform1f(u('uT'), f.t); gl.uniform1f(u('uFlood'), f.flood);
-    gl.uniform3f(u('uRing'), ...f.ring); gl.uniform1f(u('uInner'), f.inner); gl.uniform2f(u('uArc'), ...f.arc);
-    gl.uniform1f(u('uFill'), f.fill); gl.uniform1f(u('uGlass'), f.glass); gl.uniform1f(u('uMorph'), f.morph);
-    gl.uniform2f(u('uRot'), ...f.rot);
-    gl.uniform4f(u('uBand'), f.band.x, f.band.row, this.period, f.band.a);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u('uTxt'), 0);
-    gl.bindVertexArray(this.vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return [w, h] as const;
+  }
+  private fill(){ const gl = this.gl; gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+
+  // One drawing of the scenes, into this.scene.
+  private paint(s: Shot){
+    const gl = this.gl, [w, h] = this.into(this.scene);
+    gl.disable(gl.BLEND);
+    if (s.room){
+      const o = s.room;
+      this.room.use().f('uRes', w, h).f('uT', s.t).f('uFlood', o.flood).f('uRing', ...o.ring).f('uInner', o.inner).f('uArc', ...o.arc).f('uFill', o.fill)
+        .f('uGlass', o.glass).f('uMorph', o.morph).f('uRot', ...o.rot).f('uWord', ...o.word).f('uDig', ...o.dig).f('uTwirl', o.twirl).f('uZoom', o.zoom).f('uEcho', ...o.echo)
+        .tex('uTxt', 0, this.txt);
+      this.fill();
+    } else if (s.tunnel){
+      const o = s.tunnel;
+      this.tunnel.use().f('uRes', w, h).f('uT', s.t).f('uA', o.a).f('uB', o.b).f('uTravel', o.travel).f('uTwist', o.twist).f('uSpin', o.spin).f('uGlow', o.glow)
+        .f('uTwirl', o.twirl).f('uZoom', o.zoom).f('uGainT', o.gain);
+      this.fill();
+    } else if (s.wall){
+      const o = s.wall;
+      this.wall.use().f('uRes', w, h).f('uT', s.t).f('uCells', o.cells).f('uFlip0', o.flip).f('uKal', o.kal).f('uRotK', o.rot).f('uGainW', o.gain)
+        .f('uRect', NAME.x, NAME.y, NAME.w, NAME.h).f('uName', ...o.name).tex('uCards', 0, this.cards).tex('uTitle', 1, this.name);
+      this.fill();
+    } else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    if (s.title || s.dust || s.flight){ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); }
+    if (s.flight && s.flight.gain > 0){
+      const o = s.flight;
+      this.flight.use().f('uRes', w, h).f('uTravel', o.travel).f('uSpin', o.spin).f('uGainF', o.gain).tex('uCards', 0, this.cards);
+      gl.bindVertexArray(this.quads); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, PAIRS * 2);
+    }
+    if (s.title && s.title.gain > 0){
+      const o = s.title;
+      this.title.use().f('uRes', w, h).f('uT', s.t).f('uRect', NAME.x, NAME.y, NAME.w, NAME.h).f('uBlur', o.blur).f('uLight', ...o.light).f('uRays', o.rays).f('uGain', o.gain).f('uSweep', o.sweep)
+        .tex('uTitle', 0, this.name);
+      this.fill();
+    }
+    if (s.dust && s.dust.gain > 0){
+      const o = s.dust;
+      this.dust.use().f('uRes', w, h).f('uT', s.t).f('uM1', o.m1).f('uM2', o.m2).f('uYawH', o.yawH).f('uBeat', o.beat).f('uLit', o.lit).f('uYawN', o.yawN).f('uDolly', o.dolly)
+        .f('uRoll', o.roll).f('uField', o.field).f('uWarm', o.warm).f('uGainD', o.gain).f('uDof', o.dof).f('uShow', o.show);
+      gl.bindVertexArray(this.points); gl.drawArrays(gl.POINTS, 0, POINTS);
+      if (o.field > 0){
+        this.label.use().f('uRes', w, h).f('uDolly', o.dolly).f('uRoll', o.roll).f('uField', o.field).f('uGainL', o.gain * 0.9).tex('uCards', 0, this.cards);
+        gl.bindVertexArray(this.tags); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.tagCount);
+      }
+    }
+    gl.disable(gl.BLEND);
+  }
+
+  // `at` gives the shot for any moment, whole frame or between two.
+  draw(at: (f: number) => Shot, f: number){
+    const gl = this.gl, main = at(f);
+    const dark = main.post.fade <= 0 && main.post.flash <= 0;
+    const many = !dark && main.blur > 0 && this.samples > 1 ? this.samples : 1;
+    if (many > 1){ this.into(this.sum); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    for (let i = 0; i < many && !dark; i++){
+      this.paint(many === 1 ? main : at(f + ((i + 0.5) / many - 0.5) * main.blur));
+      if (many > 1){
+        const [w, h] = this.into(this.sum);
+        gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 1 / many); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE);
+        this.copy.use().f('uRes', w, h).tex('uSrc', 0, this.scene.tex); this.fill();
+        gl.disable(gl.BLEND);
+      }
+    }
+    const src = many > 1 ? this.sum : this.scene;
+    const p = main.post, glow = !dark && (p.bloom[0] > 0 || p.bloom[1] > 0);
+    if (glow){
+      let [w, h] = this.into(this.a1);
+      this.bright.use().f('uRes', w, h).f('uStep', 1 / src.w, 1 / src.h).f('uThr', p.thr).tex('uSrc', 0, src.tex); this.fill();
+      const soften = (a: Target, b: Target, turns: number) => {
+        for (let i = 0; i < turns; i++){
+          [w, h] = this.into(b); this.blurP.use().f('uRes', w, h).f('uDir', 1 / w, 0).tex('uSrc', 0, a.tex); this.fill();
+          [w, h] = this.into(a); this.blurP.use().f('uRes', w, h).f('uDir', 0, 1 / h).tex('uSrc', 0, b.tex); this.fill();
+        }
+      };
+      soften(this.a1, this.a2, 2);
+      [w, h] = this.into(this.b1); this.copy.use().f('uRes', w, h).tex('uSrc', 0, this.a1.tex); this.fill();
+      soften(this.b1, this.b2, 2);
+    }
+    const [w, h] = this.into(null);
+    if (dark){ gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.flush(); return; }
+    this.post.use().f('uRes', w, h).f('uT', main.t).f('uBloom', glow ? p.bloom[0] : 0, glow ? p.bloom[1] : 0).f('uCA', p.ca).f('uGlitch', p.glitch).f('uFlash', p.flash).f('uFade', p.fade)
+      .f('uGrain', p.grain).f('uVig', p.vig).tex('uScene', 0, src.tex).tex('uBloomA', 1, this.a1.tex).tex('uBloomB', 2, this.b1.tex);
+    this.fill();
     gl.flush();
   }
 }

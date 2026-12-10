@@ -1,2 +1,4 @@
 node_modules
 out
+# made by `npm run between:sound`
+public/between/sound.wav
