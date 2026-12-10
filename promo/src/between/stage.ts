@@ -14,7 +14,7 @@
 // 1920 x 1080, y down.
 
 import {FRIENDS} from './friends';
-import {FS_BLUR, FS_BRIGHT, FS_COPY, FS_DUST, FS_FLIGHT, FS_LABEL, FS_POST, FS_ROOM, FS_TITLE, FS_TUNNEL, FS_WALL, VS_DUST, VS_FLIGHT, VS_FULL, VS_LABEL} from './glsl';
+import {FS_BLUR, FS_BRIGHT, FS_COPY, FS_DUST, FS_FLIGHT, FS_FOG, FS_LABEL, FS_POST, FS_ROOM, FS_TITLE, FS_TUNNEL, FS_WALL, VS_DUST, VS_FLIGHT, VS_FULL, VS_LABEL} from './glsl';
 import {buildField, buildNet, dice, fieldLengths, fieldPoint, heartPoint, netPoint} from './shapes';
 
 export const W = 1920, H = 1080;
@@ -69,7 +69,7 @@ export class Stage {
   private points: WebGLVertexArrayObject;
   private quads: WebGLVertexArrayObject;
   private tags: WebGLVertexArrayObject; private tagCount = 0;
-  private room: Prog; private tunnel: Prog; private flight: Prog; private title: Prog; private wall: Prog; private dust: Prog; private label: Prog;
+  private room: Prog; private tunnel: Prog; private flight: Prog; private title: Prog; private wall: Prog; private dust: Prog; private label: Prog; private fog: Prog;
   private copy: Prog; private bright: Prog; private blurP: Prog; private post: Prog;
   private txt: WebGLTexture; private name: WebGLTexture; private cards: WebGLTexture;
   private scene: Target; private sum: Target; private a1: Target; private a2: Target; private b1: Target; private b2: Target;
@@ -83,7 +83,7 @@ export class Stage {
 
     const full = (name: string, fs: string) => new Prog(gl, name, VS_FULL, fs, ['aPos']);
     this.room = full('room', FS_ROOM); this.tunnel = full('tunnel', FS_TUNNEL); this.title = full('title', FS_TITLE); this.wall = full('wall', FS_WALL);
-    this.copy = full('copy', FS_COPY); this.bright = full('bright', FS_BRIGHT); this.blurP = full('blur', FS_BLUR); this.post = full('post', FS_POST);
+    this.fog = full('fog', FS_FOG); this.copy = full('copy', FS_COPY); this.bright = full('bright', FS_BRIGHT); this.blurP = full('blur', FS_BLUR); this.post = full('post', FS_POST);
     this.dust = new Prog(gl, 'dust', VS_DUST, FS_DUST, ['aTxt', 'aHeart', 'aNet', 'aSeed']);
     this.flight = new Prog(gl, 'flight', VS_FLIGHT, FS_FLIGHT, ['aCorner', 'aPlace', 'aCell']);
     this.label = new Prog(gl, 'label', VS_LABEL, FS_LABEL, ['aCorner', 'aNode']);
@@ -174,7 +174,7 @@ export class Stage {
       data[o + 8] = r(); data[o + 9] = r(); data[o + 10] = n.along; data[o + 11] = n.phase;
     }
     // every fourth node of the room has one of the list's words hanging under it
-    const tagged = field.nodes.filter((_, i) => i % 4 === 0), tags = new Float32Array(tagged.length * 4);
+    const tagged = field.nodes.filter((_, i) => i % 2 === 0), tags = new Float32Array(tagged.length * 4);
     tagged.forEach((n, i) => tags.set([n[0], n[1], n[2], (i * 7) % 32], i * 4));
     this.tagCount = tagged.length;
     this.tags = gl.createVertexArray()!; gl.bindVertexArray(this.tags);
@@ -257,7 +257,8 @@ export class Stage {
         .f('uRoll', o.roll).f('uField', o.field).f('uWarm', o.warm).f('uGainD', o.gain).f('uDof', o.dof).f('uShow', o.show);
       gl.bindVertexArray(this.points); gl.drawArrays(gl.POINTS, 0, POINTS);
       if (o.field > 0){
-        this.label.use().f('uRes', w, h).f('uDolly', o.dolly).f('uRoll', o.roll).f('uField', o.field).f('uGainL', o.gain * 0.9).tex('uCards', 0, this.cards);
+        this.fog.use().f('uRes', w, h).f('uT', s.t).f('uDolly', o.dolly).f('uRoll', o.roll).f('uField', o.field).f('uWarm', o.warm).f('uGainG', o.gain * 0.2); this.fill();
+        this.label.use().f('uRes', w, h).f('uDolly', o.dolly).f('uRoll', o.roll).f('uField', o.field).f('uGainL', o.gain * 1.15).tex('uCards', 0, this.cards);
         gl.bindVertexArray(this.tags); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.tagCount);
       }
     }

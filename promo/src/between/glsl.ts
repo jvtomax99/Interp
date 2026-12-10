@@ -471,6 +471,27 @@ void main(){
 
 // The words that hang under some of the room's nodes: the brain is made of
 // terms. They share the dust's camera, and go soft out of focus as it does.
+// Light hanging in the room the camera flies through: sheets of soft cloud at
+// different depths. Each grows as the camera closes on it and fades as it
+// passes, with the next already coming up behind, so the dark is never empty.
+export const FS_FOG = HEAD + `
+uniform float uDolly, uRoll, uField, uWarm, uGainG;
+void main(){
+  vec2 p = rot(-uRoll) * (PX - vec2(960., 520.));
+  vec3 c = vec3(0.);
+  for (int i = 0; i < 4; i++){
+    float z = mod(float(i) * 675. - uDolly, 2700.);                         // how far ahead this sheet is
+    vec2 q = p * (z + 260.) / 1400. / 900. + float(i) * 7.31;
+    float n = fbm(q * 1.2 + vec2(0., uT * .03)), m = fbm(q * .7 - 3.1);
+    float a = smoothstep(2700., 1700., z) * smoothstep(0., 520., z);         // in from the dark ahead, out as it passes
+    vec3 hue = mix(vec3(.2, .62, 1.), vec3(.62, .45, 1.), smoothstep(.35, .65, m));
+    hue = mix(hue, vec3(1., .42, .7), smoothstep(.5, .8, n * .6 + m * .5));
+    hue = mix(hue, mix(vec3(1., .5, .62), vec3(1., .74, .42), m), uWarm * .8);
+    c += hue * a * pow(smoothstep(.36, .84, n), 1.5);
+  }
+  o = vec4(c * uGainG * smoothstep(0., 1., uField), 1.);
+}`;
+
 export const VS_LABEL = `#version 300 es
 in vec2 aCorner;     // the label's corner, -.5..+.5
 in vec4 aNode;       // the node it hangs under (x, y, z in the room) and which word
@@ -483,11 +504,11 @@ void main(){
   float w = 1400. + P.z;
   if (w < 150.){ gl_Position = vec4(3., 3., 3., 1.); vA = 0.; vUv = vec2(0.); vLod = 0.; return; }
   float s = 1400. / w;
-  vec2 scr = vec2(960., 520.) + rot(uRoll) * (P.xy + vec2(0., 31.) + aCorner * vec2(136., 34.)) * s;
+  vec2 scr = vec2(960., 520.) + rot(uRoll) * (P.xy + vec2(0., 40.) + aCorner * vec2(188., 47.)) * s;
   gl_Position = vec4(scr.x / 960. - 1., 1. - scr.y / 540., 0., 1.);
   vUv = (vec2(mod(aNode.w, 4.), floor(aNode.w / 4.)) + aCorner + .5) / vec2(4., 16.);
   float coc = P.z < 0. ? -P.z / 640. : P.z / 2200.;
-  vLod = min(max(log2(512. / (136. * s) * 1920. / uRes.x), 0.) + coc * 2.4, 4.5);
+  vLod = min(max(log2(512. / (188. * s) * 1920. / uRes.x), 0.) + coc * 2.4, 4.5);
   float reach = uField * 3900.;
   vA = uGainL * smoothstep(reach, reach - 700., length(P)) * smoothstep(2300., 1300., w) * smoothstep(150., 460., w) / (1. + coc * 1.3);
 }`;
