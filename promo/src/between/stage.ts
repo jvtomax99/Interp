@@ -3,8 +3,8 @@
 // frames, so any frame renders the same on any machine).
 //
 // A frame is a Shot: which scenes are on (the room, the tunnel and the words
-// that fly up it, the name in lights, the dust, the wall of cards) and their
-// numbers. The scenes are
+// that fly up it, the name in lights, the dust that is the heart and then the
+// city, the wall of cards) and their numbers. The scenes are
 // drawn into a picture that can hold light brighter than white; where a
 // shot moves fast it is drawn several times across the frame and averaged
 // (motion blur); then one last pass adds the glow, the colour fringes, the
@@ -15,7 +15,8 @@
 
 import {FRIENDS} from './friends';
 import {FS_BLUR, FS_BRIGHT, FS_COPY, FS_DUST, FS_FLIGHT, FS_FOG, FS_LABEL, FS_POST, FS_ROOM, FS_TITLE, FS_TUNNEL, FS_WALL, VS_DUST, VS_FLIGHT, VS_FULL, VS_LABEL} from './glsl';
-import {buildField, buildNet, dice, fieldLengths, fieldPoint, heartPoint, netPoint} from './shapes';
+import {buildCity, cityPoints, citySigns, dice, heartPoint} from './shapes';
+import type {Sign} from './shapes';
 
 export const W = 1920, H = 1080;
 export const NAME = {x: 960, y: 520, w: 1760, h: 440};        // where the name in lights sits
@@ -24,15 +25,16 @@ export type Room = {flood: number; ring: [number, number, number]; inner: number
 export type Tunnel = {a: number; b: number; travel: number; twist: number; spin: number; glow: number; twirl: number; zoom: number; gain: number};
 export type Title = {blur: number; light: [number, number]; rays: number; gain: number; sweep: number};
 export type Flight = {travel: number; spin: number; gain: number};
-export type Dust = {m1: number; m2: number; yawH: number; beat: number; lit: number; yawN: number; dolly: number; roll: number; field: number; warm: number; gain: number; dof: number; show: number};
-export type Wall = {cells: number; flip: number; kal: number; rot: number; gain: number; name: [number, number]};
+export type Dust = {m1: number; m2: number; yawH: number; beat: number; lit: number; dolly: number; roll: number; sway: number; alt: number; front: number; pulse: number; end: number; warm: number; gain: number; dof: number; show: number};
+export type Wall = {cells: number; flip: number; tilt: [number, number]; kal: number; rot: number; gain: number; name: [number, number]};
 export type Post = {bloom: [number, number]; thr: number; ca: number; glitch: number; flash: number; fade: number; grain: number; vig: number};
 export type Shot = {t: number; room?: Room; tunnel?: Tunnel; flight?: Flight; title?: Title; dust?: Dust; wall?: Wall; post: Post; blur: number};
 
 export type Faces = {sans: string; serif: string};
 export const GLASS_WORD = 'ONCE', GLASS_NUMBER = '11';
 const POINTS = 220000, PAIRS = 34;
-const BRAIN = 0.22;                 // the share of the points that make the brain; the rest fill the room behind it
+// The glossary's own domains (the seed list in index.html), in lights on the towers.
+export const DOMAINS = ['GENETICS', 'ONCOLOGY', 'HEMATOLOGY', 'LEUKEMIA', 'CARDIAC', 'ENT', 'UROLOGY', 'ENDOCRINOLOGY', 'NEPHROLOGY', 'NEUROLOGY'];
 
 class Prog {
   p: WebGLProgram;
@@ -68,10 +70,10 @@ export class Stage {
   private tri: WebGLVertexArrayObject;
   private points: WebGLVertexArrayObject;
   private quads: WebGLVertexArrayObject;
-  private tags: WebGLVertexArrayObject; private tagCount = 0;
+  private signs: {vao: WebGLVertexArrayObject; count: number}[] = [];
   private room: Prog; private tunnel: Prog; private flight: Prog; private title: Prog; private wall: Prog; private dust: Prog; private label: Prog; private fog: Prog;
   private copy: Prog; private bright: Prog; private blurP: Prog; private post: Prog;
-  private txt: WebGLTexture; private name: WebGLTexture; private cards: WebGLTexture;
+  private txt: WebGLTexture; private name: WebGLTexture; private cards: WebGLTexture; private lights: WebGLTexture;
   private scene: Target; private sum: Target; private a1: Target; private a2: Target; private b1: Target; private b2: Target;
 
   constructor(canvas: HTMLCanvasElement, faces: Faces, samples: number){
@@ -84,9 +86,9 @@ export class Stage {
     const full = (name: string, fs: string) => new Prog(gl, name, VS_FULL, fs, ['aPos']);
     this.room = full('room', FS_ROOM); this.tunnel = full('tunnel', FS_TUNNEL); this.title = full('title', FS_TITLE); this.wall = full('wall', FS_WALL);
     this.fog = full('fog', FS_FOG); this.copy = full('copy', FS_COPY); this.bright = full('bright', FS_BRIGHT); this.blurP = full('blur', FS_BLUR); this.post = full('post', FS_POST);
-    this.dust = new Prog(gl, 'dust', VS_DUST, FS_DUST, ['aTxt', 'aHeart', 'aNet', 'aSeed']);
+    this.dust = new Prog(gl, 'dust', VS_DUST, FS_DUST, ['aTxt', 'aHeart', 'aNorm', 'aCity', 'aSeed']);
     this.flight = new Prog(gl, 'flight', VS_FLIGHT, FS_FLIGHT, ['aCorner', 'aPlace', 'aCell']);
-    this.label = new Prog(gl, 'label', VS_LABEL, FS_LABEL, ['aCorner', 'aNode']);
+    this.label = new Prog(gl, 'label', VS_LABEL, FS_LABEL, ['aCorner', 'aNode', 'aLook']);
 
     this.tri = gl.createVertexArray()!; gl.bindVertexArray(this.tri);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -156,38 +158,50 @@ export class Stage {
     for (const i of [1, 2]){ gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, (i - 1) * 16); gl.vertexAttribDivisor(i, 1); }
     gl.bindVertexArray(null);
 
+    // The domains' names, as signs: 2 x 8 cells of 1024 x 256.
+    this.lights = paper(2048, 2048, (x) => {
+      x.textAlign = 'center';
+      DOMAINS.forEach((text, i) => {
+        let px = 150; x.font = `800 ${px}px ${faces.sans}`; spaced(x, 10);
+        const w = x.measureText(text).width; if (w > 930) px = Math.floor(px * 930 / w);
+        x.font = `800 ${px}px ${faces.sans}`;
+        x.fillText(text, (i % 2) * 1024 + 512 + 5, Math.floor(i / 2) * 256 + 134);
+      });
+    }, {levels: true}).t;
+
     // ---- the points of light
     const r = dice(20261210);
     const lit: number[] = [], img = nm.x.getImageData(0, 0, 2048, 512).data;
     for (let i = 0; i < 2048 * 512; i++) if (img[i * 4] > 110) lit.push(i);
-    const net = buildNet(dice(4242));
-    const lengths = net.edges.map(([i, j]) => Math.hypot(net.nodes[i][0] - net.nodes[j][0], net.nodes[i][1] - net.nodes[j][1], net.nodes[i][2] - net.nodes[j][2]));
-    const total = lengths.reduce((s, l) => s + l, 0);
-    const field = buildField(dice(777), 480), flengths = fieldLengths(field), ftotal = flengths.reduce((s, l) => s + l, 0);
-    const data = new Float32Array(POINTS * 12);
+    const towers = buildCity(dice(4242)), cityPoint = cityPoints(towers);
+    const data = new Float32Array(POINTS * 15);
     for (let i = 0; i < POINTS; i++){
-      const px = lit.length ? lit[Math.floor(r() * lit.length)] : 0, o = i * 12;
+      const px = lit.length ? lit[Math.floor(r() * lit.length)] : 0, o = i * 15;
       data[o] = NAME.x + (((px % 2048) + r()) / 2048 - 0.5) * NAME.w;
       data[o + 1] = NAME.y + ((Math.floor(px / 2048) + r()) / 512 - 0.5) * NAME.h;
-      const h = heartPoint(r); data[o + 2] = h[0]; data[o + 3] = h[1]; data[o + 4] = h[2];
-      const n = r() < BRAIN ? netPoint(net, lengths, total, r) : fieldPoint(field, flengths, ftotal, r); data[o + 5] = n.p[0]; data[o + 6] = n.p[1]; data[o + 7] = n.p[2];
-      data[o + 8] = r(); data[o + 9] = r(); data[o + 10] = n.along; data[o + 11] = n.phase;
+      const h = heartPoint(r); data.set(h.p, o + 2); data.set(h.n, o + 5);
+      const c = cityPoint(r); data.set(c.p, o + 8);
+      data[o + 11] = r(); data[o + 12] = r(); data[o + 13] = c.kind; data[o + 14] = c.hue;
     }
-    // every fourth node of the room has one of the list's words hanging under it
-    const tagged = field.nodes.filter((_, i) => i % 2 === 0), tags = new Float32Array(tagged.length * 4);
-    tagged.forEach((n, i) => tags.set([n[0], n[1], n[2], (i * 7) % 32], i * 4));
-    this.tagCount = tagged.length;
-    this.tags = gl.createVertexArray()!; gl.bindVertexArray(this.tags);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, tags, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
     this.points = gl.createVertexArray()!; gl.bindVertexArray(this.points);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    [2, 3, 3, 4].reduce((off, size, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 48, off); return off + size * 4; }, 0);
+    [2, 3, 3, 3, 4].reduce((off, size, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, 60, off); return off + size * 4; }, 0);
+    // the signs: the domains on the towers, then the list's words over the pavement
+    const all = citySigns(towers, dice(99), DOMAINS.length);
+    for (const list of [all.domains, all.words]){
+      const buf = new Float32Array(list.length * 7);
+      list.forEach((g: Sign, i) => buf.set([g.x, g.y, g.z, g.word, g.w, g.h, g.hue], i * 7));
+      const vao = gl.createVertexArray()!; gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 0); gl.vertexAttribDivisor(1, 1);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 28, 16); gl.vertexAttribDivisor(2, 1);
+      this.signs.push({vao, count: list.length});
+    }
     gl.bindVertexArray(null);
 
     // ---- the pictures the passes draw into
@@ -235,7 +249,7 @@ export class Stage {
       this.fill();
     } else if (s.wall){
       const o = s.wall;
-      this.wall.use().f('uRes', w, h).f('uT', s.t).f('uCells', o.cells).f('uFlip0', o.flip).f('uKal', o.kal).f('uRotK', o.rot).f('uGainW', o.gain)
+      this.wall.use().f('uRes', w, h).f('uT', s.t).f('uCells', o.cells).f('uFlip0', o.flip).f('uTilt', ...o.tilt).f('uKal', o.kal).f('uRotK', o.rot).f('uGainW', o.gain)
         .f('uRect', NAME.x, NAME.y, NAME.w, NAME.h).f('uName', ...o.name).tex('uCards', 0, this.cards).tex('uTitle', 1, this.name);
       this.fill();
     } else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
@@ -253,13 +267,19 @@ export class Stage {
     }
     if (s.dust && s.dust.gain > 0){
       const o = s.dust;
-      this.dust.use().f('uRes', w, h).f('uT', s.t).f('uM1', o.m1).f('uM2', o.m2).f('uYawH', o.yawH).f('uBeat', o.beat).f('uLit', o.lit).f('uYawN', o.yawN).f('uDolly', o.dolly)
-        .f('uRoll', o.roll).f('uField', o.field).f('uWarm', o.warm).f('uGainD', o.gain).f('uDof', o.dof).f('uShow', o.show);
+      if (o.m2 > 0){
+        this.fog.use().f('uRes', w, h).f('uT', s.t).f('uDolly', o.dolly).f('uRoll', o.roll).f('uAlt', o.alt).f('uCity', o.m2).f('uWarm', o.warm).f('uGainG', o.gain * 0.16).f('uEnd', o.end); this.fill();
+      }
+      this.dust.use().f('uRes', w, h).f('uT', s.t).f('uM1', o.m1).f('uM2', o.m2).f('uYawH', o.yawH).f('uBeat', o.beat).f('uLit', o.lit).f('uDolly', o.dolly)
+        .f('uRoll', o.roll).f('uSway', o.sway).f('uAlt', o.alt).f('uFront', o.front).f('uPulse', o.pulse).f('uWarm', o.warm).f('uGainD', o.gain).f('uDof', o.dof).f('uShow', o.show);
       gl.bindVertexArray(this.points); gl.drawArrays(gl.POINTS, 0, POINTS);
-      if (o.field > 0){
-        this.fog.use().f('uRes', w, h).f('uT', s.t).f('uDolly', o.dolly).f('uRoll', o.roll).f('uField', o.field).f('uWarm', o.warm).f('uGainG', o.gain * 0.2); this.fill();
-        this.label.use().f('uRes', w, h).f('uDolly', o.dolly).f('uRoll', o.roll).f('uField', o.field).f('uGainL', o.gain * 1.15).tex('uCards', 0, this.cards);
-        gl.bindVertexArray(this.tags); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.tagCount);
+      if (o.m2 > 0.3){
+        const lit = o.gain * Math.min(1, (o.m2 - 0.3) / 0.4);
+        this.signs.forEach((g, i) => {
+          this.label.use().f('uRes', w, h).f('uGrid', i ? 4 : 2, i ? 16 : 8).f('uDolly', o.dolly).f('uRoll', o.roll).f('uSway', o.sway).f('uAlt', o.alt).f('uFront', o.front)
+            .f('uGainL', lit * (i ? 0.95 : 1.5)).f('uWhite', i ? 1 : 0).tex('uCards', 0, i ? this.cards : this.lights);
+          gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, g.count);
+        });
       }
     }
     gl.disable(gl.BLEND);

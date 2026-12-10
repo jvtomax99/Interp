@@ -111,7 +111,7 @@ const Clock: React.FC<{f: number; lit: number; busy: number}> = ({f, lit, busy})
   const angle = hung < 0 ? 0 : 27 * (1 - Math.exp(-hung / 16) * Math.cos(hung / 4.4));
   const out = ease(f, T.anyway - 18, T.anyway - 6);
   return (
-    <div style={{position: 'absolute', right: 64, top: 56, width: 400, opacity: Math.min(1, inn * 1.4) * (1 - out), transform: `translateY(${(1 - inn) * -24 + out * 60}px) rotate(${angle}deg)`, transformOrigin: '12px 12px'}}>
+    <div style={{position: 'absolute', right: 64, top: 56, width: 440, opacity: Math.min(1, inn * 1.4) * (1 - out), transform: `translateY(${(1 - inn) * -24 + out * 60}px) rotate(${angle}deg)`, transformOrigin: '12px 12px'}}>
       <div style={{padding: '16px 20px 13px', borderRadius: 14, border: `1.5px solid ${left < 20 ? 'rgba(255,90,95,.55)' : `rgba(190,200,230,${0.2 + 0.16 * lit})`}`, background: `rgba(10,10,28,${Math.max(0.5 + 0.12 * lit, 0.86 * busy)})`, backdropFilter: lit > 0.01 || busy > 0.01 ? `blur(${22 * Math.max(lit, busy)}px)` : undefined}}>
         <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between'}}>
           <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 16, letterSpacing: 3.6, color: lit > 0.5 ? 'rgba(244,246,250,.74)' : C.faint}}>NEXT ASSIGNMENT</span>

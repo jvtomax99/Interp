@@ -17,20 +17,23 @@ export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const sp = (f: number, at: number, damping = 14, stiffness = 120, mass = 1) => spring({frame: f - at, fps: FPS, config: {damping, stiffness, mass}});
 export const bump = (f: number, at: number, up: number, down: number, size: number) => interpolate(f, [at, at + up, at + up + down], [0, size, 0], clamp);
 
-// The music's beat from the flight to the break-up, in frames. The flight,
-// the wall's steps, the kaleidoscope and the name all land on it.
+// The music's beat, in frames, and its bar of four. From the first bar (frame
+// 24) every bar line is 52 frames after the last, and the big moments sit on
+// one: "No." (700), the name (908), the heart's burst (1168), the city (1220),
+// the wall (1428), the kaleidoscope (1532), the name again (1584).
 export const BEAT = 13;
+export const BAR = BEAT * 4;
 
 // The beats.
 export const T = {
   // one question, one answer
   ask: 14, answer: 68, thanks: 96, here: 132, zoom: 160, landed: 216,
   // "while you're here": four more
-  list: 220, item: [268, 356, 444, 536],
-  met: 632, thanks2: 660, no: 700,
+  list: 220, item: [271, 362, 453, 544],
+  met: 635, thanks2: 661, no: 700,
   // through the ring
-  dive: 716, watch: 740, through: 776, tunnel: 826,
-  title: 950, sweep: 1064, heart: 1072, net: 1216, fly: 1272, into: 1395, wall: 1415,
+  dive: 706, watch: 728, through: 752, tunnel: 804,
+  title: 908, sweep: 1012, heart: 1020, burst: 1168, fly: 1220, into: 1402, wall: 1428,
   steps: [1454, 1480, 1506], kal: 1532, finale: 1584, glitch: 1649, black: 1662,
   // the pager
   pager: 1680, anyway: 1756, card: 1802, tick: 1838, again: 1872, last: 1906, end: 1960,
@@ -110,7 +113,7 @@ export function roomAt(f: number): Room {
 }
 
 function tunnelAt(f: number): Tunnel {
-  const k = Math.max(0, f - T.tunnel), fast = Math.max(0, f - T.tunnel - 54);
+  const k = Math.max(0, f - T.tunnel), fast = Math.max(0, f - T.tunnel - 38);
   return {
     a: eio(f, T.through, T.through + 60),
     b: eio(f, T.tunnel, T.tunnel + 40),
@@ -126,7 +129,7 @@ function tunnelAt(f: number): Tunnel {
 
 // The words fly slowly enough to read at first, then the Hub floors it.
 function flightAt(f: number): Flight {
-  const k = Math.max(0, f - T.tunnel), fast = Math.max(0, k - 50);
+  const k = Math.max(0, f - T.tunnel), fast = Math.max(0, k - 34);
   return {travel: 0.0143 * k + 0.00012 * fast * fast, spin: -0.0025 * k, gain: eio(f, T.tunnel + 6, T.tunnel + 40) * (1 - ramp(f, T.title - 4, T.title + 22))};
 }
 
@@ -140,24 +143,30 @@ function titleAt(f: number): Title {
   };
 }
 
-const CRUISE = 46;           // pixels a frame through the net
+const CRUISE = 46;           // pixels a frame down the avenue: one block of the city (shapes.ts) every beat
 function dustAt(f: number): Dust {
-  const formed = ramp(f, T.heart + 66, T.heart + 92);
+  const formed = ramp(f, T.heart + 44, T.heart + 70);
   const u = Math.max(0, f - T.fly);                                // frames into the flight
-  const phase = (((f - T.heart) / FPS) * 1.25) % 1;
+  const pair = (f - T.burst) / (2 * BEAT), phase = pair - Math.floor(pair);   // the heart beats every two beats of the music, and bursts on one
   const lub = (x: number) => Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, x))), 2);
+  const alive = f < T.burst ? 1 : 0;
+  const since = (f - T.heart) / FPS;
+  const beat = (f - T.burst) / BEAT, wave = beat - Math.floor(beat);
   return {
-    m1: ramp(f, T.heart, T.heart + 84),
-    m2: ramp(f, T.net, T.net + 40),
-    yawH: 0.62 * Math.sin(((f - T.heart) / FPS) * 1.15) - 0.1,
-    beat: formed * (lub(phase * 4.5) + 0.6 * lub((phase - 0.26) * 4.5)),
-    lit: formed * (0.5 * lub(phase * 4.5) + 0.3 * lub((phase - 0.26) * 4.5)),
-    yawN: -0.8 * (1 - eio(f, T.net, T.fly + 24)),
-    // the camera stays put until every point has found its place, then goes: gathering speed, cruising, and the last rush
-    dolly: CRUISE * (u < 40 ? (u * u) / 80 : u - 20) + 2600 * Math.pow(ramp(f, T.into, T.wall + 2), 2.2),
-    roll: 0.42 * eio(f, T.fly + 6, T.wall),
-    field: ramp(f, T.fly - 8, T.fly + 34),
-    warm: eio(f, T.fly + 60, T.into + 12),
+    m1: ramp(f, T.heart, T.heart + 66),
+    m2: ramp(f, T.burst, T.burst + 40),
+    yawH: 0.78 * Math.sin(since * 1.45) + 0.16 * since - 0.35,
+    beat: alive * formed * (lub(phase * 4.5) + 0.6 * lub((phase - 0.26) * 4.5)) + bump(f, T.burst - 3, 3, 8, 1.6),
+    lit: alive * formed * (0.5 * lub(phase * 4.5) + 0.3 * lub((phase - 0.26) * 4.5)),
+    // the camera stays put while the streets are drawn, then goes: gathering speed, cruising, and the last rush
+    dolly: CRUISE * (u < 26 ? (u * u) / 52 : u - 13) + 2600 * Math.pow(ramp(f, T.into, T.wall + 2), 2.2),
+    roll: 0.3 * Math.sin((Math.PI * u) / 52) * ramp(u, 0, 26) * (1 - ramp(f, T.into - 13, T.wall)) + 0.5 * Math.pow(ramp(f, T.into, T.wall), 2),      // it banks one way for a bar, then the other
+    sway: 120 * Math.sin((Math.PI * u) / 52) * (1 - ramp(f, T.into - 13, T.wall)),
+    alt: lerp(760, 205, eio(f, T.burst + 10, T.fly + 52)) + 250 * Math.pow(Math.sin(Math.PI * ramp(f, T.fly + 96, T.into - 6)), 2),      // down into the avenue; in the third bar it lifts over the street and comes back down
+    front: lerp(-200, 4400, Math.pow(ramp(f, T.burst + 22, T.fly + 6), 1.15)),      // the ring reaches the camera on the bar line
+    pulse: f < T.burst ? -9000 : -1300 + 8600 * Math.pow(wave, 0.8),
+    end: Math.pow(ramp(f, T.into - 40, T.wall), 2),                // the light at the end of the avenue comes up to meet us
+    warm: eio(f, T.fly + 120, T.into + 14),
     gain: 1 - ramp(f, T.wall - 2, T.wall + 4),
     dof: 1,
     show: lerp(-0.06, 1.06, ramp(f, T.sweep, T.sweep + 40)),
@@ -166,11 +175,17 @@ function dustAt(f: number): Dust {
 
 function wallAt(f: number): Wall {
   const kal = eio(f, T.kal, T.kal + 34);
-  const across = T.steps.reduce((c, at) => c * Math.pow(2.5, sp(f, at, 15, 110)), 2.2) * (1 + 0.0012 * (f - T.wall));
+  const [k0, k1, k2] = T.steps.map((at) => sp(f, at, 15, 110));
+  const across = 2.2 * Math.pow(2.1, k0) * Math.pow(1.85, k1) * Math.pow(1.6, k2) * (1 + 0.0012 * (f - T.wall));
+  const arrive = sp(f, T.wall, 14, 110);
   const name = eio(f, T.finale, T.finale + 20);
+  // each time the wall steps back the camera swings the other way; the last time it looks along the wall
+  const yaw = -0.6 * (1 - arrive) + 0.4 * (k0 - k1) - 0.34 * (k1 - k2) + 0.12 * k2;
+  const pitch = 0.2 * (1 - arrive) - 0.14 * (k0 - k1) + 0.18 * (k1 - k2) + 0.74 * k2;
   return {
-    cells: across * lerp(1, 0.36, kal),
-    flip: eio(f, T.wall + 16, T.wall + 34),
+    cells: across * lerp(1, 0.5, kal),
+    flip: eio(f, T.wall + 7, T.wall + 23),
+    tilt: [yaw * (1 - kal), pitch * (1 - kal)],
     kal,
     rot: ((f - T.kal) / FPS) * 0.35,
     gain: 0.92 - 0.45 * name,
@@ -197,7 +212,8 @@ export function shotAt(f: number): Shot {
     const title = f < T.sweep + 46 ? titleAt(f) : undefined;
     const dust = f >= T.sweep - 2 ? dustAt(f) : undefined;
     const rush = ramp(f, T.into, T.wall);
-    return {t, title, dust, blur: f > T.sweep ? 0.5 : 0.25, post: post({bloom: [0.6, 0.8], thr: 0.45, ca: 0.003 + 0.01 * rush * rush, vig: 0.3, grain: 0.035, flash: Math.pow(ramp(f, T.wall - 9, T.wall), 2)})};
+    const town = eio(f, T.burst + 16, T.fly);                       // the city is far brighter than the heart: less glow
+    return {t, title, dust, blur: f > T.sweep ? 0.5 : 0.25, post: post({bloom: [lerp(0.6, 0.2, town), lerp(0.8, 0.3, town)], thr: lerp(0.45, 0.62, town), ca: 0.003 + 0.01 * rush * rush, vig: 0.3, grain: 0.035, flash: Math.pow(ramp(f, T.wall - 9, T.wall), 2)})};
   }
   if (f < T.black){
     const stepping = T.steps.some((at) => f >= at - 1 && f < at + 16);
@@ -224,11 +240,11 @@ export const SAY: Said[] = [
   {at: T.thanks2, until: T.no - 2, who: 'you', text: 'perfect, thanks', typed: true},
   {at: T.no, until: T.watch - 2, who: 'hub', text: 'No.'},
   {at: T.watch, until: T.watch + 56, who: 'hub', text: 'Watch this.'},
-  {at: T.heart + 58, until: T.heart + 102, who: 'you', text: 'is that a heart', typed: true},
-  {at: T.heart + 104, until: T.net + 8, who: 'hub', text: 'Corazón. In 3D.'},
-  {at: T.net + 34, until: T.fly + 36, who: 'you', text: 'i really have to go', typed: true},
-  {at: T.fly + 40, until: T.into + 6, who: 'hub', text: 'Almost there.'},
-  {at: T.wall + 40, until: T.steps[1] + 4, who: 'you', text: 'i asked for ONE word', typed: true},
+  {at: T.heart + 46, until: T.heart + 82, who: 'you', text: 'is that a heart', typed: true},
+  {at: T.heart + 84, until: T.burst + 6, who: 'hub', text: 'Corazón. In 3D.'},
+  {at: T.fly + 16, until: T.fly + 84, who: 'you', text: 'i really have to go', typed: true},
+  {at: T.fly + 88, until: T.into + 6, who: 'hub', text: 'Almost there.'},
+  {at: T.wall + 12, until: T.steps[1] + 4, who: 'you', text: 'i asked for ONE word', typed: true},
   {at: T.steps[1] + 6, until: T.kal + 4, who: 'hub', text: 'Have them all.'},
   {at: T.kal + 10, until: T.finale, who: 'you', text: 'please stop', typed: true},
   {at: T.finale + 2, until: T.black, who: 'hub', text: 'And now, the grand fina', typed: true},
@@ -245,8 +261,8 @@ export const COSTS: {at: number; s: number; tag: string}[] = [
   ...ITEMS.map((it, i) => ({at: T.item[i] + TICK, s: 6, tag: it.es})),
   {at: T.tunnel + 30, s: 30, tag: 'false friends, as a tunnel'},
   {at: T.title + 44, s: 15, tag: 'its own name in lights'},
-  {at: T.heart + 84, s: 30, tag: 'corazón, in 3D'},
-  {at: T.net + 50, s: 25, tag: 'the knowledge brain'},
+  {at: T.heart + 92, s: 30, tag: 'corazón, in 3D'},
+  {at: T.fly + 6, s: 25, tag: 'the glossary, as a city'},
   {at: T.steps[0] + 6, s: 35, tag: 'the daily drill, all of it'},
   {at: T.kal + 20, s: 20, tag: 'a kaleidoscope'},
 ];

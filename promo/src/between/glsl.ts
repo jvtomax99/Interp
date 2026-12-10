@@ -299,6 +299,7 @@ uniform sampler2D uCards;  // 4 x 16 words: the Spanish, then the meanings
 uniform sampler2D uTitle;
 uniform vec4 uRect;
 uniform vec2 uName;        // the name: brightness, how much of it is written (0..1)
+uniform vec2 uTilt;        // the wall turned away from us: about its upright, about its level
 
 // The glossary's tile colours (DOMAIN_COLORS in the app), turned up.
 vec3 pal(float h){
@@ -314,7 +315,8 @@ vec3 pal(float h){
 }
 float rbox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 
-vec3 cards(vec2 d){
+// One pixel of the wall: d is the place on the wall, fp how much wall one screen pixel covers there.
+vec3 cards(vec2 d, float fp){
   float cw = 1920. / uCells, ch = cw * .62;
   vec2 g = d / vec2(cw, ch), id = floor(g + .5), l = (g - id) * vec2(cw, ch);
   float h = hash21(id * 1.37 + 11.3), h2 = hash21(id * 2.11 + 5.7);
@@ -325,21 +327,38 @@ vec3 cards(vec2 d){
   float ang = turn * 3.14159, sx = max(abs(cos(ang)), .04);
   bool back = turn > .5;
   vec2 lp = vec2(l.x / sx, l.y);
-  float aa = (1920. / uRes.x) * 1.3;
+  float aa = fp * 1.3;
   float sd = rbox(lp, vec2(cw * .465, ch * .45), cw * .05);
   float m = 1. - smoothstep(-aa, aa, sd * sx);
-  vec3 hue = pal(mid ? .45 : h2);
-  vec3 face = back ? vec3(.02, .025, .05) + hue * .08 : hue * (.82 + .3 * (.5 - l.y / ch));
+  vec3 hue = pal(mid ? .45 : h2), hue2 = pal(fract((mid ? .45 : h2) + .28));
+  // the face: its colour running into a second one, a soft light from above, and a gloss that crosses the wall
+  float slope = lp.x / cw + l.y / ch * .6;
+  vec3 face = mix(hue, hue2, smoothstep(-.1, .75, slope) * .42) * (.84 + .3 * (.5 - l.y / ch));
+  float gloss = pow(.5 + .5 * sin(slope * 2.4 - uT * 2.1 + (id.x + id.y * .6) * .55 + uTilt.x * 3.), 10.);
+  face += vec3(1.) * gloss * .22;
+  if (back) face = vec3(.02, .025, .05) + hue * (.08 + .1 * gloss);
   vec2 tuv = vec2(lp.x / (cw * .82) + .5, l.y / (ch * .34) + .5);
   float ink = 0.;
   if (tuv.x > 0. && tuv.x < 1. && tuv.y > 0. && tuv.y < 1.)
-    ink = textureLod(uCards, (vec2(mod(idx, 4.), floor(idx / 4.) + (back ? 8. : 0.)) + tuv) / vec2(4., 16.), max(0., log2(512. / (cw * .82) * 1920. / uRes.x))).r;
+    ink = textureLod(uCards, (vec2(mod(idx, 4.), floor(idx / 4.) + (back ? 8. : 0.)) + tuv) / vec2(4., 16.), max(0., log2(512. / (cw * .82) * fp))).r;
   face = mix(face, back ? hue * 1.5 : vec3(.03, .03, .1), ink);
   float bar = step(abs(l.y + ch * .3), ch * .016) * step(abs(lp.x + cw * .24), cw * .13);
   face = mix(face, back ? hue * .7 : vec3(.03, .03, .1), bar * .55);
   if (back) face += hue * (1. - smoothstep(0., aa * 2. + cw * .01, abs(sd))) * 1.2;
   face *= 1. + .7 * sin(ang) * (.5 + lp.x / cw);
-  return face * m;
+  // too far away to be cards any more: they run together into their own light
+  float small = smoothstep(cw / 26., cw / 9., fp);
+  return mix(face * m, hue * .34, small);
+}
+// Where a ray through this pixel meets the wall, once the wall is turned by uTilt. z is how far away that is (1 at the middle, head on); under 0 the ray misses.
+vec3 onWall(vec2 d){
+  const float FW = 1500.;
+  vec3 ro = vec3(0., 0., -FW), rd = vec3(d, FW);
+  ro.xz = rot(uTilt.x) * ro.xz; rd.xz = rot(uTilt.x) * rd.xz;
+  ro.yz = rot(uTilt.y) * ro.yz; rd.yz = rot(uTilt.y) * rd.yz;
+  if (rd.z < 1.) return vec3(0., 0., -1.);
+  float t = -ro.z / rd.z;
+  return vec3(ro.xy + rd.xy * t, t);
 }
 float N(vec2 p, float lod){
   vec2 uv = (p - uRect.xy) / uRect.zw + .5;
@@ -353,12 +372,21 @@ void main(){
   float open = uKal * 1400.;
   float inK = uKal <= 0. ? 0. : (uKal >= 1. ? 1. : smoothstep(open + 26., open - 26., rr));
   vec3 col = vec3(0.);
-  if (inK < 1.) col = cards(d);
+  float px1 = 1920. / uRes.x;
+  if (inK < 1.){
+    vec3 wp = onWall(d);
+    if (wp.z > 0.){
+      // how much wall one pixel covers, from its neighbours' rays
+      vec3 wx = onWall(d + vec2(px1, 0.)), wy = onWall(d + vec2(0., px1));
+      float fp = wx.z > 0. && wy.z > 0. ? max(length(wx.xy - wp.xy), length(wy.xy - wp.xy)) : 400.;
+      col = cards(wp.xy, fp) * mix(1., .5, smoothstep(1.2, 5., wp.z)) + vec3(.5, .62, 1.) * smoothstep(2.5, 9., wp.z) * .1;
+    } else col = vec3(.02, .03, .06);
+  }
   if (inK > 0.){
     float seg = 6.28318 / 12., an = atan(d.y, d.x) + uRotK;
     float af = abs(mod(an, seg) - seg * .5);
     vec2 dk = rot(.6) * (rr * vec2(cos(af), sin(af))) + vec2(uT * 150., uT * 70.);
-    vec3 kc = cards(dk) * smoothstep(0., .035, seg * .5 - af) * smoothstep(50., 150., rr);
+    vec3 kc = cards(dk, px1) * smoothstep(0., .035, seg * .5 - af) * smoothstep(50., 150., rr);
     col = mix(col, kc, inK);
   }
   col *= uGainW;
@@ -382,105 +410,170 @@ void main(){
 
 // ---------------------------------------------------------------- the dust
 // Points of light. They are the name, then a heart turning in space, then a
-// net of nodes and threads (the knowledge brain) with a whole room of net
-// behind it, which the camera flies through. The room repeats along its
-// depth, so the flight has no end to run into.
+// city: the heart bursts, its points come down as the plan of the streets, and
+// the towers go up block by block as a pulse runs down the avenue. The camera
+// flies along it. The city repeats along its length, so the flight has no end
+// to run into. (LZ and BLOCK are CITY.z and CITY.block in shapes.ts.)
+const CITYLIB = `
+const float LZ = 8372., BLOCK = 598.;
+// The glossary's tile colours (DOMAIN_COLORS in the app), turned up.
+vec3 pal(float h){
+  float i = floor(h * 8.);
+  if (i < 1.) return vec3(.58, .42, 1.);
+  if (i < 2.) return vec3(1., .33, .5);
+  if (i < 3.) return vec3(1., .5, .72);
+  if (i < 4.) return vec3(.2, .72, 1.);
+  if (i < 5.) return vec3(.3, .9, .5);
+  if (i < 6.) return vec3(1., .76, .22);
+  if (i < 7.) return vec3(.36, .58, 1.);
+  return vec3(1., .55, .25);
+}
+// How far up a tower has come: it shoots past its height and settles.
+float rise(float x){ x = clamp(x, 0., 1.); return 1. - exp(-6. * x) * cos(8.5 * x) * (1. - x); }
+// A place in the city (across, up from the street, along the avenue) as seen
+// from the camera: x right, y down, z ahead of the heart's place. Also how far
+// its block has risen (lead: under 0 not yet, 0..1 on its way up, over 1 up).
+// The towers go up in a ring that spreads from where the heart was, which is
+// some way down the avenue: the skyline stands first, and the ring reaches the
+// camera as the flight begins. front is how far that ring has got.
+vec3 cityPlace(vec3 c, bool grows, float dolly, float front, float alt, float sway, float roll, out float lead){
+  float zw = mod(c.z - dolly, LZ);
+  float zb = zw - (c.z - floor(c.z / BLOCK) * BLOCK);          // where its block starts
+  lead = (front - abs(zb + BLOCK * .5 - 3600.) - abs(c.x) * .2) / 520.;
+  vec3 P = vec3(c.x - sway, alt - c.y * (grows ? rise(lead) : 1.), zw - 1300.);
+  float cr = cos(roll), sr = sin(roll);
+  P.xy = vec2(cr * P.x - sr * P.y, sr * P.x + cr * P.y);
+  return P;
+}
+`;
+
 export const VS_DUST = `#version 300 es
 in vec2 aTxt;      // its place in the name, in screen pixels
 in vec3 aHeart;    // its place on the heart, about -1..1
-in vec3 aNet;      // its place in the net, in pixels round the middle
-in vec4 aSeed;     // two dice, what it is in the net (-1 node, 0..1 thread; in the room -2 node, 2..3 thread, -3 mote), a third die
+in vec3 aNorm;     // which way the heart's surface faces there
+in vec3 aCity;     // its place in the city: across, up from the street, along the avenue
+in vec4 aSeed;     // two dice, what it is in the city (0 a window facing us, 1 a window facing the avenue, 2 an outline, 3 a line on the road, 4 the pulse line, 5 a mote), its tower's colour
 uniform vec2 uRes;
 uniform float uT;
 uniform float uM1;       // name (0) to heart (1)
-uniform float uM2;       // heart (0) to net (1)
+uniform float uM2;       // heart (0) to city (1)
 uniform float uYawH, uBeat, uLit;
-uniform float uYawN, uDolly, uRoll;
-uniform float uField;    // how far the room round the brain has lit up, 0..1
-uniform float uWarm;     // the net's colours turning to rose and gold as the flight goes on
+uniform float uDolly, uRoll, uSway;
+uniform float uAlt;      // how high the camera is over the street
+uniform float uFront;    // how far down the avenue the towers have gone up
+uniform float uPulse;    // where the beat's flash is on its way down the road
+uniform float uWarm;     // the city's colours turning to rose and gold as the flight goes on
 uniform float uGainD, uDof;
-uniform float uShow;      // how much of the name has turned to dust, from the left
+uniform float uShow;     // how much of the name has turned to dust, from the left
 out vec3 vCol;
 out float vA;
+out vec3 vBox;           // the lit shape inside the point: half its width and height (0..1), and how round it is
 float ez(float x){ x = clamp(x, 0., 1.); return x * x * x * (x * (6. * x - 15.) + 10.); }
 mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+` + CITYLIB + `
 void main(){
   // the name blows away from the left, as smoke, and gathers into the heart
   float st = clamp((aTxt.x - 80.) / 1760., 0., 1.);
   float e1 = ez(uM1 * 1.75 - st * .6 - aSeed.x * .15);
   vec3 P = vec3(aTxt - vec2(960., 520.), 0.);
-  vec3 Hh = aHeart * 268. * (1. + uBeat * (.06 + .04 * aSeed.y));
+  vec3 Hh = aHeart * 268. * (1. + uBeat * (.06 + .04 * aSeed.y)), Nh = aNorm;
   Hh.xz = rot(uYawH) * Hh.xz; Hh.yz = rot(.16) * Hh.yz;
+  Nh.xz = rot(uYawH) * Nh.xz; Nh.yz = rot(.16) * Nh.yz;
   float fl = sin(e1 * 3.14159);
   P = mix(P, Hh, e1);
   P += fl * vec3((aSeed.y - .5) * 900. + 140. * sin(st * 9. + uT * 1.3 + aSeed.x * 6.), -80. - 330. * aSeed.x + 110. * cos(st * 7. - uT * 1.1 + aSeed.y * 5.), (aSeed.w - .5) * 520.);
-  // the heart bursts into the net: every point leaves at once, fast, and slows into its place
+
+  // the heart bursts: every point leaves at once as a shell the shape of the heart, racing out, and comes down in its place in the city
+  float kind = aSeed.z;
   float x2 = clamp(uM2 * 1.22 - aSeed.y * .22, 0., 1.);
-  float e2 = 1. - pow(1. - x2, 3.);
-  bool room = aSeed.z < -1.5 || aSeed.z >= 2., mote = aSeed.z < -2.5, node = aSeed.z < 0. && !mote;
-  float along = aSeed.z >= 2. ? aSeed.z - 2. : aSeed.z;
-  vec3 Nn = aNet;
-  if (room) Nn.z = mod(aNet.z - uDolly, 2700.) - 1300. + uDolly;        // the room comes round again
-  else { Nn.xz = rot(uYawN) * Nn.xz; Nn.yz = rot(.3 * sin(uYawN * .8)) * Nn.yz; }
-  Nn.xy = rot(uRoll) * Nn.xy;
-  // what will be the brain jumps out and gathers again; the rest leaves as a shell the shape of the heart, racing out past the camera
-  float out2 = 1. - (1. - x2) * (1. - x2), flown = smoothstep(.3, 1., x2);
-  if (room) P = mix(Hh * (1. + (5. + 4. * aSeed.x) * out2), Nn, flown);
-  else P = mix(P, Nn, e2) + normalize(Hh + .001) * sin(e2 * 3.14159) * 420. * (.3 + aSeed.x);
-  P.z -= uDolly;
-  float F = 1400., w = F + P.z;
-  if (w < 100.){ gl_Position = vec4(3., 3., 3., 1.); gl_PointSize = 1.; vA = 0.; vCol = vec3(0.); return; }
-  float s = F / w;
+  float out2 = 1. - (1. - x2) * (1. - x2), flown = smoothstep(.28, 1., x2);
+  float lead;
+  vec3 C = cityPlace(aCity, kind < 2.5, uDolly, uFront, uAlt, uSway, uRoll, lead);
+  P = mix(P * (1. + (2. + 2.6 * aSeed.x) * out2), C, flown);      // far enough to fill the picture, not to leave it
+
+  float F = 1400., w = F + P.z, px = uRes.x / 1920.;
+  float s = F / max(w, 1.);
+  // out of focus up close; the far end of the avenue stays sharp
+  float landed = smoothstep(.8, 1., x2);
+  float coc = (P.z < 0. ? -P.z / 900. : P.z / 26000.) * uDof * landed;
+  float grow = 1. + coc * 2.4;
+
+  // ---- colour and brightness as the name and the heart
+  vec3 cream = vec3(1., .95, .84);
+  // the heart is a solid thing: lit from the upper left, its far side hidden, a rim of colour where it turns away, one highlight
+  vec3 Lh = normalize(vec3(-.5, -.62, -.6)), V = vec3(0., 0., -1.);
+  float facing = dot(Nh, V), lam = max(dot(Nh, Lh), 0.), rim = pow(1. - abs(facing), 2.4);
+  vec3 heart = mix(vec3(.5, .02, .17), vec3(1., .3, .44), lam) * (.3 + .9 * lam);
+  heart += (.5 + .5 * cos(6.28318 * (rim * 1.1 + Nh.y * .3 + vec3(0., .33, .67)) + 1.3)) * rim * .7;
+  heart += vec3(1., .93, .9) * pow(max(dot(Nh, normalize(Lh + V)), 0.), 30.) * 1.1;
+  float solid = mix(.07, 1., smoothstep(-.3, .12, facing));
+  vec3 smoke = aSeed.w < .3 ? vec3(1., .72, .36) : (aSeed.w < .58 ? vec3(1., .5, .74) : (aSeed.w < .8 ? vec3(.74, .6, 1.) : vec3(.45, .85, 1.)));
+  vec3 before = mix(mix(cream, heart, e1), smoke, fl * .75);
+  float aBefore = mix(.17, .24 * (1. + uLit) * mix(solid, 1., smoothstep(0., .22, x2)), e1);      // once it bursts, the far side's sparks show too
+
+  // ---- and as the city
+  vec3 hue = pal(aSeed.w);
+  hue = mix(hue, mix(vec3(1., .46, .66), vec3(1., .8, .45), aSeed.x), uWarm * (.25 + .5 * aSeed.y));
+  float zw = P.z + 1300.;
+  float flash = exp(-pow((zw - uPulse) / 300., 2.));                 // the beat, running down the road
+  float going = step(0., lead) * (1. - smoothstep(.55, 1.3, lead));   // a tower on its way up burns bright
+  vec3 city; float aCityA; vec2 box; float round = 1.;
+  if (kind < 1.5){
+    city = mix(hue, vec3(1., .95, .86), .04 + .4 * aSeed.x * aSeed.x) * (.45 + 1. * aSeed.y) * (1. + .7 * flash + 1.6 * going);
+    aCityA = .21;
+    box = kind < .5 ? vec2(22., 15.) * s : vec2(max(abs(P.x) * F * 22. / (w * w), 1.3), 15. * s);
+    round = smoothstep(.4, 1.6, coc);
+  } else if (kind < 2.5){
+    city = mix(hue, vec3(1.), .15) * (.75 + 1.8 * going + .5 * flash); aCityA = .22; box = vec2(2. * s + .7);
+  } else if (kind < 3.5){
+    city = mix(vec3(.3, .52, 1.), vec3(.7, .9, 1.), flash) * (.55 + 2.6 * flash); aCityA = .5; box = vec2(2.3 * s + .8);
+  } else if (kind < 4.5){
+    city = vec3(1., .3, .46) * (1. + 3. * flash); aCityA = .7; box = vec2(3. * s + .9);
+  } else {
+    city = mix(hue, vec3(1.), .5); aCityA = .22; box = vec2((1.4 + 1.6 * aSeed.y) * (.4 + .6 * s) + .5);
+  }
+  float far = smoothstep(LZ - 1500., LZ - 4300., zw);               // the avenue fades into the dark ahead
+  float near = smoothstep(110., 620., w);                            // nothing flares as it passes the lens
+  float shown = kind < 2.5 ? mix(.75, 1., step(0., lead)) : 1.6 - .6 * smoothstep(0., 1., uFront / 3000.);      // the plan of the streets is drawn bright, before anything stands on it
+  float air = kind > 2.5 ? 1. : exp(-max(zw - 900., 0.) / 3600.) * exp(-max(abs(aCity.x) - 420., 0.) / 1700.);   // and the further off a tower is, along the avenue or back from it, the fainter
+
+  vCol = mix(before, city, smoothstep(.05, .5, x2));
+  float a = mix(aBefore * (1. - fl * .5), aCityA * far * near * shown * air / (grow * grow), smoothstep(.55, 1., x2));
+  a *= 1. + 2.6 * sin(clamp(x2 * 1.12, 0., 1.) * 3.14159);           // the burst is bright, all the way down
+  vA = a * uGainD * smoothstep(st - .03, st + .03, uShow);
+
+  float size0 = (mix(2.3, 2.7, e1) + 1.8 * aSeed.y) * (1. + .7 * fl) * s;
+  vec2 sz = mix(vec2(size0), box * grow, smoothstep(.7, 1., x2));
+  float big = max(sz.x, sz.y);
+  vBox = vec3(mix(vec2(1.), sz / big, smoothstep(.7, 1., x2)), mix(1., round, smoothstep(.7, 1., x2)));
+  if (w < 100. || vA < .003){ gl_Position = vec4(3., 3., 3., 1.); gl_PointSize = 1.; vA = 0.; vCol = vec3(0.); return; }
   vec2 scr = vec2(960., 520.) + P.xy * s;
   gl_Position = vec4(scr.x / 960. - 1., 1. - scr.y / 540., 0., 1.);
-  float coc = (P.z < 0. ? -P.z / 640. : P.z / 2200.) * uDof * e2;   // out of focus away from the middle, most of all up close
-  float grow = 1. + coc * 4.;
-  float base = mix(mix(2.3, 2.7, e1), mote ? 1.5 : (node ? 3.2 : 2.), e2) + 1.8 * aSeed.y * (mote && e2 > .5 ? .4 : 1.);
-  gl_PointSize = clamp(base * (1. + .7 * fl) * s * grow * uRes.x / 1920., 1., 130. * uRes.x / 1920.);
-  // colour: cream as the name, rose and cream with a little sky as the heart, sky and lilac as the net
-  vec3 cream = vec3(1., .95, .84);
-  // the heart is lit from the upper left, as a solid thing would be
-  float lam = max(dot(normalize(Hh + vec3(0., 0., .001)), normalize(vec3(-.5, -.62, -.6))), 0.);
-  vec3 heart = mix(vec3(.86, .07, .3), vec3(1., .5, .56), lam) * (.45 + .75 * lam) + vec3(1., .9, .86) * pow(lam, 8.) * .3;
-  heart = aSeed.w > .93 ? vec3(1., .86, .7) * 1.3 : heart;
-  vec3 smoke = aSeed.w < .3 ? vec3(1., .72, .36) : (aSeed.w < .58 ? vec3(1., .5, .74) : (aSeed.w < .8 ? vec3(.74, .6, 1.) : vec3(.45, .85, 1.)));
-  float pulse = (node || mote) ? 1. : smoothstep(.72, 1., sin(along * 9. - uT * 4.5 + aSeed.w * 30.));
-  float side = room ? .5 + .5 * sin(aNet.x / 700. + aNet.z / 520. + aNet.y / 900.) : smoothstep(-300., 300., aNet.x + aNet.y * .4);
-  vec3 hue = side < .5 ? mix(vec3(.25, .8, 1.), vec3(.6, .55, 1.), side * 2.) : mix(vec3(.6, .55, 1.), vec3(1., .5, .78), side * 2. - 1.);
-  hue = mix(hue, mix(vec3(1., .46, .66), vec3(1., .8, .45), aSeed.x), uWarm * (.3 + .7 * aSeed.w));
-  vec3 net = node ? mix(hue, vec3(1.), .12 + .3 * aSeed.y) : (mote ? mix(hue, vec3(1.), .45) : hue * (.3 + 1.7 * pulse));
-  vCol = mix(mix(mix(cream, heart, e1), smoke, fl * .75), net, room ? smoothstep(.25, .9, x2) : e2);
-  float a = mix(mix(.17, .19 * (1. + uLit), e1), room ? (node ? .52 : (mote ? .34 : .62)) : (node ? .44 : .36), e2);
-  // the room lights up outwards from the brain; it fades into the dark ahead, and out as it passes
-  float reach = uField * 3900.;
-  float seen = room ? smoothstep(reach, reach - 700., length(P)) * smoothstep(2700., 1500., w) : 1.;
-  float near = mix(1., smoothstep(110., 640., w), e2);        // nothing flares as it passes the lens
-  vA = a * uGainD * near * (1. - fl * .5) / pow(grow, 1.8) * smoothstep(st - .03, st + .03, uShow) * mix(1., seen, smoothstep(.3, .85, x2))      // the burst is seen whole; then only what is lit stays
-    * (room ? 1. + 3. * sin(clamp(x2 * 2., 0., 1.) * 3.14159) : 1.);
+  gl_PointSize = clamp(big * px, 1., 96. * px);
 }`;
 
 export const FS_DUST = `#version 300 es
 precision highp float;
-in vec3 vCol; in float vA;
+in vec3 vCol; in float vA; in vec3 vBox;
 out vec4 o;
 void main(){
-  float d = length(gl_PointCoord - .5) * 2.;
-  float a = smoothstep(1., .1, d) * vA;
+  vec2 pc = abs(gl_PointCoord - .5) * 2.;
+  float dot_ = smoothstep(1., .1, length(pc));
+  float pane = smoothstep(vBox.x, vBox.x * .72 - .02, pc.x) * smoothstep(vBox.y, vBox.y * .72 - .02, pc.y);
+  float a = mix(pane, dot_, vBox.z) * vA;
   o = vec4(vCol * a, a);
 }`;
 
-// The words that hang under some of the room's nodes: the brain is made of
-// terms. They share the dust's camera, and go soft out of focus as it does.
-// Light hanging in the room the camera flies through: sheets of soft cloud at
-// different depths. Each grows as the camera closes on it and fades as it
-// passes, with the next already coming up behind, so the dark is never empty.
+// The air over the avenue: the light at its far end (where the camera is
+// going), a glow lying along the street, and sheets of soft cloud that the
+// camera flies through, so the dark between the towers is never empty.
 export const FS_FOG = HEAD + `
-uniform float uDolly, uRoll, uField, uWarm, uGainG;
+uniform float uDolly, uRoll, uAlt, uCity, uWarm, uGainG, uEnd;
 void main(){
   vec2 p = rot(-uRoll) * (PX - vec2(960., 520.));
   vec3 c = vec3(0.);
-  for (int i = 0; i < 4; i++){
-    float z = mod(float(i) * 675. - uDolly, 2700.);                         // how far ahead this sheet is
+  for (int i = 0; i < 3; i++){
+    float z = mod(float(i) * 900. - uDolly, 2700.);                         // how far ahead this sheet is
     vec2 q = p * (z + 260.) / 1400. / 900. + float(i) * 7.31;
     float n = fbm(q * 1.2 + vec2(0., uT * .03)), m = fbm(q * .7 - 3.1);
     float a = smoothstep(2700., 1700., z) * smoothstep(0., 520., z);         // in from the dark ahead, out as it passes
@@ -489,35 +582,51 @@ void main(){
     hue = mix(hue, mix(vec3(1., .5, .62), vec3(1., .74, .42), m), uWarm * .8);
     c += hue * a * pow(smoothstep(.36, .84, n), 1.5);
   }
-  o = vec4(c * uGainG * smoothstep(0., 1., uField), 1.);
+  // the horizon: a band of light where the street meets the sky, brightest at the end of the avenue
+  float hz = exp(-abs(p.y) / 26.) * exp(-abs(p.x) / 900.) * .5 + exp(-length(p / vec2(2.2, 1.)) / 90.) * 1.1;
+  float ground = smoothstep(0., 400., p.y) * exp(-p.y / 700.) * .16;       // the street's own glow, under the horizon
+  vec3 warm = mix(vec3(.55, .72, 1.), vec3(1., .8, .62), uWarm);
+  c = c * uGainG + warm * (hz * (.35 + uEnd * 2.4) + ground * .5) * uGainG * 4.;
+  c += vec3(1., .95, .88) * uEnd * exp(-length(p) / (60. + uEnd * 520.)) * 1.6;   // and it comes up to meet us
+  o = vec4(c * smoothstep(.45, 1., uCity), 1.);
 }`;
 
+// The signs in the city: a domain of the glossary in lights on a tower, and
+// the list's words hung out over the pavement. They go up with their tower.
 export const VS_LABEL = `#version 300 es
-in vec2 aCorner;     // the label's corner, -.5..+.5
-in vec4 aNode;       // the node it hangs under (x, y, z in the room) and which word
+in vec2 aCorner;     // the sign's corner, -.5..+.5
+in vec4 aNode;       // where it hangs (across, up, along) and which cell of the picture it shows
+in vec3 aLook;       // its width and height, and its tower's colour
 uniform vec2 uRes;
-uniform float uDolly, uRoll, uField, uGainL;
-out vec2 vUv; out float vA; out float vLod;
-mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+uniform vec2 uGrid;  // how many cells the picture has, across and down
+uniform float uDolly, uRoll, uSway, uAlt, uFront, uGainL, uWhite;
+out vec2 vUv; out float vA; out float vLod; out vec3 vTint;
+` + CITYLIB + `
 void main(){
-  vec3 P = vec3(aNode.xy, mod(aNode.z - uDolly, 2700.) - 1300.);
+  float lead;
+  vec3 P = cityPlace(aNode.xyz, true, uDolly, uFront, uAlt, uSway, uRoll, lead);
   float w = 1400. + P.z;
-  if (w < 150.){ gl_Position = vec4(3., 3., 3., 1.); vA = 0.; vUv = vec2(0.); vLod = 0.; return; }
-  float s = 1400. / w;
-  vec2 scr = vec2(960., 520.) + rot(uRoll) * (P.xy + vec2(0., 40.) + aCorner * vec2(188., 47.)) * s;
+  if (w < 150. || lead < 0.){ gl_Position = vec4(3., 3., 3., 1.); vA = 0.; vUv = vec2(0.); vLod = 0.; vTint = vec3(0.); return; }
+  float s = 1400. / w, cr = cos(uRoll), sr = sin(uRoll);
+  vec2 off = aCorner * aLook.xy;
+  vec2 scr = vec2(960., 520.) + (P.xy + vec2(cr * off.x - sr * off.y, sr * off.x + cr * off.y)) * s;
   gl_Position = vec4(scr.x / 960. - 1., 1. - scr.y / 540., 0., 1.);
-  vUv = (vec2(mod(aNode.w, 4.), floor(aNode.w / 4.)) + aCorner + .5) / vec2(4., 16.);
-  float coc = P.z < 0. ? -P.z / 640. : P.z / 2200.;
-  vLod = min(max(log2(512. / (188. * s) * 1920. / uRes.x), 0.) + coc * 2.4, 4.5);
-  float reach = uField * 3900.;
-  vA = uGainL * smoothstep(reach, reach - 700., length(P)) * smoothstep(2300., 1300., w) * smoothstep(150., 460., w) / (1. + coc * 1.3);
+  vUv = (vec2(mod(aNode.w, uGrid.x), floor(aNode.w / uGrid.x)) + aCorner + .5) / uGrid;
+  float coc = P.z < 0. ? -P.z / 640. : 0.;
+  vLod = min(max(log2(512. / (aLook.x * s) * 1920. / uRes.x), 0.) + coc * 2.2, 4.5);
+  vTint = mix(mix(pal(aLook.z), vec3(1.), .35), vec3(1., .96, .9), uWhite);
+  vA = uGainL * smoothstep(LZ - 2400., LZ - 4800., P.z + 1300.) * smoothstep(150., 520., w) * smoothstep(0., .5, lead) / (1. + coc * 1.2);
 }`;
 export const FS_LABEL = `#version 300 es
 precision highp float;
 uniform sampler2D uCards;
-in vec2 vUv; in float vA; in float vLod;
+in vec2 vUv; in float vA; in float vLod; in vec3 vTint;
 out vec4 o;
-void main(){ float k = textureLod(uCards, vUv, vLod).r * vA; o = vec4(vec3(1., .96, .9) * k, k); }`;
+void main(){
+  float k = textureLod(uCards, vUv, vLod).r, halo = textureLod(uCards, vUv, vLod + 2.5).r;       // the letters, and the light round them
+  vec3 c = (mix(vTint, vec3(1.), k * .55) * k * 1.25 + vTint * halo * .35) * vA;
+  o = vec4(c, 1.);
+}`;
 
 // ---------------------------------------------------------------- finishing
 export const FS_COPY = `#version 300 es
