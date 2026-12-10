@@ -22,6 +22,18 @@ REMOTION_BROWSER=/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/head
 3-second starter title card in the app's colours, 1280 x 720 at 30 fps
 like `media/hub-promo.mp4`.
 
+`src/SmileyClock.tsx` is "Smiley vs the clock", a comedy video for the
+team, upright 1080 x 1920 (plan and words: `smiley-clock/SCRIPT.md`). So
+far it is the first 15 seconds. A half-size draft takes about 25 seconds:
+
+```
+npx remotion render SmileyClock out/smiley-clock-look.mp4 --scale=0.5
+```
+
+`public/` holds what the videos load: copies of Dr. Smiley's frames
+(`../drsmiley/`) and the fonts from `hub-blend/fonts/`. If his art changes
+in the app, copy it again.
+
 Licence (`node_modules/remotion/LICENSE.md`): free for individuals,
 non-profits and companies of up to three people; other for-profit
 companies need a paid company licence.
