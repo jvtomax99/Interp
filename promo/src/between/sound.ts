@@ -202,9 +202,11 @@ function crash(frame: number, gain = 1){
 // One beat of a heart: the first sound low and long, the second higher and short.
 function thump(frame: number, gain = 1, second = false){
   const f0 = second ? 62 : 50;
+  let knock = 0, knock2 = 0;                                      // a soft knock in the middle, which is the part a phone's speaker can play
   voice(at(frame), sec(0.26), 0, {dry: 1, room: 0.15}, (_, t) => {
     const ph = TAU * (f0 * t + (34 * (1 - Math.exp(-t * 42))) / 42);
-    return (Math.sin(ph) + 0.6 * Math.sin(2 * ph) * Math.exp(-t * 14) + 0.45 * Math.sin(4 * ph) * Math.exp(-t * 22) + 0.3 * Math.sin(6 * ph) * Math.exp(-t * 30)) * rise(t, 0.004) * Math.exp(-t * (second ? 25 : 17)) * 0.38 * gain;
+    knock += 0.07 * (white() * Math.exp(-t * (second ? 70 : 50)) - knock); knock2 += 0.07 * (knock - knock2);
+    return knock2 * 0.5 * gain + (Math.sin(ph) + 0.6 * Math.sin(2 * ph) * Math.exp(-t * 14) + 0.45 * Math.sin(4 * ph) * Math.exp(-t * 22) + 0.3 * Math.sin(6 * ph) * Math.exp(-t * 30)) * rise(t, 0.004) * Math.exp(-t * (second ? 25 : 17)) * 0.38 * gain;
   });
 }
 
