@@ -1,9 +1,14 @@
-import React from 'react';
+import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {AbsoluteFill, continueRender, delayRender, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {Frame, H, Stage, W} from './smiley-clock/stage';
 
-// "Smiley vs the clock": the look test, the first 15 seconds of
+// "Smiley vs the clock": the look test, the first 22 seconds of
 // smiley-clock/SCRIPT.md. Upright 1080 x 1920, 30 fps. Every word on screen
 // is in the script; the Spanish and its meanings are falsefriends/list.js's.
+//
+// The picture (Dr. Smiley, the gradient, the glass ball, the dust) is drawn
+// by smiley-clock/stage.ts on one WebGL canvas; the words and the clock sit
+// over it as ordinary page elements, so they stay sharp.
 
 const C = {bg: '#090E1A', navy: '#252E6D', cyan: '#01B8E6', sky: '#4FD8F5', ink: '#EBEFF7', soft: '#AEB7C9', faint: '#7E8AA3', amber: '#FFB547', card: '#121A2B', line: 'rgba(124,147,232,.28)'};
 const SANS = 'InterTight, system-ui, sans-serif';
@@ -16,16 +21,17 @@ const fonts: [string, string, string][] = [
   ['JetBrainsMono', '400', 'jetbrains-mono-latin-400-normal'],
   ['JetBrainsMono', '500', 'jetbrains-mono-latin-500-normal'],
 ];
+let fontsReady: Promise<unknown> = Promise.resolve();
 if (typeof document !== 'undefined') {
   const wait = delayRender('fonts');
-  Promise.all(fonts.map(([family, weight, file]) => {
+  fontsReady = Promise.all(fonts.map(([family, weight, file]) => {
     const f = new FontFace(family, `url(${staticFile('fonts/' + file + '.woff2')})`, {weight});
     return f.load().then((x) => document.fonts.add(x));
   })).then(() => continueRender(wait), () => continueRender(wait));
 }
 
 // The beats, in frames.
-const T = {ask: 20, answer: 85, thanks: 150, no: 205, watch: 245, clock: 272, fan: 312, plea: 378, end: 450};
+const T = {ask: 20, answer: 85, thanks: 150, no: 205, watch: 245, flood: 262, orb: 290, clock: 304, burst: 455, plea: 530, morph: 590, end: 680};
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const ease = (f: number, a: number, b: number, from = 0, to = 1) => {
@@ -33,29 +39,17 @@ const ease = (f: number, a: number, b: number, from = 0, to = 1) => {
   return from + (to - from) * (1 - Math.pow(1 - t, 3));
 };
 
-// Dr. Smiley, drawn exactly as the app draws him (features/smiley-engine.js,
-// drSmileyArt): his head, one face frame from the strip, his two brows.
+// Dr. Smiley's face frames, in the order of the strip (features/smiley-engine.js).
 const FACES = ['rest', 'blink1', 'blink2', 'shut', 'wink1', 'wink2', 'wink', 'smile1', 'smile2', 'smile', 'laugh1', 'laugh2', 'laugh', 'laughB', 'lookL', 'lookR', 'love', 'sleep',
   'halfL', 'halfR', 'lookU', 'lookD', 'lookUL', 'lookUR', 'lookDL', 'lookDR', 'surprised', 'sad', 'worried', 'doubt'];
-const FW = 151, FH = 111;
-const Smiley: React.FC<{face: string; size: number; tilt?: number; lift?: number; brow?: number}> = ({face, size, tilt = 0, lift = 0, brow = 0}) => {
-  const i = Math.max(0, FACES.indexOf(face));
-  return (
-    <svg viewBox="4 4 112 112" width={size} height={size} style={{overflow: 'visible', transform: `translateY(${-lift}px) rotate(${tilt}deg)`, transformOrigin: '50% 90%'}}>
-      <image href={staticFile('drsmiley/base.webp')} x="14" y=".8" width="106" height="132.5" preserveAspectRatio="none" />
-      <svg x="31.667" y="47.617" width="66.692" height="49.025" viewBox={`0 0 ${FW} ${FH}`} preserveAspectRatio="none">
-        <image href={staticFile('drsmiley/face.webp')} x={-FW * i} y="0" width={FW * FACES.length} height={FH} preserveAspectRatio="none" />
-      </svg>
-      <image href={staticFile('drsmiley/brow-l.webp')} x="33.875" y={39.446 - brow} width="28.708" height="14.354" preserveAspectRatio="none" />
-      <image href={staticFile('drsmiley/brow-r.webp')} x="73.625" y={42.758 - brow} width="27.604" height="19.875" preserveAspectRatio="none" />
-    </svg>
-  );
-};
 
 // Which face he wears at a frame: the script's column "Screen".
 const seq = (f: number, start: number, frames: string[], hold = 3) => frames[Math.min(frames.length - 1, Math.floor((f - start) / hold))];
 function faceAt(f: number): string {
-  if (f >= T.fan + 10) return seq(f, T.fan + 10, ['laugh1', 'laugh2', 'laugh', 'laughB', 'laugh', 'laughB', 'laugh', 'laugh2', 'laugh1', 'smile']);
+  if (f >= T.morph - 8 && f < T.morph + 50) return seq(f, T.morph - 8, ['wink1', 'wink2', 'wink', 'wink', 'wink', 'wink', 'wink', 'wink', 'wink2', 'wink1', 'smile']);
+  if (f >= T.burst + 8) return seq(f, T.burst + 8, ['laugh1', 'laugh2', 'laugh', 'laughB', 'laugh', 'laughB', 'laugh', 'laughB', 'laugh', 'laugh2', 'laugh1', 'smile']);
+  if (f >= T.burst - 6) return 'surprised';
+  if (f >= T.orb + 24) return (f - T.orb) % 76 < 38 ? 'lookR' : 'lookL';
   if (f >= T.watch) return seq(f, T.watch, ['wink1', 'wink2', 'wink', 'wink', 'wink', 'wink', 'wink', 'wink2', 'wink1', 'smile']);
   if (f >= T.no - 6) return seq(f, T.no - 6, ['halfL', 'doubt'], 4);
   if (f >= T.thanks) return 'lookD';
@@ -120,13 +114,13 @@ const Clock: React.FC<{f: number}> = ({f}) => {
   const drop = spring({frame: f - T.clock, fps, config: {damping: 11, stiffness: 150, mass: 0.8}});
   // Real seconds from 4:00, then the False Friends cards cost twenty.
   const ticked = Math.max(0, (f - T.clock - 12) / fps);
-  const spent = ease(f, T.fan + 6, T.fan + 40, 0, 20);
+  const spent = ease(f, T.burst + 6, T.burst + 40, 0, 20);
   const left = 240 - ticked - spent;
-  const tag = interpolate(f, [T.fan + 6, T.fan + 14, T.fan + 100, T.fan + 116], [0, 1, 1, 0], clamp);
-  const hit = interpolate(f, [T.fan + 6, T.fan + 12, T.fan + 40], [0, 1, 0], clamp);
+  const tag = interpolate(f, [T.burst + 6, T.burst + 14, T.burst + 110, T.burst + 126], [0, 1, 1, 0], clamp);
+  const hit = interpolate(f, [T.burst + 6, T.burst + 12, T.burst + 40], [0, 1, 0], clamp);
   return (
     <div style={{position: 'absolute', right: 56, top: 84, width: 430, transform: `translateY(${(drop - 1) * 320}px) rotate(${(1 - drop) * -8}deg)`}}>
-      <div style={{padding: '24px 30px 26px', borderRadius: 30, background: 'rgba(12,18,32,.92)', border: `2px solid ${hit > 0.02 ? C.amber : C.line}`, boxShadow: `0 0 ${50 * hit}px rgba(255,181,71,${0.6 * hit})`}}>
+      <div style={{padding: '24px 30px 26px', borderRadius: 30, background: 'rgba(9,13,26,.78)', border: `2px solid ${hit > 0.02 ? C.amber : C.line}`, boxShadow: `0 0 ${50 * hit}px rgba(255,181,71,${0.6 * hit})`}}>
         <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 23, letterSpacing: 5, color: C.faint}}>NEXT ASSIGNMENT</div>
         <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4}}>
           <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 92, letterSpacing: -3, color: hit > 0.02 ? C.amber : C.ink, lineHeight: 1.05}}>{mmss(left)}</span>
@@ -142,33 +136,79 @@ const Clock: React.FC<{f: number}> = ({f}) => {
 
 export const SMILEY_CLOCK_FRAMES = T.end;
 
+// Everything the stage needs to draw one frame.
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+function stageAt(f: number, fps: number): Frame {
+  const push = spring({frame: f - T.watch, fps, config: {damping: 14, stiffness: 90}});
+  const into = spring({frame: f - T.orb, fps, config: {damping: 16, stiffness: 70}});
+  const grow = spring({frame: f - T.orb, fps, config: {damping: 10, stiffness: 80, mass: 0.9}});
+  const out = spring({frame: f - T.burst - 2, fps, config: {damping: 17, stiffness: 110}});
+  const pop = ease(f, T.burst, T.burst + 7);
+  const nod = f >= T.no && f < T.no + 20 ? Math.sin(((f - T.no) / 20) * Math.PI * 2) * -3 : 0;
+  const lean = 5 * interpolate(f, [T.watch, T.watch + 8, T.watch + 30, T.watch + 44], [0, 1, 1, 0], clamp);
+  const shake = f >= T.burst + 8 ? Math.sin((f - T.burst) / 3.2) * 1.6 * interpolate(f, [T.burst + 8, T.burst + 60], [1, 0], clamp) : 0;
+  const float = f >= T.orb && f < T.burst ? Math.sin((f - T.orb) / 23) * 14 * into : 0;
+  return {
+    t: f / fps,
+    flood: ease(f, T.flood, T.flood + 50),
+    dim: ease(f, T.burst, T.burst + 22),
+    flash: interpolate(f, [T.burst - 1, T.burst + 2, T.burst + 18], [0, 0.85, 0], clamp),
+    orb: [540, 830 + float, f >= T.burst + 7 ? 0 : 415 * grow * (1 + 0.22 * pop), 1 - pop],
+    smiley: {
+      cx: lerp(540, 270, out),
+      cy: lerp(lerp(465 + 35 * push, 815 + float, into), 270, out) + Math.sin(f / 19) * 4,
+      size: lerp(lerp(430 + 150 * push, 450, into), 300, out),
+      tilt: ((nod + lean + shake) * Math.PI) / 180,
+      face: Math.max(0, FACES.indexOf(faceAt(f))),
+      brow: f >= T.no && f < T.watch ? -0.8 : f >= T.watch && f < T.orb ? 1.6 : f >= T.burst - 6 && f < T.burst + 8 ? 2 : 0,
+    },
+    textX: 1080 - (f - T.orb - 4) * 22,
+    textA: interpolate(f, [T.orb + 4, T.orb + 22, T.burst - 10, T.burst], [0, 1, 1, 0], clamp),
+    p1: interpolate(f, [T.burst, T.burst + 62], [0, 1], clamp),
+    p2: interpolate(f, [T.morph, T.morph + 62], [0, 1], clamp),
+  };
+}
+
+const load = (file: string) => new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = staticFile(file); });
+
+// The canvas. It waits for the fonts and his pictures, then draws each frame
+// before the frame is photographed.
+const Picture: React.FC<{state: Frame}> = ({state}) => {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<Stage | null>(null);
+  const held = useRef(true);
+  const [ready, setReady] = useState(false);
+  const [handle] = useState(() => delayRender('the stage'));
+  useEffect(() => {
+    let gone = false;
+    Promise.all([load('drsmiley/base.webp'), load('drsmiley/face.webp'), load('drsmiley/brow-l.webp'), load('drsmiley/brow-r.webp'), fontsReady]).then(([base, face, browL, browR]) => {
+      if (gone || !canvas.current) return;
+      stage.current = new Stage(canvas.current, {base, face, browL, browR}, 'InterTight');
+      setReady(true);
+    });
+    return () => { gone = true; };
+  }, []);
+  useLayoutEffect(() => {
+    if (!ready || !stage.current) return;
+    stage.current.draw(state);
+    if (held.current) { held.current = false; continueRender(handle); }
+  }, [ready, state, handle]);
+  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
+  return <canvas ref={canvas} width={Math.round(W * dpr)} height={Math.round(H * dpr)} style={{position: 'absolute', left: 0, top: 0, width: W, height: H}} />;
+};
+
 export const SmileyClock: React.FC = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-
-  // The camera moves in on "Watch this." and he makes room for the cards.
-  const push = spring({frame: f - T.watch, fps, config: {damping: 14, stiffness: 90}});
-  const room = spring({frame: f - T.fan, fps, config: {damping: 18, stiffness: 120}});
-  const size = 430 + 150 * push - 250 * room;
-  const top = 250 - 40 * push - 110 * room;
-  const cx = 540 - 250 * room;
-  const breathe = Math.sin(f / 19) * 4;
-  const nod = f >= T.no && f < T.no + 20 ? Math.sin(((f - T.no) / 20) * Math.PI * 2) * -3 : 0;
-  const tilt = nod + 5 * interpolate(f, [T.watch, T.watch + 8, T.watch + 30, T.watch + 44], [0, 1, 1, 0], clamp) + (f >= T.fan + 10 ? Math.sin((f - T.fan) / 3.2) * 1.6 * interpolate(f, [T.fan + 10, T.fan + 50], [1, 0], clamp) : 0);
-  const brow = f >= T.no && f < T.watch ? -0.8 : f >= T.watch && f < T.fan ? 1.6 : 0;
+  const state = stageAt(f, fps);
 
   // The first exchange leaves as he says "Watch this."
   const talkOut = ease(f, T.watch - 4, T.watch + 14);
-  const watchOut = ease(f, T.fan - 4, T.fan + 12);
-  const glow = 0.35 + 0.35 * push;
+  const watchOut = ease(f, T.orb - 6, T.orb + 10);
 
   return (
     <AbsoluteFill style={{background: C.bg, overflow: 'hidden'}}>
-      <AbsoluteFill style={{background: `radial-gradient(900px 700px at ${cx}px ${top + size / 2}px, rgba(37,46,109,${glow}), transparent 70%), radial-gradient(600px 500px at 80% 100%, rgba(1,184,230,${0.08 + 0.1 * room}), transparent 70%)`}} />
-
-      <div style={{position: 'absolute', left: cx - size / 2, top: top + breathe}}>
-        <Smiley face={faceAt(f)} size={size} tilt={tilt} brow={brow} />
-      </div>
+      <Picture state={state} />
 
       <Clock f={f} />
 
@@ -186,22 +226,10 @@ export const SmileyClock: React.FC = () => {
       </div>
 
       {f >= T.watch ? (
-        <div style={{position: 'absolute', left: 0, right: 0, top: 1010, display: 'flex', justifyContent: 'center', opacity: 1 - watchOut, transform: `scale(${1 + 0.25 * watchOut})`}}>
+        <div style={{position: 'absolute', left: 0, right: 0, top: 1040, display: 'flex', justifyContent: 'center', opacity: 1 - watchOut, transform: `scale(${1 + 0.25 * watchOut})`}}>
           <Says text="Watch this." start={T.watch + 4} f={f} size={150} />
         </div>
       ) : null}
-
-      {/* The source card becomes four: the first thing he shows off. */}
-      {f >= T.fan ? FRIENDS.map((e, i) => {
-        const s = spring({frame: f - T.fan - i * 5, fps, config: {damping: 13, stiffness: 120, mass: 0.9}});
-        const rot = [-3, 2.5, -1.5, 3][i] * s;
-        const x = [-18, 22, -10, 16][i] * s;
-        return (
-          <div key={e.es} style={{position: 'absolute', left: 104 + x, top: 500 + (i * 286) * s + (1 - s) * 400, opacity: Math.min(1, s * 1.6), transform: `rotate(${rot}deg) scale(${0.7 + 0.3 * s})`, transformOrigin: '50% 0'}}>
-            <FriendCard e={e} full={Math.min(1, s)} width={872} />
-          </div>
-        );
-      }) : null}
 
       {f >= T.plea - 10 ? (
         <div style={{position: 'absolute', left: 0, right: 0, bottom: 96, display: 'flex', justifyContent: 'center'}}>

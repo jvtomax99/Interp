@@ -24,7 +24,9 @@ like `media/hub-promo.mp4`.
 
 `src/SmileyClock.tsx` is "Smiley vs the clock", a comedy video for the
 team, upright 1080 x 1920 (plan and words: `smiley-clock/SCRIPT.md`). So
-far it is the first 15 seconds. A half-size draft takes about 25 seconds:
+far it is the first 22 seconds. Its picture is drawn with WebGL
+(`src/smiley-clock/stage.ts`); the words and the clock are page elements
+over it. A half-size draft takes about 35 seconds:
 
 ```
 npx remotion render SmileyClock out/smiley-clock-look.mp4 --scale=0.5
