@@ -745,6 +745,25 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
 - Sizes as sent (gzip): `index.html` 331 KB of 1.05 MB, `app.css` 125 KB
   of 578 KB, `features/` and the lists about 900 KB before compression.
 
+## Private repository, and GitHub's second copy (2026-12-02)
+
+- GitHub Pages is on for this repository: `jvtomax99.github.io/Interp/`
+  serves the whole of `main`, the app and every note (`/AGENTS.md`,
+  `/CLAUDE.md`, `/docs/PLAN.md` all answered 200). `.vercelignore` only
+  covers Vercel. It rebuilt 217 times in 30 days. Off is a setting only
+  Jose can change (Settings, Pages, Source: None); he chose to leave it.
+- Vercel and a private repository: the "commit author must be the owner"
+  rule "does not apply to collaborators on personal Git accounts"
+  (vercel.com/docs/git, "Deploying private Git repositories"), and this
+  repository is on a personal account, so the robot's bump commit should
+  still deploy. From the page, not tried.
+- Test time is what private costs. GitHub Free includes $12 a month on
+  private repositories (2,000 minutes at $0.006); public is free. One
+  change is 141 billed minutes (#306: 70 on the pull request, 71 on
+  `main`). At least 397 full runs in the 30 days to 2026-12-02, about
+  28,000 minutes, about $168 a month (an estimate: every full run counted
+  as today's).
+
 ## Long dashes (2026-11-25)
 
 - On-screen wording has none; `site-front.cjs` reads every string in the
