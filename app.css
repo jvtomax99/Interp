@@ -7245,7 +7245,7 @@ html[data-theme="dark"] .ta-switch.is-calm[aria-checked="true"]{ background:var(
 .dcm-text{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
 .dcm-text b{ font-size:var(--fs-head); font-weight:650; letter-spacing:var(--tr-head); line-height:1.3; overflow-wrap:anywhere; }
 .dcm-text small{ font-size:var(--fs-foot); letter-spacing:var(--tr-sm); color:var(--ink-soft); }
-.dcm-chev{ flex:none; font-size:22px; line-height:1; color:var(--ink-faint); }
+.dcm-chev{ flex:none; font-size:var(--fs-t2); line-height:1; color:var(--ink-faint); }
 .dcm-remove{ align-self:stretch; min-height:44px; padding:0 var(--sp-4); border:0; border-top:1px solid var(--line-soft); background:none;
   font:inherit; font-size:var(--fs-foot); font-weight:550; letter-spacing:var(--tr-sm); color:var(--danger); text-align:left; cursor:pointer; }
 .dcm-remove:active, .dcm-remove.is-pressed{ background:var(--danger-soft); }
