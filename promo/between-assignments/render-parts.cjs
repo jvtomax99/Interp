@@ -1,13 +1,20 @@
-// Renders "Between assignments" as three parts at the same time and joins
-// them. Same picture and sound as `npm run between:render`, in less than
-// half the time on a machine where the picture is drawn by the processor (a
-// cloud session), because each part gets its own browser.
+// Renders "Between assignments" in pieces, three at a time, and joins them.
+// Same picture and sound as `npm run between:render`, in a third of the time
+// on a machine where the picture is drawn by the processor (a cloud session),
+// because each piece gets its own browser. The pieces are kept in
+// out/pieces/, so after a change only the stretch it touched is drawn again.
 //
-//   npm run between:parts                  full size, to out/between-assignments.mp4
-//   npm run between:parts -- --scale=0.5   a half-size draft
+//   npm run between:parts                    every piece, full size, to out/between-assignments.mp4
+//   npm run between:parts -- --only=7,8      those pieces again; the others are reused
+//   npm run between:parts -- --reuse         only the pieces that are not there yet
+//   npm run between:parts -- --join          no drawing: the sound laid under the pieces there are
+//   npm run between:parts -- --list          print the pieces and stop
+//   npm run between:parts -- --scale=0.5     a half-size draft (its pieces are kept apart)
+//   npm run between:parts -- --bed=out/bed.wav   a music track under the effects (see fit-bed.py)
 //
-// The parts are cut where the work is about equal. The cut points come from
-// the timeline, so they follow it when a beat moves.
+// The pieces are cut on the timeline's own beats, so the list follows it when
+// a beat moves. A piece drawn before a change to the code is reused as it is:
+// --only names the ones a change touched. If a beat moved, draw them all.
 const {spawn, execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,8 +22,19 @@ const esbuild = require('esbuild');
 
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'out');
-fs.mkdirSync(out, {recursive: true});
-const extra = process.argv.slice(2);
+const own = {only: null, reuse: false, join: false, list: false, bed: null};
+const extra = [];
+for (const a of process.argv.slice(2)){
+  if (a.startsWith('--only=')) own.only = a.slice(7).split(',').map(Number);
+  else if (a === '--reuse') own.reuse = true;
+  else if (a === '--join') own.join = true;
+  else if (a === '--list') own.list = true;
+  else if (a.startsWith('--bed=')) own.bed = path.resolve(a.slice(6));
+  else extra.push(a);
+}
+const scale = (extra.find((a) => a.startsWith('--scale=')) ?? '--scale=1').slice(8);
+const dir = path.join(out, 'pieces', `scale-${scale}`);
+fs.mkdirSync(dir, {recursive: true});
 const run = (args) => execFileSync('npx', args, {cwd: root, stdio: 'inherit'});
 
 // the beats, read from the timeline itself
@@ -24,29 +42,52 @@ const built = esbuild.buildSync({entryPoints: [path.join(root, 'src/between/time
 const mod = {exports: {}};
 new Function('module', 'exports', 'require', built.outputFiles[0].text)(mod, mod.exports, require);
 const {T} = mod.exports;
-// Measured in a cloud session with the cuts at the name and 28 frames into the flight: frames 0 to 949 took 596 s,
-// 950 to 1299 took 1183 s (3.4 s a frame: the heart, the brain and the flight are 220,000 points, 8 passes each),
-// 1300 to 1959 took 794 s. These cuts give the first part more and the slow middle less. Not yet timed.
-const cuts = [0, T.heart, T.fly + 48, T.end];
 
+// Where the pieces are cut, what each holds, and about what one of its frames costs (seconds, with three
+// browsers running in a cloud session): the sand, the heart and the city are 220,000 points, 8 passes a frame.
+const cuts = [
+  [0, 'the terminal', 0.6], [T.list, 'the list, first two words', 0.6], [T.item[2], 'the list, last two words', 0.7], [T.no, 'through the ring', 0.7],
+  [T.tunnel, 'the tunnel', 0.7], [T.title, 'the name, and the sand', 1.1], [T.heart + 44, 'the heart', 2], [T.burst, 'the burst', 2],
+  [T.fly, 'the city, first half', 2], [T.fly + 104, 'the city, second half', 2], [T.wall, 'the wall', 0.8], [T.kal, 'the kaleidoscope', 0.8], [T.black, 'the pager and the end card', 0.5],
+];
+const pieces = cuts.map(([from, what, cost], i) => {
+  const to = (i + 1 < cuts.length ? cuts[i + 1][0] : T.end) - 1;
+  return {n: i + 1, from, to, what, work: cost * (to - from + 1), file: path.join(dir, `${String(from).padStart(4, '0')}-${String(to).padStart(4, '0')}.mp4`)};
+});
+for (const p of pieces) p.draw = own.join ? false : own.only ? own.only.includes(p.n) || !fs.existsSync(p.file) : own.reuse ? !fs.existsSync(p.file) : true;
+if (own.list || own.join){
+  for (const p of pieces) console.log(`${String(p.n).padStart(2)}  frames ${String(p.from).padStart(4)} to ${String(p.to).padStart(4)}  ${p.what}${fs.existsSync(p.file) ? '' : '   (not drawn yet)'}`);
+  if (own.list) process.exit(0);
+}
+
+// the sound
 run(['esbuild', 'src/between/sound.ts', '--bundle', '--platform=node', '--format=cjs', '--outfile=out/sound.cjs', '--log-level=warning']);
-execFileSync('node', ['out/sound.cjs', 'public/between/sound.wav'], {cwd: root, stdio: 'inherit'});
+execFileSync('node', ['out/sound.cjs', 'public/between/sound.wav', '1', ...(own.bed ? [own.bed] : [])], {cwd: root, stdio: 'inherit'});
 
-const parts = cuts.slice(0, -1).map((from, i) => ({from, to: cuts[i + 1] - 1, file: path.join(out, `part-${i + 1}.mp4`)}));
+// the picture: three at a time, the longest jobs first
+const queue = pieces.filter((p) => p.draw).sort((a, b) => b.work - a.work);
 const started = Date.now();
-Promise.all(parts.map((p) => new Promise((done, fail) => {
-  const child = spawn('npx', ['remotion', 'render', 'BetweenAssignments', p.file, `--frames=${p.from}-${p.to}`, '--muted', '--log=error', ...extra], {cwd: root, stdio: 'inherit'});
-  child.on('exit', (code) => {
-    console.log(`frames ${p.from} to ${p.to}: ${code === 0 ? 'done' : 'failed'} after ${Math.round((Date.now() - started) / 1000)} s`);
-    code === 0 ? done() : fail(new Error(`part ${p.file} failed`));
-  });
-}))).then(() => {
-  // join the parts as they are (no second encode of the picture) and lay the sound under them
-  const list = path.join(out, 'parts.txt');
-  fs.writeFileSync(list, parts.map((p) => `file '${p.file}'\n`).join(''));
-  const final = path.join(out, 'between-assignments.mp4');
+const since = () => Math.round((Date.now() - started) / 1000);
+if (queue.length) console.log(`drawing ${queue.length} of ${pieces.length} pieces: ${queue.map((p) => p.n).sort((a, b) => a - b).join(', ')}`);
+const worker = async () => {
+  for (let p = queue.shift(); p; p = queue.shift()){
+    const part = p.file.replace(/\.mp4$/, '.part.mp4'), at = Date.now();
+    await new Promise((done, fail) => {
+      const child = spawn('npx', ['remotion', 'render', 'BetweenAssignments', part, `--frames=${p.from}-${p.to}`, '--muted', '--log=error', ...extra], {cwd: root, stdio: 'inherit'});
+      child.on('exit', (code) => (code === 0 ? done() : fail(new Error(`piece ${p.n} (frames ${p.from} to ${p.to}) failed`))));
+    });
+    fs.renameSync(part, p.file);              // a piece is only ever there whole
+    console.log(`piece ${p.n}, ${p.what}: ${Math.round((Date.now() - at) / 1000)} s (${((Date.now() - at) / 1000 / (p.to - p.from + 1)).toFixed(2)} s a frame); ${since()} s in`);
+  }
+};
+Promise.all([worker(), worker(), worker()]).then(() => {
+  const missing = pieces.filter((p) => !fs.existsSync(p.file));
+  if (missing.length) throw new Error(`not drawn yet: pieces ${missing.map((p) => p.n).join(', ')}. Run without --join.`);
+  // join the pieces as they are (no second encode of the picture) and lay the sound under them
+  const list = path.join(dir, 'pieces.txt');
+  fs.writeFileSync(list, pieces.map((p) => `file '${p.file}'\n`).join(''));
+  const final = path.join(out, scale === '1' ? 'between-assignments.mp4' : `between-assignments-${scale}.mp4`);
   run(['remotion', 'ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-i', 'public/between/sound.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', final]);
-  for (const p of parts) fs.unlinkSync(p.file);
   fs.unlinkSync(list);
-  console.log(`${final}: done in ${Math.round((Date.now() - started) / 1000)} s`);
+  console.log(`${final}: done in ${since()} s`);
 }).catch((e) => { console.error(e.message); process.exit(1); });
