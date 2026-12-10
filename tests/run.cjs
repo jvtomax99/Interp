@@ -51,6 +51,7 @@ const SUITES = [
   ['frame-meter.cjs',     'Smoothness meter: More, timer, stalls, results, saved runs'],
   ['site-front.cjs',      'The front door: link-preview card, canonical address, robots and sitemap, the 404 page, notes not served, a title per screen, Doctor Prep at 16px'],
   ['sound-alikes.cjs',    'Sound-Alikes: Home and tile, a speaker on every word, es-US voice, search, the drill heard not read, the lure counted'],
+  ['documents.cjs',       'Documents: More row, cards (thumbnail, language, pages) that take their own tap and open the pages in the photo viewer; search; owner-only Add and Remove; not ticked blank is refused; a real PDF becomes JPEG pages and a record'],
   ['classes.cjs',         'Classes: Home card, More row and tile open the library; first slide, length, Unchecked; Next, Back, keys and swipe; nothing plays untapped; Listen plays the slide\'s clip, Stop and moving on stop it; reading-size text, Spanish marked; 44px taps; sideways fills the screen; Continue; Back retraces'],
   ['dichos.cjs',          'Dichos: the list graded and whole, Home and tile, four groups, es-US speakers, search, the drill offers the trap and counts it'],
   ['voice-check.cjs',     'Voice and mic check: voices, record, speech to text, copy, mic released'],

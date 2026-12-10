@@ -290,6 +290,31 @@
   </div>
 </div>
 
+<!-- Documents: the owner adds a blank form (features/documents.js) -->
+<div class="overlay" id="docAddOverlay" onclick="if(event.target===this) closeAddDocument()">
+  <div class="modal dcm-sheet" role="dialog" aria-modal="true" aria-labelledby="dcmAddTitle">
+    <h3 id="dcmAddTitle">Add a document</h3>
+    <div class="field">
+      <label for="fDocFile">PDF or photos</label>
+      <div class="photo-field">
+        <label class="file-input-label" for="fDocFile">Choose file</label>
+        <input class="file-input-hidden" id="fDocFile" type="file" accept="application/pdf,image/*" multiple onchange="docFilesPicked(event)">
+        <span class="dcm-file-name" id="dcmFileName">No file chosen</span>
+      </div>
+    </div>
+    <div class="field"><label for="fDocTitle">Title</label><input id="fDocTitle" type="text" maxlength="120" placeholder="e.g. Advance directive (Spanish)"></div>
+    <div class="field"><label for="fDocLang">Language</label>
+      <select id="fDocLang"><option value="es">Spanish</option><option value="en">English</option><option value="both">Spanish and English</option></select>
+    </div>
+    <label class="dcm-blank"><input type="checkbox" id="fDocBlank"><span>This is a blank form. No patient&rsquo;s name, record number, date of birth or signature is on it.</span></label>
+    <p class="dcm-progress" id="dcmProgress" role="status" aria-live="polite"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="dcmCancel" onclick="closeAddDocument()">Cancel</button>
+      <button class="btn btn-primary" id="dcmSave" onclick="saveDocument()">Add document</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay dp-overlay" id="doctorDirDetailOverlay" onclick="if(event.target===this) closeDoctorDirDetail()">
   <div class="modal dp-page" id="doctorDirDetailModal" role="dialog" aria-modal="true" aria-label="Doctor"></div>
 </div>
@@ -707,6 +732,7 @@
 <script src="./features/account-sync.js"></script>
 <script src="./features/photo-adjust.js"></script>
 <script src="./features/link-check.js"></script>
+<script src="./features/documents.js"></script>
 <script>
 /* The opening (features/opening.js), decided before the first paint (the first script). */
 if(window.__opPlay){ try{ openingStart(); }catch(e){ document.documentElement.classList.remove('op-cover', 'op-on'); } }
@@ -5693,6 +5719,8 @@ function getToolTiles(){
     { id:'doctors',   name:'Doctors',              color:'#7C6A9C', icon: DOMAIN_ICONS.grid, count: null, label: '' },
     { id:'doctor-directory', name:'Doctor Directory', color:'#7C6A9C', icon: DOMAIN_ICONS.grid, count: DOCTOR_DIRECTORY.length, label: DOCTOR_DIRECTORY.length===1?'doctor':'doctors' },
     { id:'directory', name:'Link Directory',       color:'#8B7BAE', icon: DOMAIN_ICONS.link,  count: totalLinks, label:'links' },
+    // Blank hospital forms, page by page (features/documents.js).
+    { id:'documents', name:'Documents',            color:'#3F5E8C', icon: DOMAIN_ICONS.clipboard, count: DOCS.loaded ? DOCS.list.length : null, label: DOCS.list.length===1?'form':'forms' },
     { id:'notifications', name:'Notifications',   color:'#C2485C', icon: DOMAIN_ICONS.bell, count: null, label: '' },
     { id:'updates',   name:'Recent Updates',       color:'#B08D2A', icon: DOMAIN_ICONS.bell,   count: ACTIVITY.length, label: ACTIVITY.length===1?'update':'updates' },
     // Listed as a tool so it reaches the More sheet and the Home tools grid.
@@ -6253,9 +6281,9 @@ function closeGuideSection(){ guideSection = null; refreshGuideList(); }
 const GUIDE_POPULAR = ['name', 'notfound', 'offline', 'edit'];
 // Newest first. A new feature gets a card here; the oldest drops off (its answer stays).
 const GUIDE_NEWS = [
-  { id:'classes',     tone:'gd-n1', pin:'pins/education.webp',        eyebrow:'An LVAD teaching tomorrow?', title:'Classes: watch and hear a short class slide by slide, English then Spanish, with the text written out under each slide. First one: LVAD teaching' },
-  { id:'dichos',      tone:'gd-n2', pin:'pins/chat.webp',             eyebrow:'A dicho, or a doctor\'s idiom?', title:'Dichos: what 20 Spanish sayings really mean, and now 23 idioms doctors say, like out of the woods, with the Spanish to use and the word-for-word trap. Then drill them' },
-  { id:'offline',     tone:'gd-n3', pin:'pins/doctor-prep.webp',      eyebrow:'No signal by the bedside?', title:'A doctor, a tip or a doctor\'s team term saved with no signal is kept on your phone and sent when the signal is back' },
+  { id:'documents',   tone:'gd-n1', pin:'pins/notes.webp',            eyebrow:'Sight translating a form?', title:'Documents: read the hospital\'s blank forms page by page, zoom in on the wording. First one: the Spanish advance directive' },
+  { id:'classes',     tone:'gd-n2', pin:'pins/education.webp',        eyebrow:'An LVAD teaching tomorrow?', title:'Classes: watch and hear a short class slide by slide, English then Spanish, with the text written out under each slide. First one: LVAD teaching' },
+  { id:'dichos',      tone:'gd-n3', pin:'pins/chat.webp',             eyebrow:'A dicho, or a doctor\'s idiom?', title:'Dichos: what 20 Spanish sayings really mean, and now 23 idioms doctors say, like out of the woods, with the Spanish to use and the word-for-word trap. Then drill them' },
 ];
 // The "Asking Dr. Smiley" tile shows the Hub's mark, not his face: one Dr.
 // Smiley at a time, and the one on this page is in the search box.
@@ -7725,7 +7753,7 @@ const HOME_DOC_TITLE = document.title;
 const SCREEN_TITLES = { ask: 'Ask the Hub', doctors: 'Doctors', 'doctor-research': 'Doctor Prep', providers: 'Provider Pictures',
   directory: 'Link Directory', updates: 'Recent Updates', events: 'Training & Events', resources: 'Professional Resources',
   ethics: 'Code of Ethics', soundalikes: 'Sound-Alikes', dichos: 'Dichos', classes: 'Classes', class: 'Classes', memory: 'Memory trainer', 'team-access': 'Team access',
-  notifications: 'Notifications', trash: 'Recently deleted' };
+  notifications: 'Notifications', trash: 'Recently deleted', documents: 'Documents' };
 function syncDocTitle(){
   const id = activeCategory, cat = DATA && DATA.categories.find(c => c.id === id);
   const name = id === 'home' ? '' : cat ? cat.name : (SCREEN_TITLES[id] || (typeof ASK_SCREEN_NAMES !== 'undefined' && ASK_SCREEN_NAMES[id]) || '');
@@ -7761,6 +7789,9 @@ function render(opts){
   } else if(activeCategory === 'ethics'){
     addBtnHtml = '';
     searchPlaceholder = 'Search principles';
+  } else if(activeCategory === 'documents'){
+    addBtnHtml = isHubOwner() ? `<button class="btn btn-primary" onclick="openAddDocument()">+ Add document</button>` : '';
+    searchPlaceholder = 'Search documents';
   } else if(activeCategory === 'directory'){
     addBtnHtml = `<button class="btn btn-primary" onclick="openAddModal(true)">+ Add link</button>`;
     searchPlaceholder = 'Search links…';
@@ -8947,6 +8978,11 @@ function renderContent(){
     return;
   }
 
+  if(activeCategory === 'documents'){
+    content.innerHTML = renderDocuments(q);
+    return;
+  }
+
   if(activeCategory === 'directory'){
     content.innerHTML = renderDirectory(q);
     return;
@@ -9790,6 +9826,10 @@ function navigateBack(byButton){
   // The Back button from a doctor's page sends the photo and name home to the
   // card (Screen morph); the back swipe stays plain, as for tiles.
   if(openOverlay && byButton && openOverlay.id === 'doctorDirDetailOverlay'){ morphCloseDoctor(); return true; }
+  // Documents' add sheet stays while its pages upload (features/documents.js).
+  if(openOverlay && openOverlay.id === 'docAddOverlay' && typeof DOCS !== 'undefined' && DOCS.adding) return true;
+  // Documents' add sheet stays while its pages upload (features/documents.js).
+  if(openOverlay && openOverlay.id === 'docAddOverlay' && typeof DOCS !== 'undefined' && DOCS.adding) return true;
   if(openOverlay){ openOverlay.classList.remove('show'); return true; }
 
   // Back is history, full stop. It used to try to be clever: on a subgroup
@@ -11406,7 +11446,7 @@ const MOTIVATIONAL_QUOTES = [
 // simple touch, without needing to press and hold. Pointer events cover touch
 // and stylus; mouse still uses :hover.
 (function(){
-  const LIFTS = '.cls-card, .cls-nav, .cls-listen, .cls-wordlink, .cls-w-open, .cls-w-speak, .cls-btn, .lc-btn, .lc-use, .more-sub-back, .acct-pick-opt, .tg-back, .tg-brand, .tg-icon-btn, .tg-avatar, .link-pill, .ff-mode, .ff-chip, .sa-all, .ethics-filter-pill, .cp-tag, .activity-delete, .icon-btn, .dl-prep, .dd-detail-close, .home-sec-more, .home-sec-add, .gd-tour, .gd-face-btn, .gd-week-hide, .gd-show, .ask-mem-link, .ask-chip, .chat-reaction, .tc-attach, .sa-pair-say, .group-mark, .card-more, .domain-banner-more, .domain-add, .tr-swap, .home-feed-row, .tc-pinned-bar, .chat-quote, .head-action, .group-toggle, summary, .chat-link, ' + /* the small controls given press feedback 2026-11-04 (feel audit, phase 5; the rule is beside .tg-sync:active in app.css) */
+  const LIFTS = '.dcm-remove, .cls-card, .cls-nav, .cls-listen, .cls-wordlink, .cls-w-open, .cls-w-speak, .cls-btn, .lc-btn, .lc-use, .more-sub-back, .acct-pick-opt, .tg-back, .tg-brand, .tg-icon-btn, .tg-avatar, .link-pill, .ff-mode, .ff-chip, .sa-all, .ethics-filter-pill, .cp-tag, .activity-delete, .icon-btn, .dl-prep, .dd-detail-close, .home-sec-more, .home-sec-add, .gd-tour, .gd-face-btn, .gd-week-hide, .gd-show, .ask-mem-link, .ask-chip, .chat-reaction, .tc-attach, .sa-pair-say, .group-mark, .card-more, .domain-banner-more, .domain-add, .tr-swap, .home-feed-row, .tc-pinned-bar, .chat-quote, .head-action, .group-toggle, summary, .chat-link, ' + /* the small controls given press feedback 2026-11-04 (feel audit, phase 5; the rule is beside .tg-sync:active in app.css) */
     '.cp-play, .cp-3d, .cp-exam, .cp-key, .cp-folk, .cp-folk-no, .mastery-go, .study-mode, .quiz-option, .conf-btn, .mem-chunk, .mem-seg button, .mem-flag-chip, .home-tile, .qa-tile, .qa-card, .card, .domain-family, .folder-tile, .domain-chip, .home-search, .subgroup-pill, .subgroup-pill-all, .crumb-up, .smw, .sec-fold-toggle, .sec-fold-open, .dt-tile, .tg-sync, .tc-icon-btn, .tc-send, .tc-photo, .ask-do-btn, .ask-stop, .ds-mode-seg button, .mem-opts button, .tc-chan, .place-row, .place-row-edit, .place-field, .group-icon-pick, .dp-ib, .dp-go, .dp-rb, .dp-say, .dp-wide, .dp-navy-btn, .dp-tip, .home-promo-btn, .dt-act, .dl-card, .dl-add, .dl-tidy, .dl-need, .dl-sortmenu, .dl-recent-btn, .dl-mine button, .dp-gl, .kb-mini, .credit-tag, .credit-btn';
   const HOLD_MS = 260;
   document.addEventListener('pointerdown', (e) => {
@@ -12855,7 +12895,7 @@ const MORE_GROUPS = [
   { key:'ask',       ids:['ask'] },
   { key:'study',     title:'Study',     ids:['practice', 'review', 'classes', 'falsefriends', 'soundalikes', 'dichos', 'ethics', 'events'] },
   { key:'doctors',   title:'Doctors',   open:'doctors', ids:['doctor-research', 'doctor-directory', 'providers', 'find-doctor', 'medifind'] },
-  { key:'reference', title:'Reference', ids:['__domains', '__resources', 'anatomy', 'directory', 'userguide', 'updates'] },
+  { key:'reference', title:'Reference', ids:['__domains', '__resources', 'anatomy', 'directory', 'documents', 'userguide', 'updates'] },
   { key:'you',       title:'You',       ids:['__account', 'notifications', '__opening', '__voice', '__meter', 'trash', 'team-access'] }
 ];
 const MORE_ELSEWHERE = ['translate', 'chat', 'doctors'];   // tabs, and the Doctors heading's Open
@@ -16149,7 +16189,7 @@ async function saveDomain(){
     return;
   }
 
-  const reserved = ['home','all','directory','providers','chat','notes','updates','practice','translate','events','review','userguide','anatomy'];
+  const reserved = ['home','all','directory','documents','providers','chat','notes','updates','practice','translate','events','review','userguide','anatomy'];
   const existingIds = DATA.categories.map(c=>c.id).concat(reserved);
   const base = slugify(name);
   let id = base, n = 2;

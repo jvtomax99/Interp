@@ -78,6 +78,9 @@ async function route(page, opts = {}) {
   // The features moved out of index.html (features/*.js, docs/split-index.md phase 3).
   await page.route(/^https:\/\/interp\.test\/features\/[\w-]+\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'application/javascript',
     body: fs.readFileSync(R + new URL(r.request().url()).pathname.slice(1)) }));
+  // Documents (features/documents.js): the PDF reader, loaded only when the owner adds a PDF.
+  await page.route(/^https:\/\/interp\.test\/vendor\/pdfjs\/[\w.-]+\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'application/javascript',
+    body: fs.readFileSync(R + new URL(r.request().url()).pathname.slice(1)) }));
   // Classes (features/classes.js): the list and each class's text, from the checkout.
   await page.route(/^https:\/\/interp\.test\/classes\/[\w\/-]+\.json(\?.*)?$/, r => {
     const f = R + new URL(r.request().url()).pathname.slice(1);

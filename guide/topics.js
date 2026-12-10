@@ -123,7 +123,7 @@ const GUIDE_TOPICS = [
       <li><b>Ask the Hub</b> at the top.</li>
       <li><b>Study</b>: CoreCHI Practice, Term Review, False Friends, Sound-Alikes, Dichos, Code of Ethics, Training &amp; Events.</li>
       <li><b>Doctors</b>: Doctor Prep, Doctor Directory, Provider Pictures, Find a Doctor and MediFind. <b>Open</b> beside the heading shows the Doctors page.</li>
-      <li><b>Reference</b>: <b>Terminology domains</b> (every domain, as tiles), Professional Resources, 3D Body, Link Directory, this guide and Recent Updates.</li>
+      <li><b>Reference</b>: <b>Terminology domains</b> (every domain, as tiles), Professional Resources, 3D Body, Link Directory, Documents, this guide and Recent Updates.</li>
       <li><b>You</b>: your account, Notifications, the opening, the voice and mic check, the smoothness meter, Recently deleted.</li>
     </ol>
     <p>Translate and Chat are in the bar, so they aren't repeated here. A number appears only when something needs you: terms you've reviewed that are due again, or new trainings since you last looked. A ↗ means it opens a website.</p>` },
@@ -375,6 +375,26 @@ const GUIDE_TOPICS = [
     <p><b>Check yourself</b> (under the controls, and on the last slide) asks the class's own questions one at a time, in English and Spanish. Think of your answer, tap <b>Show answer</b>, then tap <b>I knew it</b> or <b>Not yet</b>. At the end you see how many you knew and the ones to look at again, with their answers. The result stays on this phone only, and the class's card shows your last one; nobody else sees it. <b>Go again</b> starts over.</p>
     <p>A class marked <b>Unchecked</b> hasn't been read yet by a clinician who knows the topic. It's general teaching, not the hospital's own material, so go by what the care team says in the room.</p>` },
 
+  { id:'documents', section:'prep', k:'documents document forms form blank form paper papers consent advance directive directiva anticipada declaracion de voluntad anticipada testamento vital living will poder power of attorney health care proxy pdf scan read page pages zoom sight translation sight translate traduccion a la vista hospital forms', q:'Where are the hospital forms (Documents)?', a:`
+    <p><b>More</b>, then <b>Reference</b>, then <b>Documents</b>. It holds blank hospital forms, like the Spanish advance directive (<i>Declaraci\u00f3n de voluntad anticipada</i>), so you can read the exact wording before or after you sight translate one.</p>
+    <ol>
+      <li>Tap a form. Its pages open one at a time.</li>
+      <li>Pinch or double-tap to zoom; drag to move around a zoomed page.</li>
+      <li>Swipe sideways for the next page. Swipe down or tap <b>\u2715</b> to close.</li>
+    </ol>
+    <p>The search box finds a form by its title. Documents needs a connection to open.</p>
+    <p>Only the Hub's owner adds or removes forms, and only blank ones: never a form with a patient's details on it. If a form you'd use is missing, ask in Team Chat.</p>` },
+
+  { id:'documents-add', section:'prep', k:'add document upload form pdf photos scan owner remove delete document camscanner pages blank', q:'How do I add a form to Documents? (owner)', a:`
+    <p>Only the Hub's owner sees <b>+ Add document</b>, at the top of <b>Documents</b>.</p>
+    <ol>
+      <li>Tap <b>+ Add document</b>, then <b>Choose file</b>: one PDF, or several photos (one per page, in order).</li>
+      <li>Check the title and pick the language.</li>
+      <li>Tick the box that it's a blank form. A form with a patient's name, record number, date of birth or signature can't go in the Hub.</li>
+      <li>Tap <b>Add document</b>. Your phone turns each page into a picture and uploads it; keep the Hub open until it says it's added. Up to 60 pages, and a PDF up to 25 MB.</li>
+    </ol>
+    <p><b>Remove</b> under a form deletes it and its pages for the whole team.</p>` },
+
   { id:'dichos', section:'prep', k:'dichos dicho refranes refran sayings saying proverbs proverb idioms idiom doctor doctors say patients say expressions phrases frases equivalents equivalencias english saying trap traps ojos que no ven out of sight out of mind meando fuera del tiesto barking up the wrong tree out of the woods hang in there rule out descartar keep an eye on it what does it mean render patient says crude drill practise study the list', q:'What is Dichos?', a:`
     <p>Sayings that don't translate word for word, both ways. <b>Patients say</b>: Spanish dichos like <i>Ojos que no ven, corazón que no siente</i>, with what each one really means and the English to say. Some English pairings people reach for sound right and mean something else: that one is <b>not</b> "out of sight, out of mind", it means "what you don't know can't hurt you". <b>Doctors say</b>: English idioms clinicians use, like "we're not out of the woods yet", with the Spanish to use and the word-for-word Spanish that misleads ("todavía no hemos salido del bosque").</p>
     <p>Open <b>Dichos</b> from Home or <b>More</b>, and pick <b>Patients say</b> or <b>Doctors say</b> at the top. The blue card plays one example: tap its speaker to hear it. Every saying and clinic line is read by a recorded natural voice (Mexican Spanish for patients, US English for doctors); one you've heard once plays with no signal too. <b>Drill</b> gives you ten (on Patients say, always with both traps in), and <b>Study the list</b> shows them all.</p>
@@ -586,7 +606,7 @@ const GUIDE_TOPICS = [
     <p><b>Adding or changing a term, or sending a chat message: also yes.</b> It's saved on your phone and sent up on its own the moment you have signal again. You don't have to remember to do anything.</p>
     <p><b>Saving a doctor, a tip on a doctor or a doctor's team term: yes too.</b> It shows on your phone right away, the message at the top counts it as waiting, and it's sent when the Hub is next open with a signal. The same on Wi-Fi that is connected but not working: after about 12 seconds the Hub stops waiting and keeps it. If a teammate changed the same thing on the same doctor while yours was waiting, the one that arrives last stays. Tips and team terms are added one by one, so nobody's are lost.</p>
     <p><b>Dr. Smiley: partly.</b> He can still open your briefing, your practice and a term's glossary entry. Other questions wait on the phone and are asked by themselves once you're back online. Tapping <b>New</b> on Ask's banner (a new conversation) drops the ones still waiting.</p>
-    <p>Translate, Doctor Prep and Look up need a connection. So do a few things the Hub can't hold on the phone yet: saving a provider, an event, a photo or a file, deleting a chat message, and joining duplicate doctors. Offline the Hub says so and leaves the form open with what you typed.</p>` },
+    <p>Translate, Doctor Prep, Look up and Documents need a connection. So do a few things the Hub can't hold on the phone yet: saving a provider, an event, a photo or a file, deleting a chat message, and joining duplicate doctors. Offline the Hub says so and leaves the form open with what you typed.</p>` },
 
   { id:'waiting', section:'trouble', k:'offline waiting sync unsent pending saved not sent stuck sending', q:'It says “Offline: 1 change waiting”', a:`
     <p>That's the app being honest with you. Your change is <b>saved on this phone</b> and is waiting for a connection.</p>
