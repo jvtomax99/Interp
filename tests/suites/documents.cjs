@@ -119,6 +119,53 @@ const cards = page => page.evaluate(() => [...document.querySelectorAll('.dcm-ca
     await wait(400);
     const gone = await page.evaluate(() => ({ db: !!__DB['hub-documents'].ad, listed: DOCS.list.some(x => x.id === 'ad'), deletes: (__UPLOADS.deletes || []).slice() }));
     ok(!gone.db && !gone.listed, 'Remove deletes the record and takes it off the screen', gone);
+    ok(gone.deletes.includes('attachments/documents/ad/p01.jpg') && gone.deletes.includes('attachments/documents/ad/p02.jpg'), 'and its two page files after it', gone.deletes);
+
+    // Photos, one per page; and a failed upload takes its pages back down.
+    const jpg = fs.readFileSync(require('path').resolve(__dirname, '../../hero.jpg'));
+    await page.evaluate(() => openAddDocument());
+    await page.setInputFiles('#fDocFile', [{ name: 'p1.jpg', mimeType: 'image/jpeg', buffer: jpg }, { name: 'p2.jpg', mimeType: 'image/jpeg', buffer: jpg }]);
+    await page.evaluate(() => { document.getElementById('fDocBlank').checked = true; __UPLOADS.puts.length = 0; __UPLOADS.deletes.length = 0; });
+    const fileLine = await page.evaluate(() => document.getElementById('dcmFileName').textContent);
+    ok(fileLine === '2 photos, one page each', 'two photos read as two pages', fileLine);
+    await page.evaluate(() => saveDocument());
+    await page.waitForFunction(() => !DOCS.adding, null, { timeout: 30000 }).catch(() => {});
+    const ph = await page.evaluate(() => { const d = DOCS.list.find(x => x.title === 'p1'); return { n: d && d.pages.length, w: d && d.pages[0].w, puts: __UPLOADS.puts.length }; });
+    ok(ph.n === 2 && ph.puts === 2 && ph.w <= 1600, 'photos become a 2-page document, never wider than 1600px', ph);
+    await page.evaluate(() => openAddDocument());
+    await page.setInputFiles('#fDocFile', PDF);
+    await page.evaluate(() => { document.getElementById('fDocBlank').checked = true; __UPLOADS.puts.length = 0; __UPLOADS.deletes.length = 0; });
+    // The second page's upload fails: the first comes back down, nothing is saved, the sheet says why.
+    await page.evaluate(() => { const st = storage; const realRef = st.ref.bind(st); let n = 0;
+      st.ref = () => { const r = realRef(); const realChild = r.child.bind(r);
+        r.child = p => { const c = realChild(p); const realPutFn = c.put.bind(c);
+          c.put = (b, m) => { n++; if (n === 2) { const e = new Error('x'); e.code = 'storage/unknown'; const pr = Promise.reject(e); pr.cancel = () => {}; return pr; } return realPutFn(b, m); }; return c; };
+        return r; };
+      window.__restoreStorage = () => { st.ref = realRef; }; });
+    const before = await page.evaluate(() => DOCS.list.length);
+    await page.evaluate(() => saveDocument());
+    await page.waitForFunction(() => !DOCS.adding, null, { timeout: 30000 }).catch(() => {});
+    const failed = await page.evaluate(() => ({ msg: document.getElementById('dcmProgress').textContent, open: document.getElementById('docAddOverlay').classList.contains('show'),
+      n: DOCS.list.length, deletes: __UPLOADS.deletes.slice(), save: document.getElementById('dcmSave').disabled }));
+    await page.evaluate(() => { __restoreStorage(); closeAddDocument(); });
+    ok(failed.open && /didn.t upload/.test(failed.msg) && failed.n === before && !failed.save, 'a failed page upload: nothing added, the sheet stays open and says why', failed);
+    ok(failed.deletes.some(p => /p01\.jpg$/.test(p)), 'the page already uploaded is deleted again', failed.deletes);
+    ok(page.__errors.length === 0, 'no page errors', page.__errors);
+    await ctx.close(); }
+
+  console.log('== the list can\'t be read');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone' });
+    await page.evaluate(() => {
+      const realColl = db.collection.bind(db); window.__docReads = 0;
+      db.collection = name => { const c = realColl(name); if (name === 'hub-documents') c.get = () => { __docReads++; const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; return Promise.reject(e); }; return c; };
+      setCategory('documents');
+    });
+    await wait(1500);
+    const r = await page.evaluate(() => ({ reads: __docReads, text: document.getElementById('content').textContent, retry: !!document.querySelector('.dcm-retry') }));
+    ok(r.reads === 1 && r.retry && /switched on/.test(r.text), 'a refused read is tried once, says so and offers Try again (no loop)', r);
+    await page.evaluate(() => document.querySelector('.dcm-retry').click());
+    await wait(600);
+    ok(await page.evaluate(() => __docReads) === 2, 'Try again reads once more', await page.evaluate(() => __docReads));
     ok(page.__errors.length === 0, 'no page errors', page.__errors);
     await ctx.close(); }
 

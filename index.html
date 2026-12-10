@@ -9826,6 +9826,10 @@ function navigateBack(byButton){
   // The Back button from a doctor's page sends the photo and name home to the
   // card (Screen morph); the back swipe stays plain, as for tiles.
   if(openOverlay && byButton && openOverlay.id === 'doctorDirDetailOverlay'){ morphCloseDoctor(); return true; }
+  // Documents' add sheet stays while its pages upload (features/documents.js).
+  if(openOverlay && openOverlay.id === 'docAddOverlay' && typeof DOCS !== 'undefined' && DOCS.adding) return true;
+  // Documents' add sheet stays while its pages upload (features/documents.js).
+  if(openOverlay && openOverlay.id === 'docAddOverlay' && typeof DOCS !== 'undefined' && DOCS.adding) return true;
   if(openOverlay){ openOverlay.classList.remove('show'); return true; }
 
   // Back is history, full stop. It used to try to be clever: on a subgroup

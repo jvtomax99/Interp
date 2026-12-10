@@ -33,18 +33,21 @@ function docValid(d){
 // the list changes a few times a year and 40 phones needn't hold it open.
 function loadDocuments(force){
   if(DOCS.loading) return DOCS.loading;
-  if(!force && DOCS.loaded && Date.now() - DOCS.fetchedAt < 60000) return Promise.resolve();
+  if(!force && DOCS.fetchedAt && Date.now() - DOCS.fetchedAt < 60000 && (DOCS.loaded || DOCS.error)) return Promise.resolve();
   const ready = typeof hubAuthReady !== 'undefined' ? hubAuthReady : Promise.resolve();
   DOCS.loading = ready.then(async () => {
     if(!db) throw new Error('no database');
     const snap = await db.collection(DOCS_COLL).get();
     const list = [];
-    snap.forEach(doc => { const d = { id: doc.id, ...doc.data() }; if(docValid(d)) list.push(d); });
+    hubRows(snap).forEach(d => { if(docValid(d)) list.push(d); });
     list.sort((a, b) => foldText(a.title).localeCompare(foldText(b.title)));
     DOCS.list = list; DOCS.loaded = true; DOCS.error = ''; DOCS.fetchedAt = Date.now();
-  }).catch(() => {
-    DOCS.error = navigator.onLine === false
+  }).catch(err => {
+    DOCS.fetchedAt = Date.now();   // a list already shown is not re-read for a minute
+    const refused = /permission|insufficient/i.test(String(err && (err.code || err.message) || ''));
+    DOCS.error = navigator.onLine === false || !db
       ? 'You’re offline. Documents open once you’re back online.'
+      : refused ? 'Documents isn’t switched on for this phone yet. Ask the Hub’s owner.'
       : 'Couldn’t load the documents. Check your connection and try again.';
   }).finally(() => {
     DOCS.loading = null;
@@ -56,7 +59,9 @@ function loadDocuments(force){
 function docPagesLabel(n){ return n + (n === 1 ? ' page' : ' pages'); }
 
 function renderDocuments(q){
-  loadDocuments();
+  // A failed read waits for Try again: loading again on every redraw looped
+  // (offline, the SDK never loads, db stays null: a frozen tab).
+  if(!DOCS.error || DOCS.loaded) loadDocuments();
   const owner = isHubOwner();
   const all = DOCS.list;
   const list = q ? all.filter(d => foldText(d.title).includes(q) || foldText(DOC_LANGS[d.lang] || '').includes(q)) : all;
@@ -67,7 +72,7 @@ function renderDocuments(q){
   if(!DOCS.loaded){
     if(DOCS.error){
       html += `<div class="empty"><div class="glyph">${ICON_PDF}</div>${escapeHtml(DOCS.error)}
-        <div><button class="btn btn-ghost dcm-retry" onclick="loadDocuments(true)">Try again</button></div></div>`;
+        <div><button class="btn btn-ghost dcm-retry" onclick="DOCS.error = ''; loadDocuments(true); renderContent();">Try again</button></div></div>`;
     } else {
       html += `<div class="empty dcm-loading" role="status"><div class="glyph">${ICON_PDF}</div>Loading documents…</div>`;
     }
@@ -90,12 +95,12 @@ function renderDocuments(q){
     const n = d.pages.length, first = d.pages[0];
     const meta = `${DOC_LANGS[d.lang] || 'Spanish'} · ${docPagesLabel(n)}`;
     html += `<div class="card dcm-card" style="animation-delay:${delay.toFixed(2)}s;">
-      <button type="button" class="dcm-open" onclick="openDocument('${escapeAttr(d.id)}', this)" aria-label="${escapeAttr(d.title + ', ' + meta)}">
+      <button type="button" class="dcm-open" onclick="openDocument(${jsArg(d.id)}, this)" aria-label="${escapeAttr(d.title + ', ' + meta)}">
         <span class="dcm-thumb"><img src="${escapeAttr(safeSrc(first.url))}" alt="" loading="lazy" decoding="async"></span>
         <span class="dcm-text"><b>${escapeHtml(d.title)}</b><small>${escapeHtml(meta)}</small></span>
         <span class="dcm-chev" aria-hidden="true">›</span>
       </button>
-      ${owner ? `<button type="button" class="dcm-remove" onclick="removeDocument('${escapeAttr(d.id)}')" aria-label="${escapeAttr('Remove ' + d.title)}">Remove</button>` : ''}
+      ${owner ? `<button type="button" class="dcm-remove" onclick="removeDocument(${jsArg(d.id)})" aria-label="${escapeAttr('Remove ' + d.title)}">Remove</button>` : ''}
     </div>`;
   });
   html += `</div>`;
@@ -106,7 +111,7 @@ function openDocument(id, el){
   const d = DOCS.list.find(x => x.id === id);
   if(!d) return;
   const n = d.pages.length;
-  const items = d.pages.map((p, i) => ({ url: p.url, w: p.w || 0, h: p.h || 0, title: d.title,
+  const items = d.pages.map((p, i) => ({ url: safeSrc(p.url), w: p.w || 0, h: p.h || 0, title: d.title,
     sub: `Page ${i + 1} of ${n}`, caption: '', key: d.id + ':' + i }));
   const card = el && el.closest ? el.closest('.dcm-card') : null;
   openPhotoViewer(items, 0, (card && card.querySelector('img')) || el);
@@ -196,11 +201,19 @@ async function docImageToPage(file){
 async function docPdfToPages(file, onPage){
   if(file.size > MAX_PDF_BYTES) throw new Error('That PDF is larger than 25 MB. Try compressing it or splitting it up.');
   docAddProgress('Opening the PDF…');
-  const lib = await docLoadPdfJs();
+  let lib;
+  try{ lib = await docLoadPdfJs(); }
+  catch(e){ throw new Error('The PDF reader didn’t load. Check your connection and try again.'); }
   const data = new Uint8Array(await file.arrayBuffer());
   const task = lib.getDocument({ data, isEvalSupported: false, enableXfa: false });
-  const pdf = await task.promise;
   try{
+    let pdf;
+    try{ pdf = await task.promise; }
+    catch(e){
+      throw new Error(/password/i.test(String(e && (e.name || '') + ' ' + (e.message || '')))
+        ? 'That PDF is locked with a password. Save an unlocked copy and try again.'
+        : 'Couldn’t open that PDF. It may be damaged; try exporting it again.');
+    }
     const n = pdf.numPages;
     if(n > DOCS_MAX_PAGES) throw new Error(`That PDF has ${n} pages. The most is ${DOCS_MAX_PAGES}.`);
     const pages = [];
@@ -224,10 +237,11 @@ async function docPdfToPages(file, onPage){
 }
 function docUploadPage(path, blob){
   const ref = storage.ref().child(path);
-  const put = ref.put(blob, { contentType: 'image/jpeg', customMetadata: { uid: myUid() } })
-    .then(snap => snap.ref.getDownloadURL());
+  const task = ref.put(blob, { contentType: 'image/jpeg', customMetadata: { uid: myUid() } });
+  const put = Promise.resolve(task).then(snap => snap.ref.getDownloadURL());
   let timer;
   const stall = new Promise((_, reject) => { timer = setTimeout(() => {
+    try{ if(task && task.cancel) task.cancel(); }catch(err){}
     const e = new Error('stalled'); e.code = 'storage/retry-limit-exceeded'; reject(e);
   }, DOCS_UPLOAD_MS); });
   return Promise.race([put, stall]).finally(() => clearTimeout(timer));
@@ -270,8 +284,8 @@ async function saveDocument(){
     for(let i = 0; i < pics.length; i++){
       docAddProgress(`Uploading page ${i + 1} of ${pics.length}…`);
       const path = `attachments/documents/${id}/p${String(i + 1).padStart(2, '0')}.jpg`;
+      uploaded.push(path);   // before the upload, so a stalled one that lands late is still cleaned up
       const url = await docUploadPage(path, pics[i].blob);
-      uploaded.push(path);
       pages.push({ url, path, w: pics[i].w, h: pics[i].h });
     }
     docAddProgress('Saving…');
@@ -285,10 +299,15 @@ async function saveDocument(){
   }catch(err){
     // Nothing half-added: pages already up are taken back down.
     uploaded.forEach(p => { try{ storage.ref().child(p).delete().catch(() => {}); }catch(e){} });
-    const msg = /^storage\//.test(String(err && err.code || '')) || /permission|insufficient/i.test(String(err && (err.code || err.message) || ''))
-      ? uploadErrorMessage(err, '', 'A page')
+    const code = String(err && err.code || '');
+    const msg = code.startsWith('storage/') ? uploadErrorMessage(err, '', 'A page')
+      : /permission|insufficient/i.test(code + ' ' + String(err && err.message || ''))
+        ? 'The database refused the document: its rules may not be updated yet. Nothing was added.'
+      : code.startsWith('ih/') ? 'This phone couldn’t keep the document to send later. Try again with a signal.'
       : (err && err.message) || 'Couldn’t add the document.';
     docAddProgress(msg, true);
+    // Closed while it ran (Back is held, but just in case): say it anyway.
+    if(!sheet.classList.contains('show')) showToast(msg);
   }finally{
     DOCS.adding = false;
     sheet.classList.remove('is-busy');
