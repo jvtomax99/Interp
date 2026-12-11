@@ -229,7 +229,6 @@ export const GROWS: {name: string; from: number; done: number}[] = [
 ];
 export const namedAt = (i: number) => (i < 27 ? NAMED.from + i * NAMED.each : NAMED.legs + (i - 27) * (BEAT / 2));
 export const PARTS = 2234;                                       // the pieces in the 3D Body (atlas/models/atlas.json)
-export const partsAt = (f: number) => Math.round(PARTS * eio(f, T.build + 2, T.build + 104));
 export function bodyCam(f: number){ const cam = bodyCamAt(f); return {...bodyView(cam), cam}; }
 export const apartAt = (f: number) => sp(f, T.explode, 14, 80, 1.1) * (1 - sp(f, T.back, 12, 170, 0.9));
 function bodyAt(f: number): Body {

@@ -5,7 +5,7 @@ import {bodyJson, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
 import {AREAS, H, Stage, W} from './between/stage';
-import {CAMPUS, CHART, CLOCK, COSTS, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEMS, LAST, SAY, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, bodyCam, camera, campusAt, ease, eio, leftAt, lerp, namedAt, partsAt, ramp, roomAt, shotAt, sp} from './between/timeline';
+import {CAMPUS, CHART, CLOCK, COSTS, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEMS, LAST, PARTS, SAY, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, bodyCam, camera, campusAt, ease, eio, leftAt, lerp, namedAt, ramp, roomAt, shotAt, sp} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
 // Wide, 1920 x 1080, 30 fps. An interpreter asks the Hub one word; the Hub
@@ -333,6 +333,9 @@ const BodyWords: React.FC<{f: number}> = ({f}) => {
   // the body growing: the count of its parts, and its systems ticked off
   const hudIn = ease(f, T.build + 4, T.build + 18) * (1 - ease(f, T.chart, T.chart + 14));
   const k = f - T.build;
+  // the count follows the picture: each system's pieces, by how far that system has spread from the heart
+  const grown = (at: number) => { const g = shotAt(at).body?.grow; return g ? json.heart.pieces + json.systems.reduce((n, x, i) => n + x.pieces * (g[i] ?? 0), 0) : 0; };
+  const parts = Math.round(PARTS * Math.min(1, grown(f) / grown(T.chart + 8)));
   // taken apart: what each figure is
   const apart = Math.min(1, Math.max(0, apartAt(f)));
   const feet = place(mvp, [0, 0, 0]);
@@ -356,7 +359,7 @@ const BodyWords: React.FC<{f: number}> = ({f}) => {
       {hudIn > 0.001 ? (
         <div style={{position: 'absolute', left: 104, top: 262, opacity: hudIn, transform: `translateX(${(1 - hudIn) * -30}px)`}}>
           <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 18, letterSpacing: 7, color: C.cyan}}>THE 3D BODY</div>
-          <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 176, lineHeight: 1, letterSpacing: -7, color: C.ink, fontVariantNumeric: 'tabular-nums', marginTop: 4}}>{partsAt(f).toLocaleString('en-US')}</div>
+          <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 176, lineHeight: 1, letterSpacing: -7, color: C.ink, fontVariantNumeric: 'tabular-nums', marginTop: 4}}>{parts.toLocaleString('en-US')}</div>
           <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 20, letterSpacing: 7, color: C.soft, marginTop: 2}}>PARTS</div>
           <div style={{marginTop: 26}}>
             {GROWS.map((g, i) => {

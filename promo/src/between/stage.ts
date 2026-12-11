@@ -51,7 +51,12 @@ export type Shot = {t: number; room?: Room; tunnel?: Tunnel; flight?: Flight; ti
 
 export type Faces = {sans: string; serif: string};
 export const GLASS_WORD = 'ONCE', GLASS_NUMBER = '11';
-const POINTS = 220000, PAIRS = 34;
+const POINTS = 220000;
+// Where each word pair hangs in the tunnel: angle round it, distance from its middle, place along it, height of its
+// card. Found by trying layouts against the camera's own path until no two words were ever over each other in the
+// picture (a word under another reads as a misspelling), so change these with the path, not by hand.
+const FLIGHT: number[][] = [[0.291, 405, 0.00081, 121], [2.7533, 344, 0.05339, 130], [5.2953, 333, 0.08755, 103], [7.5787, 506, 0.1368, 129], [9.7032, 381, 0.16921, 100], [12.3876, 721, 0.21007, 93], [16.4518, 676, 0.23505, 109], [16.817, 336, 0.2834, 101], [24.656, 339, 0.31317, 106], [26.4635, 360, 0.35043, 93], [28.1072, 333, 0.39893, 106], [26.7498, 697, 0.43516, 109], [31.7652, 647, 0.47751, 107], [31.4108, 425, 0.52283, 93], [33.6664, 650, 0.55917, 107], [41.1502, 615, 0.59058, 114], [38.4793, 398, 0.62206, 107], [45.7097, 390, 0.67664, 118], [48.25, 490, 0.71111, 118], [48.9102, 714, 0.7446, 120], [49.6984, 685, 0.77258, 119], [55.4922, 525, 0.82868, 96], [52.8019, 412, 0.85517, 93], [56.102, 522, 0.90242, 111], [60.0075, 589, 0.93385, 96], [60.3982, 716, 0.96779, 101]];
+const PAIRS = FLIGHT.length;
 // The glossary's own domains (the seed list in index.html), in lights on the towers.
 export const DOMAINS = ['GENETICS', 'ONCOLOGY', 'HEMATOLOGY', 'LEUKEMIA', 'CARDIAC', 'ENT', 'UROLOGY', 'ENDOCRINOLOGY', 'NEPHROLOGY', 'NEUROLOGY'];
 
@@ -173,9 +178,9 @@ export class Stage {
     }, {levels: true}).t;
 
     // ---- the flight: a card of light for each word, and one for what it means, hung under it
-    const fr = dice(31), cells = new Float32Array(PAIRS * 2 * 8);
+    const cells = new Float32Array(PAIRS * 2 * 8);
     for (let i = 0; i < PAIRS; i++){
-      const ang = i * 2.39996 + fr() * 0.5, far = 330 + fr() * 420, along = (i + fr() * 0.6) / PAIRS, high = 92 + fr() * 38, word = (i * 7) % 32;
+      const [ang, far, along, high] = FLIGHT[i], word = (i * 7) % 32;
       cells.set([ang, far, along, high, word, 0, 0, 0], i * 16);
       cells.set([ang, far, along, high * 0.6, word, 1, 1 + (i % 2), high * 0.84], i * 16 + 8);
     }

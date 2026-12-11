@@ -768,7 +768,7 @@ void main(){
   gl_Position = vec4(scr.x / 960. - 1., 1. - scr.y / 540., 0., 1.);
   vUv = (vec2(mod(word, 4.), floor(word / 4.) + aCell.y * 8.) + aCorner + .5) / vec2(4., 16.);
   vTint = aCell.z < .5 ? vec3(1., .97, .9) : (aCell.z < 1.5 ? vec3(.42, .86, 1.) : vec3(.76, .64, 1.));
-  vA = smoothstep(.7, .46, z) * smoothstep(0., .06, z) * uGainF * (aCell.z < .5 ? 1.25 : .95);
+  vA = smoothstep(.6, .42, z) * smoothstep(0., .06, z) * uGainF * (aCell.z < .5 ? 1.25 : .95);
 }`;
 export const FS_FLIGHT = `#version 300 es
 precision highp float;
