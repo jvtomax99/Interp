@@ -192,7 +192,7 @@ const List: React.FC<{f: number; lit: number}> = ({f, lit}) => {
   const inn = ease(f, T.list, T.list + 16);
   const away = eio(f, T.met + 2, T.met + 36);
   return (
-    <div style={{position: 'absolute', left: 70, top: 190, width: 690, padding: '38px 40px 30px', boxSizing: 'border-box', borderRadius: 26, transform: `translateY(${-away * 940}px) rotate(${-away * 5}deg)`, border: `1.5px solid rgba(255,255,255,${0.26 * lit})`, background: `rgba(52,34,128,${0.27 * lit})`, backdropFilter: lit > 0.01 ? `blur(${32 * lit}px) saturate(1.15)` : undefined, boxShadow: `0 30px 80px rgba(40,20,90,${0.22 * lit})`}}>
+    <div style={{position: 'absolute', left: 70, top: 190, width: 716, padding: '38px 40px 30px', boxSizing: 'border-box', borderRadius: 26, transform: `translateY(${-away * 940}px) rotate(${-away * 5}deg)`, border: `1.5px solid rgba(255,255,255,${0.26 * lit})`, background: `rgba(52,34,128,${0.27 * lit})`, backdropFilter: lit > 0.01 ? `blur(${32 * lit}px) saturate(1.15)` : undefined, boxShadow: `0 30px 80px rgba(40,20,90,${0.22 * lit})`}}>
       <div style={{opacity: inn, transform: `translateY(${(1 - inn) * 14}px)`}}>
         <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 17, letterSpacing: 6, color: lit > 0.5 ? 'rgba(244,246,250,.82)' : C.cyan}}>WHILE YOU’RE HERE</div>
         <div style={{fontFamily: SERIF, fontWeight: 400, fontVariationSettings: DISPLAY, fontSize: 58, lineHeight: 1.08, letterSpacing: -0.8, whiteSpace: 'nowrap', color: C.ink, marginTop: 14}}>Four more that don’t mean<br /><span style={{fontStyle: 'italic', fontVariationSettings: DISPLAY + ", 'WONK' 1"}}>what they look like:</span></div>
@@ -413,8 +413,8 @@ const BodyWords: React.FC<{f: number; cut: Cut}> = ({f, cut}) => {
         <div style={{position: 'absolute', left: 104, top: 226, opacity: hudIn, transform: `translateX(${(1 - hudIn) * -30}px)`}}>
           <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 21, letterSpacing: 8, color: C.cyan}}>THE 3D BODY</div>
           <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 250, lineHeight: '212px', letterSpacing: 0, color: C.ink, whiteSpace: 'nowrap', marginTop: 8}}>{parts.toLocaleString('en-US')}</div>
-          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 23, letterSpacing: 9, color: C.soft, marginTop: 6}}>PARTS</div>
-          <div style={{marginTop: 24}}>
+          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 23, letterSpacing: 9, color: C.soft, marginTop: 30}}>PARTS</div>
+          <div style={{marginTop: 12}}>
             {GROWS.map((g, i) => {
               const on = ease(k, g.from, g.from + 8), done = k >= g.done, tick = sp(f, T.build + g.done, 11, 220, 0.6);
               return (

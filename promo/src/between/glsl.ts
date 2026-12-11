@@ -987,14 +987,16 @@ void main(){
   vec2 p = PX;
   float dv = pow(uDive, 1.7);
   vec2 q = uTap + rot(.55 * dv) * (p - uTap) / exp(4.5 * dv);       // the camera goes in at the tap, turning a little
-  vec2 hd = q - uHead; float r = length(hd), a = atan(hd.y, hd.x);
+  vec2 hd = q - uHead; float r = length(hd);
   float kick = (uTaps.x >= 0. ? .05 * exp(-uTaps.x / 5.) : 0.) + (uTaps.y >= 0. ? .07 * exp(-uTaps.y / 5.) : 0.);
 
   // the room
   vec3 c = vec3(.011, .016, .046) * (1.25 - .85 * smoothstep(0., 1500., length(q - vec2(960., 560.))));
   c += grad(q * .8 + 300., uT) * .035;
-  // light from behind him: rays that turn slowly, and the ring
-  float rays = pow(fbm(vec2(a * 2.6 + uT * .12, r * .0016 - uT * .2)), 2.2) * exp(-r / 620.) * smoothstep(120., 420., r);
+  // light from behind him: rays that turn slowly, and the ring. The rays are read off a circle round his head and not
+  // off the angle itself: the angle starts again on his left, and a pattern read off it shows a line there.
+  vec2 circ = rot(uT * .046) * (hd / max(r, 1.)) * 2.6;
+  float rays = pow(fbm(circ + vec2(3.7, r * .0016 - uT * .2)), 2.2) * exp(-r / 620.) * smoothstep(120., 420., r);
   c += vec3(.2, .62, 1.) * rays * 1.5 * uHalo;
   float R = 452. * (uUnit / 1.5) * (1. + kick);
   vec3 gc = grad(q * 1.3, uT * 2.) * 1.25 + .12;

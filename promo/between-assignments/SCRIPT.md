@@ -9,7 +9,8 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
 - **Story:** an interpreter asks the Hub one word between assignments. The Hub answers in a
   second, then won't stop, while the time to the next assignment runs out. (Picked on a button.)
 - **No Dr. Smiley.** Two rounds with him were turned down: he made it a different kind of video.
-  It is abstract: shapes, type and light, the Hub as the voice (the cyan dot).
+  It is abstract: shapes, type and light, the Hub as the voice (the cyan dot). (Taken back for
+  one scene in round 11: "After round 10", below.)
 - **Wide**, 1920 x 1080 at 30 fps, like the Reddit video. Not upright.
 - **The finish is the point.** The first cut (flat cards) and the second (Smiley in a glass
   ball) both "looked cheap next to theirs". The bar is their video, side by side.
@@ -30,13 +31,22 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   heart and the campus, about five seconds in all. (Picked on a button.) Round 9 below.
 - **After round 9 (2026-12-11):** a second cut near 60 seconds, kept beside the 81-second one so
   he can compare the two. (Picked on a button.) Round 10 below.
+- **After round 10 (2026-12-11):** "I like the 60 second one, but I want it to be more
+  impressive, better font, more cinematic, more over the top and better sound effects." Then,
+  while that was being built: "Also show, dr smiley and the brain." That takes back "No Dr.
+  Smiley" for one scene. He was told so in a line, and that the brain can stay without him if he
+  drags the look down again. Round 11 below. Only the short cut was drawn in round 11.
 
 ## What it is
 
-Two lengths, written in code: 81 seconds (2,441 frames), and a 60-second cut of the same
-picture (1,817 frames; "The 60-second cut", below). The picture is drawn by code from the app's own
-things: its false friends, its 3D Body (the anatomy the 3D Body tool shows) and its campus (filmed
+Two lengths, written in code: 88 seconds (2,649 frames), and a shorter cut of the same picture
+(2,025 frames, 67.5 seconds; the files still call it the 60-second cut, which it was until Dr.
+Smiley and his brain joined it; "The 60-second cut", below). The picture is drawn by code from
+the app's own things: its false friends, its 3D Body (the anatomy the 3D Body tool shows), Dr.
+Smiley (his own drawings), the HUMC Brain (filmed from its own page) and its campus (filmed
 from the campus's own page). Nothing is shot with a camera and nothing comes from a picture model.
+The long cut has not been drawn since round 9, when it was 81 seconds: `out/between-assignments.mp4`
+is that one, with the old lettering and without Dr. Smiley.
 The soundtrack is one generated music take with the video's own effects over it, Jose's pick
 after round 7. The music written in code is the second version of the same picture, and what
 the video plays when the take's file is not there (Sound, below).
@@ -44,21 +54,22 @@ the video plays when the take's file is not there (Sound, below).
 | File (`promo/src/`) | What it holds |
 |---|---|
 | `between/timeline.ts` | Every beat (`T`, in frames), every spoken line (`TERMINAL`, `SAY`, `LAST`), the clock's costs, the knocks (`HITS`), and the numbers each scene is drawn from at a given frame. Change the video's timing here. At its end, the two cuts: `LONG`, and `SHORT`, the 60-second one, as pieces of the long cut and their speeds. |
-| `between/glsl.ts` | The shaders: the gradient room and the glass ring, the tunnel, the word flight, the name in lights, the dust (the name, the heart, its burst, the city of lit windows), the 3D Body, the campus film's frame, the air over the avenue, the signs, the wall and kaleidoscope, the finishing pass. |
-| `between/stage.ts` | Runs the shaders: buffers, motion blur, bloom, one frame at a time. Also where the tunnel's words are laid out (`FLIGHT`: 26 pairs that never cross). |
+| `between/glsl.ts` | The shaders: the gradient room and the glass ring, the tunnel, the word flight, the name in lights, the dust (the name, the heart, its burst, the city of lit windows), the 3D Body, Dr. Smiley in the film's light, the brain film's frame, the campus film's frame, the air over the avenue, the signs, the wall and kaleidoscope, and the finishing pass (the lens: glow, halation, the wide streak, the light leak, the grade, grain). |
+| `between/stage.ts` | Runs the shaders: buffers, motion blur, bloom, one frame at a time. Also where the tunnel's words are laid out (`FLIGHT`: 26 pairs that never cross), and where Dr. Smiley is put together the way the app does it (his portrait, one of his 30 drawn faces, his two brows). |
 | `between/shapes.ts` | The shapes the dust takes: the heart and the city (towers, windows, the road and its heartbeat line, where the signs hang). The seeded dice. |
 | `between/anatomy.ts` | The 3D Body's numbers: where the heart is, the camera that looks at the body, where a point of the body falls in the picture (a label's line ends there). |
-| `between/data.ts` | Fetches what the video draws from the app (the body, the campus film) when a shot first needs it. |
+| `between/data.ts` | Fetches what the video draws from the app (the body, the campus film, the brain film, Dr. Smiley's four drawings) when a shot first needs it. |
 | `between/friends.ts` | 42 false friends copied from `falsefriends/list.js`, for the tunnel, the city's shop signs and the wall. |
 | `between/sound.ts` | The soundtrack, made from arithmetic and timed off `timeline.ts`: the effects, and the music unless a music track is handed to it. |
-| `BetweenAssignments.tsx` | The words over the picture: terminal, list, lockups, the body's chart and counter, the campus's badges and clock of the day, the clock, captions, pager, end card. One component draws either cut; `Root.tsx` lists both (`BetweenAssignments`, `BetweenAssignments60`). |
+| `BetweenAssignments.tsx` | The words over the picture: terminal, list, lockups, the body's chart and counter, Dr. Smiley's name and the count of his taps, the brain's counts and its label, the campus's badges and clock of the day, the clock, captions, the black bars, pager, end card. One component draws either cut; `Root.tsx` lists both (`BetweenAssignments`, `BetweenAssignments60`). |
 
 | Tool (`promo/between-assignments/`) | What it does |
 |---|---|
 | `make-body.cjs` | Packs the 3D Body for the video: the 2,234 pieces the tool shows (`atlas/models/`) and the 30 structures the Hub has a checked Spanish name for (`atlas/hub-catalogue.json`). Writes `public/between/body.bin` and `body.json`. |
 | `film-campus.cjs` | Films the campus: one frame for each of the campus section's 208 video frames, drawn by the campus's own page and posed from the timeline (camera, hour, how far each building is built). Writes `public/between/campus/` and `track.json`, which says where each roof is so the badges and fireworks hang on it. |
+| `film-brain.cjs` | Films the HUMC Brain: one frame for each of the brain section's 104 video frames, drawn by the brain's own page (`brain/index.html`, its own `data.json`), posed from the timeline. Writes `public/between/brain/` and `track.json` (the page's counts, and where each region is in each frame, so its label hangs on it). Stops if the page's counts are not the ones the video shows. Also copies Dr. Smiley's four drawings from `drsmiley/` to `public/between/smiley/`. 42 seconds. |
 | `fit-bed.py` | Cuts a music track to the video's beat, bar by bar. |
-| `render-parts.cjs` | Draws the video in 19 pieces (the 60-second cut in 15), three at a time, and joins them with the sound (`npm run between:parts`). |
+| `render-parts.cjs` | Draws the video in 21 pieces (the shorter cut in 17), three at a time, and joins them with the sound (`npm run between:parts`). |
 | `stills.cjs`, `sheet.py` | Single frames, and one labelled page of them. |
 
 One object carries the first half, as their orange ring does: **the ring**. It is the loading
@@ -77,8 +88,11 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
 - No bought pictures or models, and nothing from a picture model. The anatomy is BodyParts3D's,
   which the app already carries; the campus is the app's own.
 - No count of the false friends on screen: the list has about a hundred, the video uses 42. The
-  two counts it does show are the app's own: 2,234 parts in the 3D Body, 30 of them named in
-  Spanish.
+  counts it does show are the app's own: 2,234 parts in the 3D Body, 30 of them named in
+  Spanish, and the HUMC Brain's 95 parts, 806 connections and 1,330 named pieces (its page's own
+  `data.json`, measured 2026-10-25).
+- No new drawings of Dr. Smiley: he has the 30 faces the app has, and no others.
+- Not the second brain ("Your knowledge brain", `brain/you.html`). Only the HUMC Brain.
 
 ## Rules it keeps
 
@@ -88,6 +102,12 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
   does not hold.
 - No patient information, real or invented. The pager says where, never who.
 - The interpreter is never the butt of the joke. The Hub is: it can't stop.
+- Dr. Smiley moves only the way the app moves him: one of his drawn faces, his brows gliding
+  between the app's own poses, a tilt and a lift. Never a slide or a stretch
+  (`docs/features/dr-smiley.md`). What is added is light: the room's, on him and round him.
+- The HUMC Brain is a drawing of the app's code. While it is on screen the video says so in the
+  page's own words: "not patient data, not a medical image" (`docs/features/humc-brain.md`
+  asks every showing of it to keep that line).
 - The credits stay on screen while their material does: "3D Body data: BodyParts3D, © The
   Database Center for Life Science, CC BY 4.0" through the body (the licence asks for it), and
   "Map © OpenStreetMap contributors" over the campus.
@@ -116,27 +136,32 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
 | 39 to 44 | The chart: a band of light scans down the body, then 30 parts get their labels, one every quarter of a beat, down both sides, each with a line to its part. | `• 30 parts, named in Spanish.` / `> that's 30 more words` / the 30 names, each in Spanish with the English beside it / clock: "30 names, in Spanish", 12 s |
 | 44 to 47 | With the hardest knock of the video the body comes apart into four figures side by side. | `• Exploded view.` / `> put it back` / MUSCLES · SKELETON · ORGANS · HEART AND VESSELS / clock: "an exploded view", 8 s |
 | 47 to 49 | The four close back into one body, which gathers into light. | `• Fine.` |
-| 49 to 55 | The app's campus from CoreCHI Practice, the camera swinging round its front. A whole day passes in three seconds: dawn, morning, afternoon, dusk, with a clock of the day. The five buildings (US Systems, Culture, Ethics, Terminology, Encounter) go up two floors at a time as it passes; at night each gets its gold "Finished" ribbon, one a beat, with fireworks. | `• Your campus grows as you practice.` / `> I really have to go` / `• Almost there.` / `• There.` / YOUR CAMPUS · CoreCHI Practice / clock: "your campus, a whole day", 20 s |
-| 55 to 56 | The camera drops to the street and runs up the drive past its row of lamps; the last lamp's light fills the picture. | |
-| 56 to 63 | The glossary as a city, on the music's drop. The camera flies down the avenue, one block a beat, banking: towers of lit windows in the domain colours, the domains' names in lights, false friends as shop signs, a heartbeat line down the road that flashes with each beat, a light at the far end. | `> you could have just said poisoned` / `• I did.` / clock: "the glossary, as a city", 12 s |
-| 63 to 67 | The light is a wall of word cards, seen at an angle, that turn over. Three times, two beats apart, the wall steps back and there are more of them. | `> I asked for ONE word` / `• Have them all.` / clock: "false friends, as a wall", 12 s |
-| 67 to 71 | The wall opens into a kaleidoscope. A light starts to write the name across it. The clock runs to 0:00. | `> please stop` / `• And now, the grand finale:` / clock: "a kaleidoscope", 6 s |
-| 71 to 72 | The picture breaks up and cuts to black. Silence. | |
-| 72 to 75 | The pager. | PAGER · INTERPRETER NEEDED / Emergency Department. Now. |
-| 75 to 76 | Black. | *Anyway.* |
-| 76 to 81 | The end card. A box ticks itself, with confetti. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING / intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
+| 49 to 53 | Dr. Smiley comes up out of the white: the app's own drawing of him, in the film's light, a ring of the gradient behind his head. He blinks, smiles, and looks up at his own head as he asks. A fingertip taps it twice, with a count beside it. The first startles him, the second makes him giggle (as he does in the app when he is petted), and the camera goes in through his forehead. | `• Oh, and I have a face.` / `• Double-tap my head.` / ASK THE HUB · DR. SMILEY · the Hub, in person / 1, 2 / clock: "Dr. Smiley, in person", 6 s |
+| 53 to 56 | Inside his head: the app's HUMC Brain, which is what the double-tap opens in the app. The camera backs out of it fast as it turns, holds, its light swelling on every beat, and at the end goes into its bright middle. | `• My brain. 806 connections.` / `> why did I tap that` / HUMC BRAIN · a count running up to 806 · CONNECTIONS · 95 parts of the app · 1,330 named pieces · the Hub's own code, drawn as a brain · not patient data, not a medical image / a label on the region his own code is in: DR. SMILEY, motor strip (the page's own names) / clock: "his brain, 806 connections", 9 s |
+| 56 to 62 | The app's campus from CoreCHI Practice, the camera swinging round its front. A whole day passes in three seconds: dawn, morning, afternoon, dusk, with a clock of the day. The five buildings (US Systems, Culture, Ethics, Terminology, Encounter) go up two floors at a time as it passes; at night each gets its gold "Finished" ribbon, one a beat, with fireworks. | `• Your campus grows as you practice.` / `> I really have to go` / `• Almost there.` / `• There.` / YOUR CAMPUS · CoreCHI Practice / clock: "your campus, a whole day", 20 s |
+| 62 to 63 | The camera drops to the street and runs up the drive past its row of lamps; the last lamp's light fills the picture. | |
+| 63 to 70 | The glossary as a city, on the music's drop. The camera flies down the avenue, one block a beat, banking: towers of lit windows in the domain colours, the domains' names in lights, false friends as shop signs, a heartbeat line down the road that flashes with each beat, a light at the far end. | `> you could have just said poisoned` / `• I did.` / clock: "the glossary, as a city", 12 s |
+| 70 to 74 | The light is a wall of word cards, seen at an angle, that turn over. Three times, two beats apart, the wall steps back and there are more of them. | `> I asked for ONE word` / `• Have them all.` / clock: "false friends, as a wall", 12 s |
+| 74 to 78 | The wall opens into a kaleidoscope. A light starts to write the name across it. The clock runs to 0:00. | `> please stop` / `• And now, the grand finale:` / clock: "a kaleidoscope", 6 s |
+| 78 to 79 | The picture breaks up and cuts to black. Silence. | |
+| 79 to 82 | The pager. | PAGER · INTERPRETER NEEDED / Emergency Department. Now. |
+| 82 to 83 | Black. | *Anyway.* |
+| 83 to 88 | The end card. A box ticks itself, with confetti. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING / intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
 
-**The clock.** It starts at 4:00, runs in real time and is charged for every stunt: 168 seconds
-of charges over 62 seconds of running, so it has 10 seconds left when the finale takes the rest.
-A shorter cut runs for less, so the charges are added up again each time (round 9 put the five
-seconds it took out onto the campus's charge).
+**The clock.** It starts at 4:00, runs in real time and is charged for every stunt: 161 seconds
+of charges over 69 seconds of running, so it has 10 seconds left when the finale takes the rest.
+A cut of another length runs for more or less, so the charges are added up again each time
+(round 9 put the five seconds it took out onto the campus's charge; round 11 made room for Dr.
+Smiley's 6 and his brain's 9 by taking a few seconds off most of the others). The timeline stops
+the build if either cut's clock is not between 8 and 13 seconds as the finale begins.
 
 **The beat.** One beat is 13 frames (138.46 a minute) and a bar is four. Bar lines fall every 52
 frames from frame 24, and from "No." on every big moment sits on one: "No." (544), through the
 ring (596), the tunnel (648), the name (752), the sand (856), the burst (960), the real heart
-(1012), the body (1064), its chart (1168), the exploded view (1324), the campus (1480), the dive
-(1636), the city (1688), the wall (1896), the kaleidoscope (2000), the name again (2052). A
-music track at that tempo therefore falls on the cuts without the video being touched.
+(1012), the body (1064), its chart (1168), the exploded view (1324), Dr. Smiley (1480), his
+brain (1584), the campus (1688), the dive (1844), the city (1896), the wall (2104), the
+kaleidoscope (2208), the name again (2260). A music track at that tempo therefore falls on the
+cuts without the video being touched.
 
 **The list speeds up.** The four words are not on that grid. They run 83, 69, 59 and 49 frames
 (`SPAN` in `timeline.ts`), each quicker than the last. Everything inside a word (its letters,
@@ -166,10 +191,40 @@ made for the length it is shown at, so this took a new film, not a faster playin
 
 **The knocks.** Each big moment jolts the picture (`HITS` in `timeline.ts`: how far it shakes,
 how hard it punches in, for how many frames). The four words knock harder one after another,
-"No." harder than any of them, and the exploded view hardest of all. The words that belong to
+and "No." hardest of all: round 11 made most of them harder ("No." from 26 pixels of shake to
+44, the name from 16 to 30), and a hard one now lets light in at a corner of the lens for a
+moment. The words that belong to
 the picture (the list, the lockups, the body's labels, the campus's badges) move with it; the
 terminal, the clock, the captions, the pager and the end card hold still, so there is always
 something to read.
+
+**The lettering, the bars and the lens (round 11).** He asked for a better font and a more
+cinematic picture. Three faces now, each with one job (`BetweenAssignments.tsx`, at the top):
+
+- **Big Shoulders**, tall narrow capitals, is every big word and every label with weight (the
+  Spanish words, DR. SMILEY, the counts, the pager's line). Being narrow, it lets a word stand
+  much taller in the same width than the old face did. Its figures are not all one width, so a
+  number that counts is set in cells and does not jump about.
+- **Fraunces** is the name on the end card and the Hub's own voice once it has left the
+  terminal: leaning, behind a dot of its blue. "No." is in it, 640 px high, across the whole
+  picture.
+- **Geist Mono** is what the interpreter types, and the small print.
+
+All three are open fonts (SIL Open Font Licence 1.1), each one file holding every weight, taken
+from the npm packages `@fontsource-variable/big-shoulders`, `fraunces` and `geist-mono` 5.3.1;
+the licence texts are beside the files in `public/fonts/`. The three faces before them (Inter
+Tight, Instrument Serif, JetBrains Mono) are gone from `promo/`. A bought face was not looked
+at: its files could not be kept in a public repository.
+
+The black bars of a cinema screen (138 px each, which leaves a picture 2.39 times as wide as it
+is high) close in at "Watch this." and open on the frame the body starts to grow, which wants
+the whole height (`barsAt`). While they are in, a caption sits on the lower one. The lens
+(`FS_POST` in `glsl.ts`) gained a warm halo round bright things, a wide blue streak through the
+brightest, a leak of light in one corner on the biggest hits, and a film grade; the colour
+fringing, the grain and the dark corners were there before. The pager fills most of the picture
+with two red beams turning behind it and the whole frame flushing red on each beep. The end
+card has 230 pieces of confetti where it had 90, a light that crosses the name once it has
+settled, and a ring that opens out of the tick.
 
 ## The 60-second cut
 
@@ -178,6 +233,10 @@ The long cut's is 53 seconds in 14 (the ring, the tunnel, the name, the drawn he
 the real heart, the body, its names, the exploded view, the body put back, the campus, the
 city, the wall, the kaleidoscope). This cut's is 32.5 seconds in 11, and the whole video is 60.6
 seconds (theirs: 55.4). The long cut stays as it is; this one is kept beside it.
+
+**Since round 11 it runs 67.5 seconds.** Dr. Smiley and his brain, two bars each, went into
+both cuts, and this one plays them as they are. Its show-off run is 39.5 seconds in 13 pieces
+now, and the long cut's 60 in 16. The table and the numbers below are round 11's.
 
 **It is an edit of the long cut, not a second video.** `SHORT` in `timeline.ts` is a list of
 pieces of the long cut, each with the speed it plays at; a piece can also go evenly from one
@@ -199,17 +258,19 @@ the build if one of this cut's big moments is off a bar line, if its clock is no
 | | *Left out:* the real heart's own bar. | "The real one.", the CORAZÓN tag and its counts go. The real heart stays: it comes out of the sparks as before, and the body grows from it at once. |
 | 30.3 to 32 | The body grows; the counter runs to 2,234. | At double speed: one bar instead of two. |
 | 32 to 35.5 | The 30 names. | At double speed while they are written in, easing to normal for the last of them; the finished chart is left up for a second. Two bars instead of three. |
-| | *Left out:* the exploded view. | With "put it back", the four figures closing and the body gathering into light: three bars. The cut from the chart to the campus is on the campus's own white flash. |
-| 35.5 to 40.7 | The campus. | The day at double speed again (one bar: the whole day in under two seconds). The night, its fireworks and the run up the drive as they were. |
-| 40.7 to 44.1 | The glossary as a city. | At double speed: two bars instead of four. |
-| 44.1 to 45.9 | The wall. | At double speed: one bar, a step back on each beat. |
-| 45.9 to 50.6 | The kaleidoscope, the finale, the break-up. | The same frames. |
-| 50.6 to 60.6 | Black, the pager, "Anyway.", the end card. | The same frames. |
+| | *Left out:* the exploded view. | With "put it back", the four figures closing and the body gathering into light: three bars. The cut from the chart to Dr. Smiley is on his own white flash. |
+| 35.5 to 42.4 | Dr. Smiley, and his brain. | The same frames: two bars each. |
+| 42.4 to 47.6 | The campus. | The day at double speed again (one bar: the whole day in under two seconds). The night, its fireworks and the run up the drive as they were. |
+| 47.6 to 51.1 | The glossary as a city. | At double speed: two bars instead of four. |
+| 51.1 to 52.8 | The wall. | At double speed: one bar, a step back on each beat. |
+| 52.8 to 57.6 | The kaleidoscope, the finale, the break-up. | The same frames. |
+| 57.6 to 67.5 | Black, the pager, "Anyway.", the end card. | The same frames. |
 
-**Its lines.** The three up to "No." are the long cut's. After it, 16 of the long cut's 22:
+**Its lines.** The three up to "No." are the long cut's. After it, 20 of the long cut's 26:
 `• Watch this.` / `> is that a heart?` / `• Corazón. In 3D.` / `• Too cute.` / `• It comes with a
-body.` / `• 30 parts, named in Spanish.` / `> that's 30 more words` / `• Your campus grows as you
-practice.` / `• Almost there.` / `• There.` / `> you could have just said poisoned` / `• I did.`
+body.` / `• 30 parts, named in Spanish.` / `> that's 30 more words` / `• Oh, and I have a face.`
+/ `• Double-tap my head.` / `• My brain. 806 connections.` / `> why did I tap that` / `• Your
+campus grows as you practice.` / `• Almost there.` / `• There.` / `> you could have just said poisoned` / `• I did.`
 / `> I asked for ONE word` / `• Have them all.` / `> please stop` / `• And now, the grand
 finale:`. The six that are not in it: "The real one.", "I have two minutes", "Exploded view.",
 "put it back", "Fine." and "I really have to go". His lines are typed faster here where the
@@ -217,15 +278,15 @@ picture leaves them less room (a line in `SAY` can carry its own `rate`); each s
 whole for 7 to 14 frames before it starts to go.
 
 **Its clock.** The same until "No." (3:20). After that it has 21 seconds less to run down by
-itself and two stunts fewer to charge for, so the nine that are left cost more: the tunnel 25
-seconds, the name 15, the drawn heart 15, the body 25, the names 15, the campus 25, the city
-20, the wall 15, the kaleidoscope 5. That is 160 seconds (the long cut's eleven: 140). It reads
-0:10 when the finale takes the rest, as the long cut's does, and it goes under 0:20 with the
-wall's charge.
+itself and two stunts fewer to charge for, so the eleven that are left cost more: the tunnel
+20 seconds, the name 10, the drawn heart 10, the body 20, the names 12, Dr. Smiley 8, his brain
+15, the campus 20, the city 18, the wall 14, the kaleidoscope 6. That is 153 seconds (the long
+cut's thirteen: 133). It has 11 seconds left when the finale takes the rest (the long cut's: 10).
 
 **The two cuts in it** that the long cut does not have are both covered by a flash that was
 there already: sparks, the real heart, the body's first frame (the body's own flash); the
-finished chart, the campus (the campus's own). Neither needed anything drawn for it.
+finished chart, Dr. Smiley (his own, out of which he comes up). Neither needed anything drawn
+for it.
 
 **What it was offered as, and what it is.** Jose's button said: drop the exploded view and the
 wall, trim four other pieces. The wall stayed, at double speed, because "I asked for ONE word" /
@@ -237,11 +298,13 @@ The real heart's own bar went instead, and more pieces were made faster than fou
 `between/sound.ts` makes two layers and mixes them:
 
 - **Effects**, always: key clicks under every typed letter, two or three soft notes when the Hub
-  speaks (13 short tunes for its 13 lines after "No."), a tick for each list row, air and hits on
+  speaks (16 short tunes for its 16 lines after "No."), a tick for each list row, air and hits on
   the moves, the heartbeat (every two beats, with the picture), a note for each of the body's
-  30 labels, bells for the campus's sunrise and for each finished building, fireworks, a block
-  of the city going by on each beat, the chopped break-up, true silence, the pager's beeps, a
-  calm chord for the end card.
+  30 labels, a ring of bells and a held chord for Dr. Smiley, a knock and a note for each tap on
+  his head, his giggle, the rush in through his forehead, a tick for every step of the brain's
+  count and a spark for every thought, bells for the campus's sunrise and for each finished
+  building, fireworks, a block of the city going by on each beat, the chopped break-up, true
+  silence, the pager's beeps and its rattle, a calm chord and a party popper for the end card.
 - **Music**: a bar for each of the four words, each bar quicker than the last, a chord held
   under his thanks that lets go before "No.", a build down the tunnel, a chord for the name, a
   held note under the drawn heart, a line that climbs faster and faster while the body grows,
@@ -305,6 +368,41 @@ bar lines and is like them: low before the line, the kick after it, and no more 
 chopped with the picture in the break-up and are digital silence from the cut to black until
 the pager. Jose was sent both after round 7 and kept the take.
 
+**The effects, rebuilt (round 11).** He asked for better sound effects. What changed, all of it
+still arithmetic in `sound.ts`:
+
+- **The hit** (`boom`) took the place of the old low drop at every big moment. Six things at
+  once: a note that falls to the bottom of hearing, rounded off so a phone plays its overtones; a
+  knock with its octave; the body of the blow, a burst of air between about 150 Hz and 1.3 kHz,
+  which is the part a small speaker can play; a crack; a rumble out to either side; air left
+  hanging in the room.
+- **New instruments:** a wall of low brass (`braam`: "No.", the name, the brain, the finale); a
+  shimmer of tiny high notes (`sparkle`: the name's lights, Dr. Smiley's ring, the brain, the
+  finale); a party popper for the end card's tick; a slide and a clunk as the black bars close;
+  the pager's motor rattling between its beeps; a fingertip's knock (`tap`). Rushing air
+  (`whoosh`) has a short sliding echo of itself, the hollow sweep of a plane overhead, and a
+  second lot of air heard only at the sides.
+- **The break-up** runs the sound down like a tape whose motor is cut, before it is chopped.
+- **Finishing.** Round 10 pressed every peak flat (clean to half scale, rounded above it). That
+  is what makes a hit loud, and pressed too far it crackles. Now a limiter goes first and
+  catches only what would be pressed too far: it looks five thousandths of a second ahead, turns
+  everything down in time for a peak that would pass one and a half times full scale, and lets
+  go over a tenth of a second. A first try this round with the limiter alone, set lower, was
+  cleaner and measured below round 10's level at most hits in the bands a phone plays, the
+  opposite of what he asked; that is why both are used. Under the three hits where the music is
+  fullest (the city, the wall, the finale) the music steps back by two decibels for a third of
+  a second, so the limiter has less to turn down there.
+- **Measured** against round 10's mix of the short cut (not by ear: the first 0.4 seconds of
+  each of the ten big hits, in six bands, and each section's level). Every section is louder:
+  "No." 1.2 dB up, the name 0.6, the burst 1.9, the body 1.0, the names 0.2, the campus 0.4, the
+  city 0.4, the wall 0.8, the kaleidoscope 0.6, the finale 0.7. Every hit is louder over all,
+  by 0.6 to 4.4 dB. Under 60 Hz nine of the ten have 1.3 to 6.3 dB more (the names' hit 0.8
+  less); between 150 and 500 Hz all have 0.8 to 4.1 more; in every other band each is within
+  1.1 dB of round 10's or above it. The mix peaks at -1.1 dB. The limiter turns down the wall
+  (2.1 dB), the finale (2.6), the city (1.2) and the names (0.4) and nothing else
+  (`BETWEEN_LIMITS=1` prints this), and 1.45% of samples are rounded off after it. Whether it
+  sounds better is for his ears: nothing here can listen.
+
 **The 60-second cut's sound** (`BETWEEN_CUT=60` in the environment; `npm run between:sound60`).
 Nothing is written twice. Every sound is still placed by the long cut's frame, and `at` moves it
 to where that moment falls in this cut; a sound whose moment was left out is not made, and one
@@ -314,15 +412,22 @@ in the long cut), because a tune played twice as fast is another tune.
 
 - **Its music.** The written music has no place in it after "No.": written to the long cut's
   bars, it would come out in pieces. So this cut wants the take, laid out again for it
-  (`--cut "544:1-8,960:12-13,1064:19-27"`). The take plays straight through from its second bar
-  for eight bars: its impact is on the name in lights, its two near-silent bars are under the
-  drawn heart, its swell is the burst, and its biggest hit is the frame the body starts to
-  grow. Then the two bars where its beat comes in, under the names. Then nine bars straight to
-  the cut to black, which puts the louder first beats it has in every other bar on the campus's
-  nightfall, the city, the wall and the finale, and its peak under the break-up, where the long
-  cut has it too. Two joins, and no bar is played twice (the long cut plays five twice). The
-  take's brighter bars begin a bar into the city, not on its first frame; if that ever wants
-  changing, `544:1-8,960:12-13,1064:20-24,1324:24-27` puts them on it, at the price of one bar
+  (`--cut "544:1-8,960:12-13,1064:6-9,1272:19-27"`). The take plays straight through from its
+  second bar for eight bars: its impact is on the name in lights, its two near-silent bars are
+  under the drawn heart, its swell is the burst, and its biggest hit is the frame the body
+  starts to grow. Then the two bars where its beat comes in, under the names. Then the music
+  stops for Dr. Smiley (round 11): four bars of the take played straight, its second
+  near-silent bar and its swell under him, so his taps and his giggle are heard, its biggest
+  hit on the frame his brain opens, and the bar after that hit under the brain. Three of those
+  bars the cut has played once already (under the heart, the burst and the body), nine seconds
+  earlier; the second hit is held back by the same 2 dB as the first. Then nine bars straight
+  to the cut to black, which puts the louder first beats it has in every other bar on the
+  campus's nightfall, the city, the wall and the finale, and its peak under the break-up, where
+  the long cut has it too. Three joins, each read 10 ms at a time: low level before the line,
+  the take's own downbeat after it, no step. If the stop for Dr. Smiley is not liked,
+  `544:1-8,960:12-17,1272:19-27` keeps the beat going under him and his brain and plays no bar
+  twice. The take's brighter bars begin a bar into the city, not on its first frame; if that
+  ever wants changing, `...,1272:20-24,1532:24-27` puts them on it, at the price of one bar
   played twice. `--gain 0.4020` is the gain the long cut's fitting printed, so the take is as
   loud in one cut as in the other.
 - **The dice.** Everything left to chance in the sound (a key's pitch, the hiss in a rush of
@@ -333,7 +438,8 @@ in the long cut), because a tune played twice as fast is another tune.
   cut picks the dice up where the long cut has them (`step` in `sound.ts`). It finds that out by
   running the same file once more as the long cut with `BETWEEN_DICE` set, which makes no sound
   file and only counts rolls: 6 seconds.
-- **Measured** (round 10; not by ear). Up to "No." and from the cut to black to the end, no
+- **Measured** (round 10; not by ear; round 11 checked the first sentence again, with both cuts
+  built over a bed, and it holds). Up to "No." and from the cut to black to the end, no
   sample differs from the long cut's sound (870,400 and 476,800 samples, both channels). The
   mix peaks at -1.1 dB with 1.02% of samples rounded off by the limiter (the long cut's: -1.1
   dB, 1.00%). Where the same scene plays, each section is within 2 dB of the long cut's; the
@@ -349,23 +455,30 @@ cd promo
 npm install
 node between-assignments/make-body.cjs      # the 3D Body, from atlas/models/
 node between-assignments/film-campus.cjs    # the campus film: 208 frames, about 12 minutes
+node between-assignments/film-brain.cjs     # the HUMC Brain's film, and Dr. Smiley's drawings: 104 frames, 42 seconds
 npm run between:render     # makes the sound, then writes out/between-assignments.mp4
 ```
 
-The body file and the campus film are made, not kept (`.gitignore`): the anatomy is already in
-the repo under `atlas/models/`, and the film is drawn by the campus's own page. The film needs
-what its header lists (Python, the checks' Playwright, three.js beside the campus's tools).
+The body file, the two films and the copies of Dr. Smiley's drawings are made, not kept
+(`.gitignore`): the anatomy is already in the repo under `atlas/models/`, his drawings under
+`drsmiley/`, and each film is drawn by the app's own page. The campus film needs what its header
+lists (Python, the checks' Playwright, three.js beside the campus's tools); the brain film needs
+only the checks' Playwright. It changes no file in `brain/`: it serves the page with six small
+changes made in memory (its own clock stopped, its own slow turning off, a black ground, its
+camera handed out to be posed), and stops with a message if the page's text no longer has the
+six lines it changes.
 `npm run between:sound` alone rewrites `public/between/sound.wav` (not kept either); run it
 after changing a beat, and before `npm run studio`.
 
 Full size is slow in a cloud session: the picture is drawn by the processor, 8 passes a frame
 for motion blur, about 2 seconds a frame where the dust or the body is. So use
-`npm run between:parts` there. It cuts the video into 19 pieces on the timeline's beats, draws
-three at a time, keeps them in `out/pieces/`, and joins them with the sound: 23 minutes on 4 cores
-at full size (1,365 seconds, measured 2026-12-11 on round 7's 92-second cut), or 7 minutes for a
-half-size draft (406 seconds). The slow pieces are the name in lights (about 6 seconds a frame: its rays are drawn 8
-times a frame) and the city (about 3). After a change,
-draw only what it touched:
+`npm run between:parts` there. It cuts the video into 21 pieces on the timeline's beats (19
+until round 11), draws three at a time, keeps them in `out/pieces/`, and joins them with the
+sound: 23 minutes on 4 cores at full size (1,365 seconds, measured 2026-12-11 on round 7's
+92-second cut), or 7 minutes for a half-size draft (406 seconds). Those times are from before
+round 11, whose lens finish costs more a frame ("The 60-second cut", below, has what round 11
+measured). The slow pieces are the name in lights (its rays are drawn 8 times a frame) and the
+city. After a change, draw only what it touched:
 
 ```
 npm run between:parts -- --list         # the pieces and their frames
@@ -374,7 +487,7 @@ npm run between:parts -- --join         # new sound only, no drawing (seconds)
 npm run between:parts -- --scale=0.5    # a half-size draft
 ```
 
-The two soundtracks, from the same drawn pieces:
+The two soundtracks, from the same drawn pieces (round 9's commands, for the 81-second cut):
 
 ```
 python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed9.wav --cut "544:0-6,908:6-16~,1480:19-22,1688:23-26,1896:23-27"
@@ -382,7 +495,17 @@ npm run between:parts -- --bed=out/music/bed9.wav --bed-from=544                
 npm run between:parts -- --join --name=between-assignments-written-score.mp4      # the written music
 ```
 
-**After changing the opening's length**, the fifteen pieces from the tunnel on can be kept. Three
+**The long cut after round 11 is not built yet.** Dr. Smiley and his brain put four bars into
+it at frame 1480, so everything from the campus on is 208 frames later than that `--cut` says,
+and `bed9.wav` is out of step with the picture from there. Before the long cut is drawn again
+the take has to be laid out for the new frames (a new `--cut`, with four bars found for Dr.
+Smiley and his brain, as the short cut's has), and all 21 pieces drawn, because the lettering,
+the black bars and the lens changed every frame. Its sound builds without an error both ways
+(88.3 seconds), and its written music has two new bars for the brain. None of that has been
+drawn, timed or measured.
+
+**After changing the opening's length**, the pieces from the tunnel on can be kept (fifteen of
+them when round 8 did it, seventeen now). Three
 things are counted from "No." so that every later frame comes out as it was first drawn: the
 picture's own clock (`KEPT` in `timeline.ts`: the shaders' time and each knock's dice), the
 swirl's wind-up (`WIND`), and the clock in the corner, which has to read 3:20 at "No." whatever
@@ -405,27 +528,34 @@ number. So the pieces before the change are kept and every piece from it on is d
 Take out whole bars (52 frames), so the big moments stay on bar lines; add the clock's charges
 up again; cut the take again; and if the campus's own length, camera or hours changed, film it
 again first. Round 9 did this (a bar out of the drawn heart, two out of the campus): the first
-six pieces kept, thirteen drawn again, 19 minutes.
+six pieces kept, thirteen drawn again, 19 minutes. Its command, when the list had 19 pieces
+(read today's numbers off `--list`):
 
 ```
 node between-assignments/film-campus.cjs                                                # if the campus changed
 npm run between:parts -- --only=7,8,9,10,11,12,13,14,15,16,17,18,19 --bed=out/music/bed9.wav --bed-from=544
 ```
 
-**The 60-second cut** is drawn the same way, in 15 pieces of its own (kept apart, in
+**The 60-second cut** is drawn the same way, in 17 pieces of its own (kept apart, in
 `out/pieces/short-scale-1/`):
 
 ```
-python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed60.wav --frames 1817 --fly 1220 --gain 0.4020 --cut "544:1-8,960:12-13,1064:19-27"
-npm run between:parts -- --cut=60 --bed=out/music/bed60.wav --bed-from=544 --borrow      # out/between-assignments-60.mp4
+python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed67.wav --frames 2025 --fly 1428 --gain 0.4020 --cut "544:1-8,960:12-13,1064:6-9,1272:19-27"
+npm run between:parts -- --cut=60 --bed=out/music/bed67.wav --bed-from=544      # out/between-assignments-60.mp4
 ```
 
-With `--borrow` its first three pieces and its last are the long cut's own files (they are the
-same frames), if the long cut has been drawn at that size, so 11 are drawn: 975 frames, about
-14 minutes on 4 cores (2,534 seconds of drawing between three browsers, measured 2026-12-11).
-`--list`, `--only`, `--join` and `--scale` work as they do for the long cut, and `stills.cjs` takes `--cut=60` anywhere after the scale. `npm run
-between:sound60` writes `public/between/sound60.wav` (the effects, and no music after "No."),
-which `npm run studio` needs for the short composition.
+All 17, 2,025 frames: 21 minutes on 4 cores (1,287 seconds, measured 2026-12-11; the name in
+lights is the slowest at 7.7 seconds a frame, the pager and the end card the fastest at 0.2).
+`--borrow` makes its first three pieces and its last the
+long cut's own files instead of drawing them (they are the same frames): round 10 drew 11 pieces
+that way, 975 frames in about 14 minutes. **Do not use it until the long cut has been drawn
+again**: the long cut's pieces in `out/pieces/` are round 9's picture, with the old lettering
+and no lens finish, and borrowing them would put that opening and that ending on the new
+middle. `--list`, `--only`, `--join` and `--scale` work as they do for the long cut, and
+`stills.cjs` takes `--cut=60` anywhere after the scale. `npm run between:sound60` writes
+`public/between/sound60.wav` (the effects, and no music after "No."), which `npm run studio`
+needs for the short composition. `bed60.wav` was round 10's layout, for the cut as it was at
+1,817 frames; it does not fit this one.
 
 That the borrowed pieces are the same picture was checked once by drawing them with the short
 composition as well. The terminal and the second half of the list came out as the long cut's
@@ -458,8 +588,19 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - The campus shows the hospital's name on its sign and banners, as the app does. If the video
   is posted outside the team, whether the camera should keep off them.
 - Whether it goes to `media/` or is posted anywhere.
-- Which cut is the one to show: 81 seconds, 60, or both (the long one for the team, the short
-  one to post).
+- Which cut is the one to show: the long one, the short one, or both (the long one for the
+  team, the short one to post). Since round 11 only the short one has the new look.
+- Dr. Smiley (round 11). He was taken out in round 3 and is back for two bars because Jose asked
+  for him. If he drags the look down again, the brain can stay without him: the chart's white
+  flash would open on the brain instead, and the two lines that set up the double-tap would go.
+- The short cut's length. It is 67.5 seconds with the two new scenes. Back to 60 means taking
+  seven seconds out somewhere: the two new scenes are 6.9 between them, and a bar anywhere else
+  is 1.7.
+- Whether the music should stop under Dr. Smiley, as it does now so his taps are heard, or keep
+  its beat through him (`--cut "544:1-8,960:12-17,1272:19-27"`, not tried by ear).
+- The long cut with round 11's look, Dr. Smiley and his brain: not drawn ("Build it", above).
+- Sound effects made by a model instead of arithmetic (ElevenLabs has one). Not tried: it would
+  spend his credits, and what it makes could not be kept in the repo.
 
 ## Rounds so far
 
@@ -525,3 +666,25 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    black on. The long cut itself was not touched: both its soundtracks build byte for byte as
    round 9's, and 19 stills of it drawn before and after this work are the same to the pixel.
    To Jose 2026-12-11.
+11. "I like the 60 second one, but I want it to be more impressive, better font, more cinematic,
+   more over the top and better sound effects", and then "Also show, dr smiley and the brain".
+   The short cut only. New lettering in three faces, black bars from "Watch this." to the body,
+   a lens with a halo, a streak, a light leak and a grade ("The lettering, the bars and the
+   lens", above). Bigger: "No." across the whole picture, harder knocks, a pager that fills the
+   frame with a beacon turning behind it, more than twice the confetti on the end card. The sound effects rebuilt ("The
+   effects, rebuilt", above): a new hit, low brass, shimmer, a popper, a pager's rattle, a tape
+   stop, and a limiter so the hits can be louder without crackling; measured louder than round
+   10's at every hit. Then two new scenes, two bars each, after the 30 names: Dr. Smiley comes
+   up out of a white flash, drawn from the app's own art, asks for a double-tap on his head and
+   gets two; the camera goes in through his forehead into the HUMC Brain, filmed from the app's
+   own page, with its own counts (806 connections, 95 parts, 1,330 named pieces) and its own
+   line that it is not patient data. That takes back round 3's "lose the cartoon Smiley" for
+   one scene. The cut is 67.5 seconds, and the take was laid out again with a stop for him. All
+   17 pieces were drawn again. The long cut has the same changes in its code and was not drawn.
+   Reading the finished video at full size, a frame for every worded moment, found no
+   misspelled word and three things the half-size stills had not shown, each fixed and its pieces drawn again: a straight
+   line in the light behind Dr. Smiley's name (his rays were read off an angle, which starts
+   again on his left; they are read off a circle now), the list's small "not ..." tags sitting
+   against the word before them (the list is 26 pixels wider), and the comma of the body's
+   count hanging into the word PARTS whenever the count began with a 1 (the label is 24 pixels
+   lower). To Jose 2026-12-11.

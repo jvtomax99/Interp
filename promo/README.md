@@ -25,20 +25,24 @@ like `media/hub-promo.mp4`.
 
 ## Between assignments
 
-`src/BetweenAssignments.tsx` is "Between assignments", a wide (1920 x 1080),
-81-second comedy video for the team: an interpreter asks the Hub one word
-and the Hub won't stop. There is a 60-second cut of it as well. The plan,
-the words, Jose's decisions and a table of which file holds what are in
-`between-assignments/SCRIPT.md`.
+`src/BetweenAssignments.tsx` is "Between assignments", a wide (1920 x 1080)
+comedy video for the team: an interpreter asks the Hub one word and the Hub
+won't stop. It comes in two lengths: 88 seconds, and a shorter cut of 67.5
+(the files still call that one the 60-second cut, which it was until Dr.
+Smiley and the HUMC Brain joined it). Only the shorter one has been drawn
+with the newest look; the long cut's last drawn file is an older, 81-second
+one. The plan, the words, Jose's decisions and a table of which file holds
+what are in `between-assignments/SCRIPT.md`.
 
 ```
 node between-assignments/make-body.cjs      # once: the app's 3D Body, packed for the video
 node between-assignments/film-campus.cjs    # once: the app's campus, filmed (about 12 minutes)
+node between-assignments/film-brain.cjs     # once: the app's HUMC Brain, filmed, and Dr. Smiley's drawings (42 seconds)
 npm run between:render     # makes the sound, then writes out/between-assignments.mp4
-npm run between:parts      # the same file, drawn in 19 pieces, three at a time, and joined
+npm run between:parts      # the same file, drawn in 21 pieces, three at a time, and joined
 npm run between:sound      # only the sound: public/between/sound.wav
-npm run between:parts -- --cut=60 --bed=out/music/bed60.wav --bed-from=544 --borrow
-                           # the 60-second cut: out/between-assignments-60.mp4
+npm run between:parts -- --cut=60 --bed=out/music/bed67.wav --bed-from=544
+                           # the shorter cut, in 17 pieces: out/between-assignments-60.mp4
 npm run between:sound60    # only its sound: public/between/sound60.wav
 ```
 
@@ -50,20 +54,29 @@ npm run between:sound60    # only its sound: public/between/sound60.wav
   the speed of each, and the composition `BetweenAssignments60` draws them
   with the same code, so a change to a scene changes both. Only its lines
   and its clock's charges are its own. It has no written music after "No.",
-  so it wants a fitted music track (`--bed`); `--borrow` takes its opening
-  and ending from the long cut's drawn pieces, which are the same frames
-  (11 pieces are left to draw: about 14 minutes on 4 cores).
-  `SCRIPT.md`, "The 60-second cut", has what it leaves out, what goes
-  faster and how its music is laid out.
-- Two of its sections are drawn from the app itself, and both are made,
-  not kept (`.gitignore`). `make-body.cjs` packs the 3D Body's 2,234
-  pieces from `atlas/models/` into `public/between/body.bin` (49 MB) with
-  the 30 Spanish names from `atlas/hub-catalogue.json`. `film-campus.cjs`
-  films the campus with the campus's own page, one frame for each of the
-  section's 208 video frames, into `public/between/campus/`; its header
-  lists what it needs (Python, the checks' Playwright, three.js beside the
-  campus's tools). Run it again after changing the campus's camera or
-  hours in the timeline.
+  so it wants a fitted music track (`--bed`). `--borrow` takes its opening
+  and ending from the long cut's drawn pieces, which are the same frames;
+  do not use it until the long cut has been drawn again, because those
+  pieces still have the old lettering. `SCRIPT.md`, "The 60-second cut",
+  has what it leaves out, what goes faster and how its music is laid out.
+- Four of its sections are drawn from the app itself, and what they load
+  is made, not kept (`.gitignore`). `make-body.cjs` packs the 3D Body's
+  2,234 pieces from `atlas/models/` into `public/between/body.bin` (49 MB)
+  with the 30 Spanish names from `atlas/hub-catalogue.json`.
+  `film-campus.cjs` films the campus with the campus's own page, one frame
+  for each of the section's 208 video frames, into
+  `public/between/campus/`; its header lists what it needs (Python, the
+  checks' Playwright, three.js beside the campus's tools). Run it again
+  after changing the campus's camera or hours in the timeline.
+  `film-brain.cjs` films the HUMC Brain the same way, with the brain's own
+  page and data (`brain/index.html`, `brain/data.json`), 104 frames into
+  `public/between/brain/`, and stops if the page's counts are not the ones
+  the video shows (95 parts, 806 connections, 1,330 named pieces). It also
+  copies Dr. Smiley's four drawings from `drsmiley/` to
+  `public/between/smiley/`; the video puts him together from them the way
+  the app does. It needs only the checks' Playwright. Run it again after
+  changing the brain section's camera or length, or when `brain/data.json`
+  changes.
 - The sound is written in code too (`src/between/sound.ts`) and reads the
   same timeline, so after changing a beat run `between:sound` again. The
   WAV is made, not kept: `.gitignore` leaves it out, and `between:render`
@@ -87,11 +100,12 @@ node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 544
 - In a cloud session the picture is drawn by the processor (about 2
   seconds a frame at full size where the dust or the body is) and one
   browser uses about one core. So use `between:parts` there
-  (`between-assignments/render-parts.cjs`): it cuts the video into 19
+  (`between-assignments/render-parts.cjs`): it cuts the video into 21
   pieces on the timeline's beats, draws three at a time, keeps them in
   `out/pieces/` and joins them with no second encode: 23 minutes
-  on 4 cores (1,365 seconds, measured 2026-12-11 on the 92-second cut;
-  the 81-second one has 312 fewer frames).
+  on 4 cores (1,365 seconds, measured 2026-12-11 on a 92-second cut,
+  before the lens finish of round 11, which costs more a frame; the
+  shorter cut's 2,025 frames took 21 minutes, 1,287 seconds).
   After a change, `-- --only=8,9` draws those pieces again and reuses the
   rest; `-- --join` only lays new sound under them; `-- --list` prints the
   pieces; `-- --bed=out/bed.wav --bed-from=544` lays a fitted music track
@@ -122,6 +136,12 @@ Credits for what the video shows and plays:
   the credit, so the video shows it while the body is on screen.
 - **The map under the campus:** © OpenStreetMap contributors, shown over
   the campus.
+- **Dr. Smiley and the HUMC Brain:** the app's own. His drawings are
+  `drsmiley/*.webp`; the brain is drawn by `brain/index.html` from
+  `brain/data.json`, with the app's own copy of three.js r128 (MIT,
+  `brain/three.LICENSE`), which only that page uses while it is filmed.
+  The brain is a drawing of the app's code, and the video says so while it
+  is on screen: "not patient data, not a medical image".
 - **The generated music take** (the soundtrack Jose picked): made
   2026-12-11 with ElevenLabs' music model on Jose's own Starter plan, for
   710 of his credits. No credit line is asked for. It is not in the repo;
@@ -130,11 +150,14 @@ Credits for what the video shows and plays:
   soundtrack is written in code and owes nothing to anyone; it is what
   plays when the take's file is not there.
 
-`public/` holds what the videos load. The fonts are Inter Tight, Instrument
-Serif and JetBrains Mono, all under the SIL Open Font Licence, copied from
-`hub-blend/fonts/`; Instrument Serif's upright cut came from the npm package
-`@fontsource/instrument-serif` 5.3.1 (same licence, text in
-`whats-new/fonts/OFL.txt`).
+`public/` holds what the videos load. The fonts are Big Shoulders (the big
+words and labels), Fraunces (the name, and the Hub's voice) and Geist Mono
+(what the interpreter types, and the small print): one variable file each,
+two for Fraunces (upright and italic), from the npm packages
+`@fontsource-variable/big-shoulders`, `@fontsource-variable/fraunces` and
+`@fontsource-variable/geist-mono`, all 5.3.1 and all under the SIL Open
+Font Licence 1.1. Each licence's text is beside its font in
+`public/fonts/` (`*-OFL.txt`).
 
 Licence (`node_modules/remotion/LICENSE.md`): free for individuals,
 non-profits and companies of up to three people; other for-profit
