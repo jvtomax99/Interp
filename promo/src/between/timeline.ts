@@ -384,37 +384,47 @@ function wallAt(f: number): Wall {
 // The knocks: a moment that lands hard shakes the whole picture (pixels) and streaks it out from the middle for a few frames.
 const HITS: {at: number; shake: number; punch: number; over: number}[] = [
   ...T.item.map((_, i) => ({at: wordAt(i, FLIP), shake: 12 + 3 * i, punch: 0.08 + 0.02 * i, over: 12})),      // each word harder than the last
-  {at: T.no, shake: 26, punch: 0.2, over: 13},
+  {at: T.no, shake: 44, punch: 0.3, over: 14},
   {at: T.tunnel + 38, shake: 13, punch: 0.2, over: 18},
-  {at: T.title, shake: 16, punch: 0.2, over: 16},
-  {at: T.burst, shake: 28, punch: 0.26, over: 16},
+  {at: T.title, shake: 30, punch: 0.3, over: 18},
+  {at: T.burst, shake: 36, punch: 0.3, over: 16},
   {at: T.real, shake: 20, punch: 0.2, over: 16},
-  {at: T.build, shake: 12, punch: 0.12, over: 14},
+  {at: T.build, shake: 22, punch: 0.2, over: 14},
   {at: T.explode, shake: 30, punch: 0.28, over: 18},
   {at: T.back, shake: 22, punch: 0.18, over: 14},
   {at: T.campus, shake: 0, punch: 0.3, over: 20},
   ...Object.values(CAMPUS.finish).map((n) => ({at: T.campus + n, shake: 9, punch: 0, over: 9})),
-  {at: T.fly, shake: 16, punch: 0.4, over: 22},
-  {at: T.wall, shake: 22, punch: 0.26, over: 16},
-  ...T.steps.map((at) => ({at, shake: 16, punch: 0.14, over: 12})),
-  {at: T.kal, shake: 14, punch: 0.2, over: 16},
-  {at: T.finale, shake: 20, punch: 0.18, over: 14},
+  {at: T.fly, shake: 22, punch: 0.4, over: 22},
+  {at: T.wall, shake: 30, punch: 0.3, over: 16},
+  ...T.steps.map((at) => ({at, shake: 20, punch: 0.16, over: 12})),
+  {at: T.kal, shake: 22, punch: 0.24, over: 16},
+  {at: T.finale, shake: 30, punch: 0.26, over: 14},
 ];
 function knock(f: number){
-  let x = 0, y = 0, punch = 0;
+  let x = 0, y = 0, punch = 0, leak = 0;
   for (const h of HITS){
     const k = f - h.at;
     if (k < 0 || k > h.over * 2) continue;
     const e = Math.exp((-3 * k) / h.over);
     const dice = h.at + KEPT;
     x += h.shake * e * Math.sin(k * 2.9 + dice); y += h.shake * e * Math.cos(k * 3.7 + dice * 1.3); punch += h.punch * e;
+    if (h.punch >= 0.2) leak += h.punch * Math.exp((-1.6 * k) / h.over);      // a hard one lets light in at the edge of the lens, and that lingers
   }
-  return {shake: [x, y] as [number, number], punch};
+  return {shake: [x, y] as [number, number], punch, leak: Math.min(1, leak * 2.2)};
 }
+// The lens every shot is seen through: streaks of light sideways off whatever is brightest, a warm ring round it, and
+// the film's colour (cool in the dark, warm in the light). A shot says only where it wants more or less of one.
 const post = (f: number, o: Partial<Post>): Post => {
   const k = knock(f);
-  return {bloom: [0, 0], thr: 0.9, ca: 0.0006, glitch: 0, flash: 0, fade: 1, grain: 0.028, vig: 0, shake: k.shake, ...o, punch: k.punch + (o.punch ?? 0)};
+  return {bloom: [0, 0], thr: 0.9, ca: 0.0006, glitch: 0, flash: 0, fade: 1, grain: 0.028, vig: 0, streak: 0.5, hal: 0.3, grade: 1, shake: k.shake, ...o, punch: k.punch + (o.punch ?? 0), leak: k.leak * (o.leak ?? 1)};
 };
+
+// The black bars of a cinema screen (2.39 to 1). They close as the Hub says "Watch this." and open again, on the hit,
+// when the body starts to grow and wants the whole height. 0 is none, 1 is closed to BARS pixels each.
+export const BARS = 138;
+export const barsAt = (f: number) => eio(f, T.watch - 2, T.watch + 10) * (1 - eio(f, T.build, T.build + 9));
+// The pager's beeps: three, three times, in frames after it goes off. The picture flashes red on each, and the sound plays them.
+export const BEEPS = [0, 1, 2].flatMap((group) => [0, 1, 2].map((k) => group * 24 + k * 5.4));
 
 // Everything the stage needs to draw one moment.
 export function shotAt(f: number): Shot {
@@ -422,18 +432,19 @@ export function shotAt(f: number): Shot {
   if (f < T.through){
     const room = roomAt(f), lit = room.flood;
     const moving = (f > T.zoom && f < T.landed) || f > T.dive + 14;
-    return {t, room, blur: moving ? 0.45 : 0, post: post(f, {bloom: [0.1 * lit, 0.12 * lit], thr: 0.92, vig: 0.42 * lit, ca: 0.0006 + 0.004 * ramp(f, T.dive + 20, T.through)})};
+    const slam = f >= T.no ? 0.7 * (1 - ease(f, T.no, T.no + 9)) : 0;                  // "No." lands in a flash of white
+    return {t, room, blur: moving ? 0.45 : 0, post: post(f, {bloom: [0.1 * lit, 0.12 * lit], thr: 0.92, vig: 0.42 * lit, ca: 0.0006 + 0.004 * ramp(f, T.dive + 20, T.through) + 0.006 * slam, flash: slam, streak: lerp(0.6, 0.3, lit), hal: 0.2})};
   }
   if (f < T.title + 34){
     const title = f >= T.title ? titleAt(f) : undefined;
     const dark = eio(f, T.through + 20, T.tunnel + 30);
-    return {t, tunnel: tunnelAt(f), flight: f >= T.tunnel ? flightAt(f) : undefined, title, blur: 0.7, post: post(f, {bloom: [lerp(0.1, 0.42, dark), lerp(0.12, 0.55, dark)], thr: lerp(0.92, 0.6, dark), ca: lerp(0.0046, 0.006, dark), vig: 0.42, grain: 0.035})};
+    return {t, tunnel: tunnelAt(f), flight: f >= T.tunnel ? flightAt(f) : undefined, title, blur: 0.7, post: post(f, {bloom: [lerp(0.1, 0.42, dark), lerp(0.12, 0.55, dark)], thr: lerp(0.92, 0.6, dark), ca: lerp(0.0046, 0.006, dark), vig: 0.42, grain: 0.035, streak: lerp(0.3, 1, dark) * (1 - 0.7 * ramp(f, T.title - 4, T.title + 6)), hal: 0.4})};
   }
   if (f < T.real - 8){
     // the name, the dust, the drawn heart, and its burst
     const title = f < T.sweep + 46 ? titleAt(f) : undefined;
     const dust = f >= T.sweep - 2 ? dustAt(f) : undefined;
-    return {t, title, dust, blur: f > T.sweep ? 0.5 : 0.25, post: post(f, {bloom: [0.6, 0.8], thr: 0.45, ca: 0.003 + 0.004 * ramp(f, T.burst, T.burst + 20), vig: 0.3, grain: 0.035, flash: 0.3 * (1 - ease(f, T.burst, T.burst + 12)) * (f >= T.burst ? 1 : 0)})};
+    return {t, title, dust, blur: f > T.sweep ? 0.5 : 0.25, post: post(f, {bloom: [0.6, 0.8], thr: 0.45, ca: 0.003 + 0.004 * ramp(f, T.burst, T.burst + 20), vig: 0.3, grain: 0.035, streak: lerp(0.3, 1, ramp(f, T.sweep, T.sweep + 30)), hal: 0.45, flash: 0.3 * (1 - ease(f, T.burst, T.burst + 12)) * (f >= T.burst ? 1 : 0)})};      // the name is a slab of light: it gets little of the streak, the dust after it all of it
   }
   if (f < T.campus){
     // the 3D Body; the last of the dust is still landing on the real heart as it lights
@@ -444,24 +455,24 @@ export function shotAt(f: number): Shot {
     const slow = f >= T.chart + 30 && f < T.explode - 2 && !(f > NAMED.legs - 16 && f < NAMED.legs + 20);
     return {
       t, dust, body: bodyAt(f), blur: slow ? 0 : 0.5, samples: f < T.build ? 8 : f < T.chart ? 4 : f >= T.explode && f < T.explode + 26 ? 5 : f >= T.back - 2 && f < T.back + 16 ? 5 : f >= T.gather ? 5 : 3,
-      post: post(f, {bloom: [lerp(0.5, 0.3, whole), lerp(0.7, 0.42, whole)], thr: lerp(0.5, 0.56, whole), ca: 0.003 + 0.012 * fall, vig: 0.3, grain: 0.035, punch: 0.5 * fall,
+      post: post(f, {bloom: [lerp(0.5, 0.3, whole), lerp(0.7, 0.42, whole)], thr: lerp(0.5, 0.56, whole), ca: 0.003 + 0.012 * fall, vig: 0.3, grain: 0.035, punch: 0.5 * fall, streak: lerp(0.8, 0.45, whole),
         flash: Math.max(pulse(T.real - 1, 0.34, 16), pulse(T.build, 0.16, 12), pulse(T.explode, 0.3, 14), pulse(T.back, 0.26, 12), Math.pow(ramp(f, T.campus - 8, T.campus), 2))}),
     };
   }
   if (f < T.fly){
     // the campus: in from the white as the sun comes up, out into the white of the last lamp on its drive
     const n = f - T.campus, dark = eio(n, CAMPUS.day - 10, CAMPUS.day + 4), in2 = Math.pow(ramp(f, T.dive2 + 8, T.fly), 2.4);
-    return {t, film: filmAt(f), blur: 0, post: post(f, {bloom: [lerp(0.05, 0.3, dark), lerp(0.06, 0.4, dark)], thr: lerp(0.86, 0.6, dark), ca: 0.0012 + 0.012 * in2, vig: lerp(0.16, 0.34, dark), grain: 0.03, punch: 0.42 * in2,
+    return {t, film: filmAt(f), blur: 0, post: post(f, {bloom: [lerp(0.05, 0.3, dark), lerp(0.06, 0.4, dark)], thr: lerp(0.86, 0.6, dark), ca: 0.0012 + 0.012 * in2, vig: lerp(0.16, 0.34, dark), grain: 0.03, punch: 0.42 * in2, streak: lerp(0.12, 0.8, dark), hal: lerp(0.12, 0.4, dark),
       flash: Math.max(1 - ease(f, T.campus, T.campus + 24), Math.pow(ramp(f, T.fly - 12, T.fly), 2))})};
   }
   if (f < T.wall){
     const rush = ramp(f, T.into, T.wall);
-    return {t, dust: dustAt(f), blur: 0.5, post: post(f, {bloom: [0.2, 0.3], thr: 0.62, ca: 0.003 + 0.01 * rush * rush, vig: 0.3, grain: 0.035, flash: Math.max(1 - ease(f, T.fly, T.fly + 18), Math.pow(ramp(f, T.wall - 9, T.wall), 2))})};
+    return {t, dust: dustAt(f), blur: 0.5, post: post(f, {bloom: [0.2, 0.3], thr: 0.62, ca: 0.003 + 0.01 * rush * rush, vig: 0.3, grain: 0.035, streak: 0.8, hal: 0.4, flash: Math.max(1 - ease(f, T.fly, T.fly + 18), Math.pow(ramp(f, T.wall - 9, T.wall), 2))})};
   }
   if (f < T.black){
     const stepping = T.steps.some((at) => f >= at - 1 && f < at + 16);
     const g = ramp(f, T.glitch, T.black);
-    return {t, wall: wallAt(f), blur: stepping || f >= T.kal ? 0.5 : 0, post: post(f, {bloom: [0.26, 0.36], thr: 0.62, ca: 0.0045 + 0.004 * ramp(f, T.kal, T.kal + 30) + 0.012 * g, vig: 0.35, grain: 0.035, flash: 1 - ease(f, T.wall, T.wall + 16), glitch: g})};
+    return {t, wall: wallAt(f), blur: stepping || f >= T.kal ? 0.5 : 0, post: post(f, {bloom: [0.26, 0.36], thr: 0.62, ca: 0.0045 + 0.004 * ramp(f, T.kal, T.kal + 30) + 0.012 * g, vig: 0.35, grain: 0.035, streak: 0.8, hal: 0.4, flash: 1 - ease(f, T.wall, T.wall + 16), glitch: g})};
   }
   return {t, blur: 0, post: post(f, {fade: 0})};
 }

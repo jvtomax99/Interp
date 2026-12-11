@@ -18,7 +18,7 @@ import {FAR, GROUPS, HEART, HEART_GROUP, MID} from './anatomy';
 import {bodyBin, bodyJson, campusFrame, campusTrack} from './data';
 import type {BodyJson, CampusTrack} from './data';
 import {FRIENDS} from './friends';
-import {FS_BLUR, FS_BODY, FS_BRIGHT, FS_COPY, FS_DUST, FS_FILM, FS_FLIGHT, FS_FLOOR, FS_FOG, FS_LABEL, FS_POST, FS_ROOM, FS_TITLE, FS_TUNNEL, FS_WALL, VS_BODY, VS_DUST, VS_FIRE, VS_FLIGHT, VS_FLOOR, VS_FULL, VS_LABEL} from './glsl';
+import {FS_BLUR, FS_BODY, FS_BRIGHT, FS_COPY, FS_DUST, FS_FILM, FS_FLIGHT, FS_FLOOR, FS_FOG, FS_LABEL, FS_POST, FS_ROOM, FS_STREAK, FS_TITLE, FS_TUNNEL, FS_WALL, VS_BODY, VS_DUST, VS_FIRE, VS_FLIGHT, VS_FLOOR, VS_FULL, VS_LABEL} from './glsl';
 import {buildCity, cityPoints, citySigns, dice, heartPoint} from './shapes';
 import type {Sign} from './shapes';
 
@@ -46,7 +46,9 @@ const AREA: Record<string, [number, number, number]> = Object.fromEntries(Object
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), top = Math.max(...c), grey = (c[0] + c[1] + c[2]) / 3;
   return [k, c.map((x) => Math.max(0, grey + (x - grey) * 1.9) / top) as [number, number, number]];
 }));
-export type Post = {bloom: [number, number]; thr: number; ca: number; glitch: number; flash: number; fade: number; grain: number; vig: number; punch: number; shake: [number, number]};
+// streak: light pulled sideways off what is brightest, as a wide-screen lens does. hal: the warm ring film leaves round a
+// highlight. grade: how much of the film's colour (cool shadows, warm lights, more contrast). leak: light let in at an edge.
+export type Post = {bloom: [number, number]; thr: number; ca: number; glitch: number; flash: number; fade: number; grain: number; vig: number; punch: number; shake: [number, number]; streak: number; hal: number; grade: number; leak: number};
 export type Shot = {t: number; room?: Room; tunnel?: Tunnel; flight?: Flight; title?: Title; dust?: Dust; body?: Body; film?: Film; wall?: Wall; post: Post; blur: number; samples?: number};
 
 export type Faces = {sans: string; serif: string};
@@ -103,9 +105,9 @@ export class Stage {
   private body: null | {vao: WebGLVertexArrayObject; runs: {first: number; count: number}[]; a: WebGLTexture; b: WebGLTexture; c: WebGLTexture; live: Float32Array; rows: number; was: string; json: BodyJson; named: Map<string, number[]>} = null;
   private reels = new Map<number, WebGLTexture>();         // the film's frames in hand
   private track: CampusTrack | null = null;
-  private copy: Prog; private bright: Prog; private blurP: Prog; private post: Prog;
+  private copy: Prog; private bright: Prog; private blurP: Prog; private streakP: Prog; private post: Prog;
   private txt: WebGLTexture; private name: WebGLTexture; private cards: WebGLTexture; private lights: WebGLTexture;
-  private scene: Target; private sum: Target; private a1: Target; private a2: Target; private b1: Target; private b2: Target;
+  private scene: Target; private sum: Target; private a1: Target; private a2: Target; private b1: Target; private b2: Target; private s1: Target; private s2: Target;
 
   constructor(canvas: HTMLCanvasElement, faces: Faces, samples: number){
     const gl = canvas.getContext('webgl2', {antialias: false, alpha: false, preserveDrawingBuffer: true});
@@ -116,7 +118,7 @@ export class Stage {
 
     const full = (name: string, fs: string) => new Prog(gl, name, VS_FULL, fs, ['aPos']);
     this.room = full('room', FS_ROOM); this.tunnel = full('tunnel', FS_TUNNEL); this.title = full('title', FS_TITLE); this.wall = full('wall', FS_WALL);
-    this.fog = full('fog', FS_FOG); this.copy = full('copy', FS_COPY); this.bright = full('bright', FS_BRIGHT); this.blurP = full('blur', FS_BLUR); this.post = full('post', FS_POST);
+    this.fog = full('fog', FS_FOG); this.copy = full('copy', FS_COPY); this.bright = full('bright', FS_BRIGHT); this.blurP = full('blur', FS_BLUR); this.streakP = full('streak', FS_STREAK); this.post = full('post', FS_POST);
     this.dust = new Prog(gl, 'dust', VS_DUST, FS_DUST, ['aTxt', 'aHeart', 'aNorm', 'aCity', 'aSeed', 'aBody']);
     this.bodyP = new Prog(gl, 'body', VS_BODY, FS_BODY, ['aPos', 'aPiece', 'aNorm']);
     this.filmP = full('film', FS_FILM);
@@ -145,11 +147,14 @@ export class Stage {
       return {t, x};
     };
     const spaced = (x: CanvasRenderingContext2D, px: number) => { if ('letterSpacing' in x) (x as unknown as {letterSpacing: string}).letterSpacing = px + 'px'; };
+    // Where to write a row so that its letters (as tall and as deep as `like`, in the face set on x) sit centred on y: a face's own middle line is not its letters'.
+    const centred = (x: CanvasRenderingContext2D, like: string, y: number) => { const m = x.measureText(like); return y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; };
 
-    // The room's two rows: the word that slides behind the glass, the number inside it.
+    // The room's two rows: the word that slides behind the glass, the number inside it. The face is tall and narrow, so the word stands most of the row's height.
     this.txt = paper(1024, 768, (x) => {
-      x.textAlign = 'center'; x.font = `900 320px ${faces.sans}`; spaced(x, -10);
-      x.fillText(GLASS_WORD, 512 - 5, 192 + 12); x.fillText(GLASS_NUMBER, 512 - 5, 576 + 12);
+      x.textAlign = 'center'; x.font = `900 420px ${faces.sans}`; spaced(x, 6);
+      x.fillText(GLASS_WORD, 512 + 3, centred(x, 'H', 192));
+      x.font = `900 310px ${faces.sans}`; x.fillText(GLASS_NUMBER, 512 + 3, centred(x, 'H', 576));      // the number has to sit inside the glass ball
     }).t;
 
     // The name, and the points of light that are made from it.
@@ -170,10 +175,10 @@ export class Stage {
       x.textAlign = 'center';
       for (let i = 0; i < 32; i++) for (const side of [0, 1]){
         const text = FRIENDS[i][side];
-        let px = 88; x.font = `800 ${px}px ${faces.sans}`; spaced(x, -1.5);
+        let px = 104; x.font = `800 ${px}px ${faces.sans}`; spaced(x, 0);
         const w = x.measureText(text).width; if (w > 470) px = Math.floor(px * 470 / w);
         x.font = `800 ${px}px ${faces.sans}`;
-        x.fillText(text, (i % 4) * 512 + 256, (Math.floor(i / 4) + side * 8) * 128 + 68);
+        x.fillText(text, (i % 4) * 512 + 256, centred(x, 'dp', (Math.floor(i / 4) + side * 8) * 128 + 64));
       }
     }, {levels: true}).t;
 
@@ -197,10 +202,10 @@ export class Stage {
     this.lights = paper(2048, 2048, (x) => {
       x.textAlign = 'center';
       DOMAINS.forEach((text, i) => {
-        let px = 150; x.font = `800 ${px}px ${faces.sans}`; spaced(x, 10);
+        let px = 196; x.font = `800 ${px}px ${faces.sans}`; spaced(x, 12);
         const w = x.measureText(text).width; if (w > 930) px = Math.floor(px * 930 / w);
         x.font = `800 ${px}px ${faces.sans}`;
-        x.fillText(text, (i % 2) * 1024 + 512 + 5, Math.floor(i / 2) * 256 + 134);
+        x.fillText(text, (i % 2) * 1024 + 512 + 6, centred(x, 'H', Math.floor(i / 2) * 256 + 128));
       });
     }, {levels: true}).t;
 
@@ -244,6 +249,7 @@ export class Stage {
     this.scene = this.target(w, h, true); this.sum = this.target(w, h);
     this.a1 = this.target(480, 270); this.a2 = this.target(480, 270);
     this.b1 = this.target(160, 90); this.b2 = this.target(160, 90);
+    this.s1 = this.target(480, 270); this.s2 = this.target(480, 270);
   }
 
   // What this shot needs that is not in hand yet (the 3D Body's file, a frame of the film): null if nothing,
@@ -482,7 +488,7 @@ export class Stage {
       }
     }
     const src = many > 1 ? this.sum : this.scene;
-    const p = main.post, glow = !dark && (p.bloom[0] > 0 || p.bloom[1] > 0);
+    const p = main.post, glow = !dark && (p.bloom[0] > 0 || p.bloom[1] > 0 || p.hal > 0), streaky = !dark && p.streak > 0;
     if (glow){
       let [w, h] = this.into(this.a1);
       this.bright.use().f('uRes', w, h).f('uStep', 1 / src.w, 1 / src.h).f('uThr', p.thr).tex('uSrc', 0, src.tex); this.fill();
@@ -496,10 +502,18 @@ export class Stage {
       [w, h] = this.into(this.b1); this.copy.use().f('uRes', w, h).tex('uSrc', 0, this.a1.tex); this.fill();
       soften(this.b1, this.b2, 2);
     }
+    if (streaky){
+      // only what is brighter than the glow asks for, pulled out along its row: once near, once far
+      let [w, h] = this.into(this.s1);
+      this.bright.use().f('uRes', w, h).f('uStep', 1 / src.w, 1 / src.h).f('uThr', Math.max(0.85, p.thr + 0.3)).tex('uSrc', 0, src.tex); this.fill();
+      [w, h] = this.into(this.s2); this.streakP.use().f('uRes', w, h).f('uStep', 1.5).tex('uSrc', 0, this.s1.tex); this.fill();
+      [w, h] = this.into(this.s1); this.streakP.use().f('uRes', w, h).f('uStep', 5).tex('uSrc', 0, this.s2.tex); this.fill();
+    }
     const [w, h] = this.into(null);
     if (dark){ gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.flush(); return; }
     this.post.use().f('uRes', w, h).f('uT', main.t).f('uBloom', glow ? p.bloom[0] : 0, glow ? p.bloom[1] : 0).f('uCA', p.ca).f('uGlitch', p.glitch).f('uFlash', p.flash).f('uFade', p.fade)
-      .f('uGrain', p.grain).f('uVig', p.vig).f('uPunch', p.punch).f('uShake', ...p.shake).tex('uScene', 0, src.tex).tex('uBloomA', 1, this.a1.tex).tex('uBloomB', 2, this.b1.tex);
+      .f('uGrain', p.grain).f('uVig', p.vig).f('uPunch', p.punch).f('uShake', ...p.shake).f('uStreak', streaky ? p.streak : 0).f('uHal', glow ? p.hal : 0).f('uGrade', p.grade).f('uLeak', p.leak)
+      .tex('uScene', 0, src.tex).tex('uBloomA', 1, this.a1.tex).tex('uBloomB', 2, this.b1.tex).tex('uStreakT', 3, this.s1.tex);
     this.fill();
     gl.flush();
   }

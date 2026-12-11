@@ -27,7 +27,7 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {dice} from './shapes';
-import {BAR, BEAT, CAMPUS, CHART, FIGURES, FLIP, FPS, GROWS, LAST, LONG, SHORT, T, TERMINAL, TICK, TYPING, campusAt, namedAt, wordAt} from './timeline';
+import {BAR, BEAT, BEEPS, CAMPUS, CHART, FIGURES, FLIP, FPS, GROWS, LAST, LONG, SHORT, T, TERMINAL, TICK, TYPING, campusAt, namedAt, wordAt} from './timeline';
 import type {Said} from './timeline';
 
 const cut = process.env.BETWEEN_CUT === '60' ? SHORT : LONG;      // which length of the video this is the sound of
@@ -92,18 +92,27 @@ function voice(start: number, len: number, pan: number, to: Sends, fn: (i: numbe
   }
 }
 const rise = (t: number, a: number) => (t >= a ? 1 : 0.5 - 0.5 * Math.cos((Math.PI * t) / a));       // a soft start, so nothing clicks
+// A wave rounded off at the top. That adds overtones, and overtones are what make a low note audible on a phone's speaker.
+const soft = (x: number, drive: number) => Math.tanh(x * drive) / Math.tanh(drive);
+// One step of a saw wave with its corners taken off (so it does not ring falsely at the top): `ph` is where it is in its cycle, `inc` how far it moves a sample.
+const saw = (ph: number, inc: number) => {
+  let v = 2 * ph - 1;
+  if (ph < inc){ const x = ph / inc; v -= x + x - x * x - 1; } else if (ph > 1 - inc){ const x = (ph - 1) / inc; v -= x * x + x + x + 1; }
+  return v;
+};
 
 // ------------------------------------------------------------ instruments
 
-// A key going down: a tick and a little knock.
+// A key going down: a tick, a little knock, the board under it, and the key coming back up a moment later.
 function key(frame: number, gain = 1, bright = 0){
   if (gone(frame)) return;
   const f0 = 1900 + die() * 1500 + bright * 1800, body = 170 + die() * 80, g = 2 * Math.sin((Math.PI * f0) / SR);
+  const board = 300 + die() * 90, up = sec(0.05 + die() * 0.03);
   let lp = 0, bp = 0;
-  voice(at(frame) + Math.floor(die() * 160), sec(0.06), (die() - 0.5) * 0.5, {dry: 1, room: 0.1}, (_, t) => {
-    const n = white() * Math.exp(-t * 800);
+  voice(at(frame) + Math.floor(die() * 160), sec(0.12), (die() - 0.5) * 0.5, {dry: 1, room: 0.1}, (i, t) => {
+    const n = white() * (Math.exp(-t * 800) + (i > up ? 0.28 * Math.exp(-((i - up) / SR) * 900) : 0));
     lp += g * bp; const hp = n - lp - 0.6 * bp; bp += g * hp;
-    return (bp * 0.55 + Math.sin(TAU * body * t) * Math.exp(-t * 120) * 0.3 * (1 - bright)) * 0.3 * gain;
+    return (bp * 0.55 + (Math.sin(TAU * body * t) * Math.exp(-t * 120) * 0.3 + Math.sin(TAU * board * t) * Math.exp(-t * 75) * 0.2) * (1 - bright)) * 0.3 * gain;
   });
 }
 // `own`: the line's frames are the cut's own (what is said after the terminal), not the long cut's.
@@ -228,23 +237,31 @@ function clap(frame: number, gain = 1){
   });
 }
 
-// Moving air: noise through a filter whose pitch slides from one place to another.
-function whoosh(from: number, to: number, o: {f: [number, number]; gain?: number; peak?: number; pan?: [number, number]; q?: number; room?: number; wobble?: number}){
+// Moving air: noise through a filter whose pitch slides from one place to another. Two things make it sound like
+// something going past and not like a hiss: a short echo of itself whose delay slides (`jet`: the hollow sweep of a
+// plane overhead), and a second lot of air heard only at the sides, so it is as wide as the picture.
+function whoosh(from: number, to: number, o: {f: [number, number]; gain?: number; peak?: number; pan?: [number, number]; q?: number; room?: number; wobble?: number; jet?: number}){
   if (ALONE && !inMusic) return;
   const kept = span(from, to); if (!kept) return; [from, to] = kept;
-  const start = at(from), len = at(to) - start, peak = o.peak ?? 0.7, q = o.q ?? 0.8, pan = o.pan ?? [0, 0], fade = sec(0.004);
-  let lp = 0, bp = 0;
+  const start = at(from), len = at(to) - start, peak = o.peak ?? 0.7, q = o.q ?? 0.8, pan = o.pan ?? [0, 0], fade = sec(0.004), jet = o.jet ?? 0.5;
+  const line = new Float32Array(512);
+  let lp = 0, bp = 0, lp2 = 0, bp2 = 0, w = 0;
   for (let i = 0; i < len; i++){
-    const k = start + i; if (k < 0 || k >= N) continue;
+    const k = start + i;
     const x = i / len, t = i / SR;
     let fc = o.f[0] * Math.pow(o.f[1] / o.f[0], x);
     if (o.wobble) fc *= Math.pow(2, 0.7 * Math.sin(TAU * o.wobble * t));
     const g = 2 * Math.sin((Math.PI * Math.min(fc, 7000)) / SR);
     lp += g * bp; const hp = white() - lp - q * bp; bp += g * hp;
-    const env = (x < peak ? Math.pow(x / peak, 2) : Math.pow((1 - x) / (1 - peak + 1e-6), 1.5)) * Math.min(1, (len - i) / fade);
-    const a = ((lerp(pan[0], pan[1], x) + 1) * Math.PI) / 4, v = bp * env * 0.16 * (o.gain ?? 1), w = o.room ?? 0.35;
-    dry.l[k] += v * Math.cos(a); dry.r[k] += v * Math.sin(a);
-    room.l[k] += v * Math.cos(a) * w; room.r[k] += v * Math.sin(a) * w;
+    lp2 += g * bp2; const hp2 = white() - lp2 - q * bp2; bp2 += g * hp2;
+    line[w] = bp;
+    const d = 26 + 200 * (0.5 + 0.5 * Math.cos(Math.PI * x)), d0 = Math.floor(d), back = line[(w - d0) & 511] * (1 - (d - d0)) + line[(w - d0 - 1) & 511] * (d - d0);
+    w = (w + 1) & 511;
+    if (k < 0 || k >= N) continue;
+    const env = (x < peak ? Math.pow(x / peak, 2) : Math.pow((1 - x) / (1 - peak + 1e-6), 1.5)) * Math.min(1, (len - i) / fade) * 0.16 * (o.gain ?? 1);
+    const a = ((lerp(pan[0], pan[1], x) + 1) * Math.PI) / 4, v = (bp + jet * back) * env * (1 - 0.25 * jet), side = bp2 * env * 0.42, wet = o.room ?? 0.35;
+    dry.l[k] += v * Math.cos(a) + side; dry.r[k] += v * Math.sin(a) - side;
+    room.l[k] += (v * Math.cos(a) + side) * wet; room.r[k] += (v * Math.sin(a) - side) * wet;
   }
 }
 
@@ -264,15 +281,96 @@ function crash(frame: number, gain = 1){
   voice(at(frame), sec(1.6), 0, {dry: 1, room: 0.6}, (_, t) => { const n = white(), v = n - last * 0.85; last = n; return v * rise(t, 0.002) * Math.exp(-t * 3.6) * 0.035 * gain; });
 }
 
-// One beat of a heart: the first sound low and long, the second higher and short.
+// Something big landing: the hit of a film trailer. Five things at once: a note that drops to the bottom of hearing
+// (rounded off, so a phone plays its overtones), a knock, a crack, a rumble out to either side, and air that hangs in
+// the room afterwards. `long` stretches what rings on: 1 for a hit with space after it, less for one in a crowd.
+function boom(frame: number, gain = 1, long = 1){
+  if (gone(frame)) return;
+  const start = at(frame);
+  voice(start, sec(2.4 * long), 0, {dry: 1, room: 0.3}, (_, t) => {
+    const drop = TAU * (37 * t + (70 * (1 - Math.exp(-t * 16))) / 16), knock = TAU * (64 * t + (150 * (1 - Math.exp(-t * 34))) / 34);
+    return (soft(Math.sin(drop) * Math.exp((-t * 2.6) / long), 2.6) * 0.5 * Math.exp((-t * 1.1) / long) + soft(Math.sin(knock), 1.8) * Math.exp(-t * 15) * 0.5) * rise(t, 0.002) * 0.34 * gain;
+  });
+  let c1 = 0, c2 = 0; const gc = 2 * Math.sin((Math.PI * 2300) / SR);
+  voice(start, sec(0.09), 0, {dry: 1, room: 0.5}, (_, t) => { c1 += gc * c2; const hp = white() - c1 - 0.9 * c2; c2 += gc * hp; return c2 * Math.exp(-t * 85) * 0.2 * gain; });
+  for (const side of [-0.75, 0.75]){
+    let z = 0, z2 = 0, air = 0;
+    voice(start, sec(1.9 * long), side, {dry: 1, room: 0.7}, (_, t) => {
+      const n = white();
+      z += 0.035 * (n - z); z2 += 0.035 * (z - z2);                // what is under about 270 Hz
+      air += 0.5 * (n - air);                                       // and, taken away from the noise, what is left at the very top
+      return (z2 * Math.exp((-t * 4.2) / long) * 4 + (n - air) * Math.exp((-t * 6.5) / long) * 0.035) * rise(t, 0.004) * 0.42 * gain;
+    });
+  }
+}
+
+// A wall of low brass, the trailer's "braam": saw waves on a note, on the octave under it and on its fifth, a hair
+// apart, driven hard, through a filter that snaps open and closes slowly. It sags a little in pitch as it dies.
+function braam(frame: number, note: number, seconds: number, gain = 1){
+  if (gone(frame)) return;
+  const start = at(frame), all = seconds * 1.5;
+  for (const [off, pan, level] of [[-12.07, -0.5, 0.9], [-11.93, 0.5, 0.9], [0.06, -0.3, 1], [-0.06, 0.3, 1], [7.02, 0, 0.45], [12, 0, 0.3]] as const){
+    let ph = die(), z1 = 0, z2 = 0;
+    voice(start, sec(all), pan, {dry: 1, room: 0.45}, (_, t) => {
+      const inc = hz(note + off - 0.5 * Math.pow(t / all, 2)) / SR;
+      ph += inc; if (ph >= 1) ph -= 1;
+      const open = Math.exp((-t * 2.2) / seconds), k = 1 - Math.exp((-TAU * (160 + 2600 * open * rise(t, 0.03))) / SR);
+      z1 += k * (saw(ph, inc) - z1); z2 += k * (z1 - z2);
+      return soft(z2 * (1 + 0.12 * Math.sin(TAU * 31 * t)), 2.4) * rise(t, 0.012) * Math.exp((-t * 2.6) / seconds) * Math.min(1, (all - t) / 0.02) * 0.06 * level * gain;
+    });
+  }
+}
+
+// A shimmer: dozens of tiny high notes from a chord, scattered across the picture, more of them early than late.
+function sparkle(from: number, to: number, notes: number[], gain = 1, count = 36){
+  const kept = span(from, to); if (!kept) return; [from, to] = kept;
+  for (let k = 0; k < count; k++){
+    const f = hz(notes[Math.floor(die() * notes.length)] + 12 * Math.floor(die() * 2)), when = Math.round(lerp(at(from), at(to), Math.pow(die(), 1.4))), pan = die() * 1.8 - 0.9, loud = 0.4 + die() * 0.6;
+    voice(when, sec(0.5), pan, {dry: 1, room: 0.7, echo: 0.3}, (_, t) => (Math.sin(TAU * f * t) + 0.3 * Math.sin(TAU * f * 2.76 * t) * Math.exp(-t * 30)) * rise(t, 0.002) * Math.exp(-t * 14) * 0.03 * loud * gain);
+  }
+}
+
+// A party popper: the crack, the puff of air, and then paper coming down on both sides, its hiss coming and going as the pieces turn over.
+function popper(frame: number, gain = 1){
+  if (gone(frame)) return;
+  let last = 0, z = 0;
+  voice(at(frame), sec(0.16), 0, {dry: 1, room: 0.5}, (_, t) => {
+    const n = white(), hp = n - last; last = n; z += 0.2 * (n - z);
+    return (hp * Math.exp(-t * 130) * 0.5 + z * Math.exp(-t * 38) * 0.9 + Math.sin(TAU * (150 * t + (220 * (1 - Math.exp(-t * 60))) / 60)) * Math.exp(-t * 40) * 0.6) * 0.2 * gain;
+  });
+  for (const side of [-0.7, 0.7]){
+    let low = 0, flap = 0, next = 0, target = 0;
+    voice(at(frame) + sec(0.05), sec(1.3), side, {dry: 1, room: 0.3}, (i, t) => {
+      if (i >= next){ target = die(); next = i + sec(0.02 + die() * 0.035); }
+      flap += 0.004 * (target - flap);
+      const n = white(); low += 0.45 * (n - low);
+      return (n - low) * flap * flap * Math.exp(-t * 2.6) * rise(t, 0.05) * 0.1 * gain;
+    });
+  }
+}
+
+// The black bars of the cinema screen closing in: a slide, and a clunk as they stop.
+function shutter(from: number, to: number, gain = 1){
+  const kept = span(from, to); if (!kept) return; [from, to] = kept;
+  const start = at(from), len = at(to) - start; let lp = 0, bp = 0;
+  voice(start, len, 0, {dry: 1, room: 0.3}, (i) => {
+    const x = i / len, g = 2 * Math.sin((Math.PI * lerp(500, 1300, x)) / SR);
+    lp += g * bp; const hp = white() - lp - 0.25 * bp; bp += g * hp;
+    return bp * Math.sin(Math.PI * Math.min(1, x * 1.15)) * 0.05 * gain;
+  });
+  voice(at(to) - sec(0.01), sec(0.25), 0, {dry: 1, room: 0.4}, (_, t) => (soft(Math.sin(TAU * (58 * t + (90 * (1 - Math.exp(-t * 50))) / 50)), 2) * Math.exp(-t * 22) * 0.6 + white() * Math.exp(-t * 500) * 0.3) * 0.3 * gain);
+}
+
+// One beat of a heart: the first sound low and long, the second higher and short. Rounded off, so there is more of it in the middle, where a phone can play it.
 function thump(frame: number, gain = 1, second = false){
   if (gone(frame)) return;
   const f0 = second ? 62 : 50;
   let knock = 0, knock2 = 0;                                      // a soft knock in the middle, which is the part a phone's speaker can play
-  voice(at(frame), sec(0.26), 0, {dry: 1, room: 0.15}, (_, t) => {
+  voice(at(frame), sec(0.3), 0, {dry: 1, room: 0.22}, (_, t) => {
     const ph = TAU * (f0 * t + (34 * (1 - Math.exp(-t * 42))) / 42);
     knock += 0.07 * (white() * Math.exp(-t * (second ? 70 : 50)) - knock); knock2 += 0.07 * (knock - knock2);
-    return knock2 * 0.5 * gain + (Math.sin(ph) + 0.6 * Math.sin(2 * ph) * Math.exp(-t * 14) + 0.45 * Math.sin(4 * ph) * Math.exp(-t * 22) + 0.3 * Math.sin(6 * ph) * Math.exp(-t * 30)) * rise(t, 0.004) * Math.exp(-t * (second ? 25 : 17)) * 0.38 * gain;
+    const tone = Math.sin(ph) + 0.6 * Math.sin(2 * ph) * Math.exp(-t * 14) + 0.45 * Math.sin(4 * ph) * Math.exp(-t * 22) + 0.3 * Math.sin(6 * ph) * Math.exp(-t * 30);
+    return knock2 * 0.6 * gain + soft(tone * Math.exp(-t * (second ? 25 : 17)) * 0.6, 1.7) * rise(t, 0.004) * 0.4 * gain;
   });
 }
 
@@ -285,14 +383,39 @@ function climb(from: number, to: number, n0: number, n1: number, gain = 1){
     ph += (TAU * f) / SR; wob += (TAU * lerp(5, 17, x)) / SR;
     return (Math.sin(ph) + 0.3 * Math.sin(2 * ph) + 0.12 * Math.sin(3 * ph)) * (0.72 + 0.28 * Math.sin(wob)) * x * x * Math.min(1, (len - i) / sec(0.005)) * 0.075 * gain;
   });
+  // and under it, an octave down, two saw waves a hair apart whose filter opens as they climb: an engine winding up
+  for (const [off, pan] of [[-0.1, -0.5], [0.1, 0.5]] as const){
+    let p2 = die(), z1 = 0, z2 = 0;
+    voice(start, len, pan, {dry: 1, room: 0.4}, (i) => {
+      const x = i / len, inc = hz(lerp(n0, n1, x * x) - 12 + off) / SR;
+      p2 += inc; if (p2 >= 1) p2 -= 1;
+      const k = 1 - Math.exp((-TAU * (300 + 5200 * x * x)) / SR);
+      z1 += k * (saw(p2, inc) - z1); z2 += k * (z1 - z2);
+      return z2 * x * x * Math.min(1, (len - i) / sec(0.005)) * 0.05 * gain;
+    });
+  }
 }
 
-// The pager.
+// The pager: a hard electronic beep (nearly a square wave, so it cuts through anything), with the little chirp a cheap speaker gives each one.
 function beep(frame: number, note: number, seconds: number, gain = 1){
   if (gone(frame)) return;
   const f = hz(note), len = sec(seconds);
-  voice(at(frame), len, 0, {dry: 1, room: 0.2}, (i, t) =>
-    (Math.sin(TAU * f * t) + 0.3 * Math.sin(3 * TAU * f * t)) * Math.min(1, i / sec(0.004), (len - i) / sec(0.006)) * 0.1 * gain);
+  let ph = 0;
+  voice(at(frame), len, 0, {dry: 1, room: 0.3}, (i, t) => {
+    ph += (TAU * f * (1 - 0.03 * Math.exp(-t * 300))) / SR;
+    return (Math.sin(ph) + 0.33 * Math.sin(3 * ph) + 0.2 * Math.sin(5 * ph)) * Math.min(1, i / sec(0.002), (len - i) / sec(0.006)) * 0.085 * gain;
+  });
+}
+// And its motor, rattling on whatever it was left on: a low buzz in short pulses, each with a clack.
+function buzz(from: number, to: number, gain = 1){
+  const kept = span(from, to); if (!kept) return; [from, to] = kept;
+  const start = at(from), len = at(to) - start, g = 2 * Math.sin((Math.PI * 1500) / SR); let lp = 0, bp = 0;
+  voice(start, len, 0, {dry: 1, room: 0.25}, (i, t) => {
+    const cyc = (t * 172) % 1, pulse = cyc < 0.35 ? Math.sin((Math.PI * cyc) / 0.35) : 0;
+    lp += g * bp; const hp = white() * pulse - lp - 0.7 * bp; bp += g * hp;
+    const hum = soft(Math.sin(TAU * 172 * t) + 0.5 * Math.sin(TAU * 344 * t), 3);
+    return (hum * 0.5 + bp * 0.9) * (0.75 + 0.25 * Math.sin(TAU * 11 * t)) * Math.min(1, i / sec(0.012), (len - i) / sec(0.02)) * 0.07 * gain;
+  });
 }
 
 // A firework opening: a thud with air in it, crackle, and a few high sparks.
@@ -386,10 +509,14 @@ bell(wordAt(3, 4), 90, 0.3, 0.4, 1.4); bell(wordAt(3, 4) + 4, 93, 0.25, 0.3, 1.4
 // of a beat of nothing, and the room winds up round the ring.
 music(T.met, () => { pad(T.met, T.no - 12, [50, 57, 62, 64], 0.75, {attack: 0.2, release: 0.16, cut: [1300, 700]}); bass(T.met, 38, 40, 0.8); });
 [74, 81, 86].forEach((n, k) => bell(T.met + k * 4, n, 0.6, -0.2 + 0.2 * k));
+whoosh(T.no - 9, T.no, {f: [300, 5200], gain: 0.5, peak: 0.98, jet: 0.8});      // the room draws breath
 blip(T.no, [57, 50], 1.5); thump(T.no, 0.8);
+boom(T.no, 1); braam(T.no, 38, 0.8, 0.9);                                       // and "No." lands across it
 whoosh(T.dive - 4, T.through + 2, {f: [240, 3600], gain: 0.75, peak: 0.97, pan: [-0.6, 0.6], wobble: 1.6});
+shutter(T.watch - 2, T.watch + 10);                                             // the black bars close as the Hub says "Watch this."
+
 climb(T.dive, T.through, 50, 74, 0.9);
-impact(T.through, 0.9);
+boom(T.through, 0.8, 0.7);
 whoosh(T.through, T.through + 44, {f: [4200, 260], gain: 0.7, peak: 0.08});
 
 // Through the ring: the colour drains to dust (air turning slowly), then the tunnel of words: two bars that build to the name.
@@ -414,7 +541,9 @@ whoosh(T.title - 46, T.title, {f: [700, 4400], gain: 0.7, peak: 0.98});
 
 // The name in lights.
 impact(T.tunnel + 38, 0.5);                                    // the Hub floors it
-impact(T.title, 1.3); crash(T.title, 1.2);
+boom(T.title, 1.2); crash(T.title, 1.2);
+braam(T.title, 38, 2.2, 1);
+sparkle(T.title + 2, T.title + 70, [86, 90, 93, 98], 1, 44);                    // the lights coming on, all along the name
 both(() => {
   pad(T.title, T.sweep + 26, D.pad, 1.25, {attack: 0.03, release: 1.5, cut: [3600, 1400]});
   pad(T.title, T.sweep, [74, 78, 81], 0.8, {attack: 0.03, release: 1.2, cut: [6000, 2200]});
@@ -431,7 +560,7 @@ pad(T.heart + 6, T.burst, [50, 57], 0.5, {attack: 0.9, release: 0.3, cut: [380, 
 whoosh(T.burst - 16, T.burst, {f: [700, 3600], gain: 0.6, peak: 0.99});
 
 // The burst: the sparks fly out, hang, and are pulled back in, spiralling, as the real heart.
-impact(T.burst, 0.95); crash(T.burst, 0.6);
+boom(T.burst, 1); crash(T.burst, 0.6);
 whoosh(T.burst, T.burst + 24, {f: [2600, 280], gain: 0.8, peak: 0.2, pan: [-0.3, 0.3]});
 for (let k = 0; k < 14; k++) bell(T.burst + 2 + die() * 22, [86, 88, 89, 93, 96, 98][Math.floor(die() * 6)], 0.26, die() * 1.6 - 0.8, 1.2);
 whoosh(T.burst + 20, T.real, {f: [300, 4200], gain: 0.7, peak: 0.96, pan: [0.6, 0], wobble: 2.2});
@@ -439,14 +568,14 @@ climb(T.burst + 22, T.real, 45, 62, 0.7);
 music(T.burst, () => pad(T.burst + 4, T.real, Dm.pad, 0.5, {attack: 0.5, release: 0.2, cut: [500, 1500]}));
 
 // The real heart: it lands, and beats: twice to the bar, in step with the picture, and on under the body, quieter.
-impact(T.real, 1.2);
+boom(T.real, 1.1);
 bell(T.real + 9, 62, 0.7, 0.3, 1.8); bell(T.real + 12, 69, 0.45, 0.4, 1.8);              // its name
 for (let f = T.real; f < T.gather; f += 2 * BEAT){ const g = f < T.build ? 1 : f < T.chart ? 0.6 : 0.34; thump(f + 1, g); thump(f + 7.8, g * 0.8, true); }
 music(T.real, () => pad(T.real, T.build, [38, 45, 50], 0.7, {attack: 0.1, release: 0.3, cut: [300, 520]}));
 
 // The body grows out of it: air rushing out along the vessels, a line that climbs faster and faster, a tick as each
 // system is done, and the parts counted.
-impact(T.build, 0.6);
+boom(T.build, 0.95);                                             // the bars open on it
 whoosh(T.build - 4, T.build + 60, {f: [240, 3000], gain: 0.6, peak: 0.6, wobble: 1.2, q: 0.5});
 climb(T.build + BAR, T.chart, 50, 74, 0.7);
 GROWS.forEach((g, i) => bell(T.build + g.done, [74, 77, 79, 81, 84, 86, 89][i % 7], 0.6, -0.5, 1.1));
@@ -472,7 +601,7 @@ both(() => {
 
 // Its parts named: a scan down it, then a note for every label as it lands (they land on the music's quarter beats),
 // climbing, on the side of the picture the label is on; the beat steady under them.
-impact(T.chart, 0.8); crash(T.chart, 0.5);
+boom(T.chart, 0.85, 0.8); crash(T.chart, 0.5);
 whoosh(T.chart - 8, T.chart + 34, {f: [5200, 900], gain: 0.4, peak: 0.5, pan: [-0.3, 0.3], q: 0.4});
 CHART.forEach((c, i) => {
   const note = [62, BED ? 64 : 65, 67, 69, 72][i % 5] + 12 * (1 + (Math.floor(i / 5) % 2)), pan = c.side === 'L' ? -0.6 : 0.6;
@@ -487,14 +616,14 @@ music(T.chart, () => {
 
 // Taken apart: a hit, the four figures sliding out to their places, a note as each is named.
 whoosh(T.explode - 12, T.explode, {f: [500, 4200], gain: 0.5, peak: 0.97});
-impact(T.explode, 1.1); crash(T.explode, 0.9);
+boom(T.explode, 1.1); crash(T.explode, 0.9);
 whoosh(T.explode, T.explode + 30, {f: [3200, 400], gain: 0.6, peak: 0.25, pan: [-0.8, 0.8]});
 FIGURES.forEach((_, i) => bell(T.explode + 16 + i * 4, [74, THIRD, 81, 86][i % 4], 0.55, -0.75 + 0.5 * i, 1.2));
 music(T.explode, () => { drive(T.explode, 4, Dm, 0.5, {up: 1, claps: true}); drive(T.explode + BAR, 2, C, 0.55, {up: 1, claps: true}); });
 
 // Put back: the air pulled in, and a snap.
 whoosh(T.back - 10, T.back + 2, {f: [400, 5000], gain: 0.6, peak: 0.95, pan: [0.8, 0]});
-impact(T.back, 0.9); thump(T.back, 0.9, true);
+boom(T.back, 0.9, 0.7); thump(T.back, 0.9, true);
 music(T.back, () => drive(T.back, 4, Bb, 0.5, {up: 1, claps: true}));
 
 // And it all falls into the heart: two beats, rising, to white.
@@ -506,7 +635,7 @@ music(T.gather, () => { pad(T.gather, T.campus, C.pad, 0.9, {attack: 0.05, relea
 // The campus: sunrise on the bar, then a day in two bars. A lighter music (D major), plucked and busy as a building
 // site; in the second, dusk, it thins out and falls quiet. With the night's bar and the drive's that is D, G, B minor, A.
 const DAY = [D, G];
-impact(T.campus, 1); crash(T.campus, 1);
+boom(T.campus, 0.9); crash(T.campus, 1);
 whoosh(T.campus, T.campus + DAY.length * BAR, {f: [600, 1500], gain: 0.3, peak: 0.5, pan: [-0.6, 0.6], q: 0.4, wobble: 0.25});      // the day going by
 [74, 78, 81, 86].forEach((n, k) => bell(T.campus + 2 + k * 4, n, 0.5, -0.4 + 0.27 * k, 1.5));      // sunrise, bed or no bed
 music(T.campus, () => {
@@ -575,7 +704,7 @@ function drive(from: number, beats: number, ch: Chord, heat: number, o: {up?: nu
 }
 
 // The flight down the avenue: four bars, climbing. One block of the city goes by on every beat, left then right.
-impact(T.fly, 1); crash(T.fly, 0.9);
+boom(T.fly, 1.1); crash(T.fly, 0.9);
 music(T.fly, () => {
   const plan: [Chord, number][] = [[Dm, 4], [F, 4], [Gm, 4], [Bb, 2], [C, 2]];
   let f = T.fly, n = 0;
@@ -588,34 +717,36 @@ for (let g = T.into; g < T.wall - 1; g += lerp(3.25, 1.4, (g - T.into) / (T.wall
 climb(T.into - 6, T.wall, 62, 86, 0.9);
 
 // The wall: the beat lands, and each time the wall steps back there are more cards.
-impact(T.wall, 1.1); crash(T.wall, 1);
+boom(T.wall, 1.1, 0.8); crash(T.wall, 1);
 music(T.wall, () => {
   const plan: [Chord, number][] = [[Dm, 2], [Bb, 2], [F, 2], [C, 2]];
   let f = T.wall, n = 0;
   for (const [ch, beats] of plan){ drive(f, beats, ch, 0.6 + 0.08 * n, {up: 1, claps: true}); f += beats * BEAT; n++; }
   for (const [b0, b1, note] of [[0, 4, 77], [4, 6, 81], [6, 8, 79]] as const) lead(T.wall + b0 * BEAT, T.wall + b1 * BEAT - 1, note, 0.9);
 });
-T.steps.forEach((s, k) => { impact(s, 0.55); thump(s, 0.9, true); whoosh(s - 6, s + 12, {f: [3600, 500], gain: 0.5, peak: 0.3}); crash(s, 0.35 + 0.1 * k); });
+T.steps.forEach((s, k) => { boom(s, 0.6, 0.5); thump(s, 0.9, true); whoosh(s - 6, s + 12, {f: [3600, 500], gain: 0.5, peak: 0.3}); crash(s, 0.35 + 0.1 * k); });
 for (let g = T.wall + 16; g < T.kal; g += lerp(5, 0.8, Math.pow((g - T.wall) / (T.kal - T.wall), 1.2)) * (0.6 + die() * 0.8)) key(g, 0.45, 1);     // cards turning over, more and more of them
 
 // The kaleidoscope opens; the name starts to be written; everything doubles.
 whoosh(T.kal - 8, T.kal + 22, {f: [500, 4400], gain: 0.6, peak: 0.45});
 [74, 81, 86].forEach((n, k) => bell(T.kal + k * 2, n, 0.6, -0.4 + 0.4 * k, 1.3));
-crash(T.kal, 0.7);
+crash(T.kal, 0.7); boom(T.kal, 0.85, 0.7);
 music(T.kal, () => {
   const plan: [Chord, number, number][] = [[Dm, 2, 1], [F, 2, 1], [Bb, 2, 2], [C, 2, 2], [C, 1, 4]];
   let f = T.kal, n = 0;
   for (const [ch, beats, double] of plan){ drive(f, beats, ch, 0.8 + 0.05 * n, {up: n >= 2 ? 2 : 1, claps: true, double}); f += beats * BEAT; n++; }
   for (const [b0, b1, note] of [[0, 2, 86], [2, 4, 84], [4, 6, 86], [6, 8, 88], [8, 9, 91]] as const) lead(T.kal + b0 * BEAT, T.kal + b1 * BEAT - 1, note, 1);
 });
-impact(T.finale, 0.7);
+boom(T.finale, 1.1); braam(T.finale, 38, 1.5, 1);
+sparkle(T.finale + 4, T.glitch, [86, 90, 93, 98, 102], 0.9, 40);                // the name being written in light
 climb(T.finale + 4, T.glitch + 2, 74, 93, 1.25);
 whoosh(T.finale, T.glitch + 2, {f: [900, 4400], gain: 0.6, peak: 0.99});
 
-// The pager: silence first (made below), then three beeps, twice.
+// The pager: silence first (made below), then it drops into the picture: three beeps, three times.
 step('the pager');                                              // and from here to the end
-for (const group of [0, 1]) for (let k = 0; k < 3; k++) beep(T.pager + group * 34 + k * 5.4, 98, 0.1, 1);
-thump(T.pager, 0.9); thump(T.pager + 1, 0.5, true);
+for (const b of BEEPS) beep(T.pager + b, 98, 0.1, 1);                            // the picture flushes red on the same frames
+for (const group of [0, 1]) buzz(T.pager + group * 24 + 15, T.pager + group * 24 + 23);      // and between them it rattles on the desk
+boom(T.pager, 0.7, 0.45); thump(T.pager, 0.9); thump(T.pager + 1, 0.5, true);
 
 // Anyway. One note, then the calm of the end card, the tick, and the last word.
 bell(T.anyway, 62, 0.9, 0, 2); bell(T.anyway, 69, 0.5, 0.2, 2);
@@ -624,6 +755,9 @@ bass(T.card + 4, 38, 90, 0.7);
 bell(T.tick, 81, 1, -0.2); bell(T.tick + 2, 86, 0.8, 0.2);
 for (let k = 0; k < 16; k++) pluck(T.tick + 2 + die() * 16, [86, 88, 90, 93, 95, 98][Math.floor(die() * 6)], 0.28, die() * 1.8 - 0.9, 12, 0.5);   // confetti
 whoosh(T.tick, T.tick + 14, {f: [3000, 6000], gain: 0.25, peak: 0.15});
+popper(T.tick + 1, 1);
+whoosh(T.card + 18, T.card + 58, {f: [2400, 6400], gain: 0.16, peak: 0.5, pan: [-0.8, 0.8], q: 0.4});      // a light crossing the name
+sparkle(T.card + 20, T.card + 60, [86, 90, 93, 98], 0.5, 18);
 bass(T.last, 38, 50, 0.8); bell(T.last + 2, 74, 0.6, 0, 1.6);
 
 if (COUNTING){ process.stdout.write(JSON.stringify(places)); process.exit(0); }      // the run that only counts rolls stops here
@@ -702,6 +836,9 @@ if (BED){
   // The bed is in the cut's own frames, and these moments are the long cut's: where each falls in this one.
   const hit = cut.id === 'long' ? [T.real, T.build] : [T.build, T.chart];      // the bar the bed's hit plays over: the real heart's, or (the cut that leaves that bar out) the body's
   const [zoom, landed, met0, met1, no0, no1, hit0, hit1, hit2, hit3, fly0, fly1, wall, finale] = [T.zoom, T.landed, T.met - 2, T.met + 8, T.no - 8, T.no, hit[0] - 1, hit[0], hit[1] - 6, hit[1], T.fly - 1, T.fly, T.wall, T.finale].map(cut.own);
+  // Under each big hit the music steps back by a couple of decibels for a third of a second, so the hit is heard and not just added.
+  const hits = [T.title, T.burst, T.real, T.build, T.chart, T.explode, T.campus, T.fly, T.wall, T.kal, T.finale].filter((h) => cut.shows(h)).map(cut.own);
+  const under = (f: number) => { let d = 0; for (const h of hits) if (f > h - 0.4 && f < h + 11) d = Math.max(d, f < h ? (f - h + 0.4) / 0.4 : 1 - (f - h) / 11); return 1 - 0.25 * d; };
   let l1 = 0, l2 = 0, r1 = 0, r2 = 0;
   for (let n = first; n < last; n++){
     const f = (n / SR) * FPS;
@@ -713,13 +850,34 @@ if (BED){
     const level = lerp(0.6, 1, open) * (1 - 0.72 * line(f, met0, met1) * (1 - line(f, no0, no1)))
       * (1 - 0.2 * line(f, hit0, hit1) * (1 - line(f, hit2, hit3)))
       * (1 + 0.12 * line(f, fly0, fly1) + 0.23 * line(f, wall, finale))
+      * under(f)
       * line(n - first, 0, SR * 0.004);                                                // no click where it comes in
     out.l[n] += lerp(l2, l, open) * level * gain;
     out.r[n] += lerp(r2, r, open) * level * gain;
   }
 }
 
-// The break-up: for one beat the sound is chopped the way the picture is (the same two-frame slots), then cut dead.
+// The break-up. First everything runs down, the way a tape does when its motor is cut: what was to play in this beat
+// plays slower and slower, and so lower and lower. Under it the machine itself gives out, a buzz falling four octaves.
+{
+  const g0 = at(T.glitch), g1 = at(T.black), len = g1 - g0;
+  for (const ch of [out.l, out.r]){
+    const src = ch.slice(g0, g1 + 1); let pos = 0;
+    for (let n = 0; n < len; n++){
+      const i = Math.floor(pos), part = pos - i;
+      ch[g0 + n] = src[i] * (1 - part) + src[i + 1] * part;
+      pos += 1 - 0.8 * Math.pow(n / len, 1.3);
+    }
+  }
+  let ph = 0;
+  for (let n = 0; n < len; n++){
+    const x = n / len;
+    ph += (880 * Math.pow(2, -4.5 * x * x)) / SR; if (ph >= 1) ph -= 1;
+    const v = (ph < 0.5 ? 1 : -1) * 0.045 * Math.min(1, n / 200) * (0.4 + 0.6 * x);
+    out.l[g0 + n] += v; out.r[g0 + n] += v;
+  }
+}
+// Then, for that same beat, the sound is chopped the way the picture is (the same two-frame slots), and cut dead.
 {
   const g0 = at(T.glitch), g1 = at(T.black), slot = sec(2 / FPS), cut = dice(77);
   for (let s = g0; s < g1; s += slot){
@@ -735,17 +893,40 @@ if (BED){
   for (let n = g1, stop = at(T.pager); n < stop; n++){ out.l[n] = 0; out.r[n] = 0; }
 }
 
-let rounded = 0;      // how many samples the limiter had to round off
-// Finishing: nothing below hearing, gentle limiting, a fade at each end, and one overall level.
+let held = 0, rounded = 0;      // how many samples the limiter turned down by more than a decibel, and how many were rounded off after it
+// Finishing: nothing below hearing; a limiter; a fade at each end; one overall level.
+// The limiter looks five thousandths of a second ahead. When a peak is coming that would pass CEILING it has already
+// turned everything down by the time the peak arrives, and lets go again over a tenth of a second: a hit is made
+// room for, not squared off. Both sides are turned down together. What still gets past (little) is rounded off above 0.7 and never passes 0.88.
 {
-  const fadeIn = sec(0.05), fadeOut = sec(1.1), level = Number(process.argv[3] ?? 1);
+  const fadeIn = sec(0.05), fadeOut = sec(1.1), level = Number(process.argv[3] ?? 1), CEILING = 0.8, AHEAD = sec(0.005), LET_GO = 1 - Math.exp(-1 / (0.1 * SR));
   for (const ch of [out.l, out.r]){
     let lo = 0;
     for (let n = 0; n < N; n++){
       lo += 0.0037 * (ch[n] - lo);                                   // takes out what is under about 28 Hz
-      let v = (ch[n] - lo) * 2.2 * level;
-      v = Math.abs(v) < 0.5 ? v : Math.sign(v) * (0.5 + 0.38 * Math.tanh((Math.abs(v) - 0.5) / 0.38));     // clean up to half scale, rounded off above, never past 0.88
-      if (Math.abs(v) > 0.5) rounded++;
+      ch[n] = (ch[n] - lo) * 2.2 * level;
+    }
+  }
+  // the gain each sample wants, then the least of those over the stretch ahead of it (a queue that keeps only what could still be the least)
+  const want = new Float32Array(N), least = new Float32Array(N), queue = new Int32Array(N);
+  for (let n = 0; n < N; n++){ const p = Math.max(Math.abs(out.l[n]), Math.abs(out.r[n])); want[n] = p > CEILING ? CEILING / p : 1; }
+  let head = 0, tail = 0;
+  for (let n = 0; n < N + AHEAD; n++){
+    if (n < N){ while (tail > head && want[queue[tail - 1]] >= want[n]) tail--; queue[tail++] = n; }
+    const k = n - AHEAD; if (k < 0) continue;
+    while (queue[head] < k) head++;
+    least[k] = want[queue[head]];
+  }
+  // it comes down at once (it has been warned) and goes back up slowly; then a short average, so the way down is a slope and not a step
+  let g = 1, sum = 0; const smooth = new Float32Array(N);
+  for (let n = 0; n < N; n++){ g = Math.min(least[n], g + (1 - g) * LET_GO); smooth[n] = g; }
+  for (let n = 0; n < N; n++){
+    sum += smooth[n]; if (n > AHEAD) sum -= smooth[n - AHEAD - 1];
+    const gain = sum / Math.min(n + 1, AHEAD + 1);
+    if (gain < 0.891) held++;
+    for (const ch of [out.l, out.r]){
+      let v = ch[n] * gain;
+      if (Math.abs(v) > 0.7){ v = Math.sign(v) * (0.7 + 0.18 * Math.tanh((Math.abs(v) - 0.7) / 0.18)); rounded++; }
       ch[n] = v * Math.min(1, n / fadeIn, (N - n) / fadeOut);
     }
   }
@@ -763,4 +944,4 @@ for (let n = 0; n < N; n++){
   wav.writeInt16LE(Math.round(l * 32767), 44 + n * 4); wav.writeInt16LE(Math.round(r * 32767), 46 + n * 4);
 }
 writeFileSync(path, wav);
-console.log(`${path}: ${(N / SR).toFixed(2)} s, peak ${(20 * Math.log10(peak)).toFixed(1)} dB, ${((100 * rounded) / (2 * N)).toFixed(2)}% of samples rounded off by the limiter`);
+console.log(`${path}: ${(N / SR).toFixed(2)} s, peak ${(20 * Math.log10(peak)).toFixed(1)} dB, the limiter held ${((100 * held) / N).toFixed(2)}% of it down by more than a decibel, ${((100 * rounded) / (2 * N)).toFixed(3)}% of samples rounded off after it`);

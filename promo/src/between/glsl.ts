@@ -690,10 +690,28 @@ void main(){
   o = vec4(c, 1.);
 }`;
 
-// The last pass: glow, colour fringes, the break-up at the end, flash, grain.
+// Light pulled out sideways, as a wide-screen lens does to anything bright: forty-one looks along the row, each
+// fainter than the last. Run twice, the second time five times as far apart, a point of light becomes a long thin line.
+export const FS_STREAK = `#version 300 es
+precision highp float;
+uniform sampler2D uSrc; uniform vec2 uRes; uniform float uStep;
+out vec4 o;
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec3 c = vec3(0.); float sum = 0.;
+  for (int i = -20; i <= 20; i++){
+    float w = exp(-abs(float(i)) * .16);
+    c += texture(uSrc, uv + vec2(float(i) * uStep / uRes.x, 0.)).rgb * w; sum += w;
+  }
+  o = vec4(c / sum, 1.);
+}`;
+
+// The last pass: glow, the lens (streaks, the warm ring round a highlight, light let in at a corner), colour fringes,
+// the break-up at the end, flash, the film's colour, grain.
 export const FS_POST = HEAD + `
-uniform sampler2D uScene, uBloomA, uBloomB;
+uniform sampler2D uScene, uBloomA, uBloomB, uStreakT;
 uniform vec2 uBloom;       // tight glow, wide glow
+uniform float uStreak, uHal, uGrade, uLeak;
 uniform float uCA;         // colour fringes towards the corners
 uniform float uGlitch;     // the picture breaking into blocks, 0..1
 uniform float uFlash, uFade, uGrain, uVig;
@@ -739,11 +757,33 @@ void main(){
     for (int i = 0; i < 12; i++) c += scene(.5 + (uv - .5) * (1. - uPunch * (float(i) + jit) / 12.));
     c /= 12.;
   } else c = scene(uv);
-  c += texture(uBloomA, uv).rgb * uBloom.x + texture(uBloomB, uv).rgb * uBloom.y;
+  c += texture(uBloomA, uv).rgb * (uBloom.x + vec3(1., .34, .12) * uHal) + texture(uBloomB, uv).rgb * uBloom.y;
+  if (uStreak > 0.){
+    // Mostly the lens's own blue, a little of the light's colour. A point of light gives a thin line; a wide bright thing
+    // (the name, a white wall) would give a slab, so however much light there is the line never gets past a third of white.
+    vec3 st = texture(uStreakT, uv).rgb * 9.; float sl = max(st.r, max(st.g, st.b));
+    c += mix(st, vec3(.3, .6, 1.) * sl, .7) / (1. + sl) * uStreak * .32;
+  }
   c = mix(c * (1. - lost) * (1. + .9 * uGlitch), vec3(1.5), hot) + flare;
   c = mix(c, vec3(1.), uFlash) * uFade;
   c = min(c, vec3(.82)) + .18 * tanh(min(max(c - .82, 0.) / .18, 8.));
   vec2 p = PX;
+  if (uLeak > 0.){
+    // light getting in at the top right corner, orange, with a little magenta further in
+    vec2 q = (p - vec2(1960., -40.)) / vec2(1100., 620.), q2 = (p - vec2(1500., 60.)) / vec2(700., 380.);
+    vec3 lk = vec3(1., .46, .16) * exp(-dot(q, q) * 1.6) + vec3(.9, .22, .5) * exp(-dot(q2, q2) * 2.4) * .4;
+    c = 1. - (1. - c) * (1. - min(lk * uLeak * .55, vec3(.9)));
+  }
+  if (uGrade > 0.){
+    // film: the dark goes a little blue, the light a little gold (white itself stays white), colours and contrast up a notch. Black stays black.
+    float l = dot(c, vec3(.2126, .7152, .0722));
+    vec3 tint = mix(vec3(.88, .97, 1.12), vec3(1.06, 1., .91), smoothstep(.02, .6, l));
+    tint = mix(tint, vec3(1.), smoothstep(.78, .98, l));
+    vec3 g = c * tint;
+    g = clamp(mix(vec3(dot(g, vec3(.2126, .7152, .0722))), g, 1.14), 0., 1.);
+    g = mix(g, g * g * (3. - 2. * g), .3);
+    c = mix(c, g, uGrade);
+  }
   c *= 1. - uVig * smoothstep(.5, 1.3, length((p - vec2(960., 540.)) / vec2(1250., 800.)));
   c += (hash21(p + fract(uT) * 91.7) - .5) * uGrain;
   o = vec4(c, 1.);

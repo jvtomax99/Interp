@@ -5,7 +5,7 @@ import {bodyJson, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
 import {AREAS, H, Stage, W} from './between/stage';
-import {CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEMS, LAST, LONG, PACE, PARTS, SHORT, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, bodyCam, camera, campusAt, ease, eio, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
+import {BARS, BEEPS, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, PACE, PARTS, SHORT, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
 import type {Cut} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
@@ -23,18 +23,26 @@ import type {Cut} from './between/timeline';
 // time by. In the long cut the two are the same number.
 
 const C = {cyan: '#01B8E6', sky: '#6FE0F9', ink: '#F4F6FA', soft: '#A6AEBD', faint: '#6B7385', amber: '#FFB547', mint: '#5EEAD4', red: '#FF5A5F', rose: '#FF8FC0', lilac: '#B79CFF', night: '#090A1C', hair: 'rgba(170,180,210,.16)'};
-const SANS = 'InterTight, system-ui, sans-serif';
-const MONO = 'JetBrainsMono, ui-monospace, monospace';
-const SERIF = 'InstrumentSerif, Georgia, serif';
+// Three faces, each with one job. Big Shoulders, tall and narrow, is every big word and every label with weight: a
+// word can stand half as high again in the same width. Fraunces is the name, and the Hub's own voice once it has left
+// the terminal. Geist Mono is what the interpreter types, and the small print. Each file holds every weight.
+const SANS = 'BigShoulders, system-ui, sans-serif';
+const MONO = 'GeistMono, ui-monospace, monospace';
+const SERIF = 'Fraunces, Georgia, serif';
+const VOICE: React.CSSProperties = {fontFamily: SERIF, fontStyle: 'italic', fontWeight: 400, fontVariationSettings: "'opsz' 72, 'WONK' 1"};      // how the Hub speaks
+
+const DISPLAY = "'opsz' 144";                                   // Fraunces as it is cut for big sizes
+// Big Shoulders' figures are not all one width (its 1 is half its 0), so a number that changes is set in cells: every
+// figure in a box as wide as the widest, and the number stops jumping about as it counts.
+const Figures: React.FC<{text: string; cell?: number}> = ({text, cell = 0.52}) => (
+  <>{text.split('').map((ch, k) => (ch >= '0' && ch <= '9' ? <span key={k} style={{display: 'inline-block', width: `${cell}em`, textAlign: 'center'}}>{ch}</span> : <span key={k}>{ch}</span>))}</>
+);
 
 const fonts: [string, string, string, string][] = [
-  ['InterTight', '500', 'normal', 'inter-tight-latin-500-normal'],
-  ['InterTight', '800', 'normal', 'inter-tight-latin-800-normal'],
-  ['InterTight', '900', 'normal', 'inter-tight-latin-900-normal'],
-  ['JetBrainsMono', '400', 'normal', 'jetbrains-mono-latin-400-normal'],
-  ['JetBrainsMono', '500', 'normal', 'jetbrains-mono-latin-500-normal'],
-  ['InstrumentSerif', '400', 'normal', 'instrument-serif-latin-400-normal'],
-  ['InstrumentSerif', '400', 'italic', 'instrument-serif-latin-400-italic'],
+  ['BigShoulders', '100 900', 'normal', 'big-shoulders-latin-standard-normal'],
+  ['GeistMono', '100 900', 'normal', 'geist-mono-latin-wght-normal'],
+  ['Fraunces', '100 900', 'normal', 'fraunces-latin-full-normal'],
+  ['Fraunces', '100 900', 'italic', 'fraunces-latin-full-italic'],
 ];
 let fontsReady: Promise<unknown> = Promise.resolve();
 if (typeof document !== 'undefined') {
@@ -58,7 +66,7 @@ const Picture: React.FC<{g: number; cut: Cut}> = ({g, cut}) => {
     let gone = false;
     fontsReady.then(() => {
       if (gone || !canvas.current) return;
-      stage.current = new Stage(canvas.current, {sans: 'InterTight', serif: 'InstrumentSerif'}, dpr >= 1 ? 8 : 4);
+      stage.current = new Stage(canvas.current, {sans: 'BigShoulders', serif: 'Fraunces'}, dpr >= 1 ? 8 : 4);
       setReady(true);
     });
     return () => { gone = true; };
@@ -79,15 +87,23 @@ const Picture: React.FC<{g: number; cut: Cut}> = ({g, cut}) => {
   return <canvas ref={canvas} width={Math.round(W * dpr)} height={Math.round(H * dpr)} style={{position: 'absolute', left: 0, top: 0, width: W, height: H}} />;
 };
 
-// A line of the conversation. `who` is the interpreter typing (›) or the Hub (•).
-const Line: React.FC<{who: 'you' | 'hub'; text: string; start: number; f: number; typed?: boolean; size?: number; hold?: number; dim?: boolean; pop?: boolean; rate?: number}> = ({who, text, start, f, typed, size = TERM.size, hold, dim, pop, rate = TYPING}) => {
+// A line of the conversation. `who` is the interpreter typing (›) or the Hub (•). In the terminal both are in the
+// typewriter face. Out of it (`voice`) the Hub speaks in its own: the serif, leaning, a size up, behind a dot of its blue.
+const Line: React.FC<{who: 'you' | 'hub'; text: string; start: number; f: number; typed?: boolean; size?: number; hold?: number; dim?: boolean; pop?: boolean; rate?: number; voice?: boolean}> = ({who, text, start, f, typed, size = TERM.size, hold, dim, pop, rate = TYPING, voice}) => {
   if (f < start - (typed ? 8 : 0)) return null;
   const n = typed ? Math.max(0, Math.min(text.length, Math.floor((f - start) * rate))) : text.length;
   const done = n >= text.length;
   const cursor = typed && (hold === undefined || f < hold) && (!done || Math.floor((f - start) / 14) % 2 === 0);
   const inn = typed || pop ? 1 : ease(f, start, start + 9);
+  if (voice && who === 'hub') return (
+    <div style={{...VOICE, fontSize: Math.round(size * 1.42), lineHeight: 1.16, letterSpacing: -0.3, whiteSpace: 'pre', color: C.ink, opacity: inn, transform: `translateY(${(1 - inn) * 10}px)`, textShadow: '0 2px 24px rgba(0,0,0,.6)'}}>
+      <span style={{display: 'inline-block', width: size * 0.25, height: size * 0.25, borderRadius: '50%', background: C.cyan, marginRight: size * 0.4, verticalAlign: '0.17em', boxShadow: '0 0 18px rgba(1,184,230,.85)'}} />
+      {text.slice(0, n)}
+      {typed ? <span style={{display: 'inline-block', width: 4, height: '0.86em', marginLeft: 7, verticalAlign: '-0.08em', background: C.cyan, opacity: cursor ? 1 : 0}} /> : null}
+    </div>
+  );
   return (
-    <div style={{fontFamily: MONO, fontSize: size, lineHeight: 1.3, whiteSpace: 'pre', color: dim ? C.soft : C.ink, opacity: inn, transform: `translateY(${(1 - inn) * 10}px)`}}>
+    <div style={{fontFamily: MONO, fontWeight: 500, fontSize: size, lineHeight: 1.3, whiteSpace: 'pre', color: dim ? C.soft : C.ink, opacity: inn, transform: `translateY(${(1 - inn) * 10}px)`}}>
       <span style={{color: who === 'hub' ? C.cyan : C.amber}}>{who === 'hub' ? '•' : '›'} </span>
       {text.slice(0, n)}
       <span style={{display: 'inline-block', width: '0.56em', height: '1.08em', marginLeft: 3, verticalAlign: '-0.18em', background: C.amber, opacity: cursor ? 1 : 0}} />
@@ -117,32 +133,34 @@ const Terminal: React.FC<{f: number}> = ({f}) => {
 // The clock in the corner: time left to the next assignment. The meter of
 // the video. When the pager has gone off it hangs by one corner.
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const Clock: React.FC<{f: number; g: number; cut: Cut; lit: number; busy: number}> = ({f, g, cut, lit, busy}) => {
+const Clock: React.FC<{f: number; g: number; cut: Cut; lit: number; busy: number; bars: number}> = ({f, g, cut, lit, busy, bars}) => {
   if (f < T.list || f >= T.anyway - 4) return null;
   const inn = sp(f, T.list + 6, 16, 140);
   const left = cut.left(g);
   const tone = left < 20 ? C.red : left < 60 ? C.amber : C.ink;
   const cost = [...cut.costs].reverse().find((c) => g >= c.at && g < c.at + 80);
   const costIn = cost ? ease(g, cost.at, cost.at + 8) * (1 - ramp(g, cost.at + 70, cost.at + 80)) : 0;
+  const hit = cost ? 1 - ease(g, cost.at, cost.at + 16) : 0;          // a charge knocks the time: it jumps, and glows amber for a moment
   const hung = f - T.black - 8;
   const angle = hung < 0 ? 0 : 27 * (1 - Math.exp(-hung / 16) * Math.cos(hung / 4.4));
   const out = ease(f, T.anyway - 18, T.anyway - 6);
+  const dim = lit > 0.5 ? 'rgba(244,246,250,.78)' : C.faint;
   return (
-    <div style={{position: 'absolute', right: 64, top: 56, width: 440, opacity: Math.min(1, inn * 1.4) * (1 - out), transform: `translateY(${(1 - inn) * -24 + out * 60}px) rotate(${angle}deg)`, transformOrigin: '12px 12px'}}>
-      <div style={{padding: '16px 20px 13px', borderRadius: 14, border: `1.5px solid ${left < 20 ? 'rgba(255,90,95,.55)' : `rgba(190,200,230,${0.2 + 0.16 * lit})`}`, background: `rgba(10,10,28,${Math.max(0.5 + 0.12 * lit, 0.86 * busy)})`, backdropFilter: lit > 0.01 || busy > 0.01 ? `blur(${22 * Math.max(lit, busy)}px)` : undefined}}>
-        <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between'}}>
-          <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 16, letterSpacing: 3.6, color: lit > 0.5 ? 'rgba(244,246,250,.74)' : C.faint}}>NEXT ASSIGNMENT</span>
-          <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 29, color: tone}}>{mmss(left)}</span>
-        </div>
-        <div style={{height: 4, borderRadius: 2, background: 'rgba(190,200,230,.2)', marginTop: 11}}>
-          <div style={{height: 4, borderRadius: 2, width: `${(left / CLOCK) * 100}%`, background: tone}} />
-        </div>
-        <div style={{display: 'flex', justifyContent: 'space-between', marginTop: 10, height: 20, fontFamily: MONO, fontSize: 15, whiteSpace: 'pre'}}>
-          <span style={{opacity: costIn, transform: `translateX(${(1 - costIn) * -8}px)`, color: lit > 0.5 ? 'rgba(244,246,250,.9)' : C.soft}}>
+    <div style={{position: 'absolute', right: 64, top: lerp(50, (BARS - 94) / 2, bars), width: 512, opacity: Math.min(1, inn * 1.4) * (1 - out), transform: `translateY(${(1 - inn) * -24 + out * 60}px) rotate(${angle}deg)`, transformOrigin: '12px 12px'}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 22, padding: '14px 22px 14px 20px', borderRadius: 16, border: `1.5px solid ${left < 20 ? 'rgba(255,90,95,.6)' : `rgba(190,200,230,${0.2 + 0.16 * lit})`}`, background: `rgba(10,10,28,${Math.max(lerp(0.94, 0.62, lit), 0.86 * busy)})`, backdropFilter: lit > 0.01 || busy > 0.01 ? `blur(${22 * Math.max(lit, busy)}px)` : undefined}}>
+        <div style={{flex: 1, minWidth: 0}}>
+          <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', fontFamily: MONO, fontWeight: 500}}>
+            <span style={{fontSize: 15, letterSpacing: 3.4, color: dim}}>NEXT ASSIGNMENT</span>
+            <span style={{fontSize: 12.5, letterSpacing: 2, color: dim, opacity: 0.8}}>PAGER ON</span>
+          </div>
+          <div style={{height: 6, borderRadius: 3, background: 'rgba(190,200,230,.2)', marginTop: 10}}>
+            <div style={{height: 6, borderRadius: 3, width: `${(left / CLOCK) * 100}%`, background: tone}} />
+          </div>
+          <div style={{marginTop: 9, height: 20, fontFamily: MONO, fontSize: 15.5, whiteSpace: 'pre', opacity: costIn, transform: `translateX(${(1 - costIn) * -8}px)`, color: lit > 0.5 ? 'rgba(244,246,250,.9)' : C.soft}}>
             {cost ? <><span style={{color: C.amber}}>−0:{String(cost.s).padStart(2, '0')}</span>  {cost.tag}</> : null}
-          </span>
-          <span style={{color: lit > 0.5 ? 'rgba(244,246,250,.55)' : C.faint, letterSpacing: 2, fontSize: 13}}>PAGER ON</span>
+          </div>
         </div>
+        <div style={{flex: 'none', width: 122, textAlign: 'right', fontFamily: SANS, fontWeight: 800, fontSize: 64, lineHeight: '54px', color: tone, transform: `scale(${1 + 0.22 * hit})`, transformOrigin: '100% 50%', textShadow: hit > 0.01 ? `0 0 ${30 * hit}px rgba(255,181,71,${hit})` : undefined}}><Figures text={mmss(left)} /></div>
       </div>
     </div>
   );
@@ -162,10 +180,10 @@ const Row: React.FC<{i: number; f: number; lit: number}> = ({i, f, lit}) => {
       <div style={{width: 30, height: 30, borderRadius: 8, boxSizing: 'border-box', border: `2px solid ${on ? C.mint : `rgba(190,198,220,${0.4 + 0.35 * lit})`}`, background: on ? 'rgba(94,234,212,.14)' : 'transparent', transform: `scale(${on ? 0.8 + 0.2 * tick : 1})`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
         <svg width="19" height="19" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke={C.mint} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, tick))} /></svg>
       </div>
-      <div style={{marginLeft: 20, opacity: text, transform: `translateX(${(1 - text) * -12}px)`, fontFamily: SANS, fontWeight: 500, fontSize: 33, letterSpacing: -0.4, color: C.ink, whiteSpace: 'pre'}}>
-        {it.es}<span style={{color: lit > 0.5 ? 'rgba(244,246,250,.72)' : C.faint}}>  is {it.means}</span>
+      <div style={{marginLeft: 20, opacity: text, transform: `translateX(${(1 - text) * -12}px)`, fontFamily: SANS, fontWeight: 800, fontSize: 43, lineHeight: 1, letterSpacing: 0.4, color: C.ink, whiteSpace: 'pre'}}>
+        {it.es}<span style={{fontWeight: 500, color: lit > 0.5 ? 'rgba(244,246,250,.78)' : C.soft}}>  is {it.means}</span>
       </div>
-      <div style={{marginLeft: 'auto', opacity: text, fontFamily: MONO, fontSize: 16, color: C.mint}}>not {it.looks}</div>
+      <div style={{marginLeft: 'auto', opacity: text, fontFamily: MONO, fontWeight: 500, fontSize: 17, color: C.mint}}>not {it.looks}</div>
     </div>
   );
 };
@@ -177,7 +195,7 @@ const List: React.FC<{f: number; lit: number}> = ({f, lit}) => {
     <div style={{position: 'absolute', left: 70, top: 190, width: 690, padding: '38px 40px 30px', boxSizing: 'border-box', borderRadius: 26, transform: `translateY(${-away * 940}px) rotate(${-away * 5}deg)`, border: `1.5px solid rgba(255,255,255,${0.26 * lit})`, background: `rgba(52,34,128,${0.27 * lit})`, backdropFilter: lit > 0.01 ? `blur(${32 * lit}px) saturate(1.15)` : undefined, boxShadow: `0 30px 80px rgba(40,20,90,${0.22 * lit})`}}>
       <div style={{opacity: inn, transform: `translateY(${(1 - inn) * 14}px)`}}>
         <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 17, letterSpacing: 6, color: lit > 0.5 ? 'rgba(244,246,250,.82)' : C.cyan}}>WHILE YOU’RE HERE</div>
-        <div style={{fontFamily: SERIF, fontSize: 60, lineHeight: 1.06, letterSpacing: -0.6, whiteSpace: 'nowrap', color: C.ink, marginTop: 14}}>Four more that don’t mean<br /><span style={{fontStyle: 'italic'}}>what they look like:</span></div>
+        <div style={{fontFamily: SERIF, fontWeight: 400, fontVariationSettings: DISPLAY, fontSize: 58, lineHeight: 1.08, letterSpacing: -0.8, whiteSpace: 'nowrap', color: C.ink, marginTop: 14}}>Four more that don’t mean<br /><span style={{fontStyle: 'italic', fontVariationSettings: DISPLAY + ", 'WONK' 1"}}>what they look like:</span></div>
       </div>
       <div style={{marginTop: 28}}>{ITEMS.map((_, i) => <Row key={i} i={i} f={f} lit={lit} />)}</div>
     </div>
@@ -187,12 +205,14 @@ const List: React.FC<{f: number; lit: number}> = ({f, lit}) => {
 // The big type over the ring, in the dark room: the Spanish word and what it
 // looks like, then what it means. White on the dark, dark where it crosses
 // the ring, and the same colours as the gradient once the disc has them.
-const BIG: React.CSSProperties = {fontFamily: SANS, fontWeight: 900, fontSize: 100, lineHeight: '96px', letterSpacing: -3.2, textTransform: 'uppercase', whiteSpace: 'pre'};
+// A row is ROW high and the capitals (112 px of the 140) stand in it with a few pixels to spare; the two rows are GAP apart.
+const ROW = 124, GAP = 6, PITCH = ROW + GAP;
+const BIG: React.CSSProperties = {fontFamily: SANS, fontWeight: 900, fontSize: 140, lineHeight: `${ROW}px`, letterSpacing: 0, textTransform: 'uppercase', whiteSpace: 'pre'};
 const GRADIENT = 'linear-gradient(96deg, #7E8CFF 0%, #63C8FF 26%, #C09BFF 52%, #FF98D2 76%, #FFC998 100%)';
 const Letters: React.FC<{text: string; f: number; at: number; step?: number}> = ({text, f, at, step = 1.5}) => (
   <>{text.split('').map((ch, k) => {
     const up = sp(f, at + k * step, 15, 170, 0.8);
-    return <span key={k} style={{display: 'inline-block', transform: `translateY(${(1 - up) * 104}px)`}}>{ch}</span>;
+    return <span key={k} style={{display: 'inline-block', transform: `translateY(${(1 - up) * (ROW + 8)}px)`}}>{ch}</span>;
   })}</>
 );
 type Tone = 'light' | 'ink' | 'colour';
@@ -203,25 +223,25 @@ const LockupBody: React.FC<{i: number; f: number; tone: Tone}> = ({i, f, tone}) 
   const p = PACE[i], flip = wordAt(i, FLIP);
   const roll = sp(f, flip, 16, 150);
   const out = ease(f, wordAt(i, 78), wordAt(i, 88));
-  const row: React.CSSProperties = {...BIG, ...paint, position: 'absolute', left: 0, right: 0, height: 96, textAlign: 'center', overflow: 'hidden'};
+  const row: React.CSSProperties = {...BIG, ...paint, position: 'absolute', left: 0, right: 0, height: ROW, textAlign: 'center', overflow: 'hidden'};
   const tower = i === 1 ? [-2, -1, 1, 2] : [];
   return (
-    <div style={{position: 'absolute', left: HERO.x - 640, top: HERO.y - 100, width: 1280, height: 200, opacity: 1 - out, transform: `scale(${1 + 0.06 * out})`}}>
+    <div style={{position: 'absolute', left: HERO.x - 640, top: HERO.y - PITCH + GAP / 2, width: 1280, height: PITCH + ROW, opacity: 1 - out, transform: `scale(${1 + 0.06 * out})`}}>
       {tower.map((k) => {
         const on = sp(f, s + (10 + Math.abs(k) * 4) * p, 16, 160) * (1 - ease(f, flip - (12 - (2 - Math.abs(k)) * 3) * p, flip - (2 - (2 - Math.abs(k)) * 3) * p));
         return (
-          <div key={k} style={{...BIG, position: 'absolute', left: 0, right: 0, top: 4 + k * 192 * (0.72 + 0.28 * Math.min(1, on)), textAlign: 'center', color: 'transparent', WebkitTextStroke: `1.6px ${line}`, opacity: Math.min(1, on), transform: `translateX(${k * 9}px)`}}>
+          <div key={k} style={{...BIG, lineHeight: `${PITCH}px`, position: 'absolute', left: 0, right: 0, top: -3 + k * 2 * PITCH * (0.72 + 0.28 * Math.min(1, on)), textAlign: 'center', color: 'transparent', WebkitTextStroke: `1.8px ${line}`, opacity: Math.min(1, on), transform: `translateX(${k * 9}px)`}}>
             {it.es}<br />isn’t {it.looks}
           </div>
         );
       })}
-      <div style={{...row, top: 4}}>{tone === 'colour' ? it.es : <Letters text={it.es} f={f} at={s} step={1.5 * p} />}</div>
-      {tone === 'colour' ? <div style={{...row, top: 100 + (1 - roll) * 100, height: 96 - Math.max(0, (1 - roll) * 100)}}>means {it.means}</div> : (
-        <div style={{...row, top: 100}}>
-          <div style={{transform: `translateY(${-roll * 100}px)`}}>
+      <div style={{...row, top: 0}}>{tone === 'colour' ? it.es : <Letters text={it.es} f={f} at={s} step={1.5 * p} />}</div>
+      {tone === 'colour' ? <div style={{...row, top: PITCH + (1 - roll) * PITCH, height: Math.max(0, ROW - Math.max(0, (1 - roll) * PITCH))}}>means {it.means}</div> : (
+        <div style={{...row, top: PITCH}}>
+          <div style={{transform: `translateY(${-roll * PITCH}px)`}}>
             <Letters text={`isn’t ${it.looks}`} f={f} at={s + 5 * p} step={0.8 * p} />
           </div>
-          <div style={{position: 'absolute', left: 0, right: 0, top: 0, transform: `translateY(${(1 - roll) * 100}px)`}}>means {it.means}</div>
+          <div style={{position: 'absolute', left: 0, right: 0, top: 0, transform: `translateY(${(1 - roll) * PITCH}px)`}}>means {it.means}</div>
         </div>
       )}
     </div>
@@ -256,9 +276,9 @@ const GlassWords: React.FC<{f: number}> = ({f}) => {
   const out = ramp(f, T.item[3] + 2, T.item[3] + 12);
   return (
     <div style={{position: 'absolute', left: HERO.x - 500, width: 1000, top: 0, height: H, opacity: 1 - out, color: INK, textAlign: 'center'}}>
-      <div style={{position: 'absolute', left: 0, right: 0, top: HERO.y - 338, fontFamily: MONO, fontWeight: 500, fontSize: 23, letterSpacing: 5, opacity: looks * 0.85}}>LOOKS LIKE “ONCE”</div>
-      <div style={{position: 'absolute', left: 0, right: 0, top: HERO.y - 362, fontFamily: SANS, fontWeight: 900, fontSize: 66, letterSpacing: -2, opacity: Math.min(1, means * 1.5), transform: `translateY(${(1 - means) * 26}px)`}}>ONCE MEANS ELEVEN</div>
-      <div style={{position: 'absolute', left: 0, right: 0, top: HERO.y + 262, fontFamily: MONO, fontWeight: 500, fontSize: 25, opacity: ease(f, w(60), w(70)) * 0.85}}>not “once”. the number.</div>
+      <div style={{position: 'absolute', left: 0, right: 0, top: HERO.y - 336, fontFamily: MONO, fontWeight: 500, fontSize: 27, letterSpacing: 6, textIndent: 6, opacity: looks * 0.85}}>LOOKS LIKE “ONCE”</div>
+      <div style={{position: 'absolute', left: 0, right: 0, top: HERO.y - 366, fontFamily: SANS, fontWeight: 900, fontSize: 104, lineHeight: 1, letterSpacing: 1, opacity: Math.min(1, means * 1.5), transform: `translateY(${(1 - means) * 26}px)`}}>ONCE MEANS ELEVEN</div>
+      <div style={{position: 'absolute', left: 0, right: 0, top: HERO.y + 246, ...VOICE, fontSize: 46, lineHeight: 1.1, opacity: ease(f, w(60), w(70)) * 0.9}}>not “once”. the number.</div>
     </div>
   );
 };
@@ -275,7 +295,7 @@ const RingWords: React.FC<{f: number}> = ({f}) => {
     <svg width={W} height={H} style={{position: 'absolute', left: 0, top: 0, opacity: 1 - out}}>
       <defs><path id="round" d={`M ${x - r} ${y} a ${r} ${r} 0 1 1 ${2 * r} 0 a ${r} ${r} 0 1 1 ${-2 * r} 0`} /></defs>
       <g transform={`rotate(${turn} ${x} ${y})`}>
-        <text style={{fontFamily: SANS, fontWeight: 900, fontSize: 42, letterSpacing: 5}}>
+        <text style={{fontFamily: SANS, fontWeight: 900, fontSize: 58, letterSpacing: 7}}>
           <textPath href="#round" startOffset="0">
             {text.split('').map((ch, k) => {
               const a = s + (14 + k * 1.1) * p, on = ramp(f, a, a + 5), fresh = 1 - ramp(f, a + 5, a + 16);
@@ -289,21 +309,43 @@ const RingWords: React.FC<{f: number}> = ({f}) => {
 };
 
 // What is said after the terminal has gone (the cut's own lines, in the timeline): one line at a time, low in the
-// picture. A line that pops ("No.") is not eased in: it lands on its frame, a size too big, and settles.
-const Caption: React.FC<{g: number; cut: Cut; lit: number; busy: number}> = ({g: f, cut, lit, busy}) => {
-  const s = cut.say.find((x) => f >= x.at - (x.pop ? 0 : 6) && f < x.until);
+// picture. He types his in the typewriter face; the Hub's are in its own voice. While the black bars are in, a line
+// sits on the lower one, and needs no plate behind it.
+const Caption: React.FC<{g: number; cut: Cut; lit: number; busy: number; bars: number}> = ({g: f, cut, lit, busy, bars}) => {
+  const s = cut.say.find((x) => !x.pop && f >= x.at - 6 && f < x.until);
   if (!s) return null;
-  const inn = (s.pop ? 1 : ease(f, s.at - 6, s.at + 4)) * (1 - ramp(f, s.until - 7, s.until));
-  const big = s.pop ? 1 + 0.7 * (1 - sp(f, s.at, 13, 230, 0.7)) : 1;
-  const plate = busy > 0 ? `rgba(6,6,16,${0.82 * busy})` : `rgba(44,28,112,${0.36 * lit})`;
+  const inn = ease(f, s.at - 6, s.at + 4) * (1 - ramp(f, s.until - 7, s.until));
+  const open = 1 - bars;
+  const plate = busy > 0 ? `rgba(6,6,16,${0.8 * busy * open})` : `rgba(44,28,112,${0.4 * lit * open})`;
   return (
-    <div style={{position: 'absolute', left: 0, right: 0, bottom: 76, display: 'flex', justifyContent: 'center'}}>
-      <div style={{padding: '13px 28px 14px', borderRadius: 14, background: plate, border: `1.5px solid rgba(255,255,255,${0.2 * Math.max(lit, busy * 0.8)})`, backdropFilter: lit > 0.01 || busy > 0.01 ? 'blur(20px)' : undefined, opacity: inn, transform: `translateY(${(1 - Math.min(1, inn)) * 12}px) scale(${big})`, transformOrigin: '50% 100%'}}>
-        <Line who={s.who} text={s.text} start={s.at} f={f} typed={s.typed} size={33} pop={s.pop} rate={s.rate} />
+    <div style={{position: 'absolute', left: 0, right: 0, bottom: lerp(44, 0, bars), height: BARS, display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
+      <div style={{padding: s.who === 'hub' ? '9px 36px 15px 30px' : '13px 30px 15px', borderRadius: 18, background: plate, border: `1.5px solid rgba(255,255,255,${0.2 * Math.max(lit, busy * 0.8) * open})`, backdropFilter: (lit > 0.01 || busy > 0.01) && open > 0.01 ? `blur(${20 * open}px)` : undefined, opacity: inn, transform: `translateY(${(1 - Math.min(1, inn)) * 12}px)`}}>
+        <Line who={s.who} text={s.text} start={s.at} f={f} typed={s.typed} size={40} rate={s.rate} voice />
       </div>
     </div>
   );
 };
+
+// "No." is not a caption. It lands across the lit room on its frame, a size too big, in ink, and settles; then, as
+// the camera dives for the ring, it comes at the lens and is gone.
+const No: React.FC<{f: number}> = ({f}) => {
+  if (f < T.no || f >= T.watch - 2) return null;
+  const land = sp(f, T.no, 12, 240, 0.6);
+  const leave = ease(f, T.dive + 5, T.watch - 2);
+  return (
+    <div style={{position: 'absolute', left: -40, top: -10, width: W, height: H, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+      <div style={{...VOICE, fontVariationSettings: DISPLAY + ", 'WONK' 1", fontWeight: 600, fontSize: 640, lineHeight: 1, letterSpacing: -12, color: INK, whiteSpace: 'nowrap', opacity: 1 - leave, transform: `scale(${1 + 0.55 * (1 - land) + 2.4 * leave * leave}) rotate(${-4 + 3 * (1 - land)}deg)`, textShadow: '0 30px 90px rgba(40,20,110,.3)'}}>No.</div>
+    </div>
+  );
+};
+
+// The black bars of a cinema screen, closing in from the top and the bottom.
+const Bars: React.FC<{bars: number}> = ({bars}) => (bars <= 0 ? null : (
+  <>
+    <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: BARS * bars, background: '#000'}} />
+    <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: BARS * bars, background: '#000'}} />
+  </>
+));
 
 // ------------------------------------------------------------ the 3D Body
 // The words over the app's 3D Body. Every name of a part is read from the
@@ -360,27 +402,27 @@ const BodyWords: React.FC<{f: number; cut: Cut}> = ({f, cut}) => {
             <path d={`M ${hp[0]} ${hp[1]} L 1250 388 L 1296 388`} fill="none" stroke="rgba(244,246,250,.6)" strokeWidth={1.6} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - ease(f, T.real + 8, T.real + 22)} />
             <circle cx={hp[0]} cy={hp[1]} r={5} fill="#fff" />
           </svg>
-          <div style={{position: 'absolute', left: 1310, top: 338, opacity: tagIn, transform: `translateX(${(1 - tagIn) * 16}px)`}}>
-            <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 86, lineHeight: 1, letterSpacing: -2.6, textTransform: 'uppercase', color: C.ink}}>{heart.es}</div>
-            <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 21, letterSpacing: 2, color: C.soft, marginTop: 12, whiteSpace: 'pre'}}>{heart.en.toLowerCase()} · {json.heart.pieces} pieces · {(json.heart.count / 3).toLocaleString('en-US')} triangles</div>
+          <div style={{position: 'absolute', left: 1310, top: 327, opacity: tagIn, transform: `translateX(${(1 - tagIn) * 16}px)`}}>
+            <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 124, lineHeight: 1, letterSpacing: 1, textTransform: 'uppercase', color: C.ink}}>{heart.es}</div>
+            <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 21, letterSpacing: 1.6, color: C.soft, marginTop: 10, whiteSpace: 'pre'}}>{heart.en.toLowerCase()} · {json.heart.pieces} pieces · {(json.heart.count / 3).toLocaleString('en-US')} triangles</div>
           </div>
         </>
       ) : null}
 
       {hudIn > 0.001 ? (
-        <div style={{position: 'absolute', left: 104, top: 262, opacity: hudIn, transform: `translateX(${(1 - hudIn) * -30}px)`}}>
-          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 18, letterSpacing: 7, color: C.cyan}}>THE 3D BODY</div>
-          <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 176, lineHeight: 1, letterSpacing: -7, color: C.ink, fontVariantNumeric: 'tabular-nums', marginTop: 4}}>{parts.toLocaleString('en-US')}</div>
-          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 20, letterSpacing: 7, color: C.soft, marginTop: 2}}>PARTS</div>
-          <div style={{marginTop: 26}}>
+        <div style={{position: 'absolute', left: 104, top: 226, opacity: hudIn, transform: `translateX(${(1 - hudIn) * -30}px)`}}>
+          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 21, letterSpacing: 8, color: C.cyan}}>THE 3D BODY</div>
+          <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 250, lineHeight: '212px', letterSpacing: 0, color: C.ink, whiteSpace: 'nowrap', marginTop: 8}}>{parts.toLocaleString('en-US')}</div>
+          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 23, letterSpacing: 9, color: C.soft, marginTop: 6}}>PARTS</div>
+          <div style={{marginTop: 24}}>
             {GROWS.map((g, i) => {
               const on = ease(k, g.from, g.from + 8), done = k >= g.done, tick = sp(f, T.build + g.done, 11, 220, 0.6);
               return (
-                <div key={i} style={{display: 'flex', alignItems: 'center', height: 44, opacity: on, transform: `translateX(${(1 - on) * -14}px)`}}>
-                  <div style={{width: 24, height: 24, borderRadius: 7, boxSizing: 'border-box', border: `2px solid ${done ? C.mint : 'rgba(190,198,220,.5)'}`, background: done ? 'rgba(94,234,212,.14)' : 'transparent', transform: `scale(${done ? 0.8 + 0.2 * tick : 1})`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-                    <svg width="15" height="15" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke={C.mint} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, done ? tick : 0))} /></svg>
+                <div key={i} style={{display: 'flex', alignItems: 'center', height: 46, opacity: on, transform: `translateX(${(1 - on) * -14}px)`}}>
+                  <div style={{width: 26, height: 26, borderRadius: 7, boxSizing: 'border-box', border: `2px solid ${done ? C.mint : 'rgba(190,198,220,.5)'}`, background: done ? 'rgba(94,234,212,.14)' : 'transparent', transform: `scale(${done ? 0.8 + 0.2 * tick : 1})`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+                    <svg width="17" height="17" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke={C.mint} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, done ? tick : 0))} /></svg>
                   </div>
-                  <div style={{marginLeft: 16, fontFamily: SANS, fontWeight: 500, fontSize: 29, letterSpacing: -0.3, color: done ? C.ink : C.soft}}>{g.name}</div>
+                  <div style={{marginLeft: 16, fontFamily: SANS, fontWeight: 700, fontSize: 35, lineHeight: 1, letterSpacing: 1.6, textTransform: 'uppercase', color: done ? C.ink : C.soft}}>{g.name}</div>
                 </div>
               );
             })}
@@ -411,10 +453,10 @@ const BodyWords: React.FC<{f: number; cut: Cut}> = ({f, cut}) => {
             const inn = ease(f, at + 3, at + 10), pop = 1 + 0.3 * (1 - ease(f, at + 3, at + 13));
             const fresh = 1 - ramp(f, at + 8, at + 24);
             return (
-              <div key={c.i} style={{position: 'absolute', top: y0 - 20, height: 40, ...(left ? {right: W - ROWS.left} : {left: ROWS.right}), display: 'flex', alignItems: 'baseline', gap: 14, flexDirection: left ? 'row-reverse' : 'row', whiteSpace: 'nowrap',
+              <div key={c.i} style={{position: 'absolute', top: y0 - 22, height: 44, ...(left ? {right: W - ROWS.left} : {left: ROWS.right}), display: 'flex', alignItems: 'baseline', gap: 13, flexDirection: left ? 'row-reverse' : 'row', whiteSpace: 'nowrap',
                 opacity: inn * (1 - leave), transform: `translateX(${((1 - inn) * 22 + leave * 90) * (left ? -1 : 1)}px) scale(${pop})`, transformOrigin: left ? '100% 50%' : '0 50%'}}>
-                <span style={{fontFamily: SANS, fontWeight: 800, fontSize: 31, letterSpacing: 0, color: fresh > 0.01 ? `rgb(${Math.round(lerp(244, 111, fresh))},${Math.round(lerp(246, 224, fresh))},${Math.round(lerp(250, 249, fresh))})` : C.ink}}>{c.es}</span>
-                <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 15, letterSpacing: 0, color: C.soft}}>{c.en.toLowerCase()}</span>
+                <span style={{fontFamily: SANS, fontWeight: 800, fontSize: 38, lineHeight: '44px', letterSpacing: 0.5, color: fresh > 0.01 ? `rgb(${Math.round(lerp(244, 111, fresh))},${Math.round(lerp(246, 224, fresh))},${Math.round(lerp(250, 249, fresh))})` : C.ink}}>{c.es}</span>
+                <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 18, letterSpacing: 0, color: C.soft}}>{c.en.toLowerCase()}</span>
               </div>
             );
           })}
@@ -423,10 +465,10 @@ const BodyWords: React.FC<{f: number; cut: Cut}> = ({f, cut}) => {
 
       {apart > 0.4 ? FIGURES.map((g, i) => {
         const on = ease(f, T.explode + 16 + i * 4, T.explode + 28 + i * 4) * (1 - ramp(f, T.back - 6, T.back + 2));
-        return <div key={i} style={{position: 'absolute', left: feet[0] + g.x * metre * apart - 180, width: 360, top: feet[1] + 6, textAlign: 'center', fontFamily: MONO, fontWeight: 500, fontSize: 17, lineHeight: '22px', letterSpacing: 5, textIndent: 5, textTransform: 'uppercase', whiteSpace: 'nowrap', color: C.ink, opacity: on * 0.92, transform: `translateY(${(1 - on) * 10}px)`}}>{g.name}</div>;
+        return <div key={i} style={{position: 'absolute', left: feet[0] + g.x * metre * apart - 180, width: 360, top: feet[1] + 6, textAlign: 'center', fontFamily: SANS, fontWeight: 800, fontSize: 30, lineHeight: '32px', letterSpacing: 5, textIndent: 5, textTransform: 'uppercase', whiteSpace: 'nowrap', color: C.ink, opacity: on * 0.92, transform: `translateY(${(1 - on) * 10}px)`}}>{g.name}</div>;
       }) : null}
 
-      <div style={{position: 'absolute', left: 64, bottom: 30, fontFamily: MONO, fontSize: 14, letterSpacing: 0.4, color: 'rgba(166,174,189,.62)', opacity: ease(f, T.real + 4, T.real + 16) * (1 - ramp(f, T.gather + 6, T.gather + 18))}}>3D Body data: BodyParts3D, © The Database Center for Life Science, CC BY 4.0</div>
+      <div style={{position: 'absolute', left: 64, bottom: 28, fontFamily: MONO, fontSize: 15, letterSpacing: 0.3, color: 'rgba(166,174,189,.66)', opacity: ease(f, T.real + 4, T.real + 16) * (1 - ramp(f, T.gather + 6, T.gather + 18))}}>3D Body data: BodyParts3D, © The Database Center for Life Science, CC BY 4.0</div>
     </>
   );
 };
@@ -441,7 +483,7 @@ const GOLD = '#FFD27A', GOLD2 = '#F2A93B', NAVY = '#231A4A';
 const Star: React.FC<{size: number; fill: string}> = ({size, fill}) => (
   <svg width={size} height={size} viewBox="0 0 24 24" style={{display: 'block'}}><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5 1.3 7.2-6.5-3.5-6.5 3.5 1.3-7.2-5.2-5 7.2-1z" fill={fill} /></svg>
 );
-const hourText = (h: number) => { const m = Math.round(h * 60) % 1440, hr = Math.floor(m / 60); return `${hr % 12 || 12}:${String(m % 60).padStart(2, '0')} ${hr < 12 ? 'am' : 'pm'}`; };
+const hourOf = (h: number) => { const m = Math.round(h * 60) % 1440, hr = Math.floor(m / 60); return {time: `${hr % 12 || 12}:${String(m % 60).padStart(2, '0')}`, half: hr < 12 ? 'am' : 'pm'}; };
 const CampusWords: React.FC<{f: number}> = ({f}) => {
   const track = useFile(campusTrack, 'where the roofs of the campus are');
   if (!track) return null;
@@ -451,7 +493,7 @@ const CampusWords: React.FC<{f: number}> = ({f}) => {
   const card = ease(f, T.campus + 4, T.campus + 18) * (1 - ramp(f, T.fly - 16, T.fly - 6));
   const keys = Object.keys(track.names).filter((k) => track.roofs[k]?.[n]?.[2]).sort((a, b) => track.roofs[a][n][1] - track.roofs[b][n][1]);     // the far ones first: a near one lies over them
   const finished = Object.keys(CAMPUS.finish).filter((k) => n >= CAMPUS.finish[k]).length;
-  const day = Math.min(1, Math.max(0, (now.hour - 5.2) / (21.3 - 5.2)));
+  const day = Math.min(1, Math.max(0, (now.hour - 5.2) / (21.3 - 5.2))), hour = hourOf(now.hour);
   return (
     <>
       {show > 0.001 ? keys.map((k) => {
@@ -466,70 +508,79 @@ const CampusWords: React.FC<{f: number}> = ({f}) => {
         return (
           <React.Fragment key={k}>
             {ring >= 0 ? <div style={{position: 'absolute', left: x - 30 - wide * ring, top: y + 16 - 12 - wide * 0.38 * ring, width: 60 + 2 * wide * ring, height: 24 + 2 * wide * 0.38 * ring, boxSizing: 'border-box', borderRadius: '50%', border: `${done ? 5 : 3}px solid ${done ? GOLD : '#FFFFFF'}`, opacity: (1 - ring) * show}} /> : null}
-            <div style={{position: 'absolute', left: x, top: y, transform: `translate(-50%, -100%) translateY(-10px) scale(${1 + pop})`, transformOrigin: '50% 100%', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px 9px 14px', borderRadius: 99, whiteSpace: 'nowrap',
-              fontFamily: SANS, fontWeight: 800, fontSize: 25, lineHeight: '30px', letterSpacing: 0, color: done ? NAVY : '#F4F1FA', background: done ? `linear-gradient(${GOLD}, ${GOLD2})` : 'rgba(24,18,52,.84)', border: `2px solid ${done ? '#FFEDC4' : 'rgba(255,255,255,.28)'}`,
+            <div style={{position: 'absolute', left: x, top: y, transform: `translate(-50%, -100%) translateY(-10px) scale(${1 + pop})`, transformOrigin: '50% 100%', display: 'flex', alignItems: 'center', gap: 11, padding: '7px 20px 8px 15px', borderRadius: 99, whiteSpace: 'nowrap',
+              fontFamily: SANS, fontWeight: 800, fontSize: 32, lineHeight: '34px', letterSpacing: 0.8, textTransform: 'uppercase', color: done ? NAVY : '#F4F1FA', background: done ? `linear-gradient(${GOLD}, ${GOLD2})` : 'rgba(24,18,52,.84)', border: `2px solid ${done ? '#FFEDC4' : 'rgba(255,255,255,.28)'}`,
               boxShadow: done ? `0 0 ${34 + 90 * pop}px rgba(255,196,84,${0.5 + 0.5 * pop})` : '0 6px 18px rgba(10,6,30,.4)', opacity: show}}>
-              <span style={{width: 13, height: 13, borderRadius: 7, background: AREAS[k], boxShadow: `0 0 0 2px ${done ? 'rgba(35,26,74,.45)' : 'rgba(255,255,255,.55)'}`}} />
+              <span style={{width: 14, height: 14, borderRadius: 7, background: AREAS[k], boxShadow: `0 0 0 2px ${done ? 'rgba(35,26,74,.45)' : 'rgba(255,255,255,.55)'}`}} />
               <span>{track.names[k]}</span>
-              {done ? <Star size={23} fill={NAVY} /> : <span style={{color: GOLD, fontVariantNumeric: 'tabular-nums'}}>{Math.round(level * 100)}%</span>}
+              {done ? <Star size={25} fill={NAVY} /> : <span style={{color: GOLD}}><Figures text={`${Math.round(level * 100)}%`} /></span>}
             </div>
-            {ribbon > 0.01 ? <div style={{position: 'absolute', left: x, top: y - 4, transform: `translate(-50%, 0) scale(${ribbon})`, transformOrigin: '50% 0', padding: '4px 22px 5px', background: `linear-gradient(${GOLD}, ${GOLD2})`, color: NAVY, fontFamily: SANS, fontWeight: 800, fontSize: 15, lineHeight: '18px', letterSpacing: 3, textIndent: 3, textTransform: 'uppercase', whiteSpace: 'nowrap',
+            {ribbon > 0.01 ? <div style={{position: 'absolute', left: x, top: y - 4, transform: `translate(-50%, 0) scale(${ribbon})`, transformOrigin: '50% 0', padding: '4px 22px 5px', background: `linear-gradient(${GOLD}, ${GOLD2})`, color: NAVY, fontFamily: SANS, fontWeight: 800, fontSize: 19, lineHeight: '20px', letterSpacing: 4, textIndent: 4, textTransform: 'uppercase', whiteSpace: 'nowrap',
               clipPath: 'polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%, 9px 50%)', opacity: show}}>Finished</div> : null}
           </React.Fragment>
         );
       }) : null}
 
-      <div style={{position: 'absolute', left: 64, top: 56, width: 440, opacity: card, transform: `translateY(${(1 - card) * -24}px)`}}>
-        <div style={{padding: '16px 20px 13px', borderRadius: 14, border: '1.5px solid rgba(190,200,230,.2)', background: 'rgba(10,10,28,.86)', backdropFilter: 'blur(22px)'}}>
-          <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between'}}>
-            <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 16, letterSpacing: 3.6, color: C.faint}}>YOUR CAMPUS</span>
-            <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 29, color: C.ink}}>{hourText(now.hour)}</span>
+      <div style={{position: 'absolute', left: 64, top: 50, width: 548, opacity: card, transform: `translateY(${(1 - card) * -24}px)`}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 22, padding: '14px 22px 14px 20px', borderRadius: 16, border: '1.5px solid rgba(190,200,230,.2)', background: 'rgba(10,10,28,.86)', backdropFilter: 'blur(22px)'}}>
+          <div style={{flex: 1, minWidth: 0}}>
+            <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', fontFamily: MONO, fontWeight: 500, whiteSpace: 'pre'}}>
+              <span style={{fontSize: 15, letterSpacing: 3.4, color: C.faint}}>YOUR CAMPUS</span>
+              <span style={{fontSize: 14, color: finished ? GOLD : C.faint}}>{finished} of 5 finished</span>
+            </div>
+            <div style={{height: 6, borderRadius: 3, background: 'rgba(190,200,230,.2)', marginTop: 10}}>
+              <div style={{height: 6, borderRadius: 3, width: `${day * 100}%`, background: day > 0.9 ? C.lilac : C.amber}} />
+            </div>
+            <div style={{marginTop: 9, height: 20, fontFamily: MONO, fontSize: 15.5, whiteSpace: 'pre', color: C.soft}}>CoreCHI Practice</div>
           </div>
-          <div style={{height: 4, borderRadius: 2, background: 'rgba(190,200,230,.2)', marginTop: 11}}>
-            <div style={{height: 4, borderRadius: 2, width: `${day * 100}%`, background: day > 0.9 ? C.lilac : C.amber}} />
-          </div>
-          <div style={{display: 'flex', justifyContent: 'space-between', marginTop: 10, height: 20, fontFamily: MONO, fontSize: 15, whiteSpace: 'pre', color: C.soft}}>
-            <span>CoreCHI Practice</span>
-            <span style={{color: finished ? GOLD : C.faint}}>{finished} of 5 finished</span>
+          <div style={{flex: 'none', width: 190, textAlign: 'right', whiteSpace: 'nowrap', fontFamily: SANS, fontWeight: 800, fontSize: 64, lineHeight: '54px', color: C.ink}}>
+            <Figures text={hour.time} /><span style={{fontFamily: MONO, fontWeight: 500, fontSize: 20, marginLeft: 8, color: C.soft}}>{hour.half}</span>
           </div>
         </div>
       </div>
 
-      <div style={{position: 'absolute', left: 56, bottom: 24, padding: '4px 10px 5px', borderRadius: 7, background: 'rgba(6,6,16,.62)', fontFamily: MONO, fontSize: 14, letterSpacing: 0.4, color: 'rgba(226,230,242,.82)', opacity: card}}>Map © OpenStreetMap contributors</div>
+      <div style={{position: 'absolute', left: 56, bottom: 24, padding: '4px 10px 5px', borderRadius: 7, background: 'rgba(6,6,16,.62)', fontFamily: MONO, fontSize: 15, letterSpacing: 0.3, color: 'rgba(226,230,242,.84)', opacity: card}}>Map © OpenStreetMap contributors</div>
     </>
   );
 };
 
-// The pager. It says where, never who.
+// The pager. It says where, never who. It fills most of the picture, two beams of red go round behind it as on an
+// alarm's beacon, and the whole frame flushes red on every beep (the sound plays the same beeps).
 const Pager: React.FC<{f: number}> = ({f}) => {
   if (f < T.pager || f > T.anyway) return null;
   const k = f - T.pager;
   const drop = sp(f, T.pager, 10, 200, 0.8);
-  const shake = Math.sin(k * 2.3) * 12 * Math.exp(-k / 5);
+  const shake = Math.sin(k * 2.3) * 16 * Math.exp(-k / 5);
   const out = ease(f, T.anyway - 18, T.anyway - 6);
-  const pulse = 0.75 + 0.25 * Math.sin(k / 3.4);
+  const beep = BEEPS.reduce((a, b) => Math.max(a, k >= b ? Math.exp(-(k - b) / 2.4) : 0), 0);
+  const glow = 0.6 + 0.4 * beep, beam = 'rgba(255,40,54,.5)', none = 'rgba(255,40,54,0)';
   return (
-    <div style={{position: 'absolute', left: 0, right: 0, top: 404, display: 'flex', justifyContent: 'center', opacity: Math.min(1, drop * 2) * (1 - out), transform: `translate(${shake}px, ${(1 - drop) * -220 - out * 40}px) rotate(${-4.5 + (1 - drop) * 7}deg) scale(${0.92 + 0.08 * drop})`}}>
-      <div style={{display: 'flex', alignItems: 'center', gap: 34, padding: '34px 46px 34px 38px', borderRadius: 26, background: 'linear-gradient(180deg, rgba(74,10,18,.96), rgba(44,6,12,.96))', border: '2px solid rgba(255,96,102,.85)', boxShadow: `0 0 ${70 * pulse}px rgba(255,60,70,.5), 0 0 ${240 * pulse}px rgba(255,50,60,.28), inset 0 0 50px rgba(255,90,95,.14)`}}>
-        <div style={{width: 112, height: 78, borderRadius: 16, boxSizing: 'border-box', border: '2.5px solid rgba(255,150,150,.9)', padding: 10, display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
-          <div style={{height: 30, borderRadius: 6, background: `rgba(255,120,120,${0.25 + 0.45 * pulse})`}} />
-          <div style={{display: 'flex', gap: 7}}>{[0, 1, 2].map((d) => <span key={d} style={{width: 14, height: 9, borderRadius: 3, background: 'rgba(255,150,150,.75)'}} />)}</div>
-        </div>
-        <div>
-          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 19, letterSpacing: 6, color: 'rgba(255,170,170,.92)'}}>PAGER · INTERPRETER NEEDED</div>
-          <div style={{fontFamily: SANS, fontWeight: 800, fontSize: 62, letterSpacing: -1.6, lineHeight: 1.12, color: '#FFF2F2', marginTop: 6, textShadow: '0 0 34px rgba(255,90,95,.55)'}}>Emergency Department. Now.</div>
+    <>
+      <div style={{position: 'absolute', left: 960 - 1400, top: 540 - 1400, width: 2800, height: 2800, opacity: (1 - out) * Math.min(1, k / 6), filter: 'blur(30px)',
+        background: `conic-gradient(from ${k * 7.5}deg at 50% 50%, ${none} 0deg, ${beam} 24deg, ${none} 56deg, ${none} 180deg, ${beam} 204deg, ${none} 236deg, ${none} 360deg)`}} />
+      <div style={{position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: (1 - out) * beep, background: 'radial-gradient(ellipse at 50% 50%, rgba(255,40,54,0) 28%, rgba(255,40,54,.55) 100%)'}} />
+      <div style={{position: 'absolute', left: 0, right: 0, top: 412, display: 'flex', justifyContent: 'center', opacity: Math.min(1, drop * 2) * (1 - out), transform: `translate(${shake}px, ${(1 - drop) * -260 - out * 40}px) rotate(${-4 + (1 - drop) * 7}deg) scale(${(0.92 + 0.08 * drop) * (1 + 0.03 * beep)})`}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 46, padding: '42px 64px 46px 54px', borderRadius: 34, background: 'linear-gradient(180deg, rgba(86,10,20,.97), rgba(44,6,12,.97))', border: '3px solid rgba(255,96,102,.9)', boxShadow: `0 0 ${90 * glow}px rgba(255,60,70,.6), 0 0 ${300 * glow}px rgba(255,50,60,.36), inset 0 0 70px rgba(255,90,95,.16)`}}>
+          <div style={{flex: 'none', width: 164, height: 114, borderRadius: 22, boxSizing: 'border-box', border: '3.5px solid rgba(255,150,150,.9)', padding: 14, display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
+            <div style={{height: 44, borderRadius: 8, background: `rgba(255,120,120,${0.22 + 0.7 * beep})`}} />
+            <div style={{display: 'flex', gap: 10}}>{[0, 1, 2].map((d) => <span key={d} style={{width: 21, height: 13, borderRadius: 4, background: 'rgba(255,150,150,.75)'}} />)}</div>
+          </div>
+          <div>
+            <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 24, letterSpacing: 8, color: 'rgba(255,170,170,.92)', whiteSpace: 'nowrap'}}>PAGER · INTERPRETER NEEDED</div>
+            <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 112, lineHeight: '100px', letterSpacing: 0.5, textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#FFF2F2', marginTop: 12, textShadow: '0 0 44px rgba(255,90,95,.6)'}}>Emergency Department. Now.</div>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 
 // The end: the one word he asked for, ticked.
 const PIECES = (() => {
   const r = dice(99), colours = [C.cyan, C.sky, C.mint, C.amber, C.rose, C.lilac, '#FFFFFF'];
-  return Array.from({length: 90}, () => {
-    const a = -Math.PI / 2 + (r() - 0.5) * 2.5, v = 13 + r() * 27;
-    return {vx: Math.cos(a) * v * 1.25, vy: Math.sin(a) * v, w: 9 + r() * 11, h: 5 + r() * 7, c: colours[Math.floor(r() * colours.length)], spin: (r() - 0.5) * 26, turn: r() * 360, round: r() < 0.25};
+  return Array.from({length: 230}, () => {
+    const a = -Math.PI / 2 + (r() - 0.5) * 3, v = 13 + r() * 36;
+    return {vx: Math.cos(a) * v * 1.25, vy: Math.sin(a) * v, w: 9 + r() * 13, h: 5 + r() * 8, c: colours[Math.floor(r() * colours.length)], spin: (r() - 0.5) * 26, turn: r() * 360, round: r() < 0.25};
   });
 })();
 const Confetti: React.FC<{f: number; x: number; y: number}> = ({f, x, y}) => {
@@ -542,6 +593,7 @@ const Confetti: React.FC<{f: number; x: number; y: number}> = ({f, x, y}) => {
     ))}</>
   );
 };
+const END = {left: 540, name: 180, sub: 480, row: 554, last: 716};      // the end card's column, and where each of its rows begins
 const EndCard: React.FC<{f: number}> = ({f}) => {
   if (f < T.anyway) return null;
   const any = ease(f, T.anyway, T.anyway + 9) * (1 - ease(f, T.card - 16, T.card - 5));
@@ -549,24 +601,35 @@ const EndCard: React.FC<{f: number}> = ({f}) => {
   const sub = ease(f, T.card + 16, T.card + 34);
   const row = ease(f, T.card + 22, T.card + 38);
   const tick = sp(f, T.tick, 10, 230, 0.6), on = f >= T.tick;
+  const glint = ramp(f, T.card + 18, T.card + 58), across = lerp(2, 98, glint);      // once it has settled a light crosses the name, left to right
+  const band = `linear-gradient(100deg, transparent ${across - 8}%, #000 ${across}%, transparent ${across + 8}%)`;
+  const ring = ramp(f, T.tick, T.tick + 34), r = 34 + 760 * (1 - Math.pow(1 - ring, 2.4));
+  const name: React.CSSProperties = {position: 'absolute', left: 0, right: 0, top: END.name, textAlign: 'center', whiteSpace: 'nowrap', fontFamily: SERIF, fontWeight: 400, fontVariationSettings: DISPLAY, fontSize: 236, letterSpacing: lerp(6, -3, title), lineHeight: 1.1};
+  const hub: React.CSSProperties = {fontStyle: 'italic', fontVariationSettings: DISPLAY + ", 'WONK' 1"};
   return (
     <>
-      <div style={{position: 'absolute', left: 0, right: 0, top: 462, textAlign: 'center', fontFamily: SERIF, fontStyle: 'italic', fontSize: 124, letterSpacing: -1, color: C.ink, opacity: any, transform: `translateY(${(1 - Math.min(1, any)) * 10}px)`}}>Anyway.</div>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 440, textAlign: 'center', ...VOICE, fontVariationSettings: DISPLAY + ", 'WONK' 1", fontSize: 184, lineHeight: 1, letterSpacing: -2, color: C.ink, opacity: any, transform: `translateY(${(1 - Math.min(1, any)) * 10}px)`}}>Anyway.</div>
       {f >= T.card ? (
         <>
-          <div style={{position: 'absolute', left: 0, right: 0, top: 214, textAlign: 'center', fontFamily: SERIF, fontSize: 230, letterSpacing: lerp(6, -4, title), lineHeight: 1.1, color: C.ink, opacity: title, filter: `blur(${(1 - title) * 16}px)`, textShadow: '0 0 80px rgba(120,200,255,.22)'}}>
-            Interpreter <span style={{fontStyle: 'italic', color: C.cyan, textShadow: '0 0 70px rgba(1,184,230,.5)'}}>Hub</span>
+          <div style={{...name, color: C.ink, opacity: title, filter: `blur(${(1 - title) * 16}px)`, textShadow: '0 0 80px rgba(120,200,255,.22)'}}>
+            Interpreter <span style={{...hub, color: C.cyan, textShadow: '0 0 70px rgba(1,184,230,.5)'}}>Hub</span>
           </div>
-          <div style={{position: 'absolute', left: 0, right: 0, top: 478, textAlign: 'center', fontFamily: MONO, fontWeight: 500, fontSize: 19, letterSpacing: 9, color: C.faint, opacity: sub}}>SPANISH · ENGLISH · MEDICAL INTERPRETING</div>
-          <div style={{position: 'absolute', left: 960 - 440, width: 880, top: 572, display: 'flex', alignItems: 'center', gap: 26, opacity: row, transform: `translateY(${(1 - row) * 14}px)`}}>
-            <div style={{flex: 'none', width: 54, height: 54, borderRadius: 13, boxSizing: 'border-box', border: `3px solid ${on ? C.mint : 'rgba(190,198,220,.5)'}`, background: on ? `rgba(94,234,212,${0.2 + 0.7 * Math.min(1, tick)})` : 'transparent', transform: `scale(${on ? 0.76 + 0.24 * tick : 1})`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-              <svg width="36" height="36" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke="#06221E" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, tick))} /></svg>
+          {glint > 0 && glint < 1 ? (
+            <div style={{...name, color: '#fff', textShadow: '0 0 24px rgba(255,255,255,.95), 0 0 70px rgba(150,220,255,.85)', WebkitMaskImage: band, maskImage: band}}>
+              Interpreter <span style={hub}>Hub</span>
             </div>
-            <div style={{fontFamily: SANS, fontWeight: 500, fontSize: 54, letterSpacing: -1, color: C.ink, whiteSpace: 'pre'}}>intoxicado<span style={{color: C.soft}}>  is poisoned, not drunk</span></div>
+          ) : null}
+          <div style={{position: 'absolute', left: 0, right: 0, top: END.sub, textAlign: 'center', fontFamily: SANS, fontWeight: 700, fontSize: 28, letterSpacing: 11, textIndent: 11, color: C.soft, opacity: sub}}>SPANISH · ENGLISH · MEDICAL INTERPRETING</div>
+          {on && ring < 1 ? <div style={{position: 'absolute', left: END.left + 30 - r, top: END.row + 35 - r, width: 2 * r, height: 2 * r, boxSizing: 'border-box', borderRadius: '50%', border: `${1 + 5 * (1 - ring)}px solid ${C.mint}`, opacity: 0.85 * (1 - ring)}} /> : null}
+          <div style={{position: 'absolute', left: END.left, width: 900, top: END.row, height: 70, display: 'flex', alignItems: 'center', gap: 26, opacity: row, transform: `translateY(${(1 - row) * 14}px)`}}>
+            <div style={{flex: 'none', width: 60, height: 60, borderRadius: 14, boxSizing: 'border-box', border: `3px solid ${on ? C.mint : 'rgba(190,198,220,.5)'}`, background: on ? `rgba(94,234,212,${0.2 + 0.7 * Math.min(1, tick)})` : 'transparent', transform: `scale(${on ? 0.76 + 0.24 * tick : 1})`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+              <svg width="40" height="40" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke="#06221E" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, tick))} /></svg>
+            </div>
+            <div style={{fontFamily: SANS, fontWeight: 800, fontSize: 66, lineHeight: 1, letterSpacing: 0.6, color: C.ink, whiteSpace: 'pre'}}>intoxicado<span style={{fontWeight: 500, color: C.soft}}>  is poisoned, not drunk</span></div>
           </div>
-          <Confetti f={f} x={960 - 440 + 27} y={599} />
-          <div style={{position: 'absolute', left: 960 - 440, top: 742}}>
-            {LAST.map((l, i) => <div key={i} style={{height: 62}}><Line who={l.who} text={l.text} start={l.at} f={f} typed={l.typed} size={40} hold={l.typed ? l.until : undefined} /></div>)}
+          <Confetti f={f} x={END.left + 30} y={END.row + 35} />
+          <div style={{position: 'absolute', left: END.left, top: END.last}}>
+            {LAST.map((l, i) => <div key={i} style={{height: 76, display: 'flex', alignItems: 'center'}}><Line who={l.who} text={l.text} start={l.at} f={f} typed={l.typed} size={40} hold={l.typed ? l.until : undefined} voice /></div>)}
           </div>
         </>
       ) : null}
@@ -579,6 +642,7 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
   const f = cut.long(g);
   const lit = f < T.through ? roomAt(f).flood * (1 - ramp(f, T.through - 6, T.through + 40)) : f < T.tunnel ? 1 - ramp(f, T.through - 6, T.through + 40) : 0;
   const busy = ramp(f, T.real - 6, T.real + 6) * (1 - ramp(f, T.black - 2, T.black));
+  const bars = barsAt(f);
   // a knock moves the picture (stage.ts samples it that far off), so the words that are part of the picture go with it
   const [kx, ky] = shotAt(f).post.shake;
   return (
@@ -593,12 +657,14 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
         <Lockup i={1} f={f} />
         <GlassWords f={f} />
         <RingWords f={f} />
+        <No f={f} />
         {f >= T.real - 10 && f < T.campus ? <BodyWords f={f} cut={cut} /> : null}
         {f >= T.campus && f < T.fly ? <CampusWords f={f} /> : null}
       </AbsoluteFill>
-      <Clock f={f} g={g} cut={cut} lit={lit} busy={busy} />
-      <Caption g={g} cut={cut} lit={lit} busy={busy} />
+      <Bars bars={bars} />
       <Pager f={f} />
+      <Clock f={f} g={g} cut={cut} lit={lit} busy={busy} bars={bars} />
+      <Caption g={g} cut={cut} lit={lit} busy={busy} bars={bars} />
       <EndCard f={f} />
     </AbsoluteFill>
   );
