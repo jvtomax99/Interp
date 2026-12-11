@@ -13,10 +13,17 @@ else is never exactly that, so this:
      the mix expects. sound.ts takes that file as its music bed.
 
   python3 between-assignments/fit-bed.py track.mp3 out/bed.wav
-  node out/sound.cjs public/between/sound.wav 1 out/bed.wav
+  node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 804
+
+(the last two: how loud the bed is, and the frame it comes in at, which is
+where the tunnel begins; the music written in sound.ts plays until then).
+
+A track seldom has the video's shape as well as its beat. --cut lays it out
+in pieces, bar by bar: which of its bars play from which frame, a bar repeated
+where the video needs longer, a weak ending left out. See --help.
 
 It does not guess where the drop is: it takes the beat nearest --drop-at
-(40 seconds, where the plan asks for it) and prints what the low end does on
+(39.87 seconds, where the plan asks for it) and prints what the low end does on
 the beats either side, so a wrong one shows and --drop-at can move it.
 
 Needs numpy, and ffmpeg on the path to read anything that is not a WAV.
@@ -111,12 +118,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('track')
     ap.add_argument('out')
-    ap.add_argument('--fly', type=int, default=1220, help='the frame the flight begins (T.fly in timeline.ts)')
+    ap.add_argument('--fly', type=int, default=2000, help='the frame the flight begins (T.fly in timeline.ts)')
     ap.add_argument('--drop-frame', type=int, help='the frame the drop goes on (default: --fly)')
-    ap.add_argument('--drop-at', type=float, default=40.0, help='about where the drop is in the track, in seconds (default: where the plan asks for it). The beat nearest this is used.')
-    ap.add_argument('--frames', type=int, default=1960, help='the length of the video, in frames')
+    ap.add_argument('--drop-at', type=float, default=39.87, help='about where the drop is in the track, in seconds (default: where the plan asks for it). The beat nearest this is used.')
+    ap.add_argument('--frames', type=int, default=2753, help='the length of the video, in frames')
     ap.add_argument('--level', type=float, default=0.08, help='how loud the drop should be in the file (root mean square)')
     ap.add_argument('--wide', action='store_true', help='look for the tempo up to 12%% away from 138.46 instead of 6%%')
+    ap.add_argument('--cut', help='lay the track out in pieces instead of straight through: "700:0-6,1064:6~,2000:23-26". Each piece is the video frame it starts on, then which of the track\'s own bars it plays (counted from 0). A ~ after a piece joins it to the one before with a slow crossfade (a held sound repeated); without it a join is a quick one just ahead of the bar line, and no join at all where the track simply carries on.')
+    ap.add_argument('--drop-bar', type=int, default=23, help='which bar of the track the drop is on, its first being 0 (for --cut)')
     args = ap.parse_args()
     drop_frame = args.drop_frame if args.drop_frame is not None else args.fly
 
@@ -178,18 +187,61 @@ def main():
 
     # 4. the fitted track: video time -> track time, read with a 16-point windowed sinc
     n_out = int(args.frames / FPS * SR)
-    pos = (drop + (np.arange(n_out) / SR - drop_frame / FPS) * speed) * SR
-    i0 = np.floor(pos).astype(np.int64)
-    frac = pos - i0
-    out = np.zeros((n_out, 2))
     pad = np.concatenate([np.zeros((16, 2)), x, np.zeros((16, 2))])
-    ok = (i0 >= 0) & (i0 < len(x))
-    for k in range(-7, 9):
-        dist = k - frac
-        wgt = np.sinc(dist) * (0.5 + 0.5 * np.cos(np.pi * np.clip(dist / 8, -1, 1)))
-        out += pad[np.clip(i0 + k + 16, 0, len(pad) - 1)] * (wgt * ok)[:, None]
-    start = drop_frame - drop / speed * FPS
-    print(f'  the track starts at frame {start:.1f} and ends at frame {start + seconds / speed * FPS:.1f} of {args.frames}')
+
+    def read(pos):
+        i0 = np.floor(pos).astype(np.int64)
+        frac = pos - i0
+        got = np.zeros((len(pos), 2))
+        ok = (i0 >= 0) & (i0 < len(x))
+        for k in range(-7, 9):
+            dist = k - frac
+            wgt = np.sinc(dist) * (0.5 + 0.5 * np.cos(np.pi * np.clip(dist / 8, -1, 1)))
+            got += pad[np.clip(i0 + k + 16, 0, len(pad) - 1)] * (wgt * ok)[:, None]
+        return got
+
+    if not args.cut:
+        out = read((drop + (np.arange(n_out) / SR - drop_frame / FPS) * speed) * SR)
+        start = drop_frame - drop / speed * FPS
+        print(f'  the track starts at frame {start:.1f} and ends at frame {start + seconds / speed * FPS:.1f} of {args.frames}')
+    else:
+        # In pieces. A bar of the track is four of its beats; played at `speed` that is four of the video's, 52 frames.
+        bar_s, bar_frames = 4 * period_ms / 1000, 4 * BEAT_FRAMES
+        pieces = []
+        for item in args.cut.split(','):
+            frame, _, bars = item.strip().rstrip('~').partition(':')
+            first, _, last = bars.partition('-')
+            first = int(first); last = int(last or first)
+            pieces.append({'frame': int(frame), 'first': first, 'last': last, 'soft': item.strip().endswith('~'),
+                           'end': int(frame) + (last - first + 1) * bar_frames})
+        out = np.zeros((n_out, 2))
+        HARD, SOFT, EDGE = 0.016, 0.2, 0.01           # seconds: a quick join, a slow one, and the fade at a loose end
+        for j, p in enumerate(pieces):
+            before = pieces[j - 1] if j else None
+            after = pieces[j + 1] if j + 1 < len(pieces) else None
+            if before and p['frame'] < before['end']:
+                sys.exit(f"--cut: the piece at frame {p['frame']} starts before the one ahead of it ends (frame {before['end']})")
+            t0, t1 = p['frame'] / FPS, p['end'] / FPS
+            # how it comes in, and how it goes out: (from, to) in video seconds, or None where the track just carries on
+            carries = lambda q, r: q is not None and r is not None and q['end'] == r['frame'] and q['last'] + 1 == r['first']
+            touches = lambda q, r: q is not None and r is not None and q['end'] == r['frame']
+            if carries(before, p): fade_in = None
+            elif touches(before, p): fade_in = (t0 - SOFT / 2, t0 + SOFT / 2) if p['soft'] else (t0 - HARD, t0)
+            else: fade_in = (t0, t0 + EDGE)
+            if carries(p, after): fade_out = None
+            elif touches(p, after): fade_out = (t1 - SOFT / 2, t1 + SOFT / 2) if after['soft'] else (t1 - HARD, t1)
+            else: fade_out = (t1 - EDGE, t1)
+            a = int(round((fade_in[0] if fade_in else t0) * SR)); b = int(round((fade_out[1] if fade_out else t1) * SR))
+            a, b = max(0, a), min(n_out, b)
+            t = np.arange(a, b) / SR
+            got = read((drop + (p['first'] - args.drop_bar) * bar_s + (t - t0) * speed) * SR)
+            gain = np.ones(len(t))
+            if fade_in: gain *= np.sin(np.pi / 2 * np.clip((t - fade_in[0]) / (fade_in[1] - fade_in[0]), 0, 1))
+            if fade_out: gain *= np.cos(np.pi / 2 * np.clip((t - fade_out[0]) / (fade_out[1] - fade_out[0]), 0, 1))
+            out[a:b] += got * gain[:, None]
+            how = 'carries on' if fade_in is None else ('slow join' if p['soft'] and touches(before, p) else 'quick join' if touches(before, p) else 'comes in')
+            src = drop + (p['first'] - args.drop_bar) * bar_s
+            print(f"  frames {p['frame']:5d} to {p['end']:5d}: bars {p['first']} to {p['last']} of the track ({src:6.2f} s to {src + (p['last'] - p['first'] + 1) * bar_s:6.2f} s), {how}")
 
     # 5. level: the drop at the loudness the mix expects
     a, b = int(drop_frame / FPS * SR), int(min(args.frames, drop_frame + 32 * BEAT_FRAMES) / FPS * SR)

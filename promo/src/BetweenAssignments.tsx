@@ -569,19 +569,23 @@ export const BetweenAssignments: React.FC = () => {
   const f = useCurrentFrame();
   const lit = f < T.through ? roomAt(f).flood * (1 - ramp(f, T.through - 6, T.through + 40)) : f < T.tunnel ? 1 - ramp(f, T.through - 6, T.through + 40) : 0;
   const busy = ramp(f, T.real - 6, T.real + 6) * (1 - ramp(f, T.black - 2, T.black));
+  // a knock moves the picture (stage.ts samples it that far off), so the words that are part of the picture go with it
+  const [kx, ky] = shotAt(f).post.shake;
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       {/* The sound is made by between/sound.ts from the same timeline: `npm run between:sound` writes this file. */}
       <Audio src={staticFile('between/sound.wav')} />
       <Picture f={f} />
       <Terminal f={f} />
-      <List f={f} lit={lit} />
-      <Lockup i={0} f={f} />
-      <Lockup i={1} f={f} />
-      <GlassWords f={f} />
-      <RingWords f={f} />
-      {f >= T.real - 10 && f < T.campus ? <BodyWords f={f} /> : null}
-      {f >= T.campus && f < T.fly ? <CampusWords f={f} /> : null}
+      <AbsoluteFill style={{transform: kx || ky ? `translate(${-kx}px, ${-ky}px)` : undefined}}>
+        <List f={f} lit={lit} />
+        <Lockup i={0} f={f} />
+        <Lockup i={1} f={f} />
+        <GlassWords f={f} />
+        <RingWords f={f} />
+        {f >= T.real - 10 && f < T.campus ? <BodyWords f={f} /> : null}
+        {f >= T.campus && f < T.fly ? <CampusWords f={f} /> : null}
+      </AbsoluteFill>
       <Clock f={f} lit={lit} busy={busy} />
       <Caption f={f} lit={lit} busy={busy} />
       <Pager f={f} />

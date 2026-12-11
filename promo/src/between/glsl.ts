@@ -844,7 +844,8 @@ void main(){
   vTint = tintOf(g, own);
   // a band of light runs down the body now and then, as a scanner's does
   float scan = exp(-pow((P.y - uScan) / .035, 2.));
-  float tip = line ? exp(-(grow * (1. + edge) - far) * 26.) : (1. - there);            // the leading end of a growing vessel burns white
+  float tip = line ? exp(-(grow * (1. + edge) - far) * 26.) : (1. - there) * .5;       // the leading end of a growing vessel burns white; a whole piece glows as it arrives, less (many arrive at once, one in front of another)
+  if (g == 9 && mid.y >= 1.5) tip *= .3;                                               // the brain is reached all at once: without this the head is a white ball for a moment
   vHot = clamp(tip, 0., 1.5) + Cc.r * .45 + scan * .8;
   vRim = g == 13 ? 0. : (g == 12 ? .1 : (g == 3 ? .5 : (g == 9 || g == 0 || g == 10 ? .06 : .3)));      // how much of it shows face on: the skin only at its edge, the brain's many folds hardly at all
   // the skin is an outline, and nothing more, low on the front of the trunk

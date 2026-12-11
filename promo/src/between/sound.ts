@@ -32,7 +32,7 @@ const die = dice(1207);
 const white = () => die() * 2 - 1;
 
 const BED = process.argv[4];                                   // a music bed to play instead of the music written here
-const BED_FROM = Number(process.argv[6] ?? 0);                 // the frame it begins at
+const BED_FROM = Number(process.argv[6] ?? 0);                 // the frame it comes in at: the music written here plays until then
 const ALONE = process.env.BETWEEN_ONLY === 'music';            // or: write this music by itself, with no effects over it
 let inMusic = false;
 
@@ -274,10 +274,14 @@ const A: Chord = {bass: 33, pad: [45, 52, 57, 61], run: [57, 61, 64, 69, 73]};
 // line: then that file plays in its place, from the frame it begins at, and
 // this music stays silent from there on. Each stretch of music says where it starts.
 const music = (from: number, fn: () => void) => { if (BED && from >= BED_FROM) return; inMusic = true; fn(); inMusic = false; };
+const both = (fn: () => void) => { inMusic = true; fn(); inMusic = false; };      // music written here that a bed is glad of as well: it plays either way
 
 // The conversation: his keys, the Hub's voice.
 // The Hub's lines after "No." each get a few notes as they appear ("That's the list." and "No." have their own sounds below).
-const tunes = [[74, 81], [65, 69, 74], [72, 69], [62, 69], [69, 72, 77], [72, 77, 81], [74, 81], [69, 62], [74, 78, 81], [78, 81, 86], [81, 78], [78, 86], [69, 74], [74, 77, 81]];
+// THIRD: the written music is in D minor (its third is F). The bed that was made for this cut holds a D all the way and
+// brings in a major third (F sharp) with its beat, from the chart on; the notes that sound over that stretch take it.
+const THIRD = BED ? 78 : 77;
+const tunes = [[74, 81], [65, 69, 74], [72, 69], [62, 69], [69, 72, 77], [72, 77, 81], [74, 81], [69, 62], [74, 78, 81], [78, 81, 86], [81, 78], [78, 86], [69, 74], [74, THIRD, 81]];
 const spoken = SAY.filter((l) => l.who === 'hub' && !l.typed && l.at > T.no);
 if (spoken.length !== tunes.length) throw new Error(`the Hub says ${spoken.length} lines after "No." and there are ${tunes.length} tunes for them`);
 const voices: [number, number[]][] = [[T.answer, [69, 74]], [T.here, [74, 72, 69]], ...spoken.map((l, i) => [l.at, tunes[i]] as [number, number[]]), [T.last, [69, 62]]];
@@ -343,17 +347,17 @@ whoosh(T.title - 46, T.title, {f: [700, 4400], gain: 0.7, peak: 0.98});
 // The name in lights.
 impact(T.tunnel + 38, 0.5);                                    // the Hub floors it
 impact(T.title, 1.3); crash(T.title, 1.2);
-music(T.title, () => {
+both(() => {
   pad(T.title, T.sweep + 26, D.pad, 1.25, {attack: 0.03, release: 1.5, cut: [3600, 1400]});
   pad(T.title, T.sweep, [74, 78, 81], 0.8, {attack: 0.03, release: 1.2, cut: [6000, 2200]});
   for (const [k, n] of [[0, 62], [1, 66], [2, 69], [3, 74]] as const) zap(T.title + k * 0.4, n, 1.5, -0.45 + 0.3 * k, 1);
-  bass(T.title, 38, 70, 1.1); bass(T.title + BAR, 38, 50, 0.6);
-  [74, 78, 81, 86, 90].forEach((n, k) => bell(T.title + 2 + k * 5, n, 0.5, -0.5 + 0.25 * k, 1.5));
 });
+music(T.title, () => { bass(T.title, 38, 70, 1.1); bass(T.title + BAR, 38, 50, 0.6); });
+[74, 78, 81, 86, 90].forEach((n, k) => bell(T.title + 2 + k * 5, n, 0.5, -0.5 + 0.25 * k, 1.5));      // the lights coming on, bed or no bed
 whoosh(T.sweep - 4, T.sweep + 46, {f: [4200, 5600], gain: 0.34, peak: 0.35, pan: [-0.7, 0.7], q: 0.4});       // it blows away as sand
 
 // The heart: quiet, and a heartbeat every two beats of the music, in step with the picture. On the next one it bursts.
-music(T.heart, () => pad(T.heart + 6, T.burst, [50, 57], 0.5, {attack: 1.4, release: 0.3, cut: [380, 620]}));
+pad(T.heart + 6, T.burst, [50, 57], 0.5, {attack: 1.4, release: 0.3, cut: [380, 620]});      // a held D and A: under a bed as well, which is nearly silent here
 [[4, 0.4], [3, 0.6], [2, 0.85], [1, 1]].forEach(([k, g]) => { const f = T.burst - 2 * BEAT * k; thump(f + 1, g); thump(f + 7.8, g * 0.8, true); });
 whoosh(T.burst - 16, T.burst, {f: [700, 3600], gain: 0.6, peak: 0.99});
 
@@ -381,6 +385,9 @@ for (let g = T.build + 4; g < T.build + 104; g += lerp(4.5, 1.1, Math.pow((g - T
 music(T.build, () => {
   pad(T.build, T.build + BAR, Dm.pad, 0.7, {attack: 0.2, release: 0.3, cut: [500, 1300]});
   pad(T.build + BAR, T.chart, Bb.pad, 0.85, {attack: 0.1, release: 0.25, cut: [900, 3000]});
+  for (let b = 0; b < 8; b++) bass(T.build + b * BEAT, (b < 4 ? Dm.bass : Bb.bass) + (b % 2 ? 12 : 0), BEAT * 0.8, 0.55);
+});
+both(() => {
   const scale = [62, 65, 67, 69, 72];
   for (let b = 0, k = 0; b < 8; b++){
     const f = T.build + b * BEAT, x = b / 8, notes = b < 4 ? 2 : 4, hits = b < 2 ? 0 : b < 6 ? 1 : b < 7 ? 2 : 4;
@@ -389,7 +396,6 @@ music(T.build, () => {
       zap(f + (n * BEAT) / notes, scale[step % 5] + 12 * Math.min(2, Math.floor(step / 5)), 0.45 + 0.5 * x, k % 2 ? 0.5 : -0.5, 0.2 + 0.7 * x);
     }
     for (let n = 0; n < hits; n++) kick(f + (n * BEAT) / hits, 0.4 + 0.4 * x);
-    bass(f, (b < 4 ? Dm.bass : Bb.bass) + (b % 2 ? 12 : 0), BEAT * 0.8, 0.55);
     if (b === 7) for (let n = 0; n < 4; n++) clap(f + (n * BEAT) / 4, 0.5 + 0.15 * n);
   }
 });
@@ -399,7 +405,7 @@ music(T.build, () => {
 impact(T.chart, 0.8); crash(T.chart, 0.5);
 whoosh(T.chart - 8, T.chart + 34, {f: [5200, 900], gain: 0.4, peak: 0.5, pan: [-0.3, 0.3], q: 0.4});
 CHART.forEach((c, i) => {
-  const note = [62, 65, 67, 69, 72][i % 5] + 12 * (1 + (Math.floor(i / 5) % 2)), pan = c.side === 'L' ? -0.6 : 0.6;
+  const note = [62, BED ? 64 : 65, 67, 69, 72][i % 5] + 12 * (1 + (Math.floor(i / 5) % 2)), pan = c.side === 'L' ? -0.6 : 0.6;
   bell(namedAt(i), note, 0.36, pan, 0.6); key(namedAt(i), 0.5, 1);
 });
 music(T.chart, () => {
@@ -413,7 +419,7 @@ music(T.chart, () => {
 whoosh(T.explode - 12, T.explode, {f: [500, 4200], gain: 0.5, peak: 0.97});
 impact(T.explode, 1.1); crash(T.explode, 0.9);
 whoosh(T.explode, T.explode + 30, {f: [3200, 400], gain: 0.6, peak: 0.25, pan: [-0.8, 0.8]});
-FIGURES.forEach((_, i) => bell(T.explode + 16 + i * 4, [74, 77, 81, 86][i % 4], 0.55, -0.75 + 0.5 * i, 1.2));
+FIGURES.forEach((_, i) => bell(T.explode + 16 + i * 4, [74, THIRD, 81, 86][i % 4], 0.55, -0.75 + 0.5 * i, 1.2));
 music(T.explode, () => { drive(T.explode, 4, Dm, 0.5, {up: 1, claps: true}); drive(T.explode + BAR, 2, C, 0.55, {up: 1, claps: true}); });
 
 // Put back: the air pulled in, and a snap.
@@ -431,8 +437,8 @@ music(T.gather, () => { pad(T.gather, T.campus, C.pad, 0.9, {attack: 0.05, relea
 // site; at dusk it thins out and falls quiet.
 impact(T.campus, 1); crash(T.campus, 1);
 whoosh(T.campus, T.campus + 4 * BAR, {f: [600, 1500], gain: 0.3, peak: 0.5, pan: [-0.6, 0.6], q: 0.4, wobble: 0.25});      // the day going by
+[74, 78, 81, 86].forEach((n, k) => bell(T.campus + 2 + k * 4, n, 0.5, -0.4 + 0.27 * k, 1.5));      // sunrise, bed or no bed
 music(T.campus, () => {
-  [74, 78, 81, 86].forEach((n, k) => bell(T.campus + 2 + k * 4, n, 0.5, -0.4 + 0.27 * k, 1.5));
   [D, G, Bm, A].forEach((ch, bar) => {
     const from = T.campus + bar * BAR, dusk = bar === 3;
     pad(from, from + BAR, ch.pad, dusk ? 0.6 : 0.8, {attack: 0.05, release: 0.4, cut: dusk ? [2400, 600] : [1500, 2600]});
@@ -600,10 +606,11 @@ for (let n = 0; n < N; n++){
 }
 
 // The music bed, if one was named: a 48 kHz, 16-bit, two-channel WAV whose
-// first sample is the frame it begins at (the video's first, unless told
-// otherwise). It is muffled and low under the terminal, opens up as the camera
-// goes in, steps back for "That's the list.", for the heart and for the dusk
-// on the campus, and stops with everything else at the cut to black.
+// first sample is the video's first frame (fit-bed.py writes it that way). It
+// is heard from the frame it was told to come in at, and the music written
+// here plays until then. From the start it is muffled and low under the
+// terminal and opens up as the camera goes in; it steps back for "That's the
+// list.", and stops with everything else at the cut to black.
 if (BED){
   const file = readFileSync(BED);
   let fmt = -1, data = -1, size = 0;
@@ -615,16 +622,21 @@ if (BED){
   }
   if (fmt < 0 || data < 0 || file.readUInt16LE(fmt) !== 1 || file.readUInt16LE(fmt + 2) !== 2 || file.readUInt32LE(fmt + 4) !== SR || file.readUInt16LE(fmt + 14) !== 16)
     throw new Error(`${BED}: the bed has to be a ${SR} Hz, 16-bit, two-channel WAV`);
-  const first = at(BED_FROM), count = Math.min(Math.floor(size / 4), at(T.black) - first), gain = Number(process.argv[5] ?? 1);
+  // the file starts with the video (fit-bed.py writes it that way), whatever frame its music comes in at
+  const first = at(BED_FROM), last = Math.min(Math.floor(size / 4), at(T.black)), gain = Number(process.argv[5] ?? 1);
   const line = (f: number, a: number, b: number) => Math.min(1, Math.max(0, (f - a) / (b - a)));
   let l1 = 0, l2 = 0, r1 = 0, r2 = 0;
-  for (let k = 0; k < count; k++){
-    const n = first + k, f = (n / SR) * FPS;
-    const l = file.readInt16LE(data + k * 4) / 32768, r = file.readInt16LE(data + k * 4 + 2) / 32768;
+  for (let n = first; n < last; n++){
+    const f = (n / SR) * FPS;
+    const l = file.readInt16LE(data + n * 4) / 32768, r = file.readInt16LE(data + n * 4 + 2) / 32768;
     l1 += 0.06 * (l - l1); l2 += 0.06 * (l1 - l2); r1 += 0.06 * (r - r1); r2 += 0.06 * (r1 - r2);      // what is under about 450 Hz: the music heard through a wall
     const open = line(f, T.zoom, T.landed);
-    const level = lerp(0.6, 1, open) * (1 - 0.72 * line(f, T.met - 2, T.met + 8) * (1 - line(f, T.no - 8, T.no))) * (1 - 0.3 * line(f, T.heart, T.heart + 30) * (1 - line(f, T.burst - 6, T.burst)))
-      * line(k, 0, SR * 0.02);                                                 // no click where it comes in
+    // Its own loudest moment is the hit the real heart lands on; the video's is the flight and what follows. So that hit
+    // is held back a little, the flight is given a little more, and from the wall to the finale it keeps coming up.
+    const level = lerp(0.6, 1, open) * (1 - 0.72 * line(f, T.met - 2, T.met + 8) * (1 - line(f, T.no - 8, T.no)))
+      * (1 - 0.2 * line(f, T.real - 1, T.real) * (1 - line(f, T.build - 6, T.build)))
+      * (1 + 0.12 * line(f, T.fly - 1, T.fly) + 0.23 * line(f, T.wall, T.finale))
+      * line(n - first, 0, SR * 0.004);                                                // no click where it comes in
     out.l[n] += lerp(l2, l, open) * level * gain;
     out.r[n] += lerp(r2, r, open) * level * gain;
   }

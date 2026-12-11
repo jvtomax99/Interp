@@ -239,7 +239,9 @@ function bodyAt(f: number): Body {
   const fall = Math.pow(ramp(f, T.gather, T.campus - 1), 2.4);
   const grow = BEGIN.map((b, g) => (g === HEART_GROUP ? 1 : b < 0 ? 0 : g === 1 || g === 2 || g === 9 ? ease(f, T.build + b, T.build + b + TAKES[g]) : ramp(f, T.build + b, T.build + b + TAKES[g])));
   const lit = ease(f, T.real - 7, T.real + 3);
-  const gain = SHINE.map((x, g) => (g === HEART_GROUP ? lit : x * lerp(1, 0.5, named) * lerp(1, APART[g], alone)) * (1 + 5 * fall));
+  // as the camera backs out through the ribs every bone is in front of every other, and see-through things add up to white: turned down while it is that close
+  const near = ease(f, T.build + 12, T.build + 26) * (1 - ease(f, T.build + 42, T.build + 60));
+  const gain = SHINE.map((x, g) => (g === HEART_GROUP ? lit : x * lerp(1, 0.5, named) * lerp(1, APART[g], alone) * lerp(1, 0.4, near)) * (1 + 5 * fall));
   if (gain.length !== GROUPS) throw new Error('the body has 16 groups');
   return {
     mvp, sideways, aside: ASIDE, eye, light, grow, gain,
@@ -362,22 +364,22 @@ function wallAt(f: number): Wall {
 
 // The knocks: a moment that lands hard shakes the whole picture (pixels) and streaks it out from the middle for a few frames.
 const HITS: {at: number; shake: number; punch: number; over: number}[] = [
-  ...T.item.map((at) => ({at: at + FLIP, shake: 7, punch: 0.05, over: 10})),
-  {at: T.no, shake: 14, punch: 0.1, over: 12},
-  {at: T.tunnel + 38, shake: 9, punch: 0.16, over: 18},
-  {at: T.title, shake: 10, punch: 0.14, over: 16},
-  {at: T.burst, shake: 22, punch: 0.2, over: 16},
-  {at: T.real, shake: 16, punch: 0.16, over: 16},
-  {at: T.build, shake: 8, punch: 0.1, over: 14},
-  {at: T.explode, shake: 24, punch: 0.22, over: 18},
-  {at: T.back, shake: 18, punch: 0.14, over: 14},
+  ...T.item.map((at) => ({at: at + FLIP, shake: 12, punch: 0.08, over: 12})),
+  {at: T.no, shake: 20, punch: 0.16, over: 12},
+  {at: T.tunnel + 38, shake: 13, punch: 0.2, over: 18},
+  {at: T.title, shake: 16, punch: 0.2, over: 16},
+  {at: T.burst, shake: 28, punch: 0.26, over: 16},
+  {at: T.real, shake: 20, punch: 0.2, over: 16},
+  {at: T.build, shake: 12, punch: 0.12, over: 14},
+  {at: T.explode, shake: 30, punch: 0.28, over: 18},
+  {at: T.back, shake: 22, punch: 0.18, over: 14},
   {at: T.campus, shake: 0, punch: 0.3, over: 20},
-  ...Object.values(CAMPUS.finish).map((n) => ({at: T.campus + n, shake: 5, punch: 0, over: 8})),
-  {at: T.fly, shake: 12, punch: 0.34, over: 22},
-  {at: T.wall, shake: 16, punch: 0.2, over: 16},
-  ...T.steps.map((at) => ({at, shake: 12, punch: 0.1, over: 12})),
-  {at: T.kal, shake: 10, punch: 0.16, over: 16},
-  {at: T.finale, shake: 14, punch: 0.12, over: 14},
+  ...Object.values(CAMPUS.finish).map((n) => ({at: T.campus + n, shake: 9, punch: 0, over: 9})),
+  {at: T.fly, shake: 16, punch: 0.4, over: 22},
+  {at: T.wall, shake: 22, punch: 0.26, over: 16},
+  ...T.steps.map((at) => ({at, shake: 16, punch: 0.14, over: 12})),
+  {at: T.kal, shake: 14, punch: 0.2, over: 16},
+  {at: T.finale, shake: 20, punch: 0.18, over: 14},
 ];
 function knock(f: number){
   let x = 0, y = 0, punch = 0;
