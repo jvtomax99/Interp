@@ -26,19 +26,30 @@ like `media/hub-promo.mp4`.
 ## Between assignments
 
 `src/BetweenAssignments.tsx` is "Between assignments", a wide (1920 x 1080),
-65-second comedy video for the team: an interpreter asks the Hub one word
+92-second comedy video for the team: an interpreter asks the Hub one word
 and the Hub won't stop. The plan, the words, Jose's decisions and a table
 of which file holds what are in `between-assignments/SCRIPT.md`.
 
 ```
+node between-assignments/make-body.cjs      # once: the app's 3D Body, packed for the video
+node between-assignments/film-campus.cjs    # once: the app's campus, filmed (about a quarter of an hour)
 npm run between:render     # makes the sound, then writes out/between-assignments.mp4
-npm run between:parts      # the same file, drawn in 13 pieces, three at a time, and joined
+npm run between:parts      # the same file, drawn in 19 pieces, three at a time, and joined
 npm run between:sound      # only the sound: public/between/sound.wav
 ```
 
 - The picture is WebGL shaders in `src/between/` (`glsl.ts`, run by
   `stage.ts`); the words and the clock are page elements over it. Every
   beat is a frame number in `src/between/timeline.ts`.
+- Two of its sections are drawn from the app itself, and both are made,
+  not kept (`.gitignore`). `make-body.cjs` packs the 3D Body's 2,234
+  pieces from `atlas/models/` into `public/between/body.bin` (49 MB) with
+  the 30 Spanish names from `atlas/hub-catalogue.json`. `film-campus.cjs`
+  films the campus with the campus's own page, one frame for each of the
+  section's 312 video frames, into `public/between/campus/`; its header
+  lists what it needs (Python, the checks' Playwright, three.js beside the
+  campus's tools). Run it again after changing the campus's camera or
+  hours in the timeline.
 - The sound is written in code too (`src/between/sound.ts`) and reads the
   same timeline, so after changing a beat run `between:sound` again. The
   WAV is made, not kept: `.gitignore` leaves it out, and `between:render`
@@ -46,32 +57,37 @@ npm run between:sound      # only the sound: public/between/sound.wav
 - The sound is two layers, effects and music. A music track made somewhere
   else can replace the written music: fit it to the video's beat with
   `between-assignments/fit-bed.py` (Python with numpy; ffmpeg for anything
-  that is not a WAV), then hand it to the sound:
+  that is not a WAV), then hand it to the sound with how loud it is and
+  the frame it comes in at:
 
 ```
 python3 between-assignments/fit-bed.py track.mp3 out/bed.wav
-node out/sound.cjs public/between/sound.wav 1 out/bed.wav
+node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 700
 ```
 
-  `BETWEEN_ONLY=music node out/sound.cjs out/music.wav` writes the written
-  music by itself. A bought or generated track stays out of the repo (it
-  is public): keep it in `out/`, which is ignored, and credit it here.
+  `fit-bed.py --cut` lays a track out bar by bar where its shape does not
+  match the video's (`--help` has the form). `BETWEEN_ONLY=music node
+  out/sound.cjs out/music.wav` writes the written music by itself. A
+  bought or generated track stays out of the repo (it is public): keep it
+  in `out/`, which is ignored, and credit it below.
 - In a cloud session the picture is drawn by the processor (about 2
-  seconds a frame at full size where the dust is) and one browser uses
-  about one core. So use `between:parts` there
-  (`between-assignments/render-parts.cjs`): it cuts the video into 13
+  seconds a frame at full size where the dust or the body is) and one
+  browser uses about one core. So use `between:parts` there
+  (`between-assignments/render-parts.cjs`): it cuts the video into 19
   pieces on the timeline's beats, draws three at a time, keeps them in
-  `out/pieces/` and joins them with no second encode: 18 minutes on 4
-  cores (measured 2026-12-10), 14 of them the name in lights.
+  `out/pieces/` and joins them with no second encode: about 24
+  minutes on 4 cores (added up from the pieces' measured costs).
   After a change, `-- --only=8,9` draws those pieces again and reuses the
   rest; `-- --join` only lays new sound under them; `-- --list` prints the
-  pieces.
-- A half-size draft is much quicker (about 7 minutes the plain way in
-  round 5, before the city was added; not timed since). `--scale` must
-  give whole pixels: 0.5 does, 0.6667 does not:
+  pieces; `-- --bed=out/bed.wav --bed-from=700` lays a fitted music track
+  under the effects; `-- --name=other.mp4` writes the join under another
+  name.
+- A half-size draft takes 7 minutes that way (406 seconds, measured
+  2026-12-11). `--scale` must give whole pixels: 0.5 does, 0.6667 does
+  not:
 
 ```
-npm run between:render -- --scale=0.5
+npm run between:parts -- --scale=0.5
 ```
 
 - To check a change without drawing the video, draw single frames
@@ -82,6 +98,20 @@ npm run between:render -- --scale=0.5
 node between-assignments/stills.cjs /tmp/look 0.5 1168 1192 1216
 python3 between-assignments/sheet.py /tmp/look.jpg 3 480 /tmp/look 1168 1192 1216
 ```
+
+Credits for what the video shows and plays:
+
+- **The 3D Body's anatomy:** BodyParts3D 4.0, © The Database Center for
+  Life Science, CC BY 4.0 (`atlas/ATTRIBUTION.md`). The licence asks for
+  the credit, so the video shows it while the body is on screen.
+- **The map under the campus:** © OpenStreetMap contributors, shown over
+  the campus.
+- **The generated music take** (one of the two soundtracks): made
+  2026-12-11 with ElevenLabs' music model on Jose's own Starter plan, for
+  710 of his credits. No credit line is asked for. It is not in the repo;
+  `between-assignments/SCRIPT.md`, "Sound", has how it was asked for, how
+  it is cut to the picture and what their terms allow. The other
+  soundtrack is written in code and owes nothing to anyone.
 
 `public/` holds what the videos load. The fonts are Inter Tight, Instrument
 Serif and JetBrains Mono, all under the SIL Open Font Licence, copied from

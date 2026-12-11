@@ -13,10 +13,10 @@ else is never exactly that, so this:
      the mix expects. sound.ts takes that file as its music bed.
 
   python3 between-assignments/fit-bed.py track.mp3 out/bed.wav
-  node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 804
+  node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 700
 
-(the last two: how loud the bed is, and the frame it comes in at, which is
-where the tunnel begins; the music written in sound.ts plays until then).
+(the last two: how loud the bed is, and the frame it comes in at, here the
+Hub's "No."; the music written in sound.ts plays until then).
 
 A track seldom has the video's shape as well as its beat. --cut lays it out
 in pieces, bar by bar: which of its bars play from which frame, a bar repeated
