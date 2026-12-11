@@ -8,3 +8,6 @@ public/between/body.bin
 public/between/body.json
 # made by `node between-assignments/film-campus.cjs` from the app's 3D campus
 public/between/campus/
+# made by `node between-assignments/film-brain.cjs` from the app's HUMC Brain page, with copies of the app's drawings of Dr. Smiley
+public/between/brain/
+public/between/smiley/

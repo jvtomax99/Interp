@@ -4,8 +4,8 @@
 //
 // A frame is a Shot: which scenes are on (the room, the tunnel and the words
 // that fly up it, the name in lights, the dust that is the heart and later the
-// city, the app's 3D Body, the film of the app's campus, the wall of cards) and
-// their numbers. The scenes are
+// city, the app's 3D Body, Dr. Smiley, the film of the app's HUMC Brain, the film
+// of the app's campus, the wall of cards) and their numbers. The scenes are
 // drawn into a picture that can hold light brighter than white; where a
 // shot moves fast it is drawn several times across the frame and averaged
 // (motion blur); then one last pass adds the glow, the colour fringes, the
@@ -15,10 +15,10 @@
 // 1920 x 1080, y down.
 
 import {FAR, GROUPS, HEART, HEART_GROUP, MID} from './anatomy';
-import {bodyBin, bodyJson, campusFrame, campusTrack} from './data';
+import {bodyBin, bodyJson, brainFrame, campusFrame, campusTrack, smileyArt} from './data';
 import type {BodyJson, CampusTrack} from './data';
 import {FRIENDS} from './friends';
-import {FS_BLUR, FS_BODY, FS_BRIGHT, FS_COPY, FS_DUST, FS_FILM, FS_FLIGHT, FS_FLOOR, FS_FOG, FS_LABEL, FS_POST, FS_ROOM, FS_STREAK, FS_TITLE, FS_TUNNEL, FS_WALL, VS_BODY, VS_DUST, VS_FIRE, VS_FLIGHT, VS_FLOOR, VS_FULL, VS_LABEL} from './glsl';
+import {FS_BLUR, FS_BODY, FS_BRAIN, FS_BRIGHT, FS_COPY, FS_DUST, FS_FACE, FS_FILM, FS_FLIGHT, FS_FLOOR, FS_FOG, FS_LABEL, FS_POST, FS_ROOM, FS_STREAK, FS_TITLE, FS_TUNNEL, FS_WALL, VS_BODY, VS_DUST, VS_FIRE, VS_FLIGHT, VS_FLOOR, VS_FULL, VS_LABEL} from './glsl';
 import {buildCity, cityPoints, citySigns, dice, heartPoint} from './shapes';
 import type {Sign} from './shapes';
 
@@ -39,6 +39,30 @@ export type Wall = {cells: number; flip: number; tilt: [number, number]; kal: nu
 export type Body = {mvp: number[]; sideways: [number, number, number, number]; aside: number[]; floor: number; eye: [number, number, number]; light: [number, number, number]; grow: number[]; gain: number[]; beat: number; explode: number; gather: number; solid: number; fill: number; rim: number; scan: number; turn: number; marks: [string, number, number][]};
 // The film of the campus: which frame of it, how bright, and the fireworks (a building's letter, and how many frames ago it was finished).
 export type Film = {n: number; gain: number; fire: [string, number][]};
+// Dr. Smiley's portrait: which of his drawn faces (its place in the app's strip of 30); where each brow is (its lift
+// in his picture's own pixels and its turn in degrees, left then right, as the app poses them); where his picture
+// stands (the middle of its bottom edge, in the video's pixels) and how big it is drawn (1: the app's 480 by 600
+// drawing at a pixel for a pixel); his tilt (radians, about a point low in his chest, as in the app) and lift (pixels,
+// up is negative); how bright he is; how much of the ring of light behind him; how long ago each of the two taps on
+// his head was (frames; negative: not yet); and how far the camera has gone in through his forehead (0 to 1).
+export type Face = {frame: number; brows: number[]; at: [number, number]; size: number; tap: [number, number]; tilt: number; lift: number; gain: number; halo: number; taps: [number, number]; dive: number};
+// The film of the app's HUMC Brain: which frame of it, and how bright.
+export type Brain = {n: number; gain: number};
+// The app's drawing of him is 480 by 600; one face of the strip is 302 by 222 and sits at (80, 212) on it; his brows
+// are 130 by 65 at (90, 175) and 125 by 90 at (270, 190) (drSmileyArt in features/smiley-engine.js, in his picture's pixels).
+// The portrait is painted on a sheet with room round it, so the light round his edge has somewhere to be.
+const SM = {w: 480, h: 600, face: [80, 212, 302, 222], browL: [90, 175, 130, 65], browR: [270, 190, 125, 90], pad: 44, pivot: [0.5, 0.85]};
+// Where the sheet is in the picture for this pose (left, top, width, height), what he tilts about, and where a point
+// of his drawing (in its own pixels) is, tilt and all.
+export function smileyPlace(o: Face){
+  const w = (SM.w + 2 * SM.pad) * o.size, h = (SM.h + 2 * SM.pad) * o.size, left = o.at[0] - w / 2, top = o.at[1] + o.lift - (SM.h + SM.pad) * o.size;
+  const cx = left + w * SM.pivot[0], cy = top + (SM.pad + SM.h * SM.pivot[1]) * o.size, co = Math.cos(o.tilt), si = Math.sin(o.tilt);
+  const point = (px: number, py: number): [number, number] => {
+    const x0 = left + (SM.pad + px) * o.size - cx, y0 = top + (SM.pad + py) * o.size - cy;
+    return [cx + co * x0 - si * y0, cy + si * x0 + co * y0];
+  };
+  return {rect: [left, top, w, h] as [number, number, number, number], pivot: [cx, cy] as [number, number], point};
+}
 // The five exam areas' colours (practice/questions.js, CCHI_DOMAINS), by the letter the campus gives each one's building.
 export const AREAS: Record<string, string> = {e: '#8B7BAE', n: '#6F97AC', t: '#B5707D', s: '#BFA05E', c: '#7FA173'};
 // The same as light: brought up to full strength and a little purer, as a firework would be.
@@ -49,7 +73,7 @@ const AREA: Record<string, [number, number, number]> = Object.fromEntries(Object
 // streak: light pulled sideways off what is brightest, as a wide-screen lens does. hal: the warm ring film leaves round a
 // highlight. grade: how much of the film's colour (cool shadows, warm lights, more contrast). leak: light let in at an edge.
 export type Post = {bloom: [number, number]; thr: number; ca: number; glitch: number; flash: number; fade: number; grain: number; vig: number; punch: number; shake: [number, number]; streak: number; hal: number; grade: number; leak: number};
-export type Shot = {t: number; room?: Room; tunnel?: Tunnel; flight?: Flight; title?: Title; dust?: Dust; body?: Body; film?: Film; wall?: Wall; post: Post; blur: number; samples?: number};
+export type Shot = {t: number; room?: Room; tunnel?: Tunnel; flight?: Flight; title?: Title; dust?: Dust; body?: Body; face?: Face; brain?: Brain; film?: Film; wall?: Wall; post: Post; blur: number; samples?: number};
 
 export type Faces = {sans: string; serif: string};
 export const GLASS_WORD = 'ONCE', GLASS_NUMBER = '11';
@@ -100,10 +124,12 @@ export class Stage {
   private quads: WebGLVertexArrayObject;
   private signs: {vao: WebGLVertexArrayObject; count: number}[] = [];
   private room: Prog; private tunnel: Prog; private flight: Prog; private title: Prog; private wall: Prog; private dust: Prog; private label: Prog; private fog: Prog;
-  private bodyP: Prog; private filmP: Prog; private fire: Prog; private floor: Prog;
+  private bodyP: Prog; private filmP: Prog; private fire: Prog; private floor: Prog; private faceP: Prog; private brainP: Prog;
   // the 3D Body, once its file has come: its corners and triangles, the run of triangles of each group, and what each piece is
   private body: null | {vao: WebGLVertexArrayObject; runs: {first: number; count: number}[]; a: WebGLTexture; b: WebGLTexture; c: WebGLTexture; live: Float32Array; rows: number; was: string; json: BodyJson; named: Map<string, number[]>} = null;
-  private reels = new Map<number, WebGLTexture>();         // the film's frames in hand
+  private reels = new Map<string, WebGLTexture>();         // the two films' frames in hand: c12 is the campus's twelfth, b12 the brain's
+  // Dr. Smiley, once his drawings have come: them, the sheet his portrait is painted on, and what is painted on it now
+  private smiley: null | {art: ImageBitmap[]; sheet: HTMLCanvasElement; x: CanvasRenderingContext2D; tex: WebGLTexture; was: string} = null;
   private track: CampusTrack | null = null;
   private copy: Prog; private bright: Prog; private blurP: Prog; private streakP: Prog; private post: Prog;
   private txt: WebGLTexture; private name: WebGLTexture; private cards: WebGLTexture; private lights: WebGLTexture;
@@ -121,7 +147,7 @@ export class Stage {
     this.fog = full('fog', FS_FOG); this.copy = full('copy', FS_COPY); this.bright = full('bright', FS_BRIGHT); this.blurP = full('blur', FS_BLUR); this.streakP = full('streak', FS_STREAK); this.post = full('post', FS_POST);
     this.dust = new Prog(gl, 'dust', VS_DUST, FS_DUST, ['aTxt', 'aHeart', 'aNorm', 'aCity', 'aSeed', 'aBody']);
     this.bodyP = new Prog(gl, 'body', VS_BODY, FS_BODY, ['aPos', 'aPiece', 'aNorm']);
-    this.filmP = full('film', FS_FILM);
+    this.filmP = full('film', FS_FILM); this.faceP = full('face', FS_FACE); this.brainP = full('brain', FS_BRAIN);
     this.floor = new Prog(gl, 'floor', VS_FLOOR, FS_FLOOR, ['aPos']);
     this.fire = new Prog(gl, 'fire', VS_FIRE, FS_DUST, ['_a', '_b', '_c', '_d', 'aSeed']);
     this.flight = new Prog(gl, 'flight', VS_FLIGHT, FS_FLIGHT, ['aCorner', 'aPlace', 'aCell']);
@@ -259,8 +285,10 @@ export class Stage {
     if ((s.body || (s.dust && s.dust.m3 > 0)) && !this.body) jobs.push(Promise.all([bodyJson(), bodyBin()]).then(([j, b]) => { if (!this.body) this.takeBody(j, b); }));
     if (s.film){
       if (!this.track) jobs.push(campusTrack().then((t) => { this.track = t; }));
-      if (!this.reels.has(s.film.n)) jobs.push(this.takeFrame(s.film.n));
+      if (!this.reels.has('c' + s.film.n)) jobs.push(this.takeFrame('c', s.film.n));
     }
+    if (s.brain && !this.reels.has('b' + s.brain.n)) jobs.push(this.takeFrame('b', s.brain.n));
+    if (s.face && !this.smiley) jobs.push(smileyArt().then((art) => { if (!this.smiley) this.takeSmiley(art); }));
     return jobs.length ? Promise.all(jobs) : null;
   }
 
@@ -324,18 +352,47 @@ export class Stage {
     gl.bindVertexArray(null);
   }
 
-  private async takeFrame(n: number){
+  private takeSmiley(art: ImageBitmap[]){
+    const gl = this.gl, sheet = document.createElement('canvas');
+    if (art[0].width !== SM.w || art[0].height !== SM.h || art[1].height !== SM.face[3] || art[1].width % SM.face[2]) throw new Error("Dr. Smiley's drawings are not the size the video knows: see SM in between/stage.ts.");
+    sheet.width = 2 * (SM.w + 2 * SM.pad); sheet.height = 2 * (SM.h + 2 * SM.pad);       // twice his drawing's size: he is shown at one and a half
+    const x = sheet.getContext('2d')!; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    const tex = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.smiley = {art, sheet, x, tex, was: ''};
+  }
+  // His portrait as the app builds it: his head and shoulders, the drawn face over them, then each brow, lifted and turned about its own middle.
+  private paintSmiley(o: Face){
+    const gl = this.gl, m = this.smiley!, sig = `${o.frame}:${o.brows.map((v) => v.toFixed(2)).join(':')}`;
+    if (sig === m.was) return;
+    const x = m.x, [base, face, browL, browR] = m.art;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, m.sheet.width, m.sheet.height);
+    x.setTransform(2, 0, 0, 2, 2 * SM.pad, 2 * SM.pad);
+    x.drawImage(base, 0, 0);
+    x.drawImage(face, o.frame * SM.face[2], 0, SM.face[2], SM.face[3], SM.face[0], SM.face[1], SM.face[2], SM.face[3]);
+    [[browL, SM.browL, o.brows[0], o.brows[1]] as const, [browR, SM.browR, o.brows[2], o.brows[3]] as const].forEach(([img, r, lift, turn]) => {
+      x.save(); x.translate(r[0] + r[2] / 2, r[1] + r[3] / 2 + lift); x.rotate((turn * Math.PI) / 180); x.drawImage(img, -r[2] / 2, -r[3] / 2); x.restore();
+    });
+    gl.bindTexture(gl.TEXTURE_2D, m.tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m.sheet);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    m.was = sig;
+  }
+
+  private async takeFrame(reel: 'c' | 'b', n: number){
     const gl = this.gl;
-    const got = await fetch(campusFrame(n));
-    if (!got.ok) throw new Error(`Frame ${n} of the campus film is not there: run "node between-assignments/film-campus.cjs" in promo/ first.`);
+    const got = await fetch(reel === 'c' ? campusFrame(n) : brainFrame(n));
+    if (!got.ok) throw new Error(reel === 'c' ? `Frame ${n} of the campus film is not there: run "node between-assignments/film-campus.cjs" in promo/ first.` : `Frame ${n} of the brain film is not there: run "node between-assignments/film-brain.cjs" in promo/ first.`);
     const img = await createImageBitmap(await got.blob());
     const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     img.close();
-    this.reels.set(n, t);
-    for (const [k, old] of this.reels) if (this.reels.size > 6 && k !== n){ gl.deleteTexture(old); this.reels.delete(k); }
+    this.reels.set(reel + n, t);
+    for (const [k, old] of this.reels) if (this.reels.size > 6 && k !== reel + n){ gl.deleteTexture(old); this.reels.delete(k); }
   }
 
   private target(w: number, h: number, depth = false): Target {
@@ -384,8 +441,17 @@ export class Stage {
       this.wall.use().f('uRes', w, h).f('uT', s.t).f('uCells', o.cells).f('uFlip0', o.flip).f('uTilt', ...o.tilt).f('uKal', o.kal).f('uRotK', o.rot).f('uGainW', o.gain)
         .f('uRect', NAME.x, NAME.y, NAME.w, NAME.h).f('uName', ...o.name).tex('uCards', 0, this.cards).tex('uTitle', 1, this.name);
       this.fill();
-    } else if (s.film && this.reels.has(s.film.n)){
-      this.filmP.use().f('uRes', w, h).f('uGainM', s.film.gain).tex('uFilm', 0, this.reels.get(s.film.n)!);
+    } else if (s.film && this.reels.has('c' + s.film.n)){
+      this.filmP.use().f('uRes', w, h).f('uGainM', s.film.gain).tex('uFilm', 0, this.reels.get('c' + s.film.n)!);
+      this.fill();
+    } else if (s.brain && this.reels.has('b' + s.brain.n)){
+      this.brainP.use().f('uRes', w, h).f('uGainM', s.brain.gain).tex('uFilm', 0, this.reels.get('b' + s.brain.n)!);
+      this.fill();
+    } else if (s.face && this.smiley){
+      const o = s.face, m = this.smiley, at = smileyPlace(o);
+      this.paintSmiley(o);
+      this.faceP.use().f('uRes', w, h).f('uT', s.t).f('uRect', ...at.rect).f('uPivot', ...at.pivot).f('uTilt', o.tilt)
+        .f('uTap', ...at.point(o.tap[0], o.tap[1])).f('uHead', ...at.point(240, 268)).f('uTaps', o.taps[0], o.taps[1]).f('uDive', o.dive).f('uGainP', o.gain).f('uHalo', o.halo).f('uUnit', o.size).tex('uPic', 0, m.tex);
       this.fill();
     } else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     if (s.body && this.body) this.paintBody(s.body);

@@ -1,11 +1,11 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {AbsoluteFill, Audio, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import {HEART, place} from './between/anatomy';
-import {bodyJson, campusTrack} from './between/data';
+import {bodyJson, brainTrack, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
-import {AREAS, H, Stage, W} from './between/stage';
-import {BARS, BEEPS, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, PACE, PARTS, SHORT, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
+import {AREAS, H, Stage, W, smileyPlace} from './between/stage';
+import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, PACE, PARTS, SHORT, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
 import type {Cut} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
@@ -209,10 +209,10 @@ const List: React.FC<{f: number; lit: number}> = ({f, lit}) => {
 const ROW = 124, GAP = 6, PITCH = ROW + GAP;
 const BIG: React.CSSProperties = {fontFamily: SANS, fontWeight: 900, fontSize: 140, lineHeight: `${ROW}px`, letterSpacing: 0, textTransform: 'uppercase', whiteSpace: 'pre'};
 const GRADIENT = 'linear-gradient(96deg, #7E8CFF 0%, #63C8FF 26%, #C09BFF 52%, #FF98D2 76%, #FFC998 100%)';
-const Letters: React.FC<{text: string; f: number; at: number; step?: number}> = ({text, f, at, step = 1.5}) => (
+const Letters: React.FC<{text: string; f: number; at: number; step?: number; rise?: number}> = ({text, f, at, step = 1.5, rise = ROW + 8}) => (
   <>{text.split('').map((ch, k) => {
     const up = sp(f, at + k * step, 15, 170, 0.8);
-    return <span key={k} style={{display: 'inline-block', transform: `translateY(${(1 - up) * (ROW + 8)}px)`}}>{ch}</span>;
+    return <span key={k} style={{display: 'inline-block', transform: `translateY(${(1 - up) * rise}px)`}}>{ch}</span>;
   })}</>
 );
 type Tone = 'light' | 'ink' | 'colour';
@@ -311,10 +311,10 @@ const RingWords: React.FC<{f: number}> = ({f}) => {
 // What is said after the terminal has gone (the cut's own lines, in the timeline): one line at a time, low in the
 // picture. He types his in the typewriter face; the Hub's are in its own voice. While the black bars are in, a line
 // sits on the lower one, and needs no plate behind it.
-const Caption: React.FC<{g: number; cut: Cut; lit: number; busy: number; bars: number}> = ({g: f, cut, lit, busy, bars}) => {
+const Caption: React.FC<{g: number; cut: Cut; lit: number; busy: number; bars: number; wash: number}> = ({g: f, cut, lit, busy, bars, wash}) => {
   const s = cut.say.find((x) => !x.pop && f >= x.at - 6 && f < x.until);
   if (!s) return null;
-  const inn = ease(f, s.at - 6, s.at + 4) * (1 - ramp(f, s.until - 7, s.until));
+  const inn = ease(f, s.at - 6, s.at + 4) * (1 - ramp(f, s.until - 7, s.until)) * (1 - wash);
   const open = 1 - bars;
   const plate = busy > 0 ? `rgba(6,6,16,${0.8 * busy * open})` : `rgba(44,28,112,${0.4 * lit * open})`;
   return (
@@ -469,6 +469,90 @@ const BodyWords: React.FC<{f: number; cut: Cut}> = ({f, cut}) => {
       }) : null}
 
       <div style={{position: 'absolute', left: 64, bottom: 28, fontFamily: MONO, fontSize: 15, letterSpacing: 0.3, color: 'rgba(166,174,189,.66)', opacity: ease(f, T.real + 4, T.real + 16) * (1 - ramp(f, T.gather + 6, T.gather + 18))}}>3D Body data: BodyParts3D, © The Database Center for Life Science, CC BY 4.0</div>
+    </>
+  );
+};
+
+// ------------------------------------------------------------ Dr. Smiley
+// His name, beside him, and a count at his head as he is tapped: one, two (the app opens his brain on the second).
+const FaceWords: React.FC<{f: number}> = ({f}) => {
+  const [t0, t1] = T.tap;
+  const leave = ramp(f, t1 + 2, t1 + 9);
+  const label = ease(f, T.face + 8, T.face + 20), sub = ease(f, T.face + 26, T.face + 38);
+  const tap = smileyPlace(faceAt(f)).point(...faceAt(f).tap);
+  return (
+    <>
+      <div style={{position: 'absolute', left: 104, top: 392, opacity: 1 - leave, transform: `translateX(${-leave * 60}px)`}}>
+        <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 21, letterSpacing: 8, color: C.cyan, opacity: label, transform: `translateX(${(1 - label) * -24}px)`}}>ASK THE HUB</div>
+        <div style={{...BIG, fontSize: 96, lineHeight: '92px', color: C.ink, height: 92, overflow: 'hidden', marginTop: 14}}><Letters text="DR." f={f} at={T.face + 9} rise={110} /></div>
+        <div style={{...BIG, fontSize: 172, lineHeight: '150px', color: C.ink, height: 150, overflow: 'hidden', marginTop: 2}}><Letters text="SMILEY" f={f} at={T.face + 12} rise={190} /></div>
+        <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 19, letterSpacing: 1.2, color: C.soft, marginTop: 16, opacity: sub, whiteSpace: 'pre'}}>the Hub, in person</div>
+      </div>
+      {[t0, t1].map((at, i) => {
+        if (f < at) return null;
+        const pop = sp(f, at, 11, 240, 0.5), fade = (i === 0 ? 1 - ramp(f, t1 - 1, t1 + 1) : 1) * (1 - ramp(f, t1 + 3, t1 + 9));
+        return <div key={i} style={{position: 'absolute', left: tap[0] + 64, top: tap[1] - 132, fontFamily: SANS, fontWeight: 900, fontSize: 124, lineHeight: 1, color: '#fff', opacity: fade, transform: `scale(${0.5 + 0.5 * pop}) rotate(${6 - 4 * pop}deg)`, transformOrigin: '0 100%', textShadow: '0 0 34px rgba(111,224,249,.85), 0 3px 18px rgba(5,8,30,.6)'}}>{i + 1}</div>;
+      })}
+    </>
+  );
+};
+
+// -------------------------------------------------------------- his brain
+// The words over the film of the app's HUMC Brain: what the page itself counts (how many connections, parts and
+// named pieces), what it is a picture of (the app's code, and in the page's own words not patient data and not a
+// medical image: the feature's note says every showing of it keeps that line), and a label on the region his own
+// code lives in, where the page puts it.
+const BrainWords: React.FC<{f: number}> = ({f}) => {
+  const track = useFile(brainTrack, 'where the regions of the brain are');
+  if (!track) return null;
+  const n = Math.min(BRAIN.frames - 1, Math.max(0, Math.round(f - T.brain)));
+  const hud = ease(f, T.brain + 5, T.brain + 20) * (1 - ramp(f, T.campus - 20, T.campus - 11));
+  const count = Math.round(track.tracts * ease(f, T.brain + 5, T.brain + 34));
+  const rows: [string, string, string][] = [[track.nuclei.toLocaleString('en-US'), 'parts of the app', C.sky], [track.loci.toLocaleString('en-US'), 'named pieces', C.lilac]];
+  const g = track.groups[BRAIN.label], at = track.at[BRAIN.label]?.[n];
+  const from = T.brain + 40, tag = ease(f, from, from + 10) * (1 - ramp(f, T.campus - 20, T.campus - 12));
+  const note = ease(f, T.brain + 34, T.brain + 46);
+  const spot: [number, number] = [668, 150];                         // where its label hangs: up and to the left of the region
+  return (
+    <>
+      {hud > 0.001 ? (
+        <div style={{position: 'absolute', left: 104, top: 262, opacity: hud, transform: `translateX(${(1 - hud) * -30}px)`}}>
+          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 21, letterSpacing: 8, color: C.cyan}}>HUMC BRAIN</div>
+          <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 250, lineHeight: '212px', letterSpacing: 0, color: C.ink, whiteSpace: 'nowrap', marginTop: 8}}>{count.toLocaleString('en-US')}</div>
+          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 23, letterSpacing: 9, color: C.soft, marginTop: 6}}>CONNECTIONS</div>
+          <div style={{marginTop: 26}}>
+            {rows.map(([num, what, colour], i) => {
+              const on = ease(f, T.brain + 22 + i * 8, T.brain + 32 + i * 8);
+              return (
+                <div key={i} style={{display: 'flex', alignItems: 'baseline', height: 48, opacity: on, transform: `translateX(${(1 - on) * -14}px)`, whiteSpace: 'nowrap'}}>
+                  <div style={{width: 12, height: 12, borderRadius: 6, background: colour, boxShadow: `0 0 14px ${colour}`, alignSelf: 'center'}} />
+                  <div style={{marginLeft: 16, fontFamily: SANS, fontWeight: 800, fontSize: 38, lineHeight: 1, letterSpacing: 1, color: C.ink}}>{num}</div>
+                  <div style={{marginLeft: 12, fontFamily: SANS, fontWeight: 600, fontSize: 33, lineHeight: 1, letterSpacing: 1.6, textTransform: 'uppercase', color: C.soft}}>{what}</div>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{marginTop: 24, fontFamily: MONO, fontWeight: 500, fontSize: 21, lineHeight: '32px', letterSpacing: 0.2, color: C.soft, whiteSpace: 'nowrap', opacity: note, transform: `translateX(${(1 - note) * -14}px)`}}>
+            <div>the Hub’s own code, drawn as a brain</div>
+            <div style={{color: C.ink}}>not patient data, not a medical image</div>
+          </div>
+        </div>
+      ) : null}
+
+      {g && at && at[2] && tag > 0.001 ? (
+        <>
+          <svg width={W} height={H} style={{position: 'absolute', left: 0, top: 0, opacity: tag}}>
+            <path d={`M ${at[0]} ${at[1]} L ${spot[0] + 46} ${spot[1]} L ${spot[0]} ${spot[1]}`} fill="none" stroke="rgba(255,190,220,.7)" strokeWidth={1.5} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - ease(f, from, from + 8)} />
+            <circle cx={at[0]} cy={at[1]} r={5 + 12 * (1 - ramp(f, from, from + 12))} fill="none" stroke={g.color} strokeWidth={1.8} opacity={1 - ramp(f, from + 2, from + 14)} />
+            <circle cx={at[0]} cy={at[1]} r={4} fill="#fff" />
+          </svg>
+          <div style={{position: 'absolute', right: W - spot[0] + 12, top: spot[1] - 24, height: 48, display: 'flex', alignItems: 'baseline', gap: 13, flexDirection: 'row-reverse', whiteSpace: 'nowrap', opacity: tag, transform: `translateX(${(1 - tag) * -22}px)`}}>
+            <span style={{fontFamily: SANS, fontWeight: 800, fontSize: 40, lineHeight: '48px', letterSpacing: 0.8, textTransform: 'uppercase', color: g.color}}>{g.name}</span>
+            <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 18, letterSpacing: 0, color: C.soft}}>{g.region.toLowerCase()}</span>
+          </div>
+        </>
+      ) : null}
+
     </>
   );
 };
@@ -644,7 +728,8 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
   const busy = ramp(f, T.real - 6, T.real + 6) * (1 - ramp(f, T.black - 2, T.black));
   const bars = barsAt(f);
   // a knock moves the picture (stage.ts samples it that far off), so the words that are part of the picture go with it
-  const [kx, ky] = shotAt(f).post.shake;
+  const shot = shotAt(f).post, [kx, ky] = shot.shake;
+  const wash = ramp(shot.flash, 0.3, 0.85);                          // a flash that takes the picture takes the caption with it
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       {/* The sound is made by between/sound.ts from the same timeline: `npm run between:sound` writes this file (between:sound60 the short cut's). */}
@@ -658,13 +743,15 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
         <GlassWords f={f} />
         <RingWords f={f} />
         <No f={f} />
-        {f >= T.real - 10 && f < T.campus ? <BodyWords f={f} cut={cut} /> : null}
+        {f >= T.real - 10 && f < T.face ? <BodyWords f={f} cut={cut} /> : null}
+        {f >= T.face && f < T.brain ? <FaceWords f={f} /> : null}
+        {f >= T.brain && f < T.campus ? <BrainWords f={f} /> : null}
         {f >= T.campus && f < T.fly ? <CampusWords f={f} /> : null}
       </AbsoluteFill>
       <Bars bars={bars} />
       <Pager f={f} />
       <Clock f={f} g={g} cut={cut} lit={lit} busy={busy} bars={bars} />
-      <Caption g={g} cut={cut} lit={lit} busy={busy} bars={bars} />
+      <Caption g={g} cut={cut} lit={lit} busy={busy} bars={bars} wash={wash} />
       <EndCard f={f} />
     </AbsoluteFill>
   );

@@ -2,10 +2,10 @@
 // at any moment. Frames at 30 a second; every function also takes a moment
 // between two frames, which is how the motion blur is drawn.
 
-import {interpolate, spring} from 'remotion';
+import {Easing, interpolate, spring} from 'remotion';
 import {GROUPS, HEART, HEART_GROUP, bodyView} from './anatomy';
 import type {BodyCam} from './anatomy';
-import type {Body, Dust, Film, Flight, Post, Room, Shot, Title, Tunnel, Wall} from './stage';
+import type {Body, Brain, Dust, Face, Film, Flight, Post, Room, Shot, Title, Tunnel, Wall} from './stage';
 
 export const FPS = 30;
 
@@ -22,9 +22,9 @@ export const bump = (f: number, at: number, up: number, down: number, size: numb
 // The music's beat, in frames, and its bar of four. From the first bar (frame
 // 24) every bar line is 52 frames after the last, and the big moments sit on
 // one: "No." (544), the name (752), the heart's burst (960), the real heart
-// (1012), the body (1064), its names (1168), the exploded view (1324), the
-// campus (1480), the city (1688), the wall (1896), the kaleidoscope (2000),
-// the name again (2052).
+// (1012), the body (1064), its names (1168), the exploded view (1324), Dr.
+// Smiley (1480), his brain (1584), the campus (1688), the city (1896), the
+// wall (2104), the kaleidoscope (2208), the name again (2260).
 export const BEAT = 13;
 export const BAR = BEAT * 4;
 
@@ -42,13 +42,16 @@ export const T = {
   title: 752, sweep: 856, heart: 864, burst: 960,
   // the app's 3D Body: the real heart, the body that grows out of it, its parts named, taken apart, put back
   real: 1012, build: 1064, chart: 1168, explode: 1324, back: 1402, gather: 1454,
+  // Dr. Smiley, the Hub's own face: two bars. He is tapped twice on the head (the app's own way in, 267 ms apart),
+  // the camera goes in through his forehead, and for two more bars it is inside the app's HUMC Brain
+  face: 1480, tap: [1558, 1566], brain: 1584,
   // the app's campus: a day in four bars, the last of them the run up its drive into a lamp's light
-  campus: 1480, dive2: 1636,
+  campus: 1688, dive2: 1844,
   // the glossary as a city, the wall, the end
-  fly: 1688, into: 1870, wall: 1896,
-  steps: [1922, 1948, 1974], kal: 2000, finale: 2052, glitch: 2117, black: 2143,
+  fly: 1896, into: 2078, wall: 2104,
+  steps: [2130, 2156, 2182], kal: 2208, finale: 2260, glitch: 2325, black: 2351,
   // the pager
-  pager: 2161, anyway: 2237, card: 2283, tick: 2319, again: 2353, last: 2387, end: 2441,
+  pager: 2369, anyway: 2445, card: 2491, tick: 2527, again: 2561, last: 2595, end: 2649,
 };
 // The picture's own clock (the shaders' time, the dice of each knock) is counted so that "No." is its frame 700,
 // where "No." stood when the pieces after it were first drawn. A change to the opening's length then leaves every
@@ -180,13 +183,13 @@ function bodyCamAt(f: number): BodyCam {
   const out = eio(f, T.build, T.chart - 6);                               // the pull back
   const trunk = eio(f, T.chart - 2, T.chart + 26) * (1 - eio(f, NAMED.legs - 14, NAMED.legs + 18));     // in on the trunk, and back for the legs
   const apart = eio(f, T.explode - 4, T.explode + 30) * (1 - eio(f, T.back - 4, T.back + 22));           // back, so that all four figures of the exploded view fit; and in again
-  const fall = Math.pow(ramp(f, T.gather, T.campus), 2);
+  const fall = Math.pow(ramp(f, T.gather, T.face), 2);
   const scale = geo(geo(lerp(4700, 4950, ramp(f, T.real - 8, T.build)), 548, out), 860, trunk) * lerp(1, 0.71 + 0.03 * ramp(f, T.explode, T.back), apart) * (1 + 0.5 * fall);     // pixels to a metre where it looks
   const focal = 2600;
   const at = (k: number) => lerp(lerp(HEART[k], [0, 0.9, 0][k], out), [0, 1.21, 0][k], trunk);
   return {
     look: [at(0), at(1) - 0.03 * apart, at(2)], dist: focal / scale, focal, lift: 0.1 * apart,       // taken apart, the figures stand between the clock and the caption
-    yaw: -0.5 + 0.3 * ramp(f, T.real - 10, T.build) + (2 * Math.PI - 0.12) * eio(f, T.build, T.chart) + 0.62 * ramp(f, T.chart, T.explode) + (2 * Math.PI - 0.5) * eio(f, T.explode, T.back + 8) + 0.3 * ramp(f, T.back, T.campus),
+    yaw: -0.5 + 0.3 * ramp(f, T.real - 10, T.build) + (2 * Math.PI - 0.12) * eio(f, T.build, T.chart) + 0.62 * ramp(f, T.chart, T.explode) + (2 * Math.PI - 0.5) * eio(f, T.explode, T.back + 8) + 0.3 * ramp(f, T.back, T.face),
     pivot: [lerp(HEART[0], 0, out), lerp(HEART[2], 0, out)],
     centre: lerp(520, 540, out),
   };
@@ -252,7 +255,7 @@ function bodyAt(f: number): Body {
   const pair = (f - T.real) / (2 * BEAT), phase = pair - Math.floor(pair);
   const named = ramp(f, T.chart, T.chart + 30) * (1 - ramp(f, T.explode - 6, T.explode + 4));
   const apart = apartAt(f), alone = Math.min(1, Math.max(0, apart));
-  const fall = Math.pow(ramp(f, T.gather, T.campus - 1), 2.4);
+  const fall = Math.pow(ramp(f, T.gather, T.face - 1), 2.4);
   const grow = BEGIN.map((b, g) => (g === HEART_GROUP ? 1 : b < 0 ? 0 : g === 1 || g === 2 || g === 9 ? ease(f, T.build + b, T.build + b + TAKES[g]) : ramp(f, T.build + b, T.build + b + TAKES[g])));
   const lit = ease(f, T.real - 7, T.real + 3);
   // as the camera backs out through the ribs every bone is in front of every other, and see-through things add up to white: turned down while it is that close
@@ -267,6 +270,74 @@ function bodyAt(f: number): Body {
     scan: f >= T.chart - 8 && f < T.chart + 34 ? lerp(1.82, -0.1, ramp(f, T.chart - 8, T.chart + 34)) : -9,
     marks: CHART.map((c, i) => [c.id, 1.8 * (1 - ramp(f, namedAt(i), namedAt(i) + 12)) * (f >= namedAt(i) ? 1 : 0), ease(f, namedAt(i), namedAt(i) + 6) * (1 - ramp(f, T.explode - 6, T.explode + 4))] as [string, number, number]).filter((m) => m[1] > 0 || m[2] > 0),
   };
+}
+
+// ------------------------------------------------------------ Dr. Smiley
+// The Hub's own face, as the app draws him: his head and shoulders (drsmiley/base.webp), one of his 30 drawn faces
+// (face.webp) and his two brows, which glide between the app's own poses. He moves only the way the app moves him:
+// a drawn face, a tilt and a lift, never a slide or a stretch (docs/features/dr-smiley.md).
+// FACES is the strip's order (DR_FACE_FRAMES in features/smiley-engine.js); BROWS are the app's poses (DR_BROWS: each
+// brow's lift in the drawing's units, which are 4.53 of his picture's pixels, and its turn in degrees); BROW_OF says
+// which pose goes with which face (DR_BROW_OF), and his left brow goes a fifth further than his right (DR_BROW_SIDE).
+export const FACES = ['rest', 'blink1', 'blink2', 'shut', 'wink1', 'wink2', 'wink', 'smile1', 'smile2', 'smile', 'laugh1', 'laugh2', 'laugh', 'laughB', 'lookL', 'lookR', 'love', 'sleep',
+  'halfL', 'halfR', 'lookU', 'lookD', 'lookUL', 'lookUR', 'lookDL', 'lookDR', 'surprised', 'sad', 'worried', 'doubt'];
+const BROWS: Record<string, number[]> = {rest: [0, 0, 0, 0], relax: [0.8, 0, 0.8, 0], lift: [-1.2, 0, -1.2, 0], glad: [-2, 0, -2, 0], laugh: [-2.8, 0, -2.8, 0], up: [-4.2, 0, -4.2, 0]};
+const BROW_OF: Record<string, string> = {shut: 'relax', smile1: 'lift', smile2: 'glad', smile: 'glad', laugh: 'laugh', laughB: 'laugh', lookU: 'up', surprised: 'up'};
+const BROW_SIDE = [0.9, 1.2], UNIT = 480 / 106;
+// What his face does, in frames after he appears: he sees you (a blink, then the smile), looks up at his own head as
+// he asks for the double-tap, is startled by the first tap and giggles at the second, as he does in the app when petted.
+const ACTS: [number, string][] = [[0, 'rest'], [6, 'blink1'], [7, 'blink2'], [8, 'shut'], [10, 'blink2'], [11, 'blink1'], [12, 'smile1'], [14, 'smile2'], [16, 'smile'], [43, 'smile2'], [45, 'smile1'], [47, 'rest'],
+  [54, 'lookU'], [74, 'rest'], [T.tap[0] - T.face, 'surprised'], [T.tap[1] - T.face, 'laughB'], [T.tap[1] - T.face + 3, 'laugh'], [T.tap[1] - T.face + 6, 'laughB'], [T.tap[1] - T.face + 9, 'laugh'], [T.tap[1] - T.face + 12, 'laughB'], [T.tap[1] - T.face + 15, 'laugh']];
+const glide = Easing.bezier(0.34, 1.45, 0.64, 1);                 // the app's brow curve: past the pose, then back to it
+// Where his picture stands (the middle of its bottom edge, which is below the frame: he is head and shoulders), how big
+// it is drawn (the app's drawing is 480 by 600), and where on it he is tapped, in the drawing's own pixels.
+export const SMILEY = {x: 1050, foot: 1108, size: 1.5, tap: [246, 132] as [number, number]};
+export function faceAt(f: number): Face {
+  const k = f - T.face, whole = Math.round(f) - T.face;           // a drawn face lasts whole frames: the open shutter never lays two over each other
+  let i = 0; while (i < ACTS.length - 1 && whole >= ACTS[i + 1][0]) i++;
+  const pose = (j: number) => BROWS[BROW_OF[ACTS[j][1]] ?? 'rest'];
+  let brows = pose(0);
+  for (let j = 1; j <= i; j++){                                   // each pose is glided to from wherever the last glide had got to
+    const upTo = j < i ? ACTS[j + 1][0] + 1 : k, u = glide(Math.min(1, Math.max(0, (upTo - ACTS[j][0] - 1) / 9))), to = pose(j);
+    brows = brows.map((x, n) => x + (to[n] - x) * u);
+  }
+  const up = sp(f, T.face, 17, 160);                              // he comes up from under the picture
+  const [t0, t1] = T.tap;
+  const giggle = ramp(f, t1, t1 + 3) * Math.sin((f - t1) * 1.05);
+  return {
+    frame: FACES.indexOf(ACTS[i][1]),
+    brows: [brows[0] * UNIT * BROW_SIDE[0], brows[1] * BROW_SIDE[0], brows[2] * UNIT * BROW_SIDE[1], brows[3] * BROW_SIDE[1]],
+    at: [SMILEY.x, SMILEY.foot], size: SMILEY.size, tap: SMILEY.tap,
+    tilt: ((2.2 * bump(f, T.face + 4, 8, 22, 1) - 1.1 * bump(f, T.face + 50, 6, 20, 1) + 1.2 * giggle) * Math.PI) / 180,
+    lift: -(1 - up) * 990 + 5 * Math.sin((k / FPS) * 2.1) + 12 * eio(f, T.face + 52, T.face + 60) * (1 - eio(f, T.face + 72, T.face + 78)) - 20 * bump(f, t0, 2, 7, 1) - 26 * bump(f, t1, 2, 8, 1),
+    gain: 1, halo: ease(f, T.face + 2, T.face + 28),
+    taps: [f - t0, f - t1],
+    dive: ramp(f, t1 + 3, T.brain),
+  };
+}
+
+// ------------------------------------------------------------ his brain
+// The film of the app's HUMC Brain (between-assignments/film-brain.cjs draws it from this plan with the app's own
+// page, brain/index.html: a frame of film for a frame of video). The camera begins inside it, where the dive through
+// his forehead ends, backs out fast as the brain turns, holds a slow turn, and at the end goes into its bright middle.
+// nuclei, tracts and loci are the page's own counts (brain/data.json); the film tool stops if they have changed.
+export const BRAIN = {frames: T.campus - T.brain, nuclei: 95, tracts: 806, loci: 1330, label: 'smiley'};
+export const BRAIN_LINE = `My brain. ${BRAIN.tracts} connections.`;
+export function brainAt(n: number){
+  const out = ease(n, 0, 38), push = Math.pow(ramp(n, BRAIN.frames - 17, BRAIN.frames), 2.2);
+  return {
+    theta: -1.5 - 2.4 * (1 - ease(n, 0, 46)) + 0.0115 * n - 0.5 * push,        // round it: fast at first, then a steady turn
+    phi: lerp(1.5, 1.2, ease(n, 0, 40)) + 0.0006 * n,                          // from level with it to a little above
+    dist: lerp(lerp(0.07, 0.82, out) - 0.12 * ramp(n, 30, BRAIN.frames - 10), 0.045, push),      // of the distance the page itself stands at: out fast, then creeping back in
+    fov: 40 + 36 * (1 - ease(n, 0, 34)) + 30 * push,
+    aim: push,                                                                 // 0: the page's own middle; 1: the middle of its shared core
+    shift: 130 * eio(n, 6, 40) * (1 - push),                                   // it stands right of the middle of the picture, clear of its count
+  };
+}
+// Its light swells on every beat of the music, as if it were thinking in time.
+function brainFilmAt(f: number): Brain {
+  const beat = (f - T.brain) / BEAT, since = (beat - Math.floor(beat)) * BEAT;
+  return {n: Math.min(BRAIN.frames - 1, Math.max(0, Math.round(f - T.brain))), gain: 1 + 0.34 * Math.exp(-since / 3.2) * ramp(f, T.brain + 6, T.brain + 14)};
 }
 
 // ------------------------------------------------------------- the campus
@@ -336,7 +407,7 @@ function dustAt(f: number): Dust {
   const alive = f < T.burst ? 1 : 0;
   const since = (f - T.heart) / FPS;
   const beat = (f - T.fly) / BEAT, wave = beat - Math.floor(beat);
-  const city = f >= T.campus;                                      // by then the dust is the city, and only that
+  const city = f >= T.face;                                        // by then the dust is the city, and only that
   const cam = bodyCamAt(f);
   return {
     m1: ramp(f, T.heart, T.heart + 52),
@@ -392,6 +463,10 @@ const HITS: {at: number; shake: number; punch: number; over: number}[] = [
   {at: T.build, shake: 22, punch: 0.2, over: 14},
   {at: T.explode, shake: 30, punch: 0.28, over: 18},
   {at: T.back, shake: 22, punch: 0.18, over: 14},
+  {at: T.face, shake: 26, punch: 0.3, over: 16},
+  {at: T.tap[0], shake: 7, punch: 0.05, over: 6},
+  {at: T.tap[1], shake: 11, punch: 0.09, over: 7},
+  {at: T.brain, shake: 30, punch: 0.34, over: 18},
   {at: T.campus, shake: 0, punch: 0.3, over: 20},
   ...Object.values(CAMPUS.finish).map((n) => ({at: T.campus + n, shake: 9, punch: 0, over: 9})),
   {at: T.fly, shake: 22, punch: 0.4, over: 22},
@@ -446,18 +521,31 @@ export function shotAt(f: number): Shot {
     const dust = f >= T.sweep - 2 ? dustAt(f) : undefined;
     return {t, title, dust, blur: f > T.sweep ? 0.5 : 0.25, post: post(f, {bloom: [0.6, 0.8], thr: 0.45, ca: 0.003 + 0.004 * ramp(f, T.burst, T.burst + 20), vig: 0.3, grain: 0.035, streak: lerp(0.3, 1, ramp(f, T.sweep, T.sweep + 30)), hal: 0.45, flash: 0.3 * (1 - ease(f, T.burst, T.burst + 12)) * (f >= T.burst ? 1 : 0)})};      // the name is a slab of light: it gets little of the streak, the dust after it all of it
   }
-  if (f < T.campus){
+  if (f < T.face){
     // the 3D Body; the last of the dust is still landing on the real heart as it lights
     const dust = f < T.real + 14 ? dustAt(f) : undefined;
     const whole = eio(f, T.build + 20, T.chart);                      // a whole body is far more light than a heart: less glow
-    const fall = Math.pow(ramp(f, T.gather, T.campus), 3);
+    const fall = Math.pow(ramp(f, T.gather, T.face), 3);
     const pulse = (at: number, size: number, over: number) => (f >= at ? size * (1 - ease(f, at, at + over)) : 0);
     const slow = f >= T.chart + 30 && f < T.explode - 2 && !(f > NAMED.legs - 16 && f < NAMED.legs + 20);
     return {
       t, dust, body: bodyAt(f), blur: slow ? 0 : 0.5, samples: f < T.build ? 8 : f < T.chart ? 4 : f >= T.explode && f < T.explode + 26 ? 5 : f >= T.back - 2 && f < T.back + 16 ? 5 : f >= T.gather ? 5 : 3,
       post: post(f, {bloom: [lerp(0.5, 0.3, whole), lerp(0.7, 0.42, whole)], thr: lerp(0.5, 0.56, whole), ca: 0.003 + 0.012 * fall, vig: 0.3, grain: 0.035, punch: 0.5 * fall, streak: lerp(0.8, 0.45, whole),
-        flash: Math.max(pulse(T.real - 1, 0.34, 16), pulse(T.build, 0.16, 12), pulse(T.explode, 0.3, 14), pulse(T.back, 0.26, 12), Math.pow(ramp(f, T.campus - 8, T.campus), 2))}),
+        flash: Math.max(pulse(T.real - 1, 0.34, 16), pulse(T.build, 0.16, 12), pulse(T.explode, 0.3, 14), pulse(T.back, 0.26, 12), Math.pow(ramp(f, T.face - 8, T.face), 2))}),
     };
+  }
+  if (f < T.brain){
+    // Dr. Smiley: up out of the white, tapped twice, and in through his forehead
+    const dive = Math.pow(ramp(f, T.tap[1] + 3, T.brain), 2);
+    return {t, face: faceAt(f), blur: f < T.face + 24 || f >= T.tap[1] ? 0.5 : 0, samples: f >= T.tap[1] ? 8 : 4,
+      post: post(f, {bloom: [0.2, 0.32], thr: 0.74, ca: 0.0016 + 0.014 * dive, vig: 0.34, grain: 0.032, punch: 0.6 * dive, streak: 0.7, hal: 0.4,
+        flash: Math.max(1 - ease(f, T.face, T.face + 20), dive * dive)})};
+  }
+  if (f < T.campus){
+    // inside his head: the app's HUMC Brain, out of the white and, at the end, into its own bright middle
+    const push = Math.pow(ramp(f, T.campus - 14, T.campus), 2.4);
+    return {t, brain: brainFilmAt(f), blur: 0, post: post(f, {bloom: [0.34, 0.5], thr: 0.5, ca: 0.002 + 0.012 * push + 0.006 * (1 - ease(f, T.brain, T.brain + 30)), vig: 0.36, grain: 0.035, punch: 0.4 * push, streak: 0.9, hal: 0.45,
+      flash: Math.max(1 - ease(f, T.brain, T.brain + 12), Math.pow(ramp(f, T.campus - 9, T.campus), 2))})};
   }
   if (f < T.fly){
     // the campus: in from the white as the sun comes up, out into the white of the last lamp on its drive
@@ -507,6 +595,10 @@ export const SAY: Said[] = [
   {at: T.explode + 4, until: T.explode + 40, who: 'hub', text: 'Exploded view.'},
   {at: T.explode + 46, until: T.back - 2, who: 'you', text: 'put it back', typed: true},
   {at: T.back + 2, until: T.gather + 4, who: 'hub', text: 'Fine.'},
+  {at: T.face + 4, until: T.face + 46, who: 'hub', text: 'Oh, and I have a face.'},
+  {at: T.face + 50, until: T.brain - 5, who: 'hub', text: 'Double-tap my head.'},
+  {at: T.brain + 4, until: T.brain + 52, who: 'hub', text: BRAIN_LINE},
+  {at: T.brain + 56, until: T.campus - 4, who: 'you', text: 'why did I tap that', typed: true, rate: 0.9},
   {at: T.campus + 6, until: T.campus + 64, who: 'hub', text: 'Your campus grows as you practice.'},
   {at: T.campus + 66, until: T.campus + 112, who: 'you', text: 'I really have to go', typed: true},
   {at: T.campus + 115, until: T.campus + 146, who: 'hub', text: 'Almost there.'},
@@ -529,17 +621,19 @@ export const LAST: Said[] = [
 export type Cost = {at: number; s: number; tag: string};
 export const COSTS: Cost[] = [
   ...ITEMS.map((it, i) => ({at: wordAt(i, TICK), s: 7, tag: it.es})),
-  {at: T.tunnel + 30, s: 20, tag: 'false friends, as a tunnel'},
+  {at: T.tunnel + 30, s: 16, tag: 'false friends, as a tunnel'},
   {at: T.title + 44, s: 10, tag: 'its own name in lights'},
   {at: T.heart + 68, s: 10, tag: 'corazón, in 3D'},
-  {at: T.real + 22, s: 10, tag: 'the real heart'},
-  {at: T.build + 30, s: 20, tag: 'the 3D Body: 2,234 parts'},
-  {at: T.chart + 40, s: 12, tag: '30 names, in Spanish'},
+  {at: T.real + 22, s: 8, tag: 'the real heart'},
+  {at: T.build + 30, s: 16, tag: 'the 3D Body: 2,234 parts'},
+  {at: T.chart + 40, s: 10, tag: '30 names, in Spanish'},
   {at: T.explode + 22, s: 8, tag: 'an exploded view'},
-  {at: T.campus + 30, s: 20, tag: 'your campus, a whole day'},
-  {at: T.fly + 6, s: 12, tag: 'the glossary, as a city'},
-  {at: T.steps[0] + 6, s: 12, tag: 'false friends, as a wall'},
-  {at: T.kal + 20, s: 6, tag: 'a kaleidoscope'},
+  {at: T.face + 30, s: 6, tag: 'Dr. Smiley, in person'},
+  {at: T.brain + 30, s: 9, tag: `his brain, ${BRAIN.tracts} connections`},
+  {at: T.campus + 30, s: 16, tag: 'your campus, a whole day'},
+  {at: T.fly + 6, s: 10, tag: 'the glossary, as a city'},
+  {at: T.steps[0] + 6, s: 10, tag: 'false friends, as a wall'},
+  {at: T.kal + 20, s: 4, tag: 'a kaleidoscope'},
 ];
 export const CLOCK = 240;
 // It has to read 3:20 at "No.", where the kept pieces pick it up (KEPT, above), so it too is counted back from there:
@@ -601,8 +695,9 @@ function edit(pieces: Piece[]){
 }
 export const LONG: Cut = {id: 'long', frames: T.end, long: (g) => g, own: (f) => f, shows: () => true, say: SAY, costs: COSTS, left: leftAt};
 
-// The 60-second cut. The opening and the ending are the long cut's, frame for frame; the run between them is
-// 18 and three quarter bars instead of 30 and three quarters, and each big moment still sits on a bar line.
+// The 60-second cut (67 seconds since Dr. Smiley and his brain joined it). The opening and the ending are the long
+// cut's, frame for frame; the run between them is 22 and three quarter bars instead of 34 and three quarters, and
+// each big moment still sits on a bar line.
 const CUT60 = edit([
   {from: 0, to: T.through, speed: 1},                                // the terminal, the list, "No.", the dive: as they are
   {from: T.through, to: T.tunnel, speed: 3, into: 1},                // through the ring in half a bar
@@ -615,14 +710,15 @@ const CUT60 = edit([
   {from: T.build, to: T.chart + 72, speed: 2},                       // the body grows in one bar, and its first names land at the same pace
   {from: T.chart + 72, to: T.chart + 120, speed: 2, into: 1},        // slowing as the camera steps back for the legs
   {from: T.chart + 120, to: T.explode, speed: 1},                    // all thirty names, held to be read
-  // the exploded view, the body put back and its fall into the heart are left out: the campus comes in on its white flash
+  // the exploded view, the body put back and its fall into the heart are left out: Dr. Smiley comes up out of a white flash
+  {from: T.face, to: T.campus, speed: 1},                            // Dr. Smiley and his brain: as they are
   {from: T.campus, to: T.campus + 2 * BAR, speed: 2},                // the campus's day in one bar
   {from: T.campus + 2 * BAR, to: T.fly, speed: 1},                   // its night and the drive: as they are
   {from: T.fly, to: T.kal, speed: 2},                                // the city in two bars, the wall in one
   {from: T.kal, to: T.end, speed: 1},                                // the kaleidoscope, the finale, the pager, the end card: as they are
 ]);
 const o = (f: number) => Math.round(CUT60.own(f));
-for (const k of [T.no, T.title, T.sweep, T.burst, T.build, T.chart, T.campus, T.fly, T.wall, T.kal, T.finale])
+for (const k of [T.no, T.title, T.sweep, T.burst, T.build, T.chart, T.face, T.brain, T.campus, T.fly, T.wall, T.kal, T.finale])
   if ((CUT60.own(k) - T.no) % BAR !== 0) throw new Error(`in the 60-second cut the moment at frame ${k} of the long one is off the bar line (frame ${CUT60.own(k)})`);
 
 // What is said in it. Up to "No." the lines are the long cut's own. After it there are fewer (a line has to be on
@@ -635,7 +731,11 @@ const SAY60: Said[] = [
   {at: o(T.burst) + 4, until: o(T.build) - 8, who: 'hub', text: 'Too cute.'},
   {at: o(T.build) + 4, until: o(T.chart) - 4, who: 'hub', text: 'It comes with a body.'},
   {at: o(T.chart) + 4, until: o(T.chart) + 52, who: 'hub', text: '30 parts, named in Spanish.'},
-  {at: o(T.chart) + 56, until: o(T.campus) - 4, who: 'you', text: 'that’s 30 more words', typed: true, rate: 0.9},
+  {at: o(T.chart) + 56, until: o(T.face) - 4, who: 'you', text: 'that’s 30 more words', typed: true, rate: 0.9},
+  {at: o(T.face) + 4, until: o(T.face) + 46, who: 'hub', text: 'Oh, and I have a face.'},
+  {at: o(T.face) + 50, until: o(T.brain) - 5, who: 'hub', text: 'Double-tap my head.'},
+  {at: o(T.brain) + 4, until: o(T.brain) + 52, who: 'hub', text: BRAIN_LINE},
+  {at: o(T.brain) + 56, until: o(T.campus) - 4, who: 'you', text: 'why did I tap that', typed: true, rate: 0.9},
   {at: o(T.campus) + 4, until: o(T.campus) + 50, who: 'hub', text: 'Your campus grows as you practice.'},
   {at: o(T.campus) + 54, until: o(T.campus) + 90, who: 'hub', text: 'Almost there.'},
   {at: o(T.campus + 149), until: o(T.dive2) + 22, who: 'hub', text: 'There.'},
@@ -647,24 +747,29 @@ const SAY60: Said[] = [
   {at: o(T.finale) + 2, until: o(T.black), who: 'hub', text: 'And now, the grand finale:', typed: true},
 ];
 // And its clock. It reads the same as the long cut's up to "No." (3:20), and there are 21 fewer seconds for it
-// to run down in: the nine stunts that are left cost more, 160 seconds between them.
+// to run down in: the eleven stunts that are left cost more, 153 seconds between them.
 const COSTS60: Cost[] = [
   ...COSTS.filter((c) => c.at < T.no),
-  {at: o(T.tunnel + 30), s: 25, tag: 'false friends, as a tunnel'},
-  {at: o(T.title + 44), s: 15, tag: 'its own name in lights'},
-  {at: o(T.heart + 68), s: 15, tag: 'corazón, in 3D'},
-  {at: o(T.build + 30), s: 25, tag: 'the 3D Body: 2,234 parts'},
-  {at: o(T.chart + 40), s: 15, tag: '30 names, in Spanish'},
-  {at: o(T.campus + 30), s: 25, tag: 'your campus, a whole day'},
-  {at: o(T.fly + 6), s: 20, tag: 'the glossary, as a city'},
-  {at: o(T.steps[0] + 6), s: 15, tag: 'false friends, as a wall'},
-  {at: o(T.kal + 20), s: 5, tag: 'a kaleidoscope'},
+  {at: o(T.tunnel + 30), s: 20, tag: 'false friends, as a tunnel'},
+  {at: o(T.title + 44), s: 10, tag: 'its own name in lights'},
+  {at: o(T.heart + 68), s: 10, tag: 'corazón, in 3D'},
+  {at: o(T.build + 30), s: 20, tag: 'the 3D Body: 2,234 parts'},
+  {at: o(T.chart + 40), s: 12, tag: '30 names, in Spanish'},
+  {at: o(T.face + 30), s: 8, tag: 'Dr. Smiley, in person'},
+  {at: o(T.brain + 30), s: 15, tag: `his brain, ${BRAIN.tracts} connections`},
+  {at: o(T.campus + 30), s: 20, tag: 'your campus, a whole day'},
+  {at: o(T.fly + 6), s: 18, tag: 'the glossary, as a city'},
+  {at: o(T.steps[0] + 6), s: 14, tag: 'false friends, as a wall'},
+  {at: o(T.kal + 20), s: 6, tag: 'a kaleidoscope'},
 ];
 export const SHORT: Cut = {id: 'short', ...CUT60, say: SAY60, costs: COSTS60, left: leftOf(COSTS60, o(T.finale), o(T.glitch))};
 {
   // the clock has to be nearly out, and not out, when the name comes back
-  const last = SHORT.left(o(T.finale) + 8);
+  const last = SHORT.left(o(T.finale) + 8), lastLong = LONG.left(T.finale + 8);
   if (last < 8 || last > 13) throw new Error(`the 60-second cut's clock reads ${last.toFixed(1)} s as the finale begins: its charges want adding up again`);
+  if (lastLong < 8 || lastLong > 13) throw new Error(`the long cut's clock reads ${lastLong.toFixed(1)} s as the finale begins: its charges want adding up again`);
+  for (const c of [...COSTS, ...COSTS60]) if (c.tag.length > 26) throw new Error(`"${c.tag}" is too long for the clock's card`);
+
   for (const l of SAY60) if (l.until <= l.at) throw new Error(`"${l.text}" ends before it begins in the 60-second cut`);
   for (let i = 1; i < SAY60.length; i++) if (SAY60[i].at < SAY60[i - 1].until) throw new Error(`"${SAY60[i].text}" begins before "${SAY60[i - 1].text}" has gone in the 60-second cut`);
 }

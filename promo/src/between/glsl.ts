@@ -952,6 +952,86 @@ void main(){
   o = vec4(texture(uFilm, uv).rgb * uGainM, 1.);
 }`;
 
+// The film of the app's HUMC Brain is light on black (its page puts it over a dark blue): here it is laid over the
+// same blue, deepest at the edges. The little that the film's compression leaves in its blacks is taken off first.
+export const FS_BRAIN = HEAD + `
+uniform sampler2D uFilm;
+uniform float uGainM;
+void main(){
+  vec2 p = PX;
+  vec3 film = max(texture(uFilm, p / vec2(1920., 1080.)).rgb - .014, 0.) * 1.014;
+  float r = length((p - vec2(960., 540.)) / vec2(1250., 820.));
+  vec3 bg = mix(vec3(.012, .022, .064), vec3(.003, .005, .017), smoothstep(.1, 1.1, r));
+  o = vec4(bg + film * uGainM, 1.);
+}`;
+
+// ------------------------------------------------------------ Dr. Smiley
+// His portrait, painted by the stage the way the app builds it, standing in the film's own light: the dark of the
+// room, a ring of the gradient behind his head with light coming round him from it, dust in the air, and a rim of that
+// light along his edge. A tap is a fingertip's disc and a ring going out from it. At the end the camera goes in at
+// the place he was tapped, into a light that takes the whole picture.
+export const FS_FACE = HEAD + `
+uniform sampler2D uPic;
+uniform vec4 uRect;        // the sheet his portrait is painted on: left, top, width, height, in the video's pixels
+uniform vec2 uPivot;       // what he tilts about
+uniform float uTilt;
+uniform vec2 uTap, uHead;  // where he is tapped, and the middle of his head
+uniform vec2 uTaps;        // frames since each tap (negative: not yet)
+uniform float uDive, uGainP, uHalo, uUnit;
+vec4 pic(vec2 q){
+  vec2 uv = (rot(uTilt) * (q - uPivot) + uPivot - uRect.xy) / uRect.zw;
+  if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) return vec4(0.);
+  return texture(uPic, uv);
+}
+void main(){
+  vec2 p = PX;
+  float dv = pow(uDive, 1.7);
+  vec2 q = uTap + rot(.55 * dv) * (p - uTap) / exp(4.5 * dv);       // the camera goes in at the tap, turning a little
+  vec2 hd = q - uHead; float r = length(hd), a = atan(hd.y, hd.x);
+  float kick = (uTaps.x >= 0. ? .05 * exp(-uTaps.x / 5.) : 0.) + (uTaps.y >= 0. ? .07 * exp(-uTaps.y / 5.) : 0.);
+
+  // the room
+  vec3 c = vec3(.011, .016, .046) * (1.25 - .85 * smoothstep(0., 1500., length(q - vec2(960., 560.))));
+  c += grad(q * .8 + 300., uT) * .035;
+  // light from behind him: rays that turn slowly, and the ring
+  float rays = pow(fbm(vec2(a * 2.6 + uT * .12, r * .0016 - uT * .2)), 2.2) * exp(-r / 620.) * smoothstep(120., 420., r);
+  c += vec3(.2, .62, 1.) * rays * 1.5 * uHalo;
+  float R = 452. * (uUnit / 1.5) * (1. + kick);
+  vec3 gc = grad(q * 1.3, uT * 2.) * 1.25 + .12;
+  c += gc * (exp(-pow((r - R) / 5.5, 2.)) * 2.3 + exp(-abs(r - R) / 60.) * .42 + .1 * smoothstep(R, 0., r)) * uHalo;
+  // dust in the air, out of focus
+  for (int i = 0; i < 26; i++){
+    float fi = float(i);
+    vec2 at = vec2(hash11(fi * 3.1 + .7) * 1920., mod(hash11(fi * 7.7 + .2) * 1180. - uT * (14. + 30. * hash11(fi * 1.3 + .4)), 1180.) - 50.);
+    float size = 5. + 22. * hash11(fi * 5.9 + .1);
+    c += mix(vec3(.3, .75, 1.), vec3(.8, .6, 1.), hash11(fi * 2.3 + .9)) * smoothstep(size, size * .55, length(q - at)) * (.03 + .09 * hash11(fi * 9.1 + .3)) * uHalo;
+  }
+
+  // him, and the light on his edge: where he ends and the light behind begins, cyan from one side and lilac from the other
+  vec4 s = pic(q);
+  float eL = clamp(s.a - pic(q + vec2(-9., -5.) * uUnit).a, 0., 1.) + .6 * clamp(s.a - pic(q + vec2(-20., -9.) * uUnit).a, 0., 1.);
+  float eR = clamp(s.a - pic(q + vec2(9., -5.) * uUnit).a, 0., 1.) + .6 * clamp(s.a - pic(q + vec2(20., -9.) * uUnit).a, 0., 1.);
+  float near = 0.;                                                    // and a breath of it in the air round him
+  for (int i = 0; i < 12; i++){ float t = float(i) * .5236; vec2 dir = vec2(cos(t), sin(t)); near += pic(q + dir * 22. * uUnit).a + .6 * pic(q + dir * 52. * uUnit).a; }
+  c += vec3(.25, .6, 1.) * (near / 19.2) * (1. - s.a) * .55 * uHalo;
+  vec3 him = s.rgb * uGainP;
+  him *= mix(vec3(.86, .9, 1.04), vec3(1.), smoothstep(.05, .6, dot(him, vec3(.3, .59, .11)) / max(s.a, .001)));      // his shadows take the room's blue
+  c = c * (1. - s.a) + him;
+  c += (vec3(.25, .8, 1.) * eL + vec3(.85, .55, 1.) * eR) * 1.15 * uHalo * s.a;
+
+  // the taps: a fingertip, and a ring going out from it
+  float dt = length(q - uTap);
+  for (int i = 0; i < 2; i++){
+    float age = i == 0 ? uTaps.x : uTaps.y;
+    if (age < 0.) continue;
+    float rr = 34. + 250. * (1. - exp(-age / 5.5));
+    c += vec3(.75, .95, 1.) * (exp(-pow((dt - rr) / (3.5 + .3 * age), 2.)) * 1.8 * exp(-age / 7.) + smoothstep(40., 30., dt) * .75 * exp(-age / 2.2));
+  }
+  // and the way in
+  c += vec3(.8, .93, 1.) * pow(uDive, 2.3) * 3.2 * exp(-length(p - uTap) / (30. + 1700. * dv));
+  o = vec4(c, 1.);
+}`;
+
 // Fireworks over a roof: the app sets them off when a building is finished. Each
 // is a rocket that climbs from the roof for a few frames, then a shell of sparks
 // from where it stops: every spark a head and the streak it leaves, out fast,
