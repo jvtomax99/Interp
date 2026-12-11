@@ -2,6 +2,7 @@
 //
 //   node between-assignments/stills.cjs <folder> <scale> <frame> [frame...]
 //   node between-assignments/stills.cjs /tmp/look 0.5 544 550 572
+//   node between-assignments/stills.cjs /tmp/look 0.5 --cut=60 908 934      frames of the 60-second cut
 //
 // Writes <folder>/fNNNN.png. One bundle and one browser for all of them, so twenty
 // stills cost about as much as three. sheet.py puts them on one page.
@@ -14,7 +15,8 @@ const {renderStill, selectComposition, openBrowser} = require('@remotion/rendere
 const root = path.join(__dirname, '..');
 
 (async () => {
-	const [outDir, scale, ...frames] = process.argv.slice(2);
+	const short = process.argv.includes('--cut=60');
+	const [outDir, scale, ...frames] = process.argv.slice(2).filter((a) => a !== '--cut=60');
 	if (!outDir || !Number(scale) || !frames.length) {
 		console.error('usage: node between-assignments/stills.cjs <folder> <scale> <frame> [frame...]');
 		process.exit(1);
@@ -25,7 +27,7 @@ const root = path.join(__dirname, '..');
 	const serveUrl = await bundle({entryPoint: path.join(root, 'src/index.ts'), publicDir: path.join(root, 'public')});
 	const browser = await openBrowser('chrome', {browserExecutable: exe, chromiumOptions});
 	const shared = {serveUrl, puppeteerInstance: browser, browserExecutable: exe, chromiumOptions};
-	const composition = await selectComposition({...shared, id: 'BetweenAssignments'});
+	const composition = await selectComposition({...shared, id: short ? 'BetweenAssignments60' : 'BetweenAssignments'});
 	const t0 = Date.now();
 	for (const f of frames) {
 		const output = path.join(outDir, 'f' + String(f).padStart(4, '0') + '.png');

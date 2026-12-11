@@ -27,8 +27,9 @@ like `media/hub-promo.mp4`.
 
 `src/BetweenAssignments.tsx` is "Between assignments", a wide (1920 x 1080),
 81-second comedy video for the team: an interpreter asks the Hub one word
-and the Hub won't stop. The plan, the words, Jose's decisions and a table
-of which file holds what are in `between-assignments/SCRIPT.md`.
+and the Hub won't stop. There is a 60-second cut of it as well. The plan,
+the words, Jose's decisions and a table of which file holds what are in
+`between-assignments/SCRIPT.md`.
 
 ```
 node between-assignments/make-body.cjs      # once: the app's 3D Body, packed for the video
@@ -36,11 +37,23 @@ node between-assignments/film-campus.cjs    # once: the app's campus, filmed (ab
 npm run between:render     # makes the sound, then writes out/between-assignments.mp4
 npm run between:parts      # the same file, drawn in 19 pieces, three at a time, and joined
 npm run between:sound      # only the sound: public/between/sound.wav
+npm run between:parts -- --cut=60 --bed=out/music/bed60.wav --bed-from=544 --borrow
+                           # the 60-second cut: out/between-assignments-60.mp4
+npm run between:sound60    # only its sound: public/between/sound60.wav
 ```
 
 - The picture is WebGL shaders in `src/between/` (`glsl.ts`, run by
   `stage.ts`); the words and the clock are page elements over it. Every
   beat is a frame number in `src/between/timeline.ts`.
+- The 60-second cut is an edit of the long one, not a second video. `SHORT`
+  at the end of `timeline.ts` lists the pieces of the long cut it plays and
+  the speed of each, and the composition `BetweenAssignments60` draws them
+  with the same code, so a change to a scene changes both. Only its lines
+  and its clock's charges are its own. It has no written music after "No.",
+  so it wants a fitted music track (`--bed`); `--borrow` takes its opening
+  and ending from the long cut's drawn pieces, which are the same frames.
+  `SCRIPT.md`, "The 60-second cut", has what it leaves out, what goes
+  faster and how its music is laid out.
 - Two of its sections are drawn from the app itself, and both are made,
   not kept (`.gitignore`). `make-body.cjs` packs the 3D Body's 2,234
   pieces from `atlas/models/` into `public/between/body.bin` (49 MB) with
@@ -98,6 +111,7 @@ npm run between:parts -- --scale=0.5
 ```
 node between-assignments/stills.cjs /tmp/look 0.5 960 984 1008
 python3 between-assignments/sheet.py /tmp/look.jpg 3 480 /tmp/look 960 984 1008
+node between-assignments/stills.cjs /tmp/look60 0.5 --cut=60 908 960      # the 60-second cut's frames
 ```
 
 Credits for what the video shows and plays:

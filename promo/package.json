@@ -6,6 +6,7 @@
     "studio": "remotion studio",
     "render": "remotion render HubTitle out/hub-title.mp4",
     "between:sound": "esbuild src/between/sound.ts --bundle --platform=node --format=cjs --outfile=out/sound.cjs --log-level=warning && node out/sound.cjs public/between/sound.wav",
+    "between:sound60": "esbuild src/between/sound.ts --bundle --platform=node --format=cjs --outfile=out/sound.cjs --log-level=warning && BETWEEN_CUT=60 node out/sound.cjs public/between/sound60.wav",
     "between:render": "npm run between:sound && remotion render BetweenAssignments out/between-assignments.mp4",
     "between:parts": "node between-assignments/render-parts.cjs"
   },

@@ -28,10 +28,13 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   picked on buttons.) Round 8 below.
 - **After round 8 (2026-12-11):** tighten the two slow spots left next to theirs, the drawn
   heart and the campus, about five seconds in all. (Picked on a button.) Round 9 below.
+- **After round 9 (2026-12-11):** a second cut near 60 seconds, kept beside the 81-second one so
+  he can compare the two. (Picked on a button.) Round 10 below.
 
 ## What it is
 
-81 seconds (2,441 frames), written in code. The picture is drawn by code from the app's own
+Two lengths, written in code: 81 seconds (2,441 frames), and a 60-second cut of the same
+picture (1,817 frames; "The 60-second cut", below). The picture is drawn by code from the app's own
 things: its false friends, its 3D Body (the anatomy the 3D Body tool shows) and its campus (filmed
 from the campus's own page). Nothing is shot with a camera and nothing comes from a picture model.
 The soundtrack is one generated music take with the video's own effects over it, Jose's pick
@@ -40,7 +43,7 @@ the video plays when the take's file is not there (Sound, below).
 
 | File (`promo/src/`) | What it holds |
 |---|---|
-| `between/timeline.ts` | Every beat (`T`, in frames), every spoken line (`TERMINAL`, `SAY`, `LAST`), the clock's costs, the knocks (`HITS`), and the numbers each scene is drawn from at a given frame. Change the video's timing here. |
+| `between/timeline.ts` | Every beat (`T`, in frames), every spoken line (`TERMINAL`, `SAY`, `LAST`), the clock's costs, the knocks (`HITS`), and the numbers each scene is drawn from at a given frame. Change the video's timing here. At its end, the two cuts: `LONG`, and `SHORT`, the 60-second one, as pieces of the long cut and their speeds. |
 | `between/glsl.ts` | The shaders: the gradient room and the glass ring, the tunnel, the word flight, the name in lights, the dust (the name, the heart, its burst, the city of lit windows), the 3D Body, the campus film's frame, the air over the avenue, the signs, the wall and kaleidoscope, the finishing pass. |
 | `between/stage.ts` | Runs the shaders: buffers, motion blur, bloom, one frame at a time. Also where the tunnel's words are laid out (`FLIGHT`: 26 pairs that never cross). |
 | `between/shapes.ts` | The shapes the dust takes: the heart and the city (towers, windows, the road and its heartbeat line, where the signs hang). The seeded dice. |
@@ -48,14 +51,14 @@ the video plays when the take's file is not there (Sound, below).
 | `between/data.ts` | Fetches what the video draws from the app (the body, the campus film) when a shot first needs it. |
 | `between/friends.ts` | 42 false friends copied from `falsefriends/list.js`, for the tunnel, the city's shop signs and the wall. |
 | `between/sound.ts` | The soundtrack, made from arithmetic and timed off `timeline.ts`: the effects, and the music unless a music track is handed to it. |
-| `BetweenAssignments.tsx` | The words over the picture: terminal, list, lockups, the body's chart and counter, the campus's badges and clock of the day, the clock, captions, pager, end card. |
+| `BetweenAssignments.tsx` | The words over the picture: terminal, list, lockups, the body's chart and counter, the campus's badges and clock of the day, the clock, captions, pager, end card. One component draws either cut; `Root.tsx` lists both (`BetweenAssignments`, `BetweenAssignments60`). |
 
 | Tool (`promo/between-assignments/`) | What it does |
 |---|---|
 | `make-body.cjs` | Packs the 3D Body for the video: the 2,234 pieces the tool shows (`atlas/models/`) and the 30 structures the Hub has a checked Spanish name for (`atlas/hub-catalogue.json`). Writes `public/between/body.bin` and `body.json`. |
 | `film-campus.cjs` | Films the campus: one frame for each of the campus section's 208 video frames, drawn by the campus's own page and posed from the timeline (camera, hour, how far each building is built). Writes `public/between/campus/` and `track.json`, which says where each roof is so the badges and fireworks hang on it. |
 | `fit-bed.py` | Cuts a music track to the video's beat, bar by bar. |
-| `render-parts.cjs` | Draws the video in 19 pieces, three at a time, and joins them with the sound (`npm run between:parts`). |
+| `render-parts.cjs` | Draws the video in 19 pieces (the 60-second cut in 15), three at a time, and joins them with the sound (`npm run between:parts`). |
 | `stills.cjs`, `sheet.py` | Single frames, and one labelled page of them. |
 
 One object carries the first half, as their orange ring does: **the ring**. It is the loading
@@ -168,6 +171,67 @@ the picture (the list, the lockups, the body's labels, the campus's badges) move
 terminal, the clock, the captions, the pager and the end card hold still, so there is always
 something to read.
 
+## The 60-second cut
+
+Round 10. Their show-off run, from the turn to the cut to black, is 24.5 seconds in 7 pieces.
+The long cut's is 53 seconds in 14 (the ring, the tunnel, the name, the drawn heart, its burst,
+the real heart, the body, its names, the exploded view, the body put back, the campus, the
+city, the wall, the kaleidoscope). This cut's is 32.5 seconds in 11, and the whole video is 60.6
+seconds (theirs: 55.4). The long cut stays as it is; this one is kept beside it.
+
+**It is an edit of the long cut, not a second video.** `SHORT` in `timeline.ts` is a list of
+pieces of the long cut, each with the speed it plays at; a piece can also go evenly from one
+speed to another, so nothing lurches in the middle of a move. The composition
+`BetweenAssignments60` asks the same picture code, at each of its own frames, for the moment of
+the long cut that falls there. So a change to a scene changes both cuts, and there is no second
+copy of anything to keep in step. Two things are written again for this cut, because they are
+read in real time: its lines (`SAY60`) and its clock's charges (`COSTS60`). The timeline stops
+the build if one of this cut's big moments is off a bar line, if its clock is not between 8 and
+13 seconds as the finale begins, or if a line begins before the one ahead of it has gone.
+
+| Seconds | What | Next to the long cut |
+|---|---|---|
+| 0 to 18.1 | The terminal, the list, "No." | The same frames. |
+| 18.1 to 20.7 | The wind-up, then through the ring. | The wind-up as it was. The flight through the ring and the spiral of sand three times as fast, easing to normal: half a bar instead of one. |
+| 20.7 to 23.3 | The tunnel of false friends. | Its first words at normal speed, then faster and faster, up to double: a bar and a half instead of two. |
+| 23.3 to 25.1 | The name in lights. | One bar instead of two: the light crosses it at a little over double speed and eases back to normal as the name starts to go. |
+| 25.1 to 30.3 | The drawn heart, and its burst. | The same frames. |
+| | *Left out:* the real heart's own bar. | "The real one.", the CORAZÓN tag and its counts go. The real heart stays: it comes out of the sparks as before, and the body grows from it at once. |
+| 30.3 to 32 | The body grows; the counter runs to 2,234. | At double speed: one bar instead of two. |
+| 32 to 35.5 | The 30 names. | At double speed while they are written in, easing to normal for the last of them; the finished chart is left up for a second. Two bars instead of three. |
+| | *Left out:* the exploded view. | With "put it back", the four figures closing and the body gathering into light: three bars. The cut from the chart to the campus is on the campus's own white flash. |
+| 35.5 to 40.7 | The campus. | The day at double speed again (one bar: the whole day in under two seconds). The night, its fireworks and the run up the drive as they were. |
+| 40.7 to 44.1 | The glossary as a city. | At double speed: two bars instead of four. |
+| 44.1 to 45.9 | The wall. | At double speed: one bar, a step back on each beat. |
+| 45.9 to 50.6 | The kaleidoscope, the finale, the break-up. | The same frames. |
+| 50.6 to 60.6 | Black, the pager, "Anyway.", the end card. | The same frames. |
+
+**Its lines.** The three up to "No." are the long cut's. After it, 16 of the long cut's 22:
+`• Watch this.` / `> is that a heart?` / `• Corazón. In 3D.` / `• Too cute.` / `• It comes with a
+body.` / `• 30 parts, named in Spanish.` / `> that's 30 more words` / `• Your campus grows as you
+practice.` / `• Almost there.` / `• There.` / `> you could have just said poisoned` / `• I did.`
+/ `> I asked for ONE word` / `• Have them all.` / `> please stop` / `• And now, the grand
+finale:`. The six that are not in it: "The real one.", "I have two minutes", "Exploded view.",
+"put it back", "Fine." and "I really have to go". His lines are typed faster here where the
+picture leaves them less room (a line in `SAY` can carry its own `rate`); each still stands
+whole for 7 to 14 frames before it starts to go.
+
+**Its clock.** The same until "No." (3:20). After that it has 21 seconds less to run down by
+itself and two stunts fewer to charge for, so the nine that are left cost more: the tunnel 25
+seconds, the name 15, the drawn heart 15, the body 25, the names 15, the campus 25, the city
+20, the wall 15, the kaleidoscope 5. That is 160 seconds (the long cut's eleven: 140). It reads
+0:10 when the finale takes the rest, as the long cut's does, and it goes under 0:20 with the
+wall's charge.
+
+**The two cuts in it** that the long cut does not have are both covered by a flash that was
+there already: sparks, the real heart, the body's first frame (the body's own flash); the
+finished chart, the campus (the campus's own). Neither needed anything drawn for it.
+
+**What it was offered as, and what it is.** Jose's button said: drop the exploded view and the
+wall, trim four other pieces. The wall stayed, at double speed, because "I asked for ONE word" /
+"Have them all." is the last joke before the finale and the kaleidoscope opens out of that wall.
+The real heart's own bar went instead, and more pieces were made faster than four.
+
 ## Sound
 
 `between/sound.ts` makes two layers and mixes them:
@@ -236,10 +300,47 @@ take is louder through the ring (4 dB) and through the break-up (8 dB), where th
 has little playing. They are the same, sample for sample, until "No.", and equal under the
 pager and the end card. The take's joins show no step in level or in a spectrogram (round 8);
 round 9's new join, on the campus's first frame, was read 10 ms at a time beside the take's own
-bar lines and is like them: quiet before the line, the kick after it, and no more top end in the
+bar lines and is like them: low before the line, the kick after it, and no more top end in the
 20 ms round the line than the take's own line into its drop has. Both are
 chopped with the picture in the break-up and are digital silence from the cut to black until
 the pager. Jose was sent both after round 7 and kept the take.
+
+**The 60-second cut's sound** (`BETWEEN_CUT=60` in the environment; `npm run between:sound60`).
+Nothing is written twice. Every sound is still placed by the long cut's frame, and `at` moves it
+to where that moment falls in this cut; a sound whose moment was left out is not made, and one
+that lasts through a stretch playing at double speed is half as long. One part is written on
+this cut's own beat instead: the line that climbs while the body grows (four beats here, eight
+in the long cut), because a tune played twice as fast is another tune.
+
+- **Its music.** The written music has no place in it after "No.": written to the long cut's
+  bars, it would come out in pieces. So this cut wants the take, laid out again for it
+  (`--cut "544:1-8,960:12-13,1064:19-27"`). The take plays straight through from its second bar
+  for eight bars: its impact is on the name in lights, its two near-silent bars are under the
+  drawn heart, its swell is the burst, and its biggest hit is the frame the body starts to
+  grow. Then the two bars where its beat comes in, under the names. Then nine bars straight to
+  the cut to black, which puts the louder first beats it has in every other bar on the campus's
+  nightfall, the city, the wall and the finale, and its peak under the break-up, where the long
+  cut has it too. Two joins, and no bar is played twice (the long cut plays five twice). The
+  take's brighter bars begin a bar into the city, not on its first frame; if that ever wants
+  changing, `544:1-8,960:12-13,1064:20-24,1324:24-27` puts them on it, at the price of one bar
+  played twice. `--gain 0.4020` is the gain the long cut's fitting printed, so the take is as
+  loud in one cut as in the other.
+- **The dice.** Everything left to chance in the sound (a key's pitch, the hiss in a rush of
+  air, which bells ring in the burst and in the confetti) is rolled with one set of seeded dice,
+  in the order the score asks. This cut's middle asks for fewer rolls, which would leave every
+  sound made after it rolled differently from the long cut's: the same sounds, other details. So
+  at two places (before the last typed lines, which are made early, and before the pager) this
+  cut picks the dice up where the long cut has them (`step` in `sound.ts`). It finds that out by
+  running the same file once more as the long cut with `BETWEEN_DICE` set, which makes no sound
+  file and only counts rolls: 6 seconds.
+- **Measured** (round 10; not by ear). Up to "No." and from the cut to black to the end, no
+  sample differs from the long cut's sound (870,400 and 476,800 samples, both channels). The
+  mix peaks at -1.1 dB with 1.02% of samples rounded off by the limiter (the long cut's: -1.1
+  dB, 1.00%). Where the same scene plays, each section is within 2 dB of the long cut's; the
+  body (1.7 dB up) and the names (1.2) differ most, the same sounds coming twice as close
+  together. The two joins were read 10 ms at a time beside the take's own bar lines: each is a
+  stretch at low level, then the take's own downbeat, and the bar after each join is the take's bar
+  with nothing changed in it.
 
 ## Build it
 
@@ -311,6 +412,26 @@ node between-assignments/film-campus.cjs                                        
 npm run between:parts -- --only=7,8,9,10,11,12,13,14,15,16,17,18,19 --bed=out/music/bed9.wav --bed-from=544
 ```
 
+**The 60-second cut** is drawn the same way, in 15 pieces of its own (kept apart, in
+`out/pieces/short-scale-1/`):
+
+```
+python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed60.wav --frames 1817 --fly 1220 --gain 0.4020 --cut "544:1-8,960:12-13,1064:19-27"
+npm run between:parts -- --cut=60 --bed=out/music/bed60.wav --bed-from=544 --borrow      # out/between-assignments-60.mp4
+```
+
+With `--borrow` its first three pieces and its last are the long cut's own files (they are the
+same frames), if the long cut has been drawn at that size, so 11 are drawn: 975 frames.
+`--list`, `--only`, `--join` and `--scale` work as they do for the long cut, and `stills.cjs` takes `--cut=60` anywhere after the scale. `npm run
+between:sound60` writes `public/between/sound60.wav` (the effects, and no music after "No."),
+which `npm run studio` needs for the short composition.
+
+After a change to a scene, both cuts have changed: draw the long cut's pieces it touched, then
+the short cut's pieces that show that scene (`--cut=60 --list` names them). The short cut's
+pieces are written with the timeline's own names (`T.build`, `T.campus + 2 * BAR`), so they
+follow a beat that moves; if that takes one of its big moments off a bar line the build stops
+and says which, and its speeds want setting again.
+
 To look at a change before drawing any of that, draw single frames and put them on one page
 (about 2 seconds a frame at half size; the second tool needs Python with Pillow):
 
@@ -328,6 +449,8 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - The campus shows the hospital's name on its sign and banners, as the app does. If the video
   is posted outside the team, whether the camera should keep off them.
 - Whether it goes to `media/` or is posted anywhere.
+- Which cut is the one to show: 81 seconds, 60, or both (the long one for the team, the short
+  one to post).
 
 ## Rounds so far
 
@@ -369,7 +492,7 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    and "No." knocks harder than any of them. Theirs was watched again at the turn, frame by
    frame, and the first shortened cut had it wrong: "perfect, thanks" began to fade while its
    last letter was still being typed. Now the finished line is left to be read, then there is
-   a beat of nothing, then "No." lands ("The turn", above). Everything from the tunnel on is
+   a beat of nothing, then "No." is there ("The turn", above). Everything from the tunnel on is
    frame for frame what round 7 drew: those fifteen pieces were kept, and the take was cut
    again to the new frames. To Jose 2026-12-11.
 9. He picked the two slow spots that were left: the drawn heart and the campus. A bar came out
@@ -382,3 +505,14 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    seconds when the finale takes them). The first six pieces of round 8 were kept and thirteen
    drawn again; the take was cut again, with two of its groove bars left out. To Jose
    2026-12-11.
+10. He picked a second, shorter cut to compare with: 60.6 seconds, beside the 81. It is an edit
+   of the long cut ("The 60-second cut", above). The real heart's own bar and the exploded view
+   are left out. The flight through the ring, the tunnel, the name, the body's growth, the
+   names, the campus's day, the city and the wall go by faster, most of them at double speed.
+   The opening, the drawn heart, the campus's night, the kaleidoscope and everything after it
+   are frame for frame the long cut's. Six lines went with what was left out, and the clock's
+   charges were added up again. The take is laid out again for it: two joins, no bar played
+   twice. Its sound is the long cut's, sample for sample, up to "No." and from the cut to
+   black on. The long cut itself was not touched: both its soundtracks build byte for byte as
+   round 9's, and 19 stills of it drawn before and after this work are the same to the pixel.
+   To Jose 2026-12-11.

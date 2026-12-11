@@ -123,6 +123,7 @@ def main():
     ap.add_argument('--drop-at', type=float, default=39.87, help='about where the drop is in the track, in seconds (default: where the plan asks for it). The beat nearest this is used.')
     ap.add_argument('--frames', type=int, default=2441, help='the length of the video, in frames')
     ap.add_argument('--level', type=float, default=0.08, help='how loud the drop should be in the file (root mean square)')
+    ap.add_argument('--gain', type=float, help='do not measure the drop: multiply the track by this. For a second cut of the same video, give it the gain the first one printed, so the music is as loud in both.')
     ap.add_argument('--wide', action='store_true', help='look for the tempo up to 12%% away from 138.46 instead of 6%%')
     ap.add_argument('--cut', help='lay the track out in pieces instead of straight through: "544:0-6,908:6-16~,1688:23-26". Each piece is the video frame it starts on, then which of the track\'s own bars it plays (counted from 0). A ~ after a piece joins it to the one before with a slow crossfade (a held sound repeated); without it a join is a quick one just ahead of the bar line, and no join at all where the track simply carries on.')
     ap.add_argument('--drop-bar', type=int, default=23, help='which bar of the track the drop is on, its first being 0 (for --cut)')
@@ -246,9 +247,12 @@ def main():
     # 5. level: the drop at the loudness the mix expects
     a, b = int(drop_frame / FPS * SR), int(min(args.frames, drop_frame + 32 * BEAT_FRAMES) / FPS * SR)
     rms = np.sqrt((out[a:b] ** 2).mean())
-    gain = args.level / (rms + 1e-9)
+    gain = args.gain if args.gain is not None else args.level / (rms + 1e-9)
     out *= gain
-    print(f'  level: the drop was {20 * np.log10(rms + 1e-9):.1f} dB, now {20 * np.log10(args.level):.1f} dB (gain {gain:.3f}); peak {20 * np.log10(np.abs(out).max() + 1e-9):.1f} dB')
+    if args.gain is not None:
+        print(f'  level: gain {gain:.4f}, as asked; peak {20 * np.log10(np.abs(out).max() + 1e-9):.1f} dB')
+    else:
+        print(f'  level: the drop was {20 * np.log10(rms + 1e-9):.1f} dB, now {20 * np.log10(args.level):.1f} dB (gain {gain:.4f}); peak {20 * np.log10(np.abs(out).max() + 1e-9):.1f} dB')
 
     w = wave.open(args.out, 'wb')
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)

@@ -5,7 +5,8 @@ import {bodyJson, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
 import {AREAS, H, Stage, W} from './between/stage';
-import {CAMPUS, CHART, CLOCK, COSTS, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEMS, LAST, PACE, PARTS, SAY, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, bodyCam, camera, campusAt, ease, eio, leftAt, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
+import {CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEMS, LAST, LONG, PACE, PARTS, SHORT, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, bodyCam, camera, campusAt, ease, eio, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
+import type {Cut} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
 // Wide, 1920 x 1080, 30 fps. An interpreter asks the Hub one word; the Hub
@@ -15,6 +16,11 @@ import {CAMPUS, CHART, CLOCK, COSTS, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEM
 // The picture is drawn by between/stage.ts on one WebGL canvas, from the
 // numbers in between/timeline.ts. The words sit over it as ordinary page
 // elements, so they stay sharp.
+//
+// It comes in two lengths (the timeline's "cuts"). Below, `f` is always a
+// moment of the long cut, which is what the picture is drawn from, and `g` is
+// the frame of the cut being shown, which is what the lines and the clock keep
+// time by. In the long cut the two are the same number.
 
 const C = {cyan: '#01B8E6', sky: '#6FE0F9', ink: '#F4F6FA', soft: '#A6AEBD', faint: '#6B7385', amber: '#FFB547', mint: '#5EEAD4', red: '#FF5A5F', rose: '#FF8FC0', lilac: '#B79CFF', night: '#090A1C', hair: 'rgba(170,180,210,.16)'};
 const SANS = 'InterTight, system-ui, sans-serif';
@@ -41,7 +47,7 @@ if (typeof document !== 'undefined') {
 
 // The canvas. It waits for the fonts, then draws each frame before the frame
 // is photographed.
-const Picture: React.FC<{f: number}> = ({f}) => {
+const Picture: React.FC<{g: number; cut: Cut}> = ({g, cut}) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);
   const held = useRef(true);
@@ -60,21 +66,23 @@ const Picture: React.FC<{f: number}> = ({f}) => {
   useLayoutEffect(() => {
     if (!ready || !stage.current) return;
     const st = stage.current, release = () => { if (held.current) { held.current = false; continueRender(handle); } };
+    // the stage asks for moments between frames as well (the motion blur): each is the long cut's moment that this cut shows then
+    const at = cut.id === 'long' ? shotAt : (x: number) => shotAt(cut.long(x));
     // a shot of the 3D Body or of the campus film waits for its file the first time
-    const wait = st.needs(shotAt(f));
-    if (!wait) { st.draw(shotAt, f); release(); return; }
+    const wait = st.needs(at(g));
+    if (!wait) { st.draw(at, g); release(); return; }
     const hold = delayRender('the 3D Body or a frame of the campus film');
     let stale = false;
-    wait.then(() => { if (!stale) st.draw(shotAt, f); release(); continueRender(hold); }, (e) => cancelRender(e));
+    wait.then(() => { if (!stale) st.draw(at, g); release(); continueRender(hold); }, (e) => cancelRender(e));
     return () => { stale = true; };
-  }, [ready, f, handle]);
+  }, [ready, g, cut, handle]);
   return <canvas ref={canvas} width={Math.round(W * dpr)} height={Math.round(H * dpr)} style={{position: 'absolute', left: 0, top: 0, width: W, height: H}} />;
 };
 
 // A line of the conversation. `who` is the interpreter typing (›) or the Hub (•).
-const Line: React.FC<{who: 'you' | 'hub'; text: string; start: number; f: number; typed?: boolean; size?: number; hold?: number; dim?: boolean; pop?: boolean}> = ({who, text, start, f, typed, size = TERM.size, hold, dim, pop}) => {
+const Line: React.FC<{who: 'you' | 'hub'; text: string; start: number; f: number; typed?: boolean; size?: number; hold?: number; dim?: boolean; pop?: boolean; rate?: number}> = ({who, text, start, f, typed, size = TERM.size, hold, dim, pop, rate = TYPING}) => {
   if (f < start - (typed ? 8 : 0)) return null;
-  const n = typed ? Math.max(0, Math.min(text.length, Math.floor((f - start) * TYPING))) : text.length;
+  const n = typed ? Math.max(0, Math.min(text.length, Math.floor((f - start) * rate))) : text.length;
   const done = n >= text.length;
   const cursor = typed && (hold === undefined || f < hold) && (!done || Math.floor((f - start) / 14) % 2 === 0);
   const inn = typed || pop ? 1 : ease(f, start, start + 9);
@@ -109,13 +117,13 @@ const Terminal: React.FC<{f: number}> = ({f}) => {
 // The clock in the corner: time left to the next assignment. The meter of
 // the video. When the pager has gone off it hangs by one corner.
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const Clock: React.FC<{f: number; lit: number; busy: number}> = ({f, lit, busy}) => {
+const Clock: React.FC<{f: number; g: number; cut: Cut; lit: number; busy: number}> = ({f, g, cut, lit, busy}) => {
   if (f < T.list || f >= T.anyway - 4) return null;
   const inn = sp(f, T.list + 6, 16, 140);
-  const left = leftAt(f);
+  const left = cut.left(g);
   const tone = left < 20 ? C.red : left < 60 ? C.amber : C.ink;
-  const cost = [...COSTS].reverse().find((c) => f >= c.at && f < c.at + 80);
-  const costIn = cost ? ease(f, cost.at, cost.at + 8) * (1 - ramp(f, cost.at + 70, cost.at + 80)) : 0;
+  const cost = [...cut.costs].reverse().find((c) => g >= c.at && g < c.at + 80);
+  const costIn = cost ? ease(g, cost.at, cost.at + 8) * (1 - ramp(g, cost.at + 70, cost.at + 80)) : 0;
   const hung = f - T.black - 8;
   const angle = hung < 0 ? 0 : 27 * (1 - Math.exp(-hung / 16) * Math.cos(hung / 4.4));
   const out = ease(f, T.anyway - 18, T.anyway - 6);
@@ -280,10 +288,10 @@ const RingWords: React.FC<{f: number}> = ({f}) => {
   );
 };
 
-// What is said after the terminal has gone (SAY, in the timeline): one line at a time, low in the picture. A line
-// that pops ("No.") is not eased in: it lands on its frame, a size too big, and settles.
-const Caption: React.FC<{f: number; lit: number; busy: number}> = ({f, lit, busy}) => {
-  const s = SAY.find((x) => f >= x.at - (x.pop ? 0 : 6) && f < x.until);
+// What is said after the terminal has gone (the cut's own lines, in the timeline): one line at a time, low in the
+// picture. A line that pops ("No.") is not eased in: it lands on its frame, a size too big, and settles.
+const Caption: React.FC<{g: number; cut: Cut; lit: number; busy: number}> = ({g: f, cut, lit, busy}) => {
+  const s = cut.say.find((x) => f >= x.at - (x.pop ? 0 : 6) && f < x.until);
   if (!s) return null;
   const inn = (s.pop ? 1 : ease(f, s.at - 6, s.at + 4)) * (1 - ramp(f, s.until - 7, s.until));
   const big = s.pop ? 1 + 0.7 * (1 - sp(f, s.at, 13, 230, 0.7)) : 1;
@@ -291,7 +299,7 @@ const Caption: React.FC<{f: number; lit: number; busy: number}> = ({f, lit, busy
   return (
     <div style={{position: 'absolute', left: 0, right: 0, bottom: 76, display: 'flex', justifyContent: 'center'}}>
       <div style={{padding: '13px 28px 14px', borderRadius: 14, background: plate, border: `1.5px solid rgba(255,255,255,${0.2 * Math.max(lit, busy * 0.8)})`, backdropFilter: lit > 0.01 || busy > 0.01 ? 'blur(20px)' : undefined, opacity: inn, transform: `translateY(${(1 - Math.min(1, inn)) * 12}px) scale(${big})`, transformOrigin: '50% 100%'}}>
-        <Line who={s.who} text={s.text} start={s.at} f={f} typed={s.typed} size={33} pop={s.pop} />
+        <Line who={s.who} text={s.text} start={s.at} f={f} typed={s.typed} size={33} pop={s.pop} rate={s.rate} />
       </div>
     </div>
   );
@@ -321,7 +329,7 @@ function chartOf(json: BodyJson){
   return anchors.get(json)!;
 }
 const ROWS = {top: 204, pitch: 46, left: 596, right: 1324};
-const BodyWords: React.FC<{f: number}> = ({f}) => {
+const BodyWords: React.FC<{f: number; cut: Cut}> = ({f, cut}) => {
   const json = useFile(bodyJson, 'the names of the 3D Body');
   if (!json) return null;
   const {mvp, sideways} = bodyCam(f);
@@ -330,8 +338,8 @@ const BodyWords: React.FC<{f: number}> = ({f}) => {
   const chart = chartOf(json).map((c, i) => ({...c, i, side: CHART[i].side, row: rows[CHART[i].side]++}));
   const leave = ramp(f, T.explode - 8, T.explode + 3);
 
-  // the heart alone: its name, and what it is made of
-  const tagIn = ease(f, T.real + 8, T.real + 20) * (1 - ramp(f, T.build + 2, T.build + 12));
+  // the heart alone: its name, and what it is made of (not in a cut that leaves the heart's own bar out: only the tag's last frames would show)
+  const tagIn = cut.shows(T.real + 8) ? ease(f, T.real + 8, T.real + 20) * (1 - ramp(f, T.build + 2, T.build + 12)) : 0;
   const hp = place(mvp, [HEART[0] + 0.052, HEART[1] + 0.012, HEART[2] + 0.03]);
   // the body growing: the count of its parts, and its systems ticked off
   const hudIn = ease(f, T.build + 4, T.build + 18) * (1 - ease(f, T.chart, T.chart + 14));
@@ -566,19 +574,18 @@ const EndCard: React.FC<{f: number}> = ({f}) => {
   );
 };
 
-export const BETWEEN_FRAMES = T.end;
-
-export const BetweenAssignments: React.FC = () => {
-  const f = useCurrentFrame();
+const Video: React.FC<{cut: Cut}> = ({cut}) => {
+  const g = useCurrentFrame();
+  const f = cut.long(g);
   const lit = f < T.through ? roomAt(f).flood * (1 - ramp(f, T.through - 6, T.through + 40)) : f < T.tunnel ? 1 - ramp(f, T.through - 6, T.through + 40) : 0;
   const busy = ramp(f, T.real - 6, T.real + 6) * (1 - ramp(f, T.black - 2, T.black));
   // a knock moves the picture (stage.ts samples it that far off), so the words that are part of the picture go with it
   const [kx, ky] = shotAt(f).post.shake;
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-      {/* The sound is made by between/sound.ts from the same timeline: `npm run between:sound` writes this file. */}
-      <Audio src={staticFile('between/sound.wav')} />
-      <Picture f={f} />
+      {/* The sound is made by between/sound.ts from the same timeline: `npm run between:sound` writes this file (between:sound60 the short cut's). */}
+      <Audio src={staticFile(cut.id === 'long' ? 'between/sound.wav' : 'between/sound60.wav')} />
+      <Picture g={g} cut={cut} />
       <Terminal f={f} />
       <AbsoluteFill style={{transform: kx || ky ? `translate(${-kx}px, ${-ky}px)` : undefined}}>
         <List f={f} lit={lit} />
@@ -586,14 +593,19 @@ export const BetweenAssignments: React.FC = () => {
         <Lockup i={1} f={f} />
         <GlassWords f={f} />
         <RingWords f={f} />
-        {f >= T.real - 10 && f < T.campus ? <BodyWords f={f} /> : null}
+        {f >= T.real - 10 && f < T.campus ? <BodyWords f={f} cut={cut} /> : null}
         {f >= T.campus && f < T.fly ? <CampusWords f={f} /> : null}
       </AbsoluteFill>
-      <Clock f={f} lit={lit} busy={busy} />
-      <Caption f={f} lit={lit} busy={busy} />
+      <Clock f={f} g={g} cut={cut} lit={lit} busy={busy} />
+      <Caption g={g} cut={cut} lit={lit} busy={busy} />
       <Pager f={f} />
       <EndCard f={f} />
     </AbsoluteFill>
   );
 };
+// The long cut, and the 60-second one.
+export const BETWEEN_FRAMES = LONG.frames;
+export const BETWEEN60_FRAMES = SHORT.frames;
+export const BetweenAssignments: React.FC = () => <Video cut={LONG} />;
+export const BetweenAssignments60: React.FC = () => <Video cut={SHORT} />;
 export {FPS};

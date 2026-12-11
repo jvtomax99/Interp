@@ -12,24 +12,59 @@
 // begins at: before it, the music written here still plays. BETWEEN_ONLY=music
 // in the environment writes the music below by itself.
 //
+// BETWEEN_CUT=60 in the environment makes the sound of the 60-second cut
+// instead (the timeline's SHORT). Everything below is still placed by the long
+// cut's frames: `at` puts each sound where its moment falls in the cut being
+// made, a sound whose moment was left out is not made, and one that spans a
+// stretch going by at twice the speed is half as long. That cut has no music
+// of its own after "No.": written to the long cut's bars, it would come out
+// in pieces. It wants a bed.
+//
 // How it is laid out: small instruments (a key click, a bell, a pad, a kick)
 // write into three mixes: dry, one sent to a room (reverb) and one sent to an
 // echo. The score below plays them, section by section, in the video's order.
 
+import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {dice} from './shapes';
-import {BAR, BEAT, CAMPUS, CHART, FIGURES, FLIP, FPS, GROWS, LAST, SAY, T, TERMINAL, TICK, TYPING, campusAt, namedAt, wordAt} from './timeline';
+import {BAR, BEAT, CAMPUS, CHART, FIGURES, FLIP, FPS, GROWS, LAST, LONG, SHORT, T, TERMINAL, TICK, TYPING, campusAt, namedAt, wordAt} from './timeline';
 import type {Said} from './timeline';
 
+const cut = process.env.BETWEEN_CUT === '60' ? SHORT : LONG;      // which length of the video this is the sound of
+const SAY = cut.say;                                             // its lines, which are in its own frames
 const SR = 48000;
-const N = Math.ceil((T.end / FPS) * SR);
-const at = (frame: number) => Math.round((frame / FPS) * SR);
+const N = Math.ceil((cut.frames / FPS) * SR);
+const at = (frame: number) => Math.round((cut.own(frame) / FPS) * SR);      // a moment of the long cut, as a sample of this cut's sound
+const gone = (frame: number) => !cut.shows(frame);              // that moment was left out of this cut
+// A sound with a length: all of it if it begins in the cut; from the next frame that is in the cut if it begins in
+// a stretch that was left out and ends after it; none of it if it ends in there too.
+const span = (from: number, to: number): [number, number] | null => {
+  if (!gone(from)) return [from, to];
+  const back = cut.long(cut.own(from));
+  return to > back ? [back, to] : null;
+};
 const sec = (s: number) => Math.round(s * SR);
 const hz = (note: number) => 440 * Math.pow(2, (note - 69) / 12);      // a note number (69 = the A above middle C) as a pitch
 const TAU = Math.PI * 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const die = dice(1207);
+// The dice: everything left to chance here (a key's pitch, the hiss in a rush of air, which bell rings) is rolled with
+// these, in the order the score asks. Both cuts play the same opening and the same ending, and a sound is only the
+// same if it is rolled the same. So the 60-second cut, whose middle asks for fewer rolls, is told how many the long
+// cut has made by the time it reaches each of two places (its last typed lines, and the pager) and picks the dice up
+// there: `step`. It finds out by running this file once more as the long cut with BETWEEN_DICE set, which makes no
+// sound file and only counts. (These dice move on by the same amount at every roll, so a place in their run is a seed.)
+const SEED = 1207, EACH = 0x6D2B79F5, COUNTING = !!process.env.BETWEEN_DICE;
+let rolled = 0, roll = dice(SEED);
+const die = () => { rolled++; return roll(); };
 const white = () => die() * 2 - 1;
+const places: Record<string, number> = {};
+const told: Record<string, number> = cut.id === 'long' ? {} : JSON.parse(execFileSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)],
+  {env: {...process.env, BETWEEN_CUT: '', BETWEEN_DICE: '1'}, encoding: 'utf8'}));
+function step(place: string){
+  if (cut.id === 'long'){ places[place] = rolled; return; }
+  if (!(place in told)) throw new Error(`the long cut never said how many rolls it had made at "${place}"`);
+  rolled = told[place]; roll = dice((SEED + Math.imul(rolled, EACH)) >>> 0);
+}
 
 const BED = process.argv[4];                                   // a music bed to play instead of the music written here
 const BED_FROM = Number(process.argv[6] ?? 0);                 // the frame it comes in at: the music written here plays until then
@@ -62,6 +97,7 @@ const rise = (t: number, a: number) => (t >= a ? 1 : 0.5 - 0.5 * Math.cos((Math.
 
 // A key going down: a tick and a little knock.
 function key(frame: number, gain = 1, bright = 0){
+  if (gone(frame)) return;
   const f0 = 1900 + die() * 1500 + bright * 1800, body = 170 + die() * 80, g = 2 * Math.sin((Math.PI * f0) / SR);
   let lp = 0, bp = 0;
   voice(at(frame) + Math.floor(die() * 160), sec(0.06), (die() - 0.5) * 0.5, {dry: 1, room: 0.1}, (_, t) => {
@@ -70,12 +106,15 @@ function key(frame: number, gain = 1, bright = 0){
     return (bp * 0.55 + Math.sin(TAU * body * t) * Math.exp(-t * 120) * 0.3 * (1 - bright)) * 0.3 * gain;
   });
 }
-function typing(line: Said, gain = 1, bright = 0){
-  for (let k = 1; k <= line.text.length; k++) if (line.text[k - 1] !== ' ' || k % 2) key(line.at + k / TYPING, gain * (0.75 + die() * 0.5), bright);
+// `own`: the line's frames are the cut's own (what is said after the terminal), not the long cut's.
+function typing(line: Said, gain = 1, bright = 0, own = false){
+  const rate = line.rate ?? TYPING;
+  for (let k = 1; k <= line.text.length; k++) if (line.text[k - 1] !== ' ' || k % 2) key(own ? cut.long(line.at + k / rate) : line.at + k / rate, gain * (0.75 + die() * 0.5), bright);
 }
 
 // The Hub speaking: two or three soft round notes.
 function blip(frame: number, notes: number[], gain = 1){
+  if (gone(frame)) return;
   notes.forEach((n, k) => {
     const f = hz(n);
     voice(at(frame) + sec(0.075 * k), sec(0.6), 0, {dry: 1, room: 0.4, echo: 0.25}, (_, t) =>
@@ -85,6 +124,7 @@ function blip(frame: number, notes: number[], gain = 1){
 
 // A small bell: the tick of a checkbox.
 function bell(frame: number, note: number, gain = 1, pan = 0, long = 1){
+  if (gone(frame)) return;
   const f = hz(note), parts = [[1, 1, 3.2], [2.76, 0.4, 5.5], [5.4, 0.2, 9], [8.93, 0.08, 14]];
   voice(at(frame), sec(1.7 * long), pan, {dry: 1, room: 0.55, echo: 0.25}, (_, t) => {
     let v = 0;
@@ -95,6 +135,7 @@ function bell(frame: number, note: number, gain = 1, pan = 0, long = 1){
 
 // A plucked note, for the running lines.
 function pluck(frame: number, note: number, gain = 1, pan = 0, fall = 9, bright = 0.3){
+  if (gone(frame)) return;
   const f = hz(note);
   voice(at(frame), sec(Math.min(1.3, 5 / fall + 0.12)), pan, {dry: 1, room: 0.3, echo: 0.32}, (_, t) => {
     const ph = f * t, tri = 2 * Math.abs(2 * (ph - Math.floor(ph + 0.5))) - 1;
@@ -104,6 +145,7 @@ function pluck(frame: number, note: number, gain = 1, pan = 0, fall = 9, bright 
 
 // The same idea, brighter, for the fast music: a saw wave through a filter that snaps shut. `open` is how bright, 0..1.
 function zap(frame: number, note: number, gain = 1, pan = 0, open = 0.5){
+  if (gone(frame)) return;
   const inc = hz(note) / SR; let ph = die(), z1 = 0, z2 = 0;
   voice(at(frame), sec(0.42), pan, {dry: 1, room: 0.25, echo: 0.3}, (_, t) => {
     ph += inc; if (ph >= 1) ph -= 1;
@@ -117,6 +159,7 @@ function zap(frame: number, note: number, gain = 1, pan = 0, open = 0.5){
 
 // A line sung over the top: two saw waves a hair apart, trembling slightly once the note has settled.
 function lead(from: number, to: number, note: number, gain = 1){
+  const kept = span(from, to); if (!kept) return; [from, to] = kept;
   const start = at(from), hold = at(to) - start, len = hold + sec(0.35);
   for (const [off, pan] of [[-0.07, -0.35], [0.07, 0.35]] as const){
     let ph = die(), z1 = 0, z2 = 0;
@@ -135,6 +178,7 @@ function lead(from: number, to: number, note: number, gain = 1){
 // A held chord: three slightly mistuned saw waves a note, through a filter that can open or close.
 function pad(from: number, to: number, notes: number[], gain = 1, o: {attack?: number; release?: number; cut?: [number, number]} = {}){
   const attack = o.attack ?? 0.3, release = o.release ?? 1.1, [c0, c1] = o.cut ?? [900, 1400];
+  const kept = span(from, to); if (!kept) return; [from, to] = kept;
   const start = at(from), hold = at(to) - start, len = hold + sec(release * 1.6);
   notes.forEach((n, idx) => {
     for (const [off, side] of [[-0.08, -0.7], [0.06, 0.7], [0, 0]] as const){
@@ -154,6 +198,7 @@ function pad(from: number, to: number, notes: number[], gain = 1, o: {attack?: n
 
 // A bass note. It has overtones on purpose: a phone's speaker cannot play the bottom one.
 function bass(frame: number, note: number, frames: number, gain = 1){
+  if (gone(frame)) return;
   const f = hz(note), len = at(frame + frames) - at(frame);
   voice(at(frame), len + sec(0.06), 0, {dry: 1}, (i, t) => {
     const ph = TAU * f * t, end = i < len ? 1 : Math.max(0, 1 - (i - len) / sec(0.06));
@@ -162,16 +207,19 @@ function bass(frame: number, note: number, frames: number, gain = 1){
 }
 
 function kick(frame: number, gain = 1){
+  if (gone(frame)) return;
   voice(at(frame), sec(0.3), 0, {dry: 1}, (_, t) => {
     const ph = TAU * (46 * t + (95 * (1 - Math.exp(-t * 36))) / 36);
     return (Math.sin(ph) * Math.exp(-t * 13) + Math.sin(ph * 2) * Math.exp(-t * 34) * 0.4 + Math.sin(ph * 4) * Math.exp(-t * 60) * 0.2 + white() * Math.exp(-t * 400) * 0.25) * rise(t, 0.0015) * 0.34 * gain;
   });
 }
 function hat(frame: number, gain = 1, pan = 0.2){
+  if (gone(frame)) return;
   let last = 0;
   voice(at(frame), sec(0.05), pan, {dry: 1, room: 0.1}, (_, t) => { const n = white(), v = n - last; last = n; return v * Math.exp(-t * 130) * 0.05 * gain; });
 }
 function clap(frame: number, gain = 1){
+  if (gone(frame)) return;
   const g = 2 * Math.sin((Math.PI * 1700) / SR); let lp = 0, bp = 0;
   voice(at(frame), sec(0.2), 0, {dry: 1, room: 0.35}, (_, t) => {
     const flutter = t < 0.03 ? 0.4 + 0.6 * Math.abs(Math.sin(TAU * 95 * t)) : 1;
@@ -183,6 +231,7 @@ function clap(frame: number, gain = 1){
 // Moving air: noise through a filter whose pitch slides from one place to another.
 function whoosh(from: number, to: number, o: {f: [number, number]; gain?: number; peak?: number; pan?: [number, number]; q?: number; room?: number; wobble?: number}){
   if (ALONE && !inMusic) return;
+  const kept = span(from, to); if (!kept) return; [from, to] = kept;
   const start = at(from), len = at(to) - start, peak = o.peak ?? 0.7, q = o.q ?? 0.8, pan = o.pan ?? [0, 0], fade = sec(0.004);
   let lp = 0, bp = 0;
   for (let i = 0; i < len; i++){
@@ -201,6 +250,7 @@ function whoosh(from: number, to: number, o: {f: [number, number]; gain?: number
 
 // Something landing: a low drop and a burst of air.
 function impact(frame: number, gain = 1){
+  if (gone(frame)) return;
   let z = 0;
   voice(at(frame), sec(1.5), 0, {dry: 1, room: 0.5}, (_, t) => {
     const ph = TAU * (34 * t + (60 * (1 - Math.exp(-t * 8))) / 8);
@@ -209,12 +259,14 @@ function impact(frame: number, gain = 1){
   });
 }
 function crash(frame: number, gain = 1){
+  if (gone(frame)) return;
   let last = 0;
   voice(at(frame), sec(1.6), 0, {dry: 1, room: 0.6}, (_, t) => { const n = white(), v = n - last * 0.85; last = n; return v * rise(t, 0.002) * Math.exp(-t * 3.6) * 0.035 * gain; });
 }
 
 // One beat of a heart: the first sound low and long, the second higher and short.
 function thump(frame: number, gain = 1, second = false){
+  if (gone(frame)) return;
   const f0 = second ? 62 : 50;
   let knock = 0, knock2 = 0;                                      // a soft knock in the middle, which is the part a phone's speaker can play
   voice(at(frame), sec(0.26), 0, {dry: 1, room: 0.15}, (_, t) => {
@@ -226,6 +278,7 @@ function thump(frame: number, gain = 1, second = false){
 
 // A tone that climbs, trembling faster as it goes.
 function climb(from: number, to: number, n0: number, n1: number, gain = 1){
+  const kept = span(from, to); if (!kept) return; [from, to] = kept;
   const start = at(from), len = at(to) - start; let ph = 0, wob = 0;
   voice(start, len, 0, {dry: 1, room: 0.5}, (i) => {
     const x = i / len, f = hz(lerp(n0, n1, x * x));
@@ -236,6 +289,7 @@ function climb(from: number, to: number, n0: number, n1: number, gain = 1){
 
 // The pager.
 function beep(frame: number, note: number, seconds: number, gain = 1){
+  if (gone(frame)) return;
   const f = hz(note), len = sec(seconds);
   voice(at(frame), len, 0, {dry: 1, room: 0.2}, (i, t) =>
     (Math.sin(TAU * f * t) + 0.3 * Math.sin(3 * TAU * f * t)) * Math.min(1, i / sec(0.004), (len - i) / sec(0.006)) * 0.1 * gain);
@@ -243,6 +297,7 @@ function beep(frame: number, note: number, seconds: number, gain = 1){
 
 // A firework opening: a thud with air in it, crackle, and a few high sparks.
 function firework(frame: number, gain = 1, pan = 0){
+  if (gone(frame)) return;
   let z = 0;
   voice(at(frame), sec(0.5), pan, {dry: 1, room: 0.6}, (_, t) => {
     const ph = TAU * (70 * t + (90 * (1 - Math.exp(-t * 30))) / 30);
@@ -273,7 +328,8 @@ const A: Chord = {bass: 33, pad: [45, 52, 57, 61], run: [57, 61, 64, 69, 73]};
 // lines) is made here as well, unless a music bed is named on the command
 // line: then that file plays in its place, from the frame it begins at, and
 // this music stays silent from there on. Each stretch of music says where it starts.
-const music = (from: number, fn: () => void) => { if (BED && from >= BED_FROM) return; inMusic = true; fn(); inMusic = false; };
+// (The 60-second cut has none of this music after "No.", bed or no bed: see the top of the file.)
+const music = (from: number, fn: () => void) => { if (BED ? from >= BED_FROM : cut.id !== 'long' && from >= T.no) return; inMusic = true; fn(); inMusic = false; };
 const both = (fn: () => void) => { inMusic = true; fn(); inMusic = false; };      // music written here that a bed is glad of as well: it plays either way
 
 // The conversation: his keys, the Hub's voice.
@@ -281,11 +337,18 @@ const both = (fn: () => void) => { inMusic = true; fn(); inMusic = false; };    
 // THIRD: the written music is in D minor (its third is F). The bed that was made for this cut holds a D all the way and
 // brings in a major third (F sharp) with its beat, from the chart on; the notes that sound over that stretch take it.
 const THIRD = BED ? 78 : 77;
-const tunes = [[74, 81], [65, 69, 74], [72, 69], [62, 69], [69, 72, 77], [72, 77, 81], [74, 81], [69, 62], [74, 78, 81, 86], [81, 78], [78, 86], [69, 74], [74, THIRD, 81]];
+const TUNES: Record<string, number[]> = {
+  'Watch this.': [74, 81], 'Corazón. In 3D.': [65, 69, 74], 'Too cute.': [72, 69], 'The real one.': [62, 69], 'It comes with a body.': [69, 72, 77], '30 parts, named in Spanish.': [72, 77, 81],
+  'Exploded view.': [74, 81], 'Fine.': [69, 62], 'Your campus grows as you practice.': [74, 78, 81, 86], 'Almost there.': [81, 78], 'There.': [78, 86], 'I did.': [69, 74], 'Have them all.': [74, THIRD, 81],
+};
 const spoken = SAY.filter((l) => l.who === 'hub' && !l.typed && l.at > T.no);
-if (spoken.length !== tunes.length) throw new Error(`the Hub says ${spoken.length} lines after "No." and there are ${tunes.length} tunes for them`);
-const voices: [number, number[]][] = [[T.answer, [69, 74]], [T.here, [74, 72, 69]], ...spoken.map((l, i) => [l.at, tunes[i]] as [number, number[]]), [T.last, [69, 62]]];
-for (const l of [...TERMINAL, ...SAY, ...LAST]) if (l.typed) typing(l, l.who === 'you' ? 1 : 0.5, l.who === 'you' ? 0 : 1);
+for (const l of spoken) if (!TUNES[l.text]) throw new Error(`the Hub says "${l.text}" and there is no tune for it`);
+const voices: [number, number[]][] = [[T.answer, [69, 74]], [T.here, [74, 72, 69]], ...spoken.map((l) => [cut.long(l.at), TUNES[l.text]] as [number, number[]]), [T.last, [69, 62]]];
+const type = (l: Said, own: boolean) => { if (l.typed) typing(l, l.who === 'you' ? 1 : 0.5, l.who === 'you' ? 0 : 1, own); };
+for (const l of TERMINAL) type(l, false);
+for (const l of SAY) type(l, true);
+step('the last lines');                                         // from here to "No." both cuts roll alike: the last lines' keys, then the opening's sounds
+for (const l of LAST) type(l, false);
 for (const [frame, notes] of voices) blip(frame, notes);
 
 // The terminal: almost nothing, then the room starts to hum as the Hub decides to go on, and the camera goes in.
@@ -394,15 +457,16 @@ music(T.build, () => {
   for (let b = 0; b < 8; b++) bass(T.build + b * BEAT, (b < 4 ? Dm.bass : Bb.bass) + (b % 2 ? 12 : 0), BEAT * 0.8, 0.55);
 });
 both(() => {
-  const scale = [62, 65, 67, 69, 72];
-  for (let b = 0, k = 0; b < 8; b++){
-    const f = T.build + b * BEAT, x = b / 8, notes = b < 4 ? 2 : 4, hits = b < 2 ? 0 : b < 6 ? 1 : b < 7 ? 2 : 4;
+  // On the cut's own beat, for as many beats as the body takes to grow in it: eight in the long cut, four in the short.
+  const scale = [62, 65, 67, 69, 72], from = cut.own(T.build), beats = Math.round((cut.own(T.chart) - from) / BEAT);
+  for (let b = 0, k = 0; b < beats; b++){
+    const f = (late: number) => cut.long(from + b * BEAT + late), x = b / beats, notes = b < beats / 2 ? 2 : 4, hits = b < beats / 4 ? 0 : b < (beats * 3) / 4 ? 1 : b < (beats * 7) / 8 ? 2 : 4;
     for (let n = 0; n < notes; n++, k++){
       const step = k - 2 * Math.floor(k / 5);
-      zap(f + (n * BEAT) / notes, scale[step % 5] + 12 * Math.min(2, Math.floor(step / 5)), 0.45 + 0.5 * x, k % 2 ? 0.5 : -0.5, 0.2 + 0.7 * x);
+      zap(f((n * BEAT) / notes), scale[step % 5] + 12 * Math.min(2, Math.floor(step / 5)), 0.45 + 0.5 * x, k % 2 ? 0.5 : -0.5, 0.2 + 0.7 * x);
     }
-    for (let n = 0; n < hits; n++) kick(f + (n * BEAT) / hits, 0.4 + 0.4 * x);
-    if (b === 7) for (let n = 0; n < 4; n++) clap(f + (n * BEAT) / 4, 0.5 + 0.15 * n);
+    for (let n = 0; n < hits; n++) kick(f((n * BEAT) / hits), 0.4 + 0.4 * x);
+    if (b === beats - 1) for (let n = 0; n < 4; n++) clap(f((n * BEAT) / 4), 0.5 + 0.15 * n);
   }
 });
 
@@ -549,6 +613,7 @@ climb(T.finale + 4, T.glitch + 2, 74, 93, 1.25);
 whoosh(T.finale, T.glitch + 2, {f: [900, 4400], gain: 0.6, peak: 0.99});
 
 // The pager: silence first (made below), then three beeps, twice.
+step('the pager');                                              // and from here to the end
 for (const group of [0, 1]) for (let k = 0; k < 3; k++) beep(T.pager + group * 34 + k * 5.4, 98, 0.1, 1);
 thump(T.pager, 0.9); thump(T.pager + 1, 0.5, true);
 
@@ -560,6 +625,8 @@ bell(T.tick, 81, 1, -0.2); bell(T.tick + 2, 86, 0.8, 0.2);
 for (let k = 0; k < 16; k++) pluck(T.tick + 2 + die() * 16, [86, 88, 90, 93, 95, 98][Math.floor(die() * 6)], 0.28, die() * 1.8 - 0.9, 12, 0.5);   // confetti
 whoosh(T.tick, T.tick + 14, {f: [3000, 6000], gain: 0.25, peak: 0.15});
 bass(T.last, 38, 50, 0.8); bell(T.last + 2, 74, 0.6, 0, 1.6);
+
+if (COUNTING){ process.stdout.write(JSON.stringify(places)); process.exit(0); }      // the run that only counts rolls stops here
 
 // ---------------------------------------------------------------- the room
 const CUT = at(T.black);        // the cut to black: everything still ringing stops here
@@ -631,18 +698,21 @@ if (BED){
     throw new Error(`${BED}: the bed has to be a ${SR} Hz, 16-bit, two-channel WAV`);
   // the file starts with the video (fit-bed.py writes it that way), whatever frame its music comes in at
   const first = at(BED_FROM), last = Math.min(Math.floor(size / 4), at(T.black)), gain = Number(process.argv[5] ?? 1);
-  const line = (f: number, a: number, b: number) => Math.min(1, Math.max(0, (f - a) / (b - a)));
+  const line = (f: number, a: number, b: number) => (b > a ? Math.min(1, Math.max(0, (f - a) / (b - a))) : f >= b ? 1 : 0);
+  // The bed is in the cut's own frames, and these moments are the long cut's: where each falls in this one.
+  const hit = cut.id === 'long' ? [T.real, T.build] : [T.build, T.chart];      // the bar the bed's hit plays over: the real heart's, or (the cut that leaves that bar out) the body's
+  const [zoom, landed, met0, met1, no0, no1, hit0, hit1, hit2, hit3, fly0, fly1, wall, finale] = [T.zoom, T.landed, T.met - 2, T.met + 8, T.no - 8, T.no, hit[0] - 1, hit[0], hit[1] - 6, hit[1], T.fly - 1, T.fly, T.wall, T.finale].map(cut.own);
   let l1 = 0, l2 = 0, r1 = 0, r2 = 0;
   for (let n = first; n < last; n++){
     const f = (n / SR) * FPS;
     const l = file.readInt16LE(data + n * 4) / 32768, r = file.readInt16LE(data + n * 4 + 2) / 32768;
     l1 += 0.06 * (l - l1); l2 += 0.06 * (l1 - l2); r1 += 0.06 * (r - r1); r2 += 0.06 * (r1 - r2);      // what is under about 450 Hz: the music heard through a wall
-    const open = line(f, T.zoom, T.landed);
+    const open = line(f, zoom, landed);
     // Its own loudest moment is the hit the real heart lands on; the video's is the flight and what follows. So that hit
     // is held back a little, the flight is given a little more, and from the wall to the finale it keeps coming up.
-    const level = lerp(0.6, 1, open) * (1 - 0.72 * line(f, T.met - 2, T.met + 8) * (1 - line(f, T.no - 8, T.no)))
-      * (1 - 0.2 * line(f, T.real - 1, T.real) * (1 - line(f, T.build - 6, T.build)))
-      * (1 + 0.12 * line(f, T.fly - 1, T.fly) + 0.23 * line(f, T.wall, T.finale))
+    const level = lerp(0.6, 1, open) * (1 - 0.72 * line(f, met0, met1) * (1 - line(f, no0, no1)))
+      * (1 - 0.2 * line(f, hit0, hit1) * (1 - line(f, hit2, hit3)))
+      * (1 + 0.12 * line(f, fly0, fly1) + 0.23 * line(f, wall, finale))
       * line(n - first, 0, SR * 0.004);                                                // no click where it comes in
     out.l[n] += lerp(l2, l, open) * level * gain;
     out.r[n] += lerp(r2, r, open) * level * gain;
