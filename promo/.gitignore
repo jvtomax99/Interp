@@ -2,3 +2,8 @@ node_modules
 out
 # made by `npm run between:sound`
 public/between/sound.wav
+# made by `node between-assignments/make-body.cjs` from the app's 3D Body data (49 MB)
+public/between/body.bin
+public/between/body.json
+# made by `node between-assignments/film-campus.cjs` from the app's 3D campus
+public/between/campus/

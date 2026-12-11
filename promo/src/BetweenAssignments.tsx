@@ -1,8 +1,11 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import {AbsoluteFill, Audio, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
+import {HEART, place} from './between/anatomy';
+import {bodyJson, campusTrack} from './between/data';
+import type {BodyJson, CampusTrack} from './between/data';
 import {dice} from './between/shapes';
 import {H, Stage, W} from './between/stage';
-import {CLOCK, COSTS, FLIP, FPS, HERE, HERO, ITEMS, LAST, SAY, SPIN, T, TERM, TERMINAL, TICK, TYPING, camera, ease, eio, leftAt, lerp, ramp, roomAt, shotAt, sp} from './between/timeline';
+import {CAMPUS, CHART, CLOCK, COSTS, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEMS, LAST, PARTS, SAY, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, bodyCam, camera, ease, eio, leftAt, lerp, namedAt, partsAt, ramp, roomAt, shotAt, sp} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
 // Wide, 1920 x 1080, 30 fps. An interpreter asks the Hub one word; the Hub
@@ -56,8 +59,14 @@ const Picture: React.FC<{f: number}> = ({f}) => {
   }, [dpr]);
   useLayoutEffect(() => {
     if (!ready || !stage.current) return;
-    stage.current.draw(shotAt, f);
-    if (held.current) { held.current = false; continueRender(handle); }
+    const st = stage.current, release = () => { if (held.current) { held.current = false; continueRender(handle); } };
+    // a shot of the 3D Body or of the campus film waits for its file the first time
+    const wait = st.needs(shotAt(f));
+    if (!wait) { st.draw(shotAt, f); release(); return; }
+    const hold = delayRender('the 3D Body or a frame of the campus film');
+    let stale = false;
+    wait.then(() => { if (!stale) st.draw(shotAt, f); release(); continueRender(hold); }, (e) => cancelRender(e));
+    return () => { stale = true; };
   }, [ready, f, handle]);
   return <canvas ref={canvas} width={Math.round(W * dpr)} height={Math.round(H * dpr)} style={{position: 'absolute', left: 0, top: 0, width: W, height: H}} />;
 };
@@ -285,6 +294,129 @@ const Caption: React.FC<{f: number; lit: number; busy: number}> = ({f, lit, busy
   );
 };
 
+// ------------------------------------------------------------ the 3D Body
+// The words over the app's 3D Body. Every name of a part is read from the
+// app's own catalogue (through body.json): none is typed here.
+function useFile<X>(load: () => Promise<X>, what: string){
+  const [got, setGot] = useState<X | null>(null);
+  const [handle] = useState(() => delayRender(what));
+  useEffect(() => { load().then((x) => { setGot(x); continueRender(handle); }, (e) => cancelRender(e)); }, [handle, load]);
+  return got;
+}
+const anchors = new WeakMap<BodyJson, {es: string; en: string; at: number[]}[]>();
+function chartOf(json: BodyJson){
+  if (!anchors.has(json)) anchors.set(json, CHART.map((c) => {
+    const st = json.structures.find((x) => x.id === c.id);
+    if (!st) throw new Error(`The catalogue has no structure ${c.id}: the chart names only what it holds.`);
+    const [kind, what] = (c.at ?? '').split(':');
+    const piece = kind === 'piece' || kind === 'tip' ? json.pieces[json.names.indexOf(what)] : null;
+    const side = kind === 'side' ? st.sides.find((x) => x.side === what) : null;
+    if ((kind === 'piece' || kind === 'tip') && !piece) throw new Error(`The body has no piece called ${what}.`);
+    if (kind === 'side' && !side) throw new Error(`${st.en} has no ${what} side in the catalogue.`);
+    return {es: st.es, en: st.en, at: piece ? (kind === 'tip' ? piece.slice(8, 11) : piece.slice(3, 6)) : side ? side.at : st.at};
+  }));
+  return anchors.get(json)!;
+}
+const ROWS = {top: 204, pitch: 46, left: 596, right: 1324};
+const BodyWords: React.FC<{f: number}> = ({f}) => {
+  const json = useFile(bodyJson, 'the names of the 3D Body');
+  if (!json) return null;
+  const {mvp, sideways} = bodyCam(f);
+  const heart = json.structures.find((x) => x.id === 'FMA7088')!;
+  const rows = {L: 0, R: 0};
+  const chart = chartOf(json).map((c, i) => ({...c, i, side: CHART[i].side, row: rows[CHART[i].side]++}));
+  const leave = ramp(f, T.explode - 8, T.explode + 3);
+
+  // the heart alone: its name, and what it is made of
+  const tagIn = ease(f, T.real + 8, T.real + 20) * (1 - ramp(f, T.build + 2, T.build + 12));
+  const hp = place(mvp, [HEART[0] + 0.052, HEART[1] + 0.012, HEART[2] + 0.03]);
+  // the body growing: the count of its parts, and its systems ticked off
+  const hudIn = ease(f, T.build + 4, T.build + 18) * (1 - ease(f, T.chart, T.chart + 14));
+  const k = f - T.build;
+  // taken apart: what each figure is
+  const apart = Math.min(1, Math.max(0, apartAt(f)));
+  const feet = place(mvp, [0, 0, 0]);
+  const metre = (sideways[0] / mvp[15]) * 960;                       // a metre to the side, in the picture's pixels, where the feet are
+
+  return (
+    <>
+      {tagIn > 0.001 ? (
+        <>
+          <svg width={W} height={H} style={{position: 'absolute', left: 0, top: 0, opacity: tagIn}}>
+            <path d={`M ${hp[0]} ${hp[1]} L 1250 388 L 1296 388`} fill="none" stroke="rgba(244,246,250,.6)" strokeWidth={1.6} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - ease(f, T.real + 8, T.real + 22)} />
+            <circle cx={hp[0]} cy={hp[1]} r={5} fill="#fff" />
+          </svg>
+          <div style={{position: 'absolute', left: 1310, top: 338, opacity: tagIn, transform: `translateX(${(1 - tagIn) * 16}px)`}}>
+            <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 86, lineHeight: 1, letterSpacing: -2.6, textTransform: 'uppercase', color: C.ink}}>{heart.es}</div>
+            <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 21, letterSpacing: 2, color: C.soft, marginTop: 12, whiteSpace: 'pre'}}>{heart.en.toLowerCase()} · {json.heart.pieces} pieces · {(json.heart.count / 3).toLocaleString('en-US')} triangles</div>
+          </div>
+        </>
+      ) : null}
+
+      {hudIn > 0.001 ? (
+        <div style={{position: 'absolute', left: 104, top: 262, opacity: hudIn, transform: `translateX(${(1 - hudIn) * -30}px)`}}>
+          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 18, letterSpacing: 7, color: C.cyan}}>THE 3D BODY</div>
+          <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 176, lineHeight: 1, letterSpacing: -7, color: C.ink, fontVariantNumeric: 'tabular-nums', marginTop: 4}}>{partsAt(f).toLocaleString('en-US')}</div>
+          <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 20, letterSpacing: 7, color: C.soft, marginTop: 2}}>PARTS</div>
+          <div style={{marginTop: 26}}>
+            {GROWS.map((g, i) => {
+              const on = ease(k, g.from, g.from + 8), done = k >= g.done, tick = sp(f, T.build + g.done, 11, 220, 0.6);
+              return (
+                <div key={i} style={{display: 'flex', alignItems: 'center', height: 44, opacity: on, transform: `translateX(${(1 - on) * -14}px)`}}>
+                  <div style={{width: 24, height: 24, borderRadius: 7, boxSizing: 'border-box', border: `2px solid ${done ? C.mint : 'rgba(190,198,220,.5)'}`, background: done ? 'rgba(94,234,212,.14)' : 'transparent', transform: `scale(${done ? 0.8 + 0.2 * tick : 1})`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+                    <svg width="15" height="15" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke={C.mint} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, done ? tick : 0))} /></svg>
+                  </div>
+                  <div style={{marginLeft: 16, fontFamily: SANS, fontWeight: 500, fontSize: 29, letterSpacing: -0.3, color: done ? C.ink : C.soft}}>{g.name}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {f >= namedAt(0) - 2 && leave < 1 ? (
+        <>
+          <svg width={W} height={H} style={{position: 'absolute', left: 0, top: 0, opacity: 1 - leave}}>
+            {chart.map((c) => {
+              const at = namedAt(c.i); if (f < at) return null;
+              const [x, y] = place(mvp, c.at), y0 = ROWS.top + c.row * ROWS.pitch, left = c.side === 'L';
+              const x0 = left ? ROWS.left + 12 : ROWS.right - 12, x1 = left ? x0 + 44 : x0 - 44;
+              const pop = sp(f, at, 12, 200, 0.6);
+              return (
+                <g key={c.i}>
+                  <path d={`M ${x} ${y} L ${x1} ${y0} L ${x0} ${y0}`} fill="none" stroke="rgba(236,240,250,.5)" strokeWidth={1.4} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - ease(f, at, at + 7)} />
+                  <circle cx={x} cy={y} r={3.4 + 9 * (1 - ramp(f, at, at + 10))} fill="none" stroke="rgba(120,220,255,.9)" strokeWidth={1.6} opacity={1 - ramp(f, at + 2, at + 12)} />
+                  <circle cx={x} cy={y} r={3.6 * Math.min(1.3, pop)} fill="#fff" />
+                </g>
+              );
+            })}
+          </svg>
+          {chart.map((c) => {
+            const at = namedAt(c.i); if (f < at + 3) return null;
+            const y0 = ROWS.top + c.row * ROWS.pitch, left = c.side === 'L';
+            const inn = ease(f, at + 3, at + 10), pop = 1 + 0.3 * (1 - ease(f, at + 3, at + 13));
+            const fresh = 1 - ramp(f, at + 8, at + 24);
+            return (
+              <div key={c.i} style={{position: 'absolute', top: y0 - 20, height: 40, ...(left ? {right: W - ROWS.left} : {left: ROWS.right}), display: 'flex', alignItems: 'baseline', gap: 14, flexDirection: left ? 'row-reverse' : 'row', whiteSpace: 'nowrap',
+                opacity: inn * (1 - leave), transform: `translateX(${((1 - inn) * 22 + leave * 90) * (left ? -1 : 1)}px) scale(${pop})`, transformOrigin: left ? '100% 50%' : '0 50%'}}>
+                <span style={{fontFamily: SANS, fontWeight: 800, fontSize: 31, letterSpacing: 0, color: fresh > 0.01 ? `rgb(${Math.round(lerp(244, 111, fresh))},${Math.round(lerp(246, 224, fresh))},${Math.round(lerp(250, 249, fresh))})` : C.ink}}>{c.es}</span>
+                <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 15, letterSpacing: 0, color: C.soft}}>{c.en.toLowerCase()}</span>
+              </div>
+            );
+          })}
+        </>
+      ) : null}
+
+      {apart > 0.4 ? FIGURES.map((g, i) => {
+        const on = ease(f, T.explode + 16 + i * 4, T.explode + 28 + i * 4) * (1 - ramp(f, T.back - 6, T.back + 2));
+        return <div key={i} style={{position: 'absolute', left: feet[0] + g.x * metre * apart - 180, width: 360, top: feet[1] + 6, textAlign: 'center', fontFamily: MONO, fontWeight: 500, fontSize: 17, lineHeight: '22px', letterSpacing: 5, textIndent: 5, textTransform: 'uppercase', whiteSpace: 'nowrap', color: C.ink, opacity: on * 0.92, transform: `translateY(${(1 - on) * 10}px)`}}>{g.name}</div>;
+      }) : null}
+
+      <div style={{position: 'absolute', left: 64, bottom: 30, fontFamily: MONO, fontSize: 14, letterSpacing: 0.4, color: 'rgba(166,174,189,.62)', opacity: ease(f, T.real + 4, T.real + 16) * (1 - ramp(f, T.gather + 6, T.gather + 18))}}>3D Body data: BodyParts3D, © The Database Center for Life Science, CC BY 4.0</div>
+    </>
+  );
+};
+
 // The pager. It says where, never who.
 const Pager: React.FC<{f: number}> = ({f}) => {
   if (f < T.pager || f > T.anyway) return null;
@@ -364,7 +496,7 @@ export const BETWEEN_FRAMES = T.end;
 export const BetweenAssignments: React.FC = () => {
   const f = useCurrentFrame();
   const lit = f < T.through ? roomAt(f).flood * (1 - ramp(f, T.through - 6, T.through + 40)) : f < T.tunnel ? 1 - ramp(f, T.through - 6, T.through + 40) : 0;
-  const busy = ramp(f, T.fly - 14, T.fly + 2) * (1 - ramp(f, T.black - 2, T.black));
+  const busy = ramp(f, T.real - 6, T.real + 6) * (1 - ramp(f, T.black - 2, T.black));
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       {/* The sound is made by between/sound.ts from the same timeline: `npm run between:sound` writes this file. */}
@@ -376,6 +508,7 @@ export const BetweenAssignments: React.FC = () => {
       <Lockup i={1} f={f} />
       <GlassWords f={f} />
       <RingWords f={f} />
+      {f >= T.real - 10 && f < T.campus ? <BodyWords f={f} /> : null}
       <Clock f={f} lit={lit} busy={busy} />
       <Caption f={f} lit={lit} busy={busy} />
       <Pager f={f} />

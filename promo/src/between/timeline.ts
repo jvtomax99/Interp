@@ -3,7 +3,9 @@
 // between two frames, which is how the motion blur is drawn.
 
 import {interpolate, spring} from 'remotion';
-import type {Dust, Flight, Post, Room, Shot, Title, Tunnel, Wall} from './stage';
+import {GROUPS, HEART, HEART_GROUP, bodyView} from './anatomy';
+import type {BodyCam} from './anatomy';
+import type {Body, Dust, Film, Flight, Post, Room, Shot, Title, Tunnel, Wall} from './stage';
 
 export const FPS = 30;
 
@@ -19,8 +21,10 @@ export const bump = (f: number, at: number, up: number, down: number, size: numb
 
 // The music's beat, in frames, and its bar of four. From the first bar (frame
 // 24) every bar line is 52 frames after the last, and the big moments sit on
-// one: "No." (700), the name (908), the heart's burst (1168), the city (1220),
-// the wall (1428), the kaleidoscope (1532), the name again (1584).
+// one: "No." (700), the name (908), the heart's burst (1168), the real heart
+// (1220), the body (1272), its names (1376), the exploded view (1532), the
+// campus (1688), the city (2000), the wall (2208), the kaleidoscope (2312),
+// the name again (2364).
 export const BEAT = 13;
 export const BAR = BEAT * 4;
 
@@ -33,10 +37,16 @@ export const T = {
   met: 635, thanks2: 661, no: 700,
   // through the ring
   dive: 706, watch: 728, through: 752, tunnel: 804,
-  title: 908, sweep: 1012, heart: 1020, burst: 1168, fly: 1220, into: 1402, wall: 1428,
-  steps: [1454, 1480, 1506], kal: 1532, finale: 1584, glitch: 1649, black: 1662,
+  title: 908, sweep: 1012, heart: 1020, burst: 1168,
+  // the app's 3D Body: the real heart, the body that grows out of it, its parts named, taken apart, put back
+  real: 1220, build: 1272, chart: 1376, explode: 1532, back: 1610, gather: 1662,
+  // the app's campus: a day in six bars, the last of them the dive into its front door
+  campus: 1688, dive2: 1948,
+  // the glossary as a city, the wall, the end
+  fly: 2000, into: 2182, wall: 2208,
+  steps: [2234, 2260, 2286], kal: 2312, finale: 2364, glitch: 2429, black: 2455,
   // the pager
-  pager: 1680, anyway: 1756, card: 1802, tick: 1838, again: 1872, last: 1906, end: 1960,
+  pager: 2473, anyway: 2549, card: 2595, tick: 2631, again: 2665, last: 2699, end: 2753,
 };
 
 // The four words he goes on to show. es / looks / means are falsefriends/list.js's own.
@@ -143,31 +153,182 @@ function titleAt(f: number): Title {
   };
 }
 
+// ------------------------------------------------------------ the 3D Body
+// The camera on the body. It begins a hand's width from the heart, pulls back
+// as the body grows until the whole of it stands in the picture, goes in on
+// the trunk while the parts are named, steps back for the legs, pushes into
+// the exploded view on a wider lens, and comes out again.
+const geo = (a: number, b: number, t: number) => Math.exp(lerp(Math.log(a), Math.log(b), t));
+const NAMED = {from: T.chart + 12, each: 3.1, legs: T.chart + 104};      // when the labels land: 27 of them one after another, then the three of the leg
+function bodyCamAt(f: number): BodyCam {
+  const out = eio(f, T.build, T.chart - 6);                               // the pull back
+  const trunk = eio(f, T.chart - 2, T.chart + 26) * (1 - eio(f, NAMED.legs - 14, NAMED.legs + 18));     // in on the trunk, and back for the legs
+  const apart = eio(f, T.explode - 4, T.explode + 30) * (1 - eio(f, T.back - 4, T.back + 22));           // back, so that all four figures of the exploded view fit; and in again
+  const fall = Math.pow(ramp(f, T.gather, T.campus), 2);
+  const scale = geo(geo(lerp(4700, 4950, ramp(f, T.real - 8, T.build)), 548, out), 860, trunk) * lerp(1, 0.71 + 0.03 * ramp(f, T.explode, T.back), apart) * (1 + 0.5 * fall);     // pixels to a metre where it looks
+  const focal = 2600;
+  const at = (k: number) => lerp(lerp(HEART[k], [0, 0.9, 0][k], out), [0, 1.21, 0][k], trunk);
+  return {
+    look: [at(0), at(1) - 0.03 * apart, at(2)], dist: focal / scale, focal, lift: 0.1 * apart,       // taken apart, the figures stand between the clock and the caption
+    yaw: -0.5 + 0.3 * ramp(f, T.real - 10, T.build) + (2 * Math.PI - 0.12) * eio(f, T.build, T.chart) + 0.62 * ramp(f, T.chart, T.explode) + (2 * Math.PI - 0.5) * eio(f, T.explode, T.back + 8) + 0.3 * ramp(f, T.back, T.campus),
+    pivot: [lerp(HEART[0], 0, out), lerp(HEART[2], 0, out)],
+    centre: lerp(520, 540, out),
+  };
+}
+// When each group of the body begins to spread from the heart, and how long it takes (frames after the body begins):
+// the arteries first, the veins behind them, then the bones, the organs, the nerves, the muscles, and the skin last.
+// Group 14 is not shown; 15 is the heart, there from the start.
+const BEGIN = [46, 0, 8, 20, 30, 34, 40, 40, 40, 44, 50, 50, 58, 66, -1, 0];
+const TAKES = [48, 58, 58, 62, 44, 46, 38, 38, 38, 54, 44, 44, 44, 40, 1, 1];
+const SHINE = [0.2, 1.3, 1.1, 1, 0.75, 0.9, 1.2, 1.2, 1.2, 0.24, 0.3, 0.4, 0.26, 0.7, 0, 1];
+// Taken apart, the body is four figures side by side, 0.9 m from one to the next: the muscles, the skeleton (with its
+// ligaments), the organs (brain and nerves among them, in the skin's outline), and the heart with its vessels.
+const ASIDE = [0.45, 1.35, 1.35, -0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, -0.45, -1.35, 0.45, 0, 1.35];
+const APART = [1.3, 1.15, 1.15, 1.2, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.2, 3.2, 0.55, 0, 1];      // and how much brighter each is, standing alone
+export const FIGURES: {x: number; name: string}[] = [{x: -1.35, name: 'muscles'}, {x: -0.45, name: 'skeleton'}, {x: 0.45, name: 'organs'}, {x: 1.35, name: 'heart and vessels'}];
+const lub = (x: number) => Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, x))), 2);
+// The parts the chart names, in the order they are named: the catalogue's own number for each (atlas/hub-catalogue.json,
+// where its names come from; none is typed here), which side of the picture its label hangs on, and what the label's
+// line points at when the structure's middle would not do (one of a pair, one named piece, or a piece's outermost corner).
+export const CHART: {id: string; side: 'L' | 'R'; at?: string}[] = [
+  {id: 'FMA50801', side: 'R'},                                  // brain
+  {id: 'FMA52748', side: 'L'},                                  // mandible
+  {id: 'FMA7647', side: 'R'},                                   // spinal cord
+  {id: 'FMA7394', side: 'L'},                                   // trachea
+  {id: 'FMA13321', side: 'R', at: 'side:left'},                 // clavicle
+  {id: 'FMA13303', side: 'L', at: 'side:right'},                // humerus
+  {id: 'FMA3734', side: 'R', at: 'piece:Arch of aorta'},        // aorta
+  {id: 'FMA7195', side: 'L', at: 'side:right'},                 // lung
+  {id: 'FMA7088', side: 'R'},                                   // heart
+  {id: 'FMA7485', side: 'L'},                                   // sternum
+  {id: 'FMA7574', side: 'R', at: 'tip:Left sixth rib'},         // rib
+  {id: 'FMA7131', side: 'L'},                                   // esophagus
+  {id: 'FMA7148', side: 'R'},                                   // stomach
+  {id: 'FMA13295', side: 'L'},                                  // diaphragm
+  {id: 'FMA9604', side: 'R', at: 'side:left'},                  // adrenal gland
+  {id: 'FMA7197', side: 'L'},                                   // liver
+  {id: 'FMA7196', side: 'R'},                                   // spleen
+  {id: 'FMA7202', side: 'L'},                                   // gallbladder
+  {id: 'FMA9704', side: 'R', at: 'side:left'},                  // ureter
+  {id: 'FMA7198', side: 'L'},                                   // pancreas
+  {id: 'FMA13478', side: 'R', at: 'piece:Third lumbar vertebra'},   // vertebral column
+  {id: 'FMA7203', side: 'L', at: 'side:right'},                 // kidney
+  {id: 'FMA7200', side: 'R'},                                   // small intestine
+  {id: 'FMA7201', side: 'L', at: 'piece:Ascending colon'},      // large intestine
+  {id: 'FMA15900', side: 'R'},                                  // urinary bladder
+  {id: 'FMA14542', side: 'L'},                                  // appendix
+  {id: 'FMA9600', side: 'L'},                                   // prostate
+  {id: 'FMA9611', side: 'R', at: 'side:left'},                  // femur
+  {id: 'FMA24485', side: 'L', at: 'side:right'},                // patella
+  {id: 'FMA24476', side: 'R', at: 'side:left'},                 // tibia
+];
+// The same, as the rows the picture ticks off while the body grows (frames after it begins: when a row shows, when it is ticked).
+export const GROWS: {name: string; from: number; done: number}[] = [
+  {name: 'arteries', from: BEGIN[1], done: BEGIN[1] + TAKES[1]}, {name: 'veins', from: BEGIN[2], done: BEGIN[2] + TAKES[2]}, {name: 'bones', from: BEGIN[3], done: BEGIN[3] + TAKES[3]},
+  {name: 'organs', from: BEGIN[4], done: BEGIN[5] + TAKES[5]}, {name: 'nerves', from: BEGIN[9], done: BEGIN[9] + TAKES[9]}, {name: 'muscles', from: BEGIN[12], done: BEGIN[12] + TAKES[12] - 2}, {name: 'skin', from: BEGIN[13], done: BEGIN[13] + TAKES[13] - 4},
+];
+export const namedAt = (i: number) => (i < 27 ? NAMED.from + i * NAMED.each : NAMED.legs + (i - 27) * 9);
+export const PARTS = 2234;                                       // the pieces in the 3D Body (atlas/models/atlas.json)
+export const partsAt = (f: number) => Math.round(PARTS * eio(f, T.build + 2, T.build + 104));
+export function bodyCam(f: number){ const cam = bodyCamAt(f); return {...bodyView(cam), cam}; }
+export const apartAt = (f: number) => sp(f, T.explode, 14, 80, 1.1) * (1 - sp(f, T.back, 12, 170, 0.9));
+function bodyAt(f: number): Body {
+  const {mvp, eye, light, sideways} = bodyCam(f);
+  const pair = (f - T.real) / (2 * BEAT), phase = pair - Math.floor(pair);
+  const named = ramp(f, T.chart, T.chart + 30) * (1 - ramp(f, T.explode - 6, T.explode + 4));
+  const apart = apartAt(f), alone = Math.min(1, Math.max(0, apart));
+  const fall = Math.pow(ramp(f, T.gather, T.campus - 1), 2.4);
+  const grow = BEGIN.map((b, g) => (g === HEART_GROUP ? 1 : b < 0 ? 0 : g === 1 || g === 2 || g === 9 ? ease(f, T.build + b, T.build + b + TAKES[g]) : ramp(f, T.build + b, T.build + b + TAKES[g])));
+  const lit = ease(f, T.real - 7, T.real + 3);
+  const gain = SHINE.map((x, g) => (g === HEART_GROUP ? lit : x * lerp(1, 0.5, named) * lerp(1, APART[g], alone)) * (1 + 5 * fall));
+  if (gain.length !== GROUPS) throw new Error('the body has 16 groups');
+  return {
+    mvp, sideways, aside: ASIDE, eye, light, grow, gain,
+    floor: eio(f, T.build + 40, T.chart - 10) * (1 - 0.6 * eio(f, T.chart, T.chart + 26) * (1 - eio(f, NAMED.legs - 14, NAMED.legs + 18))) * (1 - ramp(f, T.gather, T.gather + 12)), turn: f / FPS,
+    beat: lub(phase * 4.5) + 0.6 * lub((phase - 0.26) * 4.5) + bump(f, T.real - 2, 3, 12, 1.4),
+    explode: apart, gather: fall, solid: 1, fill: 0.05, rim: 0.3,
+    scan: f >= T.chart - 8 && f < T.chart + 34 ? lerp(1.82, -0.1, ramp(f, T.chart - 8, T.chart + 34)) : -9,
+    marks: CHART.map((c, i) => [c.id, 1.8 * (1 - ramp(f, namedAt(i), namedAt(i) + 12)) * (f >= namedAt(i) ? 1 : 0), ease(f, namedAt(i), namedAt(i) + 6) * (1 - ramp(f, T.explode - 6, T.explode + 4))] as [string, number, number]).filter((m) => m[1] > 0 || m[2] > 0),
+  };
+}
+
+// ------------------------------------------------------------- the campus
+// The film of the app's 3D campus (between-assignments/film-campus.cjs draws it
+// from this plan, a frame of film for a frame of video). A whole day in four
+// bars, the camera coming round and down as the five buildings go up a tenth at
+// a time; night, and each one is finished on a beat, with fireworks over its
+// roof as the app does it; then down to the street and in at the front door.
+export const CAMPUS = {
+  frames: T.fly - T.campus,
+  begin: {t: 26, e: 44, s: 62, n: 80, c: 98} as Record<string, number>,          // when each building starts to go up
+  finish: {t: 195, e: 208, s: 221, n: 234, c: 247} as Record<string, number>,    // and when its last tenth lands
+};
+const KEYS: {n: number; pos: number[]; look: number[]; fov: number}[] = [
+  {n: 0, pos: [-52, 78, 96], look: [-2, 0, -24], fov: 22},
+  {n: 78, pos: [-10, 68, 94], look: [0, 0, -22], fov: 22},
+  {n: 156, pos: [36, 42, 68], look: [2, 2, -18], fov: 26},
+  {n: 208, pos: [17, 14, 44], look: [2, 3, -10], fov: 36},
+  {n: 260, pos: [0, 3.4, 24], look: [0.6, 2.6, -8], fov: 48},
+  {n: 311, pos: [0.9, 1.7, -6.5], look: [0.9, 1.6, -14], fov: 64},
+];
+// A smooth line through the camera's stops (Catmull-Rom): no corner at a stop.
+const through = (v: number[][], i: number, u: number) => v[0].map((_, k) => {
+  const p0 = v[Math.max(0, i - 1)][k], p1 = v[i][k], p2 = v[i + 1][k], p3 = v[Math.min(v.length - 1, i + 2)][k];
+  return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
+});
+export function campusAt(n: number){
+  const last = KEYS.length - 2;
+  let i = 0; while (i < last && n >= KEYS[i + 1].n) i++;
+  let u = Math.min(1, Math.max(0, (n - KEYS[i].n) / (KEYS[i + 1].n - KEYS[i].n)));
+  if (i === last) u = Math.pow(u, 2.2);                              // the dive gathers speed all the way in
+  const pos = through(KEYS.map((k) => k.pos), i, u), look = through(KEYS.map((k) => k.look), i, u);
+  const day = Math.min(1, n / 196);
+  const levels: Record<string, number> = {};
+  for (const k in CAMPUS.begin) levels[k] = n >= CAMPUS.finish[k] ? 1 : Math.min(0.9, Math.max(0, Math.floor((n - CAMPUS.begin[k]) / 9 + 1)) / 10);
+  return {
+    pos, look, fov: lerp(KEYS[i].fov, KEYS[i + 1].fov, u),
+    hour: lerp(5.2, 21.3, day * day * (3 - 2 * day) * 0.35 + day * 0.65) + Math.max(0, n - 196) * 0.004,     // dawn to dark, lingering a little at each end
+    t: n < 196 ? n * 0.2 : 39.2 + (n - 196) * 0.07,                  // the cars and people: six times life's speed by day, twice by night
+    levels,
+  };
+}
+function filmAt(f: number): Film {
+  const n = Math.min(CAMPUS.frames - 1, Math.max(0, Math.round(f - T.campus)));
+  return {n, gain: 1, fire: Object.keys(CAMPUS.finish).map((k) => [k, n - CAMPUS.finish[k]] as [string, number]).filter((x) => x[1] >= 0 && x[1] < 62)};
+}
+
+// ---------------------------------------------------- the dust, twice
+// First the name, which blows away and gathers into a heart; the heart bursts
+// and its sparks come back as the real heart. Much later the same points of
+// light are the glossary's city.
 const CRUISE = 46;           // pixels a frame down the avenue: one block of the city (shapes.ts) every beat
 function dustAt(f: number): Dust {
   const formed = ramp(f, T.heart + 44, T.heart + 70);
   const u = Math.max(0, f - T.fly);                                // frames into the flight
   const pair = (f - T.burst) / (2 * BEAT), phase = pair - Math.floor(pair);   // the heart beats every two beats of the music, and bursts on one
-  const lub = (x: number) => Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, x))), 2);
   const alive = f < T.burst ? 1 : 0;
   const since = (f - T.heart) / FPS;
-  const beat = (f - T.burst) / BEAT, wave = beat - Math.floor(beat);
+  const beat = (f - T.fly) / BEAT, wave = beat - Math.floor(beat);
+  const city = f >= T.campus;                                      // by then the dust is the city, and only that
+  const cam = bodyCamAt(f);
   return {
     m1: ramp(f, T.heart, T.heart + 66),
-    m2: ramp(f, T.burst, T.burst + 40),
+    m2: city ? 1 : 0,
+    m3: city ? 0 : ramp(f, T.burst, T.real),
+    real: [cam.yaw, cam.focal / cam.dist, 1400 / cam.dist],
     yawH: 0.78 * Math.sin(since * 1.45) + 0.16 * since - 0.35,
     beat: alive * formed * (lub(phase * 4.5) + 0.6 * lub((phase - 0.26) * 4.5)) + bump(f, T.burst - 3, 3, 8, 1.6),
     lit: alive * formed * (0.5 * lub(phase * 4.5) + 0.3 * lub((phase - 0.26) * 4.5)),
-    // the camera stays put while the streets are drawn, then goes: gathering speed, cruising, and the last rush
+    // the camera hangs over the city as its towers go up, then goes: gathering speed, cruising, and the last rush
     dolly: CRUISE * (u < 26 ? (u * u) / 52 : u - 13) + 2600 * Math.pow(ramp(f, T.into, T.wall + 2), 2.2),
     roll: 0.3 * Math.sin((Math.PI * u) / 52) * ramp(u, 0, 26) * (1 - ramp(f, T.into - 13, T.wall)) + 0.5 * Math.pow(ramp(f, T.into, T.wall), 2),      // it banks one way for a bar, then the other
     sway: 120 * Math.sin((Math.PI * u) / 52) * (1 - ramp(f, T.into - 13, T.wall)),
-    alt: lerp(760, 205, eio(f, T.burst + 10, T.fly + 52)) + 250 * Math.pow(Math.sin(Math.PI * ramp(f, T.fly + 96, T.into - 6)), 2),      // down into the avenue; in the third bar it lifts over the street and comes back down
-    front: lerp(-200, 4400, Math.pow(ramp(f, T.burst + 22, T.fly + 6), 1.15)),      // the ring reaches the camera on the bar line
-    pulse: f < T.burst ? -9000 : -1300 + 8600 * Math.pow(wave, 0.8),
+    alt: lerp(700, 205, eio(f, T.fly - 4, T.fly + 52)) + 250 * Math.pow(Math.sin(Math.PI * ramp(f, T.fly + 96, T.into - 6)), 2),      // down into the avenue; in the third bar it lifts over the street and comes back down
+    front: lerp(900, 4400, Math.pow(ramp(f, T.fly - 4, T.fly + 30), 1.15)),      // the far skyline stands at the cut; the ring of rising towers reaches the camera in the first bar
+    pulse: f < T.fly ? -9000 : -1300 + 8600 * Math.pow(wave, 0.8),
     end: Math.pow(ramp(f, T.into - 40, T.wall), 2),                // the light at the end of the avenue comes up to meet us
     warm: eio(f, T.fly + 120, T.into + 14),
-    gain: 1 - ramp(f, T.wall - 2, T.wall + 4),
+    gain: city ? 1 - ramp(f, T.wall - 2, T.wall + 4) : 1 - ramp(f, T.real + 1, T.real + 13),
     dof: 1,
     show: lerp(-0.06, 1.06, ramp(f, T.sweep, T.sweep + 40)),
   };
@@ -193,7 +354,39 @@ function wallAt(f: number): Wall {
   };
 }
 
-const post = (o: Partial<Post>): Post => ({bloom: [0, 0], thr: 0.9, ca: 0.0006, glitch: 0, flash: 0, fade: 1, grain: 0.028, vig: 0, ...o});
+// The knocks: a moment that lands hard shakes the whole picture (pixels) and streaks it out from the middle for a few frames.
+const HITS: {at: number; shake: number; punch: number; over: number}[] = [
+  ...T.item.map((at) => ({at: at + FLIP, shake: 7, punch: 0.05, over: 10})),
+  {at: T.no, shake: 14, punch: 0.1, over: 12},
+  {at: T.tunnel + 38, shake: 9, punch: 0.16, over: 18},
+  {at: T.title, shake: 10, punch: 0.14, over: 16},
+  {at: T.burst, shake: 22, punch: 0.2, over: 16},
+  {at: T.real, shake: 16, punch: 0.16, over: 16},
+  {at: T.build, shake: 8, punch: 0.1, over: 14},
+  {at: T.explode, shake: 24, punch: 0.22, over: 18},
+  {at: T.back, shake: 18, punch: 0.14, over: 14},
+  {at: T.campus, shake: 0, punch: 0.3, over: 20},
+  ...Object.values(CAMPUS.finish).map((n) => ({at: T.campus + n, shake: 5, punch: 0, over: 8})),
+  {at: T.fly, shake: 12, punch: 0.34, over: 22},
+  {at: T.wall, shake: 16, punch: 0.2, over: 16},
+  ...T.steps.map((at) => ({at, shake: 12, punch: 0.1, over: 12})),
+  {at: T.kal, shake: 10, punch: 0.16, over: 16},
+  {at: T.finale, shake: 14, punch: 0.12, over: 14},
+];
+function knock(f: number){
+  let x = 0, y = 0, punch = 0;
+  for (const h of HITS){
+    const k = f - h.at;
+    if (k < 0 || k > h.over * 2) continue;
+    const e = Math.exp((-3 * k) / h.over);
+    x += h.shake * e * Math.sin(k * 2.9 + h.at); y += h.shake * e * Math.cos(k * 3.7 + h.at * 1.3); punch += h.punch * e;
+  }
+  return {shake: [x, y] as [number, number], punch};
+}
+const post = (f: number, o: Partial<Post>): Post => {
+  const k = knock(f);
+  return {bloom: [0, 0], thr: 0.9, ca: 0.0006, glitch: 0, flash: 0, fade: 1, grain: 0.028, vig: 0, shake: k.shake, ...o, punch: k.punch + (o.punch ?? 0)};
+};
 
 // Everything the stage needs to draw one moment.
 export function shotAt(f: number): Shot {
@@ -201,26 +394,48 @@ export function shotAt(f: number): Shot {
   if (f < T.through){
     const room = roomAt(f), lit = room.flood;
     const moving = (f > T.zoom && f < T.landed) || f > T.dive + 14;
-    return {t, room, blur: moving ? 0.45 : 0, post: post({bloom: [0.1 * lit, 0.12 * lit], thr: 0.92, vig: 0.42 * lit, ca: 0.0006 + 0.004 * ramp(f, T.dive + 20, T.through)})};
+    return {t, room, blur: moving ? 0.45 : 0, post: post(f, {bloom: [0.1 * lit, 0.12 * lit], thr: 0.92, vig: 0.42 * lit, ca: 0.0006 + 0.004 * ramp(f, T.dive + 20, T.through)})};
   }
   if (f < T.title + 34){
     const title = f >= T.title ? titleAt(f) : undefined;
     const dark = eio(f, T.through + 20, T.tunnel + 30);
-    return {t, tunnel: tunnelAt(f), flight: f >= T.tunnel ? flightAt(f) : undefined, title, blur: 0.7, post: post({bloom: [lerp(0.1, 0.42, dark), lerp(0.12, 0.55, dark)], thr: lerp(0.92, 0.6, dark), ca: lerp(0.0046, 0.006, dark), vig: 0.42, grain: 0.035})};
+    return {t, tunnel: tunnelAt(f), flight: f >= T.tunnel ? flightAt(f) : undefined, title, blur: 0.7, post: post(f, {bloom: [lerp(0.1, 0.42, dark), lerp(0.12, 0.55, dark)], thr: lerp(0.92, 0.6, dark), ca: lerp(0.0046, 0.006, dark), vig: 0.42, grain: 0.035})};
   }
-  if (f < T.wall){
+  if (f < T.real - 8){
+    // the name, the dust, the drawn heart, and its burst
     const title = f < T.sweep + 46 ? titleAt(f) : undefined;
     const dust = f >= T.sweep - 2 ? dustAt(f) : undefined;
+    return {t, title, dust, blur: f > T.sweep ? 0.5 : 0.25, post: post(f, {bloom: [0.6, 0.8], thr: 0.45, ca: 0.003 + 0.004 * ramp(f, T.burst, T.burst + 20), vig: 0.3, grain: 0.035, flash: 0.3 * (1 - ease(f, T.burst, T.burst + 12)) * (f >= T.burst ? 1 : 0)})};
+  }
+  if (f < T.campus){
+    // the 3D Body; the last of the dust is still landing on the real heart as it lights
+    const dust = f < T.real + 14 ? dustAt(f) : undefined;
+    const whole = eio(f, T.build + 20, T.chart);                      // a whole body is far more light than a heart: less glow
+    const fall = Math.pow(ramp(f, T.gather, T.campus), 3);
+    const pulse = (at: number, size: number, over: number) => (f >= at ? size * (1 - ease(f, at, at + over)) : 0);
+    const slow = f >= T.chart + 30 && f < T.explode - 2 && !(f > NAMED.legs - 16 && f < NAMED.legs + 20);
+    return {
+      t, dust, body: bodyAt(f), blur: slow ? 0 : 0.5, samples: f < T.build ? 8 : f < T.chart ? 4 : f >= T.explode && f < T.explode + 26 ? 5 : f >= T.back - 2 && f < T.back + 16 ? 5 : f >= T.gather ? 5 : 3,
+      post: post(f, {bloom: [lerp(0.5, 0.3, whole), lerp(0.7, 0.42, whole)], thr: lerp(0.5, 0.56, whole), ca: 0.003 + 0.012 * fall, vig: 0.3, grain: 0.035, punch: 0.5 * fall,
+        flash: Math.max(pulse(T.real - 1, 0.34, 16), pulse(T.build, 0.16, 12), pulse(T.explode, 0.3, 14), pulse(T.back, 0.26, 12), Math.pow(ramp(f, T.campus - 8, T.campus), 2))}),
+    };
+  }
+  if (f < T.fly){
+    // the campus: in from the white as the sun comes up, out into the white of its front door
+    const n = f - T.campus, dark = eio(n, 176, 204), in2 = Math.pow(ramp(f, T.dive2 + 8, T.fly), 2.4);
+    return {t, film: filmAt(f), blur: 0, post: post(f, {bloom: [lerp(0.05, 0.3, dark), lerp(0.06, 0.4, dark)], thr: lerp(0.86, 0.6, dark), ca: 0.0012 + 0.012 * in2, vig: lerp(0.16, 0.34, dark), grain: 0.03, punch: 0.42 * in2,
+      flash: Math.max(1 - ease(f, T.campus, T.campus + 24), Math.pow(ramp(f, T.fly - 12, T.fly), 2))})};
+  }
+  if (f < T.wall){
     const rush = ramp(f, T.into, T.wall);
-    const town = eio(f, T.burst + 16, T.fly);                       // the city is far brighter than the heart: less glow
-    return {t, title, dust, blur: f > T.sweep ? 0.5 : 0.25, post: post({bloom: [lerp(0.6, 0.2, town), lerp(0.8, 0.3, town)], thr: lerp(0.45, 0.62, town), ca: 0.003 + 0.01 * rush * rush, vig: 0.3, grain: 0.035, flash: Math.pow(ramp(f, T.wall - 9, T.wall), 2)})};
+    return {t, dust: dustAt(f), blur: 0.5, post: post(f, {bloom: [0.2, 0.3], thr: 0.62, ca: 0.003 + 0.01 * rush * rush, vig: 0.3, grain: 0.035, flash: Math.max(1 - ease(f, T.fly, T.fly + 18), Math.pow(ramp(f, T.wall - 9, T.wall), 2))})};
   }
   if (f < T.black){
     const stepping = T.steps.some((at) => f >= at - 1 && f < at + 16);
     const g = ramp(f, T.glitch, T.black);
-    return {t, wall: wallAt(f), blur: stepping || f >= T.kal ? 0.5 : 0, post: post({bloom: [0.26, 0.36], thr: 0.62, ca: 0.0045 + 0.004 * ramp(f, T.kal, T.kal + 30) + 0.012 * g, vig: 0.35, grain: 0.035, flash: 1 - ease(f, T.wall, T.wall + 16), glitch: g})};
+    return {t, wall: wallAt(f), blur: stepping || f >= T.kal ? 0.5 : 0, post: post(f, {bloom: [0.26, 0.36], thr: 0.62, ca: 0.0045 + 0.004 * ramp(f, T.kal, T.kal + 30) + 0.012 * g, vig: 0.35, grain: 0.035, flash: 1 - ease(f, T.wall, T.wall + 16), glitch: g})};
   }
-  return {t, blur: 0, post: post({fade: 0})};
+  return {t, blur: 0, post: post(f, {fade: 0})};
 }
 
 // ------------------------------------------------------- what is said
@@ -240,14 +455,27 @@ export const SAY: Said[] = [
   {at: T.thanks2, until: T.no - 2, who: 'you', text: 'perfect, thanks', typed: true},
   {at: T.no, until: T.watch - 2, who: 'hub', text: 'No.'},
   {at: T.watch, until: T.watch + 56, who: 'hub', text: 'Watch this.'},
-  {at: T.heart + 46, until: T.heart + 82, who: 'you', text: 'is that a heart', typed: true},
-  {at: T.heart + 84, until: T.burst + 6, who: 'hub', text: 'Corazón. In 3D.'},
-  {at: T.fly + 16, until: T.fly + 84, who: 'you', text: 'i really have to go', typed: true},
-  {at: T.fly + 88, until: T.into + 6, who: 'hub', text: 'Almost there.'},
-  {at: T.wall + 12, until: T.steps[1] + 4, who: 'you', text: 'i asked for ONE word', typed: true},
+  {at: T.heart + 46, until: T.heart + 82, who: 'you', text: 'is that a heart?', typed: true},
+  {at: T.heart + 84, until: T.burst - 2, who: 'hub', text: 'Corazón. In 3D.'},
+  {at: T.burst + 4, until: T.real - 8, who: 'hub', text: 'Too cute.'},
+  {at: T.real + 2, until: T.build - 4, who: 'hub', text: 'The real one.'},
+  {at: T.build + 4, until: T.build + 50, who: 'hub', text: 'It comes with a body.'},
+  {at: T.build + 56, until: T.chart - 2, who: 'you', text: 'I have two minutes', typed: true},
+  {at: T.chart + 4, until: T.chart + 72, who: 'hub', text: '30 parts, named in Spanish.'},
+  {at: T.chart + 82, until: T.explode - 4, who: 'you', text: 'that’s 30 more words', typed: true},
+  {at: T.explode + 4, until: T.explode + 40, who: 'hub', text: 'Exploded view.'},
+  {at: T.explode + 46, until: T.back - 2, who: 'you', text: 'put it back', typed: true},
+  {at: T.back + 2, until: T.gather + 4, who: 'hub', text: 'Fine.'},
+  {at: T.campus + 8, until: T.campus + 58, who: 'hub', text: 'Now, your campus.'},
+  {at: T.campus + 62, until: T.campus + 124, who: 'hub', text: 'It grows as you practice.'},
+  {at: T.campus + 130, until: T.campus + 186, who: 'you', text: 'I really have to go', typed: true},
+  {at: T.campus + 190, until: T.dive2 + 20, who: 'hub', text: 'Almost there.'},
+  {at: T.fly + 16, until: T.fly + 90, who: 'you', text: 'you could have just said poisoned', typed: true},
+  {at: T.fly + 94, until: T.into + 6, who: 'hub', text: 'I did.'},
+  {at: T.wall + 12, until: T.steps[1] + 4, who: 'you', text: 'I asked for ONE word', typed: true},
   {at: T.steps[1] + 6, until: T.kal + 4, who: 'hub', text: 'Have them all.'},
   {at: T.kal + 10, until: T.finale, who: 'you', text: 'please stop', typed: true},
-  {at: T.finale + 2, until: T.black, who: 'hub', text: 'And now, the grand fina', typed: true},
+  {at: T.finale + 2, until: T.black, who: 'hub', text: 'And now, the grand finale:', typed: true},
 ];
 export const LAST: Said[] = [
   {at: T.again, until: T.last - 4, who: 'you', text: 'again, but shorter', typed: true},
@@ -259,12 +487,17 @@ export const LAST: Said[] = [
 // costs some more. Each cost is shown under the clock for a moment.
 export const COSTS: {at: number; s: number; tag: string}[] = [
   ...ITEMS.map((it, i) => ({at: T.item[i] + TICK, s: 6, tag: it.es})),
-  {at: T.tunnel + 30, s: 30, tag: 'false friends, as a tunnel'},
-  {at: T.title + 44, s: 15, tag: 'its own name in lights'},
-  {at: T.heart + 92, s: 30, tag: 'corazón, in 3D'},
-  {at: T.fly + 6, s: 25, tag: 'the glossary, as a city'},
-  {at: T.steps[0] + 6, s: 35, tag: 'the daily drill, all of it'},
-  {at: T.kal + 20, s: 20, tag: 'a kaleidoscope'},
+  {at: T.tunnel + 30, s: 20, tag: 'false friends, as a tunnel'},
+  {at: T.title + 44, s: 10, tag: 'its own name in lights'},
+  {at: T.heart + 92, s: 10, tag: 'corazón, in 3D'},
+  {at: T.real + 22, s: 10, tag: 'the real heart'},
+  {at: T.build + 30, s: 20, tag: 'the 3D Body: 2,234 parts'},
+  {at: T.chart + 40, s: 12, tag: '30 names, in Spanish'},
+  {at: T.explode + 22, s: 8, tag: 'an exploded view'},
+  {at: T.campus + 44, s: 15, tag: 'your campus, a whole day'},
+  {at: T.fly + 6, s: 12, tag: 'the glossary, as a city'},
+  {at: T.steps[0] + 6, s: 12, tag: 'false friends, as a wall'},
+  {at: T.kal + 20, s: 6, tag: 'a kaleidoscope'},
 ];
 export const CLOCK = 240;
 export function leftAt(f: number){

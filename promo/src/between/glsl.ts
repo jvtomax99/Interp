@@ -453,10 +453,13 @@ in vec3 aHeart;    // its place on the heart, about -1..1
 in vec3 aNorm;     // which way the heart's surface faces there
 in vec3 aCity;     // its place in the city: across, up from the street, along the avenue
 in vec4 aSeed;     // two dice, what it is in the city (0 a window facing us, 1 a window facing the avenue, 2 an outline, 3 a line on the road, 4 the pulse line, 5 a mote), its tower's colour
+in vec3 aBody;     // its place on the real heart (the 3D Body's), in metres from the heart's middle
 uniform vec2 uRes;
 uniform float uT;
 uniform float uM1;       // name (0) to heart (1)
 uniform float uM2;       // heart (0) to city (1)
+uniform float uM3;       // the drawn heart bursts (0) and comes back as the real one (1)
+uniform vec3 uReal;      // the real heart: how far it is turned, pixels to a metre across, and pixels to a metre of depth
 uniform float uYawH, uBeat, uLit;
 uniform float uDolly, uRoll, uSway;
 uniform float uAlt;      // how high the camera is over the street
@@ -486,10 +489,29 @@ void main(){
   // the heart bursts: every point leaves at once as a shell the shape of the heart, racing out, and comes down in its place in the city
   float kind = aSeed.z;
   float x2 = clamp(uM2 * 1.22 - aSeed.y * .22, 0., 1.);
-  float out2 = 1. - (1. - x2) * (1. - x2), flown = smoothstep(.28, 1., x2);
+  // out fast and slowing, until the sparks hang over the whole picture; then they fall, gathering speed, to their places on the ground
+  float hung = clamp(x2 / .5, 0., 1.), out2 = 1. - (1. - hung) * (1. - hung) * (1. - hung);
+  float fall = clamp((x2 - .4) / .6, 0., 1.), flown = fall * fall * (1.6 - .6 * fall);
   float lead;
   vec3 C = cityPlace(aCity, kind < 2.5, uDolly, uFront, uAlt, uSway, uRoll, lead);
-  P = mix(P * (1. + (2. + 2.6 * aSeed.x) * out2), C, flown);      // far enough to fill the picture, not to leave it
+  P = mix(P * (1. + (.7 + 1.5 * aSeed.x) * out2), C, flown);      // far enough to fill the picture, not to leave it
+
+  // or the heart bursts and comes back: out fast as a firework, a moment hanging, then every spark is pulled in, turning as
+  // it comes, onto the surface of the real heart
+  float x3 = clamp(uM3 * 1.16 - aSeed.y * .16, 0., 1.);
+  float hung3 = clamp(x3 / .4, 0., 1.), out3 = 1. - (1. - hung3) * (1. - hung3) * (1. - hung3);
+  float back = clamp((x3 - .44) / .56, 0., 1.), home = back * back * (3. - 2. * back); home *= home;
+  if (uM3 > 0.){
+    vec3 R = aBody; R.xz = rot(uReal.x) * R.xz;
+    vec3 there = vec3(R.x * uReal.y, -R.y * uReal.y, -R.z * uReal.z);
+    vec3 flung = P * (1. + (1.1 + 2.3 * aSeed.x) * out3);
+    flung.xy = rot(1.9 * sin(back * 3.14159) * (.4 + .6 * aSeed.x)) * flung.xy;
+    P = mix(flung, there, home);
+  }
+  float x23 = max(x2, x3);
+  // each spark flares for a frame now and then, the way a firework glitters
+  float glint = step(.86, fract(sin(dot(aSeed.xy, vec2(127.1, 311.7)) + floor(uT * 30. + .5) * 1.618) * 43758.5453));
+  float glitter = smoothstep(.08, .3, x23) * (1. - smoothstep(.82, 1., x23));
 
   float F = 1400., w = F + P.z, px = uRes.x / 1920.;
   float s = F / max(w, 1.);
@@ -509,7 +531,9 @@ void main(){
   float solid = mix(.07, 1., smoothstep(-.3, .12, facing));
   vec3 smoke = aSeed.w < .3 ? vec3(1., .72, .36) : (aSeed.w < .58 ? vec3(1., .5, .74) : (aSeed.w < .8 ? vec3(.74, .6, 1.) : vec3(.45, .85, 1.)));
   vec3 before = mix(mix(cream, heart, e1), smoke, fl * .75);
-  float aBefore = mix(.17, .24 * (1. + uLit) * mix(solid, 1., smoothstep(0., .22, x2)), e1);      // once it bursts, the far side's sparks show too
+  before = mix(before, mix(vec3(1., .36, .56), vec3(1., .8, .5), aSeed.x * aSeed.x), smoothstep(.04, .34, x23));      // burst, it is embers: rose, some gold
+  before = mix(before, mix(vec3(1., .24, .3), vec3(1., .7, .6), aSeed.x * aSeed.x), smoothstep(.8, 1., x3));           // and the real heart's own red as they land on it
+  float aBefore = mix(.17, .24 * (1. + uLit) * mix(solid, 1., smoothstep(0., .22, x23)), e1);      // once it bursts, the far side's sparks show too
 
   // ---- and as the city
   vec3 hue = pal(aSeed.w);
@@ -537,12 +561,14 @@ void main(){
   float shown = kind < 2.5 ? mix(.75, 1., step(0., lead)) : 1.6 - .6 * smoothstep(0., 1., uFront / 3000.);      // the plan of the streets is drawn bright, before anything stands on it
   float air = kind > 2.5 ? 1. : exp(-max(zw - 900., 0.) / 3600.) * exp(-max(abs(aCity.x) - 420., 0.) / 1700.);   // and the further off a tower is, along the avenue or back from it, the fainter
 
-  vCol = mix(before, city, smoothstep(.05, .5, x2));
-  float a = mix(aBefore * (1. - fl * .5), aCityA * far * near * shown * air / (grow * grow), smoothstep(.55, 1., x2));
-  a *= 1. + 2.6 * sin(clamp(x2 * 1.12, 0., 1.) * 3.14159);           // the burst is bright, all the way down
+  vCol = mix(before, city, smoothstep(.6, .97, x2));                 // an ember takes its window's colour as it lands
+  float a = mix(aBefore * (1. - fl * .5), aCityA * far * shown * air / (grow * grow), smoothstep(.8, 1., x2)) * near;
+  a *= 1. + 1.5 * sin(clamp(x23 * 1.12, 0., 1.) * 3.14159);          // the burst is bright, all the way down
+  a *= mix(1., .5 + 2.4 * glint, glitter);
+  a *= 1. - .66 * smoothstep(.5, .95, x3);                           // gathered on the real heart they are many and close: each one dimmer
   vA = a * uGainD * smoothstep(st - .03, st + .03, uShow);
 
-  float size0 = (mix(2.3, 2.7, e1) + 1.8 * aSeed.y) * (1. + .7 * fl) * s;
+  float size0 = (mix(2.3, 2.7, e1) + 1.8 * aSeed.y) * (1. + .7 * fl) * (1. + .8 * glint * glitter) * mix(1., .62, smoothstep(.8, 1., x3)) * s;
   vec2 sz = mix(vec2(size0), box * grow, smoothstep(.7, 1., x2));
   float big = max(sz.x, sz.y);
   vBox = vec3(mix(vec2(1.), sz / big, smoothstep(.7, 1., x2)), mix(1., round, smoothstep(.7, 1., x2)));
@@ -616,6 +642,11 @@ void main(){
   vLod = min(max(log2(512. / (aLook.x * s) * 1920. / uRes.x), 0.) + coc * 2.2, 4.5);
   vTint = mix(mix(pal(aLook.z), vec3(1.), .35), vec3(1., .96, .9), uWhite);
   vA = uGainL * smoothstep(LZ - 2400., LZ - 4800., P.z + 1300.) * smoothstep(150., 520., w) * smoothstep(0., .5, lead) / (1. + coc * 1.2);
+  // a sign is never left half in the picture, where its word would read as a wrong one: it goes out before its end reaches the edge
+  vec2 mid = vec2(960., 520.) + P.xy * s;
+  vec2 reach = vec2(abs(cr * aLook.x) + abs(sr * aLook.y), abs(sr * aLook.x) + abs(cr * aLook.y)) * .5 * s;
+  float inside = min(min(mid.x - reach.x, 1920. - mid.x - reach.x), min(mid.y - reach.y, 1080. - mid.y - reach.y));
+  vA *= smoothstep(-10., 60., inside);
 }`;
 export const FS_LABEL = `#version 300 es
 precision highp float;
@@ -666,6 +697,12 @@ uniform vec2 uBloom;       // tight glow, wide glow
 uniform float uCA;         // colour fringes towards the corners
 uniform float uGlitch;     // the picture breaking into blocks, 0..1
 uniform float uFlash, uFade, uGrain, uVig;
+uniform float uPunch;      // the picture streaking out from its middle, as on a hard push in
+uniform vec2 uShake;       // the whole picture knocked sideways, in pixels
+vec3 scene(vec2 uv){
+  vec2 dir = uv - .5;
+  return vec3(texture(uScene, uv + dir * uCA).r, texture(uScene, uv).g, texture(uScene, uv - dir * uCA).b);
+}
 // One block of the break-up: some are one cell wide, some two, some four. Returns its first cell and its width.
 vec2 gblock(vec2 cell, float held){
   float pick = hash21(vec2(floor(cell.x / 4.), cell.y) + held * .37);
@@ -673,7 +710,7 @@ vec2 gblock(vec2 cell, float held){
   return vec2(floor(cell.x / w) * w, w);
 }
 void main(){
-  vec2 uv = gl_FragCoord.xy / uRes;
+  vec2 uv = gl_FragCoord.xy / uRes + uShake / vec2(1920., -1080.);
   float lost = 0., hot = 0.; vec3 flare = vec3(0.);
   if (uGlitch > 0.){
     // The picture breaks up: rows tear sideways, it falls into small blocks,
@@ -695,8 +732,13 @@ void main(){
     }
     flare *= (exp(-abs(yIn) * 9.) * .5 + exp(-abs(yIn) * 2.6) * .1) * burn;
   }
-  vec2 dir = uv - .5;
-  vec3 c = vec3(texture(uScene, uv + dir * uCA).r, texture(uScene, uv).g, texture(uScene, uv - dir * uCA).b);
+  vec3 c;
+  if (uPunch > 0.){
+    // twelve looks along the line to the middle, each a little further in
+    c = vec3(0.); float jit = hash21(gl_FragCoord.xy + fract(uT) * 17.);
+    for (int i = 0; i < 12; i++) c += scene(.5 + (uv - .5) * (1. - uPunch * (float(i) + jit) / 12.));
+    c /= 12.;
+  } else c = scene(uv);
   c += texture(uBloomA, uv).rgb * uBloom.x + texture(uBloomB, uv).rgb * uBloom.y;
   c = mix(c * (1. - lost) * (1. + .9 * uGlitch), vec3(1.5), hot) + flare;
   c = mix(c, vec3(1.), uFlash) * uFade;
@@ -734,3 +776,161 @@ uniform sampler2D uCards;
 in vec2 vUv; in vec3 vTint; in float vA;
 out vec4 o;
 void main(){ float k = texture(uCards, vUv).r * vA; o = vec4(vTint * k, k); }`;
+
+
+// ------------------------------------------------------------ the 3D Body
+// The app's own anatomy (BodyParts3D, through between-assignments/make-body.cjs):
+// 2,234 pieces, drawn as glass that glows where it turns away from the eye, the
+// heart as a solid thing. Each piece knows its middle, which system it is in and
+// how far it is from the heart, so the body can spread out from the heart, come
+// apart into an exploded view, and fall back into it.
+export const VS_BODY = `#version 300 es
+in vec3 aPos;        // the corner, 0..1 across the body's box
+in float aPiece;     // which piece it belongs to
+in vec3 aNorm;       // which way the surface faces there
+uniform sampler2D uPieceA;   // a piece's middle, and its group (0..14 a system, 15 the heart)
+uniform sampler2D uPieceB;   // how far its middle is from the heart (0..1), a die, its own system, another die
+uniform sampler2D uPieceC;   // this frame: how lit it is (a label has just landed on it), and how far its structure is named
+uniform mat4 uMvp;
+uniform vec3 uLo, uSize, uHeart, uMid, uEye;
+uniform float uGrow[16];     // per group: how far it has spread from the heart; 0 not begun, 1 all there
+uniform float uGain[16];     // per group: how bright
+uniform float uAside[16];    // per group: where its own figure stands when the body is taken apart, metres to the right
+uniform vec4 uSideways;      // one metre to the right, as the picture measures it
+uniform float uBeat, uExplode, uGather, uFar, uSolid, uScan;
+out vec3 vN, vV, vTint;
+out float vA, vHot, vRim;
+float rise(float x){ x = clamp(x, 0., 1.); return 1. - exp(-6. * x) * cos(8.5 * x) * (1. - x); }
+// each system in its own light
+vec3 tintOf(int g, int own){
+  if (g == 15) return own == 1 ? vec3(1., .5, .26) : (own == 2 ? vec3(.34, .5, 1.) : vec3(.92, .13, .2));
+  if (g == 1) return vec3(1., .25, .2);
+  if (g == 2) return vec3(.26, .46, 1.);
+  if (g == 3) return vec3(1., .9, .72);
+  if (g == 4) return vec3(.4, .86, 1.);
+  if (g == 5) return vec3(1., .66, .34);
+  if (g == 6) return vec3(1., .84, .3);
+  if (g == 7) return vec3(.78, .58, 1.);
+  if (g == 8) return vec3(.36, .95, .66);
+  if (g == 0 || g == 9) return vec3(.86, .66, 1.);
+  if (g == 10) return vec3(.7, .95, 1.);
+  if (g == 11) return vec3(.8, .78, .7);
+  if (g == 12) return vec3(1., .34, .42);
+  return vec3(.55, .74, 1.);
+}
+void main(){
+  ivec2 at = ivec2(int(aPiece) % 64, int(aPiece) / 64);
+  vec4 A = texelFetch(uPieceA, at, 0), B = texelFetch(uPieceB, at, 0), Cc = texelFetch(uPieceC, at, 0);
+  int g = int(A.w + .5), own = int(B.z + .5);
+  float grow = uGrow[g], gain = uGain[g];
+  vec3 mid = A.xyz, P = uLo + aPos * uSize, N = aNorm;
+  // how far the wave from the heart has to come to reach it: a vessel or a nerve is drawn corner by corner, anything else arrives whole
+  bool line = g == 1 || g == 2 || g == 9;
+  float far = line ? length(P - uHeart) / uFar + (B.y - .5) * .05 : B.x;
+  float edge = line ? .07 : .12;
+  float there = clamp((grow * (1. + edge) - far) / edge, 0., 1.);
+  bool heartNow = uSolid > .5;
+  if (gain <= 0. || there <= 0. || (heartNow && g != 15)){ gl_Position = vec4(3., 3., 3., 1.); vA = 0.; vHot = 0.; vRim = 0.; vN = vec3(0.); vV = vec3(0.); vTint = vec3(0.); return; }
+  if (!line) P = mid + (P - mid) * rise(there);                       // it swells out of its own middle, a little too far, and settles
+  if (g == 15) P = uHeart + (P - uHeart) * (1. + uBeat * .075);       // the heart beats
+  else if (g == 1 || g == 2) P += normalize(P - uHeart + 1e-5) * uBeat * .004 * exp(-length(P - uHeart) * 6.);   // and the vessels near it take the pulse
+  if (uGather > 0.){
+    float k = clamp(uGather * 1.4 - B.y * .4, 0., 1.); k = k * k * (3. - 2. * k);
+    P = mix(P, uHeart + (P - uHeart) * .02, k);
+  }
+  // the exploded view: the body comes apart into its systems, each a whole figure standing beside the next
+  gl_Position = uMvp * vec4(P, 1.) + uSideways * (uAside[g] * uExplode);
+  vN = N; vV = uEye - P;
+  vTint = tintOf(g, own);
+  // a band of light runs down the body now and then, as a scanner's does
+  float scan = exp(-pow((P.y - uScan) / .035, 2.));
+  float tip = line ? exp(-(grow * (1. + edge) - far) * 26.) : (1. - there);            // the leading end of a growing vessel burns white
+  vHot = clamp(tip, 0., 1.5) + Cc.r * .45 + scan * .8;
+  vRim = g == 13 ? 0. : (g == 12 ? .1 : (g == 3 ? .5 : (g == 9 || g == 0 || g == 10 ? .06 : .3)));      // how much of it shows face on: the skin only at its edge, the brain's many folds hardly at all
+  // the skin is an outline, and nothing more, low on the front of the trunk
+  float modest = g == 13 ? 1. - smoothstep(.1, .02, abs(P.x)) * smoothstep(.98, .9, P.y) * smoothstep(.76, .84, P.y) * step(0., P.z) : 1.;
+  float thin = g == 9 && mid.y < 1.5 ? 4. : 1.;                                        // the nerves are threads beside the brain: lit to match it
+  vA = gain * (line ? smoothstep(0., 1., there) : min(1., there * 2.)) * modest * thin * (1. + Cc.g * 1.5);
+}`;
+
+// The floor the body stands on: rings of light round its feet, as under something projected.
+export const VS_FLOOR = `#version 300 es
+in vec2 aPos;
+uniform mat4 uMvp;
+uniform vec4 uSideways;
+uniform float uShift;
+out vec2 vAt;
+void main(){ vAt = aPos * 3.; gl_Position = uMvp * vec4(vAt.x, 0., vAt.y, 1.) + uSideways * uShift; }`;
+export const FS_FLOOR = `#version 300 es
+precision highp float;
+uniform float uT, uGainR;
+in vec2 vAt;
+out vec4 o;
+void main(){
+  float r = length(vAt), a = atan(vAt.y, vAt.x) / 6.28318;
+  float rings = exp(-pow((r - .44) / .007, 2.)) + .55 * exp(-pow((r - .66) / .005, 2.)) + .3 * exp(-pow((r - .98) / .004, 2.));
+  float ticks = step(.55, fract(a * 96. + uT * .35)) * exp(-pow((r - .55) / .035, 2.)) * .4 + step(.8, fract(a * 24. - uT * .2)) * exp(-pow((r - .82) / .05, 2.)) * .3;
+  float pool = exp(-r * r / .07) * .5;
+  o = vec4(vec3(.3, .72, 1.) * (rings + ticks + pool) * uGainR * smoothstep(1.5, 1.1, r), 1.);
+}`;
+export const FS_BODY = `#version 300 es
+precision highp float;
+uniform float uSolid, uFill, uRim;
+uniform vec3 uLight;
+in vec3 vN, vV, vTint;
+in float vA, vHot, vRim;
+out vec4 o;
+void main(){
+  if (vA <= 0.) discard;
+  vec3 n = normalize(vN), v = normalize(vV);
+  if (uSolid > .5){
+    // the heart, as a thing you could hold: lit from the upper left, a rim of light where it turns away, one soft highlight
+    if (dot(n, v) < 0.) n = -n;
+    vec3 l = normalize(uLight);
+    float lam = max(dot(n, l), 0.), rim = pow(1. - max(dot(n, v), 0.), 2.4), under = max(dot(n, -l), 0.);
+    vec3 c = vTint * (.05 + 1.25 * lam * lam + .12 * lam) + vTint.bgr * under * .14;
+    c += mix(vTint, vec3(1., .62, .7), .55) * rim * .9;
+    c += vec3(1., .9, .86) * (pow(max(dot(n, normalize(l + v)), 0.), 60.) * .9 + pow(max(dot(n, normalize(l + v)), 0.), 9.) * .12);
+    c += vec3(1., .9, .8) * vHot * .5;
+    o = vec4(c * vA, 1.);
+    return;
+  }
+  float nv = abs(dot(n, v)), rim = pow(1. - nv, 2.2);
+  vec3 c = vTint * (uFill * vRim + uRim * rim) + vec3(1., .94, .86) * vHot * (.08 + .5 * rim);
+  o = vec4(c * vA, 1.);
+}`;
+
+// --------------------------------------------------------------- the campus
+// The app's own 3D campus, filmed a frame at a time by between-assignments/film-campus.cjs.
+// A film frame is a picture already (the page lights itself, day and night): here it is only laid in.
+export const FS_FILM = HEAD + `
+uniform sampler2D uFilm;
+uniform float uGainM;
+void main(){
+  vec2 uv = vec2(gl_FragCoord.x / uRes.x, 1. - gl_FragCoord.y / uRes.y);
+  o = vec4(texture(uFilm, uv).rgb * uGainM, 1.);
+}`;
+
+// Fireworks over a roof: the app sets them off when a building is finished. Each
+// burst is a few hundred sparks from one point, slowing as they go and falling.
+export const VS_FIRE = `#version 300 es
+in vec4 aSeed;
+uniform vec2 uRes;
+uniform float uT;
+uniform vec4 uBurst;     // where (pixels), how many frames old, how big
+uniform vec3 uHue;
+out vec3 vCol; out float vA; out vec3 vBox;
+void main(){
+  float age = uBurst.z;
+  if (age < 0. || age > 46.){ gl_Position = vec4(3., 3., 3., 1.); gl_PointSize = 1.; vA = 0.; vCol = vec3(0.); vBox = vec3(1.); return; }
+  float ang = aSeed.x * 6.28318, sp = (.35 + .65 * sqrt(aSeed.y)) * uBurst.w;
+  float go = (1. - exp(-age * .16)) / .16;                     // out fast, slowing
+  vec2 p = uBurst.xy + vec2(cos(ang), sin(ang) * .92) * sp * go + vec2(0., .055 * age * age);
+  float glint = step(.7, fract(sin(dot(aSeed.xy, vec2(127.1, 311.7)) + floor(uT * 30. + .5) * 1.618) * 43758.5453));
+  float life = 1. - smoothstep(22. + 20. * aSeed.w, 30. + 16. * aSeed.w, age);
+  vCol = mix(uHue, vec3(1., .86, .5), step(.62, aSeed.w)) * (1. + 2.5 * exp(-age * .5));
+  vA = life * (.5 + 1.6 * glint) * smoothstep(0., 2., age) * .8;
+  vBox = vec3(1., 1., 1.);
+  gl_Position = vec4(p.x / 960. - 1., 1. - p.y / 540., 0., 1.);
+  gl_PointSize = (2.2 + 2.2 * aSeed.y) * uRes.x / 1920.;
+}`;
