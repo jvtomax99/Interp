@@ -40,7 +40,7 @@ export const T = {
   title: 908, sweep: 1012, heart: 1020, burst: 1168,
   // the app's 3D Body: the real heart, the body that grows out of it, its parts named, taken apart, put back
   real: 1220, build: 1272, chart: 1376, explode: 1532, back: 1610, gather: 1662,
-  // the app's campus: a day in six bars, the last of them the dive into its front door
+  // the app's campus: a day in six bars, the last of them the run up its drive into a lamp's light
   campus: 1688, dive2: 1948,
   // the glossary as a city, the wall, the end
   fly: 2000, into: 2182, wall: 2208,
@@ -429,7 +429,7 @@ export function shotAt(f: number): Shot {
     };
   }
   if (f < T.fly){
-    // the campus: in from the white as the sun comes up, out into the white of its front door
+    // the campus: in from the white as the sun comes up, out into the white of the last lamp on its drive
     const n = f - T.campus, dark = eio(n, 176, 204), in2 = Math.pow(ramp(f, T.dive2 + 8, T.fly), 2.4);
     return {t, film: filmAt(f), blur: 0, post: post(f, {bloom: [lerp(0.05, 0.3, dark), lerp(0.06, 0.4, dark)], thr: lerp(0.86, 0.6, dark), ca: 0.0012 + 0.012 * in2, vig: lerp(0.16, 0.34, dark), grain: 0.03, punch: 0.42 * in2,
       flash: Math.max(1 - ease(f, T.campus, T.campus + 24), Math.pow(ramp(f, T.fly - 12, T.fly), 2))})};

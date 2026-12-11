@@ -75,8 +75,8 @@ node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 700
   browser uses about one core. So use `between:parts` there
   (`between-assignments/render-parts.cjs`): it cuts the video into 19
   pieces on the timeline's beats, draws three at a time, keeps them in
-  `out/pieces/` and joins them with no second encode: about 24
-  minutes on 4 cores (added up from the pieces' measured costs).
+  `out/pieces/` and joins them with no second encode: 23 minutes
+  on 4 cores (1,365 seconds, measured 2026-12-11).
   After a change, `-- --only=8,9` draws those pieces again and reuses the
   rest; `-- --join` only lays new sound under them; `-- --list` prints the
   pieces; `-- --bed=out/bed.wav --bed-from=700` lays a fitted music track

@@ -217,9 +217,10 @@ after changing a beat, and before `npm run studio`.
 Full size is slow in a cloud session: the picture is drawn by the processor, 8 passes a frame
 for motion blur, about 2 seconds a frame where the dust or the body is. So use
 `npm run between:parts` there. It cuts the video into 19 pieces on the timeline's beats, draws
-three at a time, keeps them in `out/pieces/`, and joins them with the sound: about 24 minutes on
-4 cores at full size (added up from the pieces' measured costs), or 7 minutes for a half-size
-draft (406 seconds, measured 2026-12-11). After a change,
+three at a time, keeps them in `out/pieces/`, and joins them with the sound: 23 minutes on 4 cores
+at full size (1,365 seconds, measured 2026-12-11), or 7 minutes for a half-size draft (406
+seconds). The slow pieces are the name in lights (about 6 seconds a frame: its rays are drawn 8
+times a frame) and the city (about 3). After a change,
 draw only what it touched:
 
 ```
