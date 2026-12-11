@@ -1,7 +1,7 @@
 // Draws single frames of the video, for checking a change without rendering it all.
 //
 //   node between-assignments/stills.cjs <folder> <scale> <frame> [frame...]
-//   node between-assignments/stills.cjs /tmp/look 0.5 700 706 728
+//   node between-assignments/stills.cjs /tmp/look 0.5 544 550 572
 //
 // Writes <folder>/fNNNN.png. One bundle and one browser for all of them, so twenty
 // stills cost about as much as three. sheet.py puts them on one page.

@@ -21,33 +21,39 @@ export const bump = (f: number, at: number, up: number, down: number, size: numb
 
 // The music's beat, in frames, and its bar of four. From the first bar (frame
 // 24) every bar line is 52 frames after the last, and the big moments sit on
-// one: "No." (700), the name (908), the heart's burst (1168), the real heart
-// (1220), the body (1272), its names (1376), the exploded view (1532), the
-// campus (1688), the city (2000), the wall (2208), the kaleidoscope (2312),
-// the name again (2364).
+// one: "No." (544), the name (752), the heart's burst (1012), the real heart
+// (1064), the body (1116), its names (1220), the exploded view (1376), the
+// campus (1532), the city (1844), the wall (2052), the kaleidoscope (2156),
+// the name again (2208).
 export const BEAT = 13;
 export const BAR = BEAT * 4;
 
 // The beats.
 export const T = {
   // one question, one answer
-  ask: 14, answer: 68, thanks: 96, here: 132, zoom: 160, landed: 216,
-  // "while you're here": four more
-  list: 220, item: [271, 362, 453, 544],
-  met: 635, thanks2: 661, no: 700,
+  ask: 6, answer: 54, thanks: 74, here: 106, zoom: 122, landed: 164,
+  // "while you're here": four more, each quicker than the last
+  list: 168, item: [198, 281, 350, 409],
+  // the full stop, his thanks (typed, then left to be read, then a beat of nothing), and "No."
+  met: 458, thanks2: 492, no: 544,
   // through the ring
-  dive: 706, watch: 728, through: 752, tunnel: 804,
-  title: 908, sweep: 1012, heart: 1020, burst: 1168,
+  dive: 550, watch: 572, through: 596, tunnel: 648,
+  title: 752, sweep: 856, heart: 864, burst: 1012,
   // the app's 3D Body: the real heart, the body that grows out of it, its parts named, taken apart, put back
-  real: 1220, build: 1272, chart: 1376, explode: 1532, back: 1610, gather: 1662,
+  real: 1064, build: 1116, chart: 1220, explode: 1376, back: 1454, gather: 1506,
   // the app's campus: a day in six bars, the last of them the run up its drive into a lamp's light
-  campus: 1688, dive2: 1948,
+  campus: 1532, dive2: 1792,
   // the glossary as a city, the wall, the end
-  fly: 2000, into: 2182, wall: 2208,
-  steps: [2234, 2260, 2286], kal: 2312, finale: 2364, glitch: 2429, black: 2455,
+  fly: 1844, into: 2026, wall: 2052,
+  steps: [2078, 2104, 2130], kal: 2156, finale: 2208, glitch: 2273, black: 2299,
   // the pager
-  pager: 2473, anyway: 2549, card: 2595, tick: 2631, again: 2665, last: 2699, end: 2753,
+  pager: 2317, anyway: 2393, card: 2439, tick: 2475, again: 2509, last: 2543, end: 2597,
 };
+// The picture's own clock (the shaders' time, the dice of each knock) is counted so that "No." is its frame 700,
+// where "No." stood when the pieces after it were first drawn. A change to the opening's length then leaves every
+// later frame exactly as it was, and render-parts.cjs can keep those pieces.
+export const KEPT = 700 - T.no;
+
 
 // The four words he goes on to show. es / looks / means are falsefriends/list.js's own.
 export const ITEMS = [
@@ -58,6 +64,12 @@ export const ITEMS = [
 ];
 export const FLIP = 44;      // frames into a word when it turns over into what it means
 export const TICK = 52;      // and when its row is ticked
+// Both are counted in a word of 91 frames, the pace the list began at. Each word is now quicker than the last
+// (SPAN), and everything inside a word keeps its place in it: wordAt(i, k) is where the moment that was k frames
+// into word i falls now.
+export const SPAN = T.item.map((at, i) => (i < 3 ? T.item[i + 1] : T.met) - at);
+export const PACE = SPAN.map((n) => n / 91);
+export const wordAt = (i: number, k: number) => T.item[i] + Math.round(k * PACE[i]);
 
 // The terminal, in the video's own pixels. Its spinner sits at SPIN; the
 // camera goes into it and it lands at HERO as the ring.
@@ -76,8 +88,10 @@ export function camera(f: number){
 }
 
 // The gradient winds up round the ring: slowly while he says thanks, faster
-// through the dive, then at a steady rate. One curve, so it never stalls.
-const WIND = {from: T.met + 10, slow: 0.02, fast: 0.03};
+// through the dive, then at a steady rate. One curve, so it never stalls. It is
+// counted back from "No.", not on from the list: how far it has wound by the
+// dive is part of every later frame, and those are kept (KEPT, above).
+const WIND = {from: T.no - 55, slow: 0.02, fast: 0.03};
 const twirlAt = (f: number) => {
   const {from, slow, fast} = WIND, lead = T.dive - from, dive = T.through - T.dive;
   if (f <= from) return 0;
@@ -89,33 +103,34 @@ const zoomAt = (f: number) => 1 + 1.4 * Math.pow(ramp(f, T.dive + 14, T.through)
 
 export function roomAt(f: number): Room {
   const cam = camera(f);
-  const [i0, i1, i2, i3] = T.item;
+  const [, , i2, i3] = T.item;
   const appear = sp(f, T.here + 10, 12, 200, 0.6);
   const close = ease(f, T.zoom + 20, T.landed);                    // the spinner's arc closes
-  const disc = sp(f, i0 + FLIP, 13, 150);
-  const punch = bump(f, i0 + FLIP, 5, 17, 0.07) + bump(f, i1 + FLIP, 5, 17, 0.07);
-  const glass = ease(f, i2 + 4, i2 + 30);
-  const swell = sp(f, i2 + 4, 13, 90);
-  const morph = sp(f, i3 + 4, 15, 60, 1.1);
-  const since = Math.max(0, Math.min(f, T.dive) - i3 - 4) / FPS;   // the glass ring tumbles until the dive
+  const f0 = wordAt(0, FLIP), f1 = wordAt(1, FLIP), g2 = wordAt(2, 4), g3 = wordAt(3, 4);   // the ring's four changes, one a word
+  const disc = sp(f, f0, 13, 150);
+  const punch = bump(f, f0, 5, 17, 0.07) + bump(f, f1, 5, 17, 0.07);
+  const glass = ease(f, g2, wordAt(2, 30));
+  const swell = sp(f, g2, 13, 90);
+  const morph = sp(f, g3, 15, 60, 1.1);
+  const since = Math.max(0, Math.min(f, T.dive) - g3) / FPS;       // the glass ring tumbles until the dive
   const mid = eio(f, T.met + 4, T.met + 50);                       // to the middle of the picture
   const face = ease(f, T.dive, T.dive + 30);                       // it turns to face us
   const fly = ramp(f, T.dive + 14, T.through);
   const turn = since * 1.5, ahead = Math.ceil(turn / Math.PI) * Math.PI;
   const drift = f >= i2 ? Math.sin((f - i2) / 26) * 9 * (1 - face) : 0;
   let echo: [number, number, number] = [0, 0, 0];
-  for (const at of [i0 + FLIP, i1 + FLIP, i2 + 4, i3 + 4]) if (f >= at) echo = [0, 1, 2].map((k) => ramp(f, at + k * 5, at + 30 + k * 5)) as [number, number, number];
+  for (const at of [f0, f1, g2, g3]) if (f >= at) echo = [0, 1, 2].map((k) => ramp(f, at + k * 5, at + 30 + k * 5)) as [number, number, number];
   return {
-    flood: ease(f, i2, i2 + 60),
+    flood: ease(f, i2, wordAt(2, 60)),
     ring: [lerp(cam.x, 960, mid), lerp(cam.y, 540, mid) + drift, SPIN.r * cam.s * (f < T.zoom ? appear : 1) * (1 + punch) * (1 + 0.22 * swell) * (1 + 0.32 * mid) * Math.exp(3 * fly * fly * fly)],
     inner: lerp(0.7, 0.77, close) * (1 - Math.min(1, disc)),
     arc: [lerp(0.72, 1, close), (f / FPS) * 7.2],
-    fill: ease(f, i1 + FLIP, i1 + FLIP + 26),
+    fill: ease(f, f1, wordAt(1, FLIP + 26)),
     glass,
     morph,
     rot: [0.95 * Math.sin(since * 1.15) * (1 - face), f < T.dive ? turn : lerp(turn, ahead, face)],
-    word: [lerp(1150, 0, ease(f, i2 + 8, i2 + 38)), ramp(f, i2 + 8, i2 + 14) * (1 - ramp(f, i2 + 44, i2 + 54))],
-    dig: [ramp(f, i2 + 52, i2 + 57) * (1 - ramp(f, i3, i3 + 9)), 0.55 + 0.45 * sp(f, i2 + 52, 12, 170)],
+    word: [lerp(1150, 0, ease(f, wordAt(2, 8), wordAt(2, 38))), ramp(f, wordAt(2, 8), wordAt(2, 14)) * (1 - ramp(f, wordAt(2, 44), wordAt(2, 54)))],
+    dig: [ramp(f, wordAt(2, 52), wordAt(2, 57)) * (1 - ramp(f, i3, i3 + 9)), 0.55 + 0.45 * sp(f, wordAt(2, 52), 12, 170)],
     twirl: twirlAt(f),
     zoom: zoomAt(f),
     echo,
@@ -364,8 +379,8 @@ function wallAt(f: number): Wall {
 
 // The knocks: a moment that lands hard shakes the whole picture (pixels) and streaks it out from the middle for a few frames.
 const HITS: {at: number; shake: number; punch: number; over: number}[] = [
-  ...T.item.map((at) => ({at: at + FLIP, shake: 12, punch: 0.08, over: 12})),
-  {at: T.no, shake: 20, punch: 0.16, over: 12},
+  ...T.item.map((_, i) => ({at: wordAt(i, FLIP), shake: 12 + 3 * i, punch: 0.08 + 0.02 * i, over: 12})),      // each word harder than the last
+  {at: T.no, shake: 26, punch: 0.2, over: 13},
   {at: T.tunnel + 38, shake: 13, punch: 0.2, over: 18},
   {at: T.title, shake: 16, punch: 0.2, over: 16},
   {at: T.burst, shake: 28, punch: 0.26, over: 16},
@@ -387,7 +402,8 @@ function knock(f: number){
     const k = f - h.at;
     if (k < 0 || k > h.over * 2) continue;
     const e = Math.exp((-3 * k) / h.over);
-    x += h.shake * e * Math.sin(k * 2.9 + h.at); y += h.shake * e * Math.cos(k * 3.7 + h.at * 1.3); punch += h.punch * e;
+    const dice = h.at + KEPT;
+    x += h.shake * e * Math.sin(k * 2.9 + dice); y += h.shake * e * Math.cos(k * 3.7 + dice * 1.3); punch += h.punch * e;
   }
   return {shake: [x, y] as [number, number], punch};
 }
@@ -398,7 +414,7 @@ const post = (f: number, o: Partial<Post>): Post => {
 
 // Everything the stage needs to draw one moment.
 export function shotAt(f: number): Shot {
-  const t = f / FPS;
+  const t = (f + KEPT) / FPS;
   if (f < T.through){
     const room = roomAt(f), lit = room.flood;
     const moving = (f > T.zoom && f < T.landed) || f > T.dive + 14;
@@ -450,7 +466,8 @@ export function shotAt(f: number): Shot {
 // Every line of the conversation: who says it, from when, until when. The
 // interpreter's lines are typed, TYPING characters a frame. The picture
 // draws these and the sound clicks along with them.
-export type Said = {at: number; until: number; who: 'you' | 'hub'; text: string; typed?: boolean};
+// A line with `pop` is not eased in: it is there, whole, on its frame.
+export type Said = {at: number; until: number; who: 'you' | 'hub'; text: string; typed?: boolean; pop?: boolean};
 export const TYPING = 0.62;
 export const TERMINAL: Said[] = [
   {at: T.ask, until: T.answer - 6, who: 'you', text: 'intoxicado = intoxicated?', typed: true},
@@ -459,9 +476,9 @@ export const TERMINAL: Said[] = [
   {at: T.here, until: T.zoom + 50, who: 'hub', text: HERE},
 ];
 export const SAY: Said[] = [
-  {at: T.met, until: T.thanks2 - 8, who: 'hub', text: 'That’s the list.'},
-  {at: T.thanks2, until: T.no - 2, who: 'you', text: 'perfect, thanks', typed: true},
-  {at: T.no, until: T.watch - 2, who: 'hub', text: 'No.'},
+  {at: T.met, until: T.thanks2 - 2, who: 'hub', text: 'That’s the list.'},
+  {at: T.thanks2, until: T.no - 5, who: 'you', text: 'perfect, thanks', typed: true},      // typed in 24 frames, whole for 16, gone 5 before
+  {at: T.no, until: T.watch - 2, who: 'hub', text: 'No.', pop: true},
   {at: T.watch, until: T.watch + 56, who: 'hub', text: 'Watch this.'},
   {at: T.heart + 46, until: T.heart + 82, who: 'you', text: 'is that a heart?', typed: true},
   {at: T.heart + 84, until: T.burst - 2, who: 'hub', text: 'Corazón. In 3D.'},
@@ -495,7 +512,7 @@ export const LAST: Said[] = [
 // Time left to the next assignment. It runs in real time, and every stunt
 // costs some more. Each cost is shown under the clock for a moment.
 export const COSTS: {at: number; s: number; tag: string}[] = [
-  ...ITEMS.map((it, i) => ({at: T.item[i] + TICK, s: 6, tag: it.es})),
+  ...ITEMS.map((it, i) => ({at: wordAt(i, TICK), s: 7, tag: it.es})),
   {at: T.tunnel + 30, s: 20, tag: 'false friends, as a tunnel'},
   {at: T.title + 44, s: 10, tag: 'its own name in lights'},
   {at: T.heart + 92, s: 10, tag: 'corazón, in 3D'},
@@ -509,8 +526,11 @@ export const COSTS: {at: number; s: number; tag: string}[] = [
   {at: T.kal + 20, s: 6, tag: 'a kaleidoscope'},
 ];
 export const CLOCK = 240;
+// It has to read 3:20 at "No.", where the kept pieces pick it up (KEPT, above), so it too is counted back from there:
+// it starts 340 frames before, as the first word arrives, and the four words cost 7 seconds each.
+const STARTS = T.no - 340;
 export function leftAt(f: number){
-  const run = Math.max(0, f - T.list - 20) / FPS;
+  const run = Math.max(0, f - STARTS) / FPS;
   const spent = COSTS.reduce((a, c) => a + c.s * ease(f, c.at, c.at + 14), 0);
   return Math.max(0, CLOCK - run - spent) * (1 - eio(f, T.finale + 8, T.glitch + 4));
 }

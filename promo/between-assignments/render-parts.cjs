@@ -11,7 +11,7 @@
 //   npm run between:parts -- --list          print the pieces and stop
 //   npm run between:parts -- --scale=0.5     a half-size draft (its pieces are kept apart)
 //   npm run between:parts -- --bed=out/bed.wav   a music track under the effects (see fit-bed.py)
-//   npm run between:parts -- --bed=out/bed.wav --bed-from=700 --bed-level=0.9
+//   npm run between:parts -- --bed=out/bed.wav --bed-from=544 --bed-level=0.9
 //                                            the track begins at that frame (the music written in
 //                                            sound.ts plays before it), at that level
 //

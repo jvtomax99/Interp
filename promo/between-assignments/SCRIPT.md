@@ -23,14 +23,18 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   "add elements of the app like the city" (the campus on CoreCHI Practice) "and the 3D body",
   "make it impressive", and "you can make the video long if needed". And "Yes" to one generated
   music take at the price he was shown. Round 7 below.
+- **After round 7 (2026-12-11):** the soundtrack is the generated take, and the part to push
+  further is the opening and the list, where 23 seconds went by before the Hub said "No.". (Both
+  picked on buttons.) Round 8 below.
 
 ## What it is
 
-92 seconds (2,753 frames), written in code. The picture is drawn by code from the app's own
+87 seconds (2,597 frames), written in code. The picture is drawn by code from the app's own
 things: its false friends, its 3D Body (the anatomy the 3D Body tool shows) and its campus (filmed
 from the campus's own page). Nothing is shot with a camera and nothing comes from a picture model.
-There are two soundtracks for the same picture: one generated music take with the video's own
-effects over it, and the music written in code (Sound, below).
+The soundtrack is one generated music take with the video's own effects over it, Jose's pick
+after round 7. The music written in code is the second version of the same picture, and what
+the video plays when the take's file is not there (Sound, below).
 
 | File (`promo/src/`) | What it holds |
 |---|---|
@@ -92,46 +96,63 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
 
 | Time | Screen | Words |
 |---|---|---|
-| 0 to 5 | A terminal window on black. | `> intoxicado = intoxicated?` / `• Poisoned. Not drunk.` / `> perfect, thanks` / `• While you're here…` |
-| 5 to 7 | The camera dives into the spinner after his line. It closes into a ring. | |
-| 7 to 9 | A list on the left; the clock in the corner starts at 4:00 and runs in real time. | WHILE YOU'RE HERE / *Four more that don't mean what they look like:* |
-| 9 to 21 | Four words, one every three seconds. Each turns over to its meaning, with a knock, and its row is ticked; each costs 6 seconds. The ring fills to a disc, the disc fills with colour, the colour floods the room, the disc becomes a glass ball, the ball opens into a glass ring. | EMBARAZADA ISN'T EMBARRASSED, MEANS PREGNANT / CONSTIPADO ISN'T CONSTIPATED, MEANS CONGESTED / ONCE MEANS ELEVEN / SANO ISN'T SANE, MEANS HEALTHY |
-| 21 to 23 | The room starts to turn round the ring. | `• That's the list.` / `> perfect, thanks` / `• No.` |
-| 23 to 27 | The swirl winds up and the camera goes through the ring. The colour drains to a spiral of sand. | `• Watch this.` |
-| 27 to 30 | A tunnel of false friends, each word with its meaning, slowly enough to read, then floored. | clock: "false friends, as a tunnel", 20 s |
-| 30 to 34 | The Hub's name in lights, a light crossing it. | Interpreter *Hub* / clock: "its own name in lights", 10 s |
-| 34 to 39 | The name blows away as sand and gathers into a heart: solid, lit from one side, turning, beating every two beats of the music. | `> is that a heart?` / `• Corazón. In 3D.` / clock: "corazón, in 3D", 10 s |
-| 39 to 41 | On the bar line the heart bursts into sparks. | `• Too cute.` |
-| 41 to 42 | The heart from the app's 3D Body, turning, with its name on a line. | `• The real one.` / CORAZÓN, and under it what it is made of: its pieces and triangles, counted from the data / clock: "the real heart", 10 s |
-| 42 to 46 | The body grows out of the heart, one system after another: arteries, veins, bones, organs, nerves, muscles, skin. A counter runs up to 2,234 parts and ticks each system off as it finishes. | `• It comes with a body.` / `> I have two minutes` / THE 3D BODY · PARTS / clock: "the 3D Body: 2,234 parts", 20 s |
-| 46 to 51 | The chart: a band of light scans down the body, then 30 parts get their labels, one every quarter of a beat, down both sides, each with a line to its part. | `• 30 parts, named in Spanish.` / `> that's 30 more words` / the 30 names, each in Spanish with the English beside it / clock: "30 names, in Spanish", 12 s |
-| 51 to 54 | With the hardest knock of the video the body comes apart into four figures side by side. | `• Exploded view.` / `> put it back` / MUSCLES · SKELETON · ORGANS · HEART AND VESSELS / clock: "an exploded view", 8 s |
-| 54 to 56 | The four close back into one body, which gathers into light. | `• Fine.` |
-| 56 to 65 | The app's campus from CoreCHI Practice, the camera swinging round its front. A whole day passes in nine seconds: dawn, morning, afternoon, night, with a clock of the day. The five buildings (US Systems, Culture, Ethics, Terminology, Encounter) go up as it passes; at night each gets its gold "Finished" ribbon, one a beat, with fireworks. | `• Now, your campus.` / `• It grows as you practice.` / `> I really have to go` / `• Almost there.` / `• There.` / YOUR CAMPUS · CoreCHI Practice / clock: "your campus, a whole day", 15 s |
-| 65 to 67 | The camera drops to the street and runs up the drive past its row of lamps; the last lamp's light fills the picture. | |
-| 67 to 74 | The glossary as a city, on the music's drop. The camera flies down the avenue, one block a beat, banking: towers of lit windows in the domain colours, the domains' names in lights, false friends as shop signs, a heartbeat line down the road that flashes with each beat, a light at the far end. | `> you could have just said poisoned` / `• I did.` / clock: "the glossary, as a city", 12 s |
-| 74 to 77 | The light is a wall of word cards, seen at an angle, that turn over. Three times, two beats apart, the wall steps back and there are more of them. | `> I asked for ONE word` / `• Have them all.` / clock: "false friends, as a wall", 12 s |
-| 77 to 81 | The wall opens into a kaleidoscope. A light starts to write the name across it. The clock runs to 0:00. | `> please stop` / `• And now, the grand finale:` / clock: "a kaleidoscope", 6 s |
-| 81 to 82 | The picture breaks up and cuts to black. Silence. | |
-| 82 to 85 | The pager. | PAGER · INTERPRETER NEEDED / Emergency Department. Now. |
-| 85 to 86 | Black. | *Anyway.* |
-| 86 to 92 | The end card. A box ticks itself, with confetti. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING / intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
+| 0 to 4 | A terminal window on black. | `> intoxicado = intoxicated?` / `• Poisoned. Not drunk.` / `> perfect, thanks` / `• While you're here…` |
+| 4 to 6 | The camera dives into the spinner after his line. It closes into a ring. | |
+| 6 to 7 | A list on the left, and a clock in the corner at 4:00. It starts to run with the first word, in real time. | WHILE YOU'RE HERE / *Four more that don't mean what they look like:* |
+| 7 to 15 | Four words, each quicker than the last: 2.8 seconds, 2.3, 2 and 1.6. Each turns over to its meaning, with a knock that is harder every time, and its row is ticked; each costs 7 seconds. The ring fills to a disc, the disc fills with colour, the colour floods the room, the disc becomes a glass ball, the ball opens into a glass ring. | EMBARAZADA ISN'T EMBARRASSED, MEANS PREGNANT / CONSTIPADO ISN'T CONSTIPATED, MEANS CONGESTED / ONCE MEANS ELEVEN / SANO ISN'T SANE, MEANS HEALTHY |
+| 15 to 18 | The list leaves and the room starts to turn round the ring. He types his thanks; the line is left whole for half a second and goes; for a sixth of a second there is nothing, and the music lets go. Then "No." is there, on the bar line, a size too big, and settles. | `• That's the list.` / `> perfect, thanks` / `• No.` |
+| 18 to 22 | With a knock harder than any of the four, the swirl winds up and the camera goes through the ring. The colour drains to a spiral of sand. | `• Watch this.` |
+| 22 to 25 | A tunnel of false friends, each word with its meaning, slowly enough to read, then floored. | clock: "false friends, as a tunnel", 20 s |
+| 25 to 29 | The Hub's name in lights, a light crossing it. | Interpreter *Hub* / clock: "its own name in lights", 10 s |
+| 29 to 34 | The name blows away as sand and gathers into a heart: solid, lit from one side, turning, beating every two beats of the music. | `> is that a heart?` / `• Corazón. In 3D.` / clock: "corazón, in 3D", 10 s |
+| 34 to 35 | On the bar line the heart bursts into sparks. | `• Too cute.` |
+| 35 to 37 | The heart from the app's 3D Body, turning, with its name on a line. | `• The real one.` / CORAZÓN, and under it what it is made of: its pieces and triangles, counted from the data / clock: "the real heart", 10 s |
+| 37 to 41 | The body grows out of the heart, one system after another: arteries, veins, bones, organs, nerves, muscles, skin. A counter runs up to 2,234 parts and ticks each system off as it finishes. | `• It comes with a body.` / `> I have two minutes` / THE 3D BODY · PARTS / clock: "the 3D Body: 2,234 parts", 20 s |
+| 41 to 46 | The chart: a band of light scans down the body, then 30 parts get their labels, one every quarter of a beat, down both sides, each with a line to its part. | `• 30 parts, named in Spanish.` / `> that's 30 more words` / the 30 names, each in Spanish with the English beside it / clock: "30 names, in Spanish", 12 s |
+| 46 to 48 | With the hardest knock of the video the body comes apart into four figures side by side. | `• Exploded view.` / `> put it back` / MUSCLES · SKELETON · ORGANS · HEART AND VESSELS / clock: "an exploded view", 8 s |
+| 48 to 51 | The four close back into one body, which gathers into light. | `• Fine.` |
+| 51 to 60 | The app's campus from CoreCHI Practice, the camera swinging round its front. A whole day passes in nine seconds: dawn, morning, afternoon, night, with a clock of the day. The five buildings (US Systems, Culture, Ethics, Terminology, Encounter) go up as it passes; at night each gets its gold "Finished" ribbon, one a beat, with fireworks. | `• Now, your campus.` / `• It grows as you practice.` / `> I really have to go` / `• Almost there.` / `• There.` / YOUR CAMPUS · CoreCHI Practice / clock: "your campus, a whole day", 15 s |
+| 60 to 61 | The camera drops to the street and runs up the drive past its row of lamps; the last lamp's light fills the picture. | |
+| 61 to 68 | The glossary as a city, on the music's drop. The camera flies down the avenue, one block a beat, banking: towers of lit windows in the domain colours, the domains' names in lights, false friends as shop signs, a heartbeat line down the road that flashes with each beat, a light at the far end. | `> you could have just said poisoned` / `• I did.` / clock: "the glossary, as a city", 12 s |
+| 68 to 72 | The light is a wall of word cards, seen at an angle, that turn over. Three times, two beats apart, the wall steps back and there are more of them. | `> I asked for ONE word` / `• Have them all.` / clock: "false friends, as a wall", 12 s |
+| 72 to 76 | The wall opens into a kaleidoscope. A light starts to write the name across it. The clock runs to 0:00. | `> please stop` / `• And now, the grand finale:` / clock: "a kaleidoscope", 6 s |
+| 76 to 77 | The picture breaks up and cuts to black. Silence. | |
+| 77 to 80 | The pager. | PAGER · INTERPRETER NEEDED / Emergency Department. Now. |
+| 80 to 81 | Black. | *Anyway.* |
+| 81 to 87 | The end card. A box ticks itself, with confetti. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING / intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
 
-**The clock.** It starts at 4:00, runs in real time and is charged for every stunt: 159 seconds
-of charges over 71 seconds of running, so it is nearly out when the finale takes the rest.
+**The clock.** It starts at 4:00, runs in real time and is charged for every stunt: 163 seconds
+of charges over 67 seconds of running, so it has 10 seconds left when the finale takes the rest.
 
 **The beat.** One beat is 13 frames (138.46 a minute) and a bar is four. Bar lines fall every 52
-frames from frame 24, and from "No." on every big moment sits on one: "No." (700), through the
-ring (752), the tunnel (804), the name (908), the sand (1012), the burst (1168), the real heart
-(1220), the body (1272), its chart (1376), the exploded view (1532), the campus (1688), the dive
-(1948), the city (2000), the wall (2208), the kaleidoscope (2312), the name again (2364). The
-four words are 7 beats apart. A music track at that tempo therefore falls on the cuts without
-the video being touched.
+frames from frame 24, and from "No." on every big moment sits on one: "No." (544), through the
+ring (596), the tunnel (648), the name (752), the sand (856), the burst (1012), the real heart
+(1064), the body (1116), its chart (1220), the exploded view (1376), the campus (1532), the dive
+(1792), the city (1844), the wall (2052), the kaleidoscope (2156), the name again (2208). A
+music track at that tempo therefore falls on the cuts without the video being touched.
+
+**The list speeds up.** The four words are not on that grid. They run 83, 69, 59 and 49 frames
+(`SPAN` in `timeline.ts`), each quicker than the last. Everything inside a word (its letters,
+its turn, its tick, the glass and the ring text) is timed through `wordAt(word, frame)`, which
+fits a word written for 91 frames into the length it has; the letters rise faster by the same
+measure, so each word still holds still to be read before and after it turns. The written music
+under them takes a quarter of each word as its beat, so it climbs from 87 beats a minute to
+147; everything after "No." is at 138.
+
+**The turn.** "perfect, thanks", then "No.", is the line the whole video hangs on, and a shorter
+opening must not hurry it. Theirs, timed frame by frame: the line is typed in 0.6 seconds, left
+whole for 0.75, gone for 0.45, and then "No." is simply there. Ours: typed in 0.8 seconds
+(frames 492 to 516), whole for half a second, faded by 539, nothing for five frames, and "No."
+on 544. The held chord under his typing lets go as his line does: the sound falls 16 dB, and
+"No." comes in 27 dB above that. A line marked `pop` in `SAY` is not eased in: it is whole on
+its frame, at 1.7 times its size, and settles in a few frames. Only "No." has it.
 
 **The knocks.** Each big moment jolts the picture (`HITS` in `timeline.ts`: how far it shakes,
-how hard it punches in, for how many frames). The words that belong to the picture (the list,
-the lockups, the body's labels, the campus's badges) move with it; the terminal, the clock, the
-captions, the pager and the end card hold still, so there is always something to read.
+how hard it punches in, for how many frames). The four words knock harder one after another,
+"No." harder than any of them, and the exploded view hardest of all. The words that belong to
+the picture (the list, the lockups, the body's labels, the campus's badges) move with it; the
+terminal, the clock, the captions, the pager and the end card hold still, so there is always
+something to read.
 
 ## Sound
 
@@ -143,12 +164,13 @@ captions, the pager and the end card hold still, so there is always something to
   30 labels, bells for the campus's sunrise and for each finished building, fireworks, a block
   of the city going by on each beat, the chopped break-up, true silence, the pager's beeps, a
   calm chord for the end card.
-- **Music**: a bar for each of the four words, a build down the tunnel, a chord for the name,
-  a held note under the drawn heart, a line that climbs faster and faster while the body
-  grows, a steady beat under the chart, a driving one for the exploded view, a lighter, plucked
-  music for the campus's day that thins out at dusk, then the fast beat for the city (four
-  bars), the wall (two) and the kaleidoscope. It is written in the same file, in D minor (the
-  campus in D major), and sits on the bar lines above.
+- **Music**: a bar for each of the four words, each bar quicker than the last, a chord held
+  under his thanks that lets go before "No.", a build down the tunnel, a chord for the name, a
+  held note under the drawn heart, a line that climbs faster and faster while the body grows,
+  a steady beat under the chart, a driving one for the exploded view, a lighter, plucked music
+  for the campus's day that thins out at dusk, then the fast beat for the city (four bars),
+  the wall (two) and the kaleidoscope. It is written in the same file, in D minor (the campus
+  in D major), and from "No." on it sits on the bar lines above.
 
 A music track made somewhere else can take the music's place. `between-assignments/fit-bed.py`
 cuts it to the video first: it measures the track's tempo, plays it a fraction faster or slower
@@ -177,7 +199,7 @@ real heart's entrance, up for the flight and the wall, and stops dead at the cut
   swell, its biggest hit, a heavy bar or two, eleven of groove at one level, the drop for four
   with more top, a peak, then five that trail away to nothing although it was asked not to
   fade.
-- **How it is cut to the picture** (`--cut "700:0-6,1064:6~,1116:6-22~,2000:23-26,2208:23-27"`):
+- **How it is cut to the picture** (`--cut "544:0-6,908:6~,960:6-22~,1844:23-26,2052:23-27"`):
   it comes in on "No." with its four opening bars, so its impact is on the name in lights. Its
   near-silent bar is held three times under the drawn heart. Its swell starts on the burst and
   its biggest hit is the real heart. Its groove runs under the body, the chart, the exploded
@@ -189,14 +211,14 @@ real heart's entrance, up for the flight and the wall, and stops dead at the cut
   music library. A use by the hospital itself would need a bigger plan; the written music has
   no such limit.
 
-Neither soundtrack was made by ear. What was measured: the mix with the take peaks at -1.1 dB
-with 0.86% of samples rounded off by the limiter (the written one -1.2 dB, 0.74%). Section by
-section the two are within 2 dB of each other from the tunnel to the finale; the take is
-louder through the ring (4 dB) and through the break-up (7 dB), where the written music has
-little playing. They are identical under the terminal, the list, the pager and the end card.
-The take's joins show no step in level or in a spectrogram. Both are chopped with the picture
-in the break-up and are digital silence from the cut to black until the pager. Which one
-sounds better is Jose's call.
+Neither soundtrack was made by ear. What was measured (round 8): the mix with the take peaks at
+-1.1 dB with 0.96% of samples rounded off by the limiter (the written one -1.1 dB, 0.85%).
+Section by section the two are within 2 dB of each other from the tunnel to the finale; the
+take is louder through the ring (4 dB) and through the break-up (7 dB), where the written music
+has little playing. They are the same, sample for sample, until "No.", and equal under the
+pager and the end card. The take's joins show no step in level or in a spectrogram. Both are
+chopped with the picture in the break-up and are digital silence from the cut to black until
+the pager. Jose was sent both after round 7 and kept the take.
 
 ## Build it
 
@@ -233,24 +255,40 @@ npm run between:parts -- --scale=0.5    # a half-size draft
 The two soundtracks, from the same drawn pieces:
 
 ```
-python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed7.wav --cut "700:0-6,1064:6~,1116:6-22~,2000:23-26,2208:23-27"
-npm run between:parts -- --bed=out/music/bed7.wav --bed-from=700                  # the take: out/between-assignments.mp4
+python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed8.wav --cut "544:0-6,908:6~,960:6-22~,1844:23-26,2052:23-27"
+npm run between:parts -- --bed=out/music/bed8.wav --bed-from=544                  # the take: out/between-assignments.mp4
 npm run between:parts -- --join --name=between-assignments-written-score.mp4      # the written music
 ```
+
+**After changing the opening's length**, the fifteen pieces from the tunnel on can be kept. Three
+things are counted from "No." so that every later frame comes out as it was first drawn: the
+picture's own clock (`KEPT` in `timeline.ts`: the shaders' time and each knock's dice), the
+swirl's wind-up (`WIND`), and the clock in the corner, which has to read 3:20 at "No." whatever
+the opening does (its start and the four words' costs are set for that). So: keep "No." on a bar
+line (frame 24 + 52 x n), give the kept pieces' files their new frame numbers (each number less
+the frames taken out), cut the take again with the new frames in `--cut`, and draw only the
+first four pieces:
+
+```
+npm run between:parts -- --only=1,2,3,4 --bed=out/music/bed8.wav --bed-from=544      # 5 minutes
+```
+
+Round 8 did this (156 frames out). Before trusting it, draw a few full-size stills of later
+frames and compare them with the old video's frames 156 later: they should differ by no more
+than the video's compression.
 
 To look at a change before drawing any of that, draw single frames and put them on one page
 (about 2 seconds a frame at half size; the second tool needs Python with Pillow):
 
 ```
-node between-assignments/stills.cjs /tmp/look 0.5 1168 1180 1192 1204 1216
-python3 between-assignments/sheet.py /tmp/look.jpg 5 480 /tmp/look 1168 1180 1192 1204 1216
+node between-assignments/stills.cjs /tmp/look 0.5 1012 1024 1036 1048 1060
+python3 between-assignments/sheet.py /tmp/look.jpg 5 480 /tmp/look 1012 1024 1036 1048 1060
 ```
 
 A still shows a frame, not how it moves: watch the piece at speed before calling it right.
 
 ## To settle with Jose
 
-- Which soundtrack he keeps: the generated take or the written music.
 - Whether another take is worth his credits once the month refills (a full-length one, so no
   bar has to be repeated).
 - The campus shows the hospital's name on its sign and banners, as the app does. If the video
@@ -290,3 +328,13 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    were added up again for the longer run. Sound: one generated take (710 credits) cut bar by
    bar to the picture, and the written music carried through the new sections as the second
    version. To Jose 2026-12-11, with both.
+8. He kept the generated take, and picked the opening and the list as the part to push: 23
+   seconds went by before "No.". It is 18 now, and the video 87. The terminal and the dive are
+   tighter. The four words speed up (2.8 seconds, then 2.3, 2 and 1.6) with the written music
+   speeding up under them; each knocks harder than the last and costs 7 seconds of the clock,
+   and "No." knocks harder than any of them. Theirs was watched again at the turn, frame by
+   frame, and the first shortened cut had it wrong: "perfect, thanks" began to fade while its
+   last letter was still being typed. Now the finished line is left to be read, then there is
+   a beat of nothing, then "No." lands ("The turn", above). Everything from the tunnel on is
+   frame for frame what round 7 drew: those fifteen pieces were kept, and the take was cut
+   again to the new frames. To Jose 2026-12-11.

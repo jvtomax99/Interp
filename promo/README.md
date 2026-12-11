@@ -26,7 +26,7 @@ like `media/hub-promo.mp4`.
 ## Between assignments
 
 `src/BetweenAssignments.tsx` is "Between assignments", a wide (1920 x 1080),
-92-second comedy video for the team: an interpreter asks the Hub one word
+87-second comedy video for the team: an interpreter asks the Hub one word
 and the Hub won't stop. The plan, the words, Jose's decisions and a table
 of which file holds what are in `between-assignments/SCRIPT.md`.
 
@@ -62,7 +62,7 @@ npm run between:sound      # only the sound: public/between/sound.wav
 
 ```
 python3 between-assignments/fit-bed.py track.mp3 out/bed.wav
-node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 700
+node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 544
 ```
 
   `fit-bed.py --cut` lays a track out bar by bar where its shape does not
@@ -76,15 +76,16 @@ node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 700
   (`between-assignments/render-parts.cjs`): it cuts the video into 19
   pieces on the timeline's beats, draws three at a time, keeps them in
   `out/pieces/` and joins them with no second encode: 23 minutes
-  on 4 cores (1,365 seconds, measured 2026-12-11).
+  on 4 cores (1,365 seconds, measured 2026-12-11 on the 92-second cut;
+  the 87-second one has 156 fewer frames, all quick ones).
   After a change, `-- --only=8,9` draws those pieces again and reuses the
   rest; `-- --join` only lays new sound under them; `-- --list` prints the
-  pieces; `-- --bed=out/bed.wav --bed-from=700` lays a fitted music track
+  pieces; `-- --bed=out/bed.wav --bed-from=544` lays a fitted music track
   under the effects; `-- --name=other.mp4` writes the join under another
   name.
 - A half-size draft takes 7 minutes that way (406 seconds, measured
-  2026-12-11). `--scale` must give whole pixels: 0.5 does, 0.6667 does
-  not:
+  2026-12-11 on the 92-second cut). `--scale` must give whole pixels: 0.5
+  does, 0.6667 does not:
 
 ```
 npm run between:parts -- --scale=0.5
@@ -95,8 +96,8 @@ npm run between:parts -- --scale=0.5
   (`between-assignments/sheet.py`, Python with Pillow):
 
 ```
-node between-assignments/stills.cjs /tmp/look 0.5 1168 1192 1216
-python3 between-assignments/sheet.py /tmp/look.jpg 3 480 /tmp/look 1168 1192 1216
+node between-assignments/stills.cjs /tmp/look 0.5 1012 1036 1060
+python3 between-assignments/sheet.py /tmp/look.jpg 3 480 /tmp/look 1012 1036 1060
 ```
 
 Credits for what the video shows and plays:
@@ -106,12 +107,13 @@ Credits for what the video shows and plays:
   the credit, so the video shows it while the body is on screen.
 - **The map under the campus:** © OpenStreetMap contributors, shown over
   the campus.
-- **The generated music take** (one of the two soundtracks): made
+- **The generated music take** (the soundtrack Jose picked): made
   2026-12-11 with ElevenLabs' music model on Jose's own Starter plan, for
   710 of his credits. No credit line is asked for. It is not in the repo;
   `between-assignments/SCRIPT.md`, "Sound", has how it was asked for, how
-  it is cut to the picture and what their terms allow. The other
-  soundtrack is written in code and owes nothing to anyone.
+  it is cut to the picture and what their terms allow. The second
+  soundtrack is written in code and owes nothing to anyone; it is what
+  plays when the take's file is not there.
 
 `public/` holds what the videos load. The fonts are Inter Tight, Instrument
 Serif and JetBrains Mono, all under the SIL Open Font Licence, copied from

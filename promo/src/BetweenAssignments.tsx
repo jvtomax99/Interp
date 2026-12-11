@@ -5,7 +5,7 @@ import {bodyJson, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
 import {AREAS, H, Stage, W} from './between/stage';
-import {CAMPUS, CHART, CLOCK, COSTS, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEMS, LAST, PARTS, SAY, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, bodyCam, camera, campusAt, ease, eio, leftAt, lerp, namedAt, ramp, roomAt, shotAt, sp} from './between/timeline';
+import {CAMPUS, CHART, CLOCK, COSTS, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEMS, LAST, PACE, PARTS, SAY, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, bodyCam, camera, campusAt, ease, eio, leftAt, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
 // Wide, 1920 x 1080, 30 fps. An interpreter asks the Hub one word; the Hub
@@ -72,12 +72,12 @@ const Picture: React.FC<{f: number}> = ({f}) => {
 };
 
 // A line of the conversation. `who` is the interpreter typing (›) or the Hub (•).
-const Line: React.FC<{who: 'you' | 'hub'; text: string; start: number; f: number; typed?: boolean; size?: number; hold?: number; dim?: boolean}> = ({who, text, start, f, typed, size = TERM.size, hold, dim}) => {
+const Line: React.FC<{who: 'you' | 'hub'; text: string; start: number; f: number; typed?: boolean; size?: number; hold?: number; dim?: boolean; pop?: boolean}> = ({who, text, start, f, typed, size = TERM.size, hold, dim, pop}) => {
   if (f < start - (typed ? 8 : 0)) return null;
   const n = typed ? Math.max(0, Math.min(text.length, Math.floor((f - start) * TYPING))) : text.length;
   const done = n >= text.length;
   const cursor = typed && (hold === undefined || f < hold) && (!done || Math.floor((f - start) / 14) % 2 === 0);
-  const inn = typed ? 1 : ease(f, start, start + 9);
+  const inn = typed || pop ? 1 : ease(f, start, start + 9);
   return (
     <div style={{fontFamily: MONO, fontSize: size, lineHeight: 1.3, whiteSpace: 'pre', color: dim ? C.soft : C.ink, opacity: inn, transform: `translateY(${(1 - inn) * 10}px)`}}>
       <span style={{color: who === 'hub' ? C.cyan : C.amber}}>{who === 'hub' ? '•' : '›'} </span>
@@ -145,7 +145,7 @@ const Clock: React.FC<{f: number; lit: number; busy: number}> = ({f, lit, busy})
 const Row: React.FC<{i: number; f: number; lit: number}> = ({i, f, lit}) => {
   const it = ITEMS[i];
   const box = ease(f, T.list + 22 + i * 5, T.list + 36 + i * 5);
-  const at = T.item[i] + TICK;
+  const at = wordAt(i, TICK);
   const tick = sp(f, at, 11, 220, 0.6);
   const on = f >= at;
   const text = ease(f, at + 2, at + 14);
@@ -192,25 +192,26 @@ const LockupBody: React.FC<{i: number; f: number; tone: Tone}> = ({i, f, tone}) 
   const it = ITEMS[i], s = T.item[i];
   const paint: React.CSSProperties = tone === 'colour' ? {background: GRADIENT, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent'} : {color: tone === 'ink' ? '#05101C' : C.ink};
   const line = tone === 'ink' ? 'rgba(5,16,28,.8)' : tone === 'colour' ? 'rgba(190,160,255,.6)' : 'rgba(244,246,250,.5)';
-  const roll = sp(f, s + FLIP, 16, 150);
-  const out = ease(f, s + 78, s + 88);
+  const p = PACE[i], flip = wordAt(i, FLIP);
+  const roll = sp(f, flip, 16, 150);
+  const out = ease(f, wordAt(i, 78), wordAt(i, 88));
   const row: React.CSSProperties = {...BIG, ...paint, position: 'absolute', left: 0, right: 0, height: 96, textAlign: 'center', overflow: 'hidden'};
   const tower = i === 1 ? [-2, -1, 1, 2] : [];
   return (
     <div style={{position: 'absolute', left: HERO.x - 640, top: HERO.y - 100, width: 1280, height: 200, opacity: 1 - out, transform: `scale(${1 + 0.06 * out})`}}>
       {tower.map((k) => {
-        const on = sp(f, s + 10 + Math.abs(k) * 4, 16, 160) * (1 - ease(f, s + FLIP - 12 + (2 - Math.abs(k)) * 3, s + FLIP - 2 + (2 - Math.abs(k)) * 3));
+        const on = sp(f, s + (10 + Math.abs(k) * 4) * p, 16, 160) * (1 - ease(f, flip - (12 - (2 - Math.abs(k)) * 3) * p, flip - (2 - (2 - Math.abs(k)) * 3) * p));
         return (
           <div key={k} style={{...BIG, position: 'absolute', left: 0, right: 0, top: 4 + k * 192 * (0.72 + 0.28 * Math.min(1, on)), textAlign: 'center', color: 'transparent', WebkitTextStroke: `1.6px ${line}`, opacity: Math.min(1, on), transform: `translateX(${k * 9}px)`}}>
             {it.es}<br />isn’t {it.looks}
           </div>
         );
       })}
-      <div style={{...row, top: 4}}>{tone === 'colour' ? it.es : <Letters text={it.es} f={f} at={s} />}</div>
+      <div style={{...row, top: 4}}>{tone === 'colour' ? it.es : <Letters text={it.es} f={f} at={s} step={1.5 * p} />}</div>
       {tone === 'colour' ? <div style={{...row, top: 100 + (1 - roll) * 100, height: 96 - Math.max(0, (1 - roll) * 100)}}>means {it.means}</div> : (
         <div style={{...row, top: 100}}>
           <div style={{transform: `translateY(${-roll * 100}px)`}}>
-            <Letters text={`isn’t ${it.looks}`} f={f} at={s + 5} step={1} />
+            <Letters text={`isn’t ${it.looks}`} f={f} at={s + 5 * p} step={0.8 * p} />
           </div>
           <div style={{position: 'absolute', left: 0, right: 0, top: 0, transform: `translateY(${(1 - roll) * 100}px)`}}>means {it.means}</div>
         </div>
@@ -220,7 +221,7 @@ const LockupBody: React.FC<{i: number; f: number; tone: Tone}> = ({i, f, tone}) 
 };
 const Lockup: React.FC<{i: number; f: number}> = ({i, f}) => {
   const s = T.item[i];
-  if (f < s || f > s + 88) return null;
+  if (f < s || f > wordAt(i, 88)) return null;
   const room = roomAt(f), [x, y, R] = room.ring, hole = room.inner * R, fill = room.fill;
   const band = hole > 2 ? `transparent ${hole - 0.7}px, #000 ${hole + 0.7}px, ` : '';
   const inside = `radial-gradient(circle at ${x}px ${y}px, ${band}#000 ${R - 0.7}px, transparent ${R + 0.7}px)`;
@@ -240,27 +241,27 @@ const Lockup: React.FC<{i: number; f: number}> = ({i, f}) => {
 // glass, so only what it means is written here, in ink on the colour.
 const INK = '#0B0A26';
 const GlassWords: React.FC<{f: number}> = ({f}) => {
-  const s = T.item[2];
-  if (f < s + 10 || f > T.item[3] + 14) return null;
-  const looks = ease(f, s + 16, s + 28) * (1 - ramp(f, s + 46, s + 54));
-  const means = sp(f, s + 54, 15, 160);
+  const w = (k: number) => wordAt(2, k);
+  if (f < w(10) || f > T.item[3] + 14) return null;
+  const looks = ease(f, w(16), w(28)) * (1 - ramp(f, w(46), w(54)));
+  const means = sp(f, w(54), 15, 160);
   const out = ramp(f, T.item[3] + 2, T.item[3] + 12);
   return (
     <div style={{position: 'absolute', left: HERO.x - 500, width: 1000, top: 0, height: H, opacity: 1 - out, color: INK, textAlign: 'center'}}>
       <div style={{position: 'absolute', left: 0, right: 0, top: HERO.y - 338, fontFamily: MONO, fontWeight: 500, fontSize: 23, letterSpacing: 5, opacity: looks * 0.85}}>LOOKS LIKE “ONCE”</div>
       <div style={{position: 'absolute', left: 0, right: 0, top: HERO.y - 362, fontFamily: SANS, fontWeight: 900, fontSize: 66, letterSpacing: -2, opacity: Math.min(1, means * 1.5), transform: `translateY(${(1 - means) * 26}px)`}}>ONCE MEANS ELEVEN</div>
-      <div style={{position: 'absolute', left: 0, right: 0, top: HERO.y + 262, fontFamily: MONO, fontWeight: 500, fontSize: 25, opacity: ease(f, s + 60, s + 70) * 0.85}}>not “once”. the number.</div>
+      <div style={{position: 'absolute', left: 0, right: 0, top: HERO.y + 262, fontFamily: MONO, fontWeight: 500, fontSize: 25, opacity: ease(f, w(60), w(70)) * 0.85}}>not “once”. the number.</div>
     </div>
   );
 };
 
 // Round the glass ring: the last word, written letter by letter on a circle.
 const RingWords: React.FC<{f: number}> = ({f}) => {
-  const s = T.item[3];
-  if (f < s + 12 || f > T.met + 16) return null;
+  const s = T.item[3], p = PACE[3];
+  if (f < wordAt(3, 12) || f > T.met + 26) return null;
   const text = 'SANO · ISN’T SANE · MEANS HEALTHY ·';
   const [x, y, R] = roomAt(f).ring, r = R * 1.3;
-  const out = ramp(f, T.met + 2, T.met + 14);
+  const out = ramp(f, T.met + 10, T.met + 24);                    // it is the quickest of the four: it stays to be read while the list leaves
   const turn = -16 + (f - s) * 0.3;
   return (
     <svg width={W} height={H} style={{position: 'absolute', left: 0, top: 0, opacity: 1 - out}}>
@@ -269,7 +270,7 @@ const RingWords: React.FC<{f: number}> = ({f}) => {
         <text style={{fontFamily: SANS, fontWeight: 900, fontSize: 42, letterSpacing: 5}}>
           <textPath href="#round" startOffset="0">
             {text.split('').map((ch, k) => {
-              const on = ramp(f, s + 14 + k * 1.1, s + 19 + k * 1.1), fresh = 1 - ramp(f, s + 19 + k * 1.1, s + 30 + k * 1.1);
+              const a = s + (14 + k * 1.1) * p, on = ramp(f, a, a + 5), fresh = 1 - ramp(f, a + 5, a + 16);
               return <tspan key={k} fill={fresh > 0.01 ? `rgba(${Math.round(lerp(11, 235, fresh))},${Math.round(lerp(10, 40, fresh))},${Math.round(lerp(38, 130, fresh))},${on})` : INK} fillOpacity={fresh > 0.01 ? 1 : on}>{ch}</tspan>;
             })}
           </textPath>
@@ -279,16 +280,18 @@ const RingWords: React.FC<{f: number}> = ({f}) => {
   );
 };
 
-// What is said after the terminal has gone (SAY, in the timeline): one line at a time, low in the picture.
+// What is said after the terminal has gone (SAY, in the timeline): one line at a time, low in the picture. A line
+// that pops ("No.") is not eased in: it lands on its frame, a size too big, and settles.
 const Caption: React.FC<{f: number; lit: number; busy: number}> = ({f, lit, busy}) => {
-  const s = SAY.find((x) => f >= x.at - 6 && f < x.until);
+  const s = SAY.find((x) => f >= x.at - (x.pop ? 0 : 6) && f < x.until);
   if (!s) return null;
-  const inn = ease(f, s.at - 6, s.at + 4) * (1 - ramp(f, s.until - 7, s.until));
+  const inn = (s.pop ? 1 : ease(f, s.at - 6, s.at + 4)) * (1 - ramp(f, s.until - 7, s.until));
+  const big = s.pop ? 1 + 0.7 * (1 - sp(f, s.at, 13, 230, 0.7)) : 1;
   const plate = busy > 0 ? `rgba(6,6,16,${0.82 * busy})` : `rgba(44,28,112,${0.36 * lit})`;
   return (
     <div style={{position: 'absolute', left: 0, right: 0, bottom: 76, display: 'flex', justifyContent: 'center'}}>
-      <div style={{padding: '13px 28px 14px', borderRadius: 14, background: plate, border: `1.5px solid rgba(255,255,255,${0.2 * Math.max(lit, busy * 0.8)})`, backdropFilter: lit > 0.01 || busy > 0.01 ? 'blur(20px)' : undefined, opacity: inn, transform: `translateY(${(1 - Math.min(1, inn)) * 12}px)`}}>
-        <Line who={s.who} text={s.text} start={s.at} f={f} typed={s.typed} size={33} />
+      <div style={{padding: '13px 28px 14px', borderRadius: 14, background: plate, border: `1.5px solid rgba(255,255,255,${0.2 * Math.max(lit, busy * 0.8)})`, backdropFilter: lit > 0.01 || busy > 0.01 ? 'blur(20px)' : undefined, opacity: inn, transform: `translateY(${(1 - Math.min(1, inn)) * 12}px) scale(${big})`, transformOrigin: '50% 100%'}}>
+        <Line who={s.who} text={s.text} start={s.at} f={f} typed={s.typed} size={33} pop={s.pop} />
       </div>
     </div>
   );

@@ -18,7 +18,7 @@
 
 import {readFileSync, writeFileSync} from 'node:fs';
 import {dice} from './shapes';
-import {BAR, BEAT, CAMPUS, CHART, FIGURES, FLIP, FPS, GROWS, LAST, SAY, T, TERMINAL, TICK, TYPING, campusAt, namedAt} from './timeline';
+import {BAR, BEAT, CAMPUS, CHART, FIGURES, FLIP, FPS, GROWS, LAST, SAY, T, TERMINAL, TICK, TYPING, campusAt, namedAt, wordAt} from './timeline';
 import type {Said} from './timeline';
 
 const SR = 48000;
@@ -293,7 +293,9 @@ music(T.here, () => pad(T.here, T.landed + 10, [38, 45], 0.7, {attack: 2.2, rele
 whoosh(T.zoom - 6, T.landed + 6, {f: [180, 3400], gain: 0.85, peak: 0.86, pan: [-0.3, 0.2]});
 impact(T.landed, 0.45);
 
-// The list: four bars, one a word. The lockup arrives on the bar, turns over on its third beat, and the row is ticked.
+// The list: four bars, one a word, each bar quicker than the last (its beat is a quarter of however long the word
+// runs, so the music speeds up with the words: 87 beats a minute, then 104, 122 and 147). The lockup arrives on the
+// bar, turns over on its third beat, and the row is ticked.
 const bars = [...T.item, T.met], chords = [Dm, Bb, F, C], ticks = [74, 77, 81, 86];
 music(T.list, () => pad(T.list, T.item[0], Dm.pad, 0.5, {attack: 1.2, release: 0.6, cut: [500, 900]}));
 blip(T.list + 6, [81], 0.5);
@@ -308,15 +310,18 @@ for (let b = 0; b < 4; b++){
   });
   whoosh(from - 5, from + 9, {f: [500, 2600], gain: 0.4, peak: 0.4, pan: [0.5, 0.1]});
   pluck(from, ch.run[0] - 12, 0.8, 0.1, 5);
-  whoosh(from + FLIP - 2, from + FLIP + 5, {f: [900, 4200], gain: 0.32, peak: 0.5, pan: [0.2, 0.4]});
-  pluck(from + FLIP, ch.run[2], 0.75, 0.3, 7, 0.5);
-  bell(from + TICK, ticks[b], 0.9, -0.35);
+  const flip = wordAt(b, FLIP);
+  whoosh(flip - 2, flip + 5, {f: [900, 4200], gain: 0.32 + 0.05 * b, peak: 0.5, pan: [0.2, 0.4]});
+  pluck(flip, ch.run[2], 0.75, 0.3, 7, 0.5);
+  thump(flip, 0.22 + 0.1 * b);                                   // the knock, harder with each word
+  bell(wordAt(b, TICK), ticks[b], 0.9, -0.35);
 }
-bell(T.item[2] + 4, 93, 0.35, 0.4, 1.4); bell(T.item[2] + 7, 98, 0.25, 0.5, 1.4);      // the disc turns to glass
-bell(T.item[3] + 4, 90, 0.3, 0.4, 1.4); bell(T.item[3] + 8, 93, 0.25, 0.3, 1.4);        // and the ball to a ring
+bell(wordAt(2, 4), 93, 0.35, 0.4, 1.4); bell(wordAt(2, 4) + 3, 98, 0.25, 0.5, 1.4);    // the disc turns to glass
+bell(wordAt(3, 4), 90, 0.3, 0.4, 1.4); bell(wordAt(3, 4) + 4, 93, 0.25, 0.3, 1.4);      // and the ball to a ring
 
-// "That's the list." A full stop. Then "No.", and the room winds up round the ring.
-music(T.met, () => { pad(T.met, T.no - 1, [50, 57, 62, 64], 0.75, {attack: 0.2, release: 0.14, cut: [1300, 700]}); bass(T.met, 38, 40, 0.8); });
+// "That's the list." A full stop, held while he types his thanks. It lets go as his line does, so "No." comes out
+// of a beat of nothing, and the room winds up round the ring.
+music(T.met, () => { pad(T.met, T.no - 12, [50, 57, 62, 64], 0.75, {attack: 0.2, release: 0.16, cut: [1300, 700]}); bass(T.met, 38, 40, 0.8); });
 [74, 81, 86].forEach((n, k) => bell(T.met + k * 4, n, 0.6, -0.2 + 0.2 * k));
 blip(T.no, [57, 50], 1.5); thump(T.no, 0.8);
 whoosh(T.dive - 4, T.through + 2, {f: [240, 3600], gain: 0.75, peak: 0.97, pan: [-0.6, 0.6], wobble: 1.6});

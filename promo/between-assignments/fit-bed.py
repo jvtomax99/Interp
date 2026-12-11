@@ -13,7 +13,7 @@ else is never exactly that, so this:
      the mix expects. sound.ts takes that file as its music bed.
 
   python3 between-assignments/fit-bed.py track.mp3 out/bed.wav
-  node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 700
+  node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 544
 
 (the last two: how loud the bed is, and the frame it comes in at, here the
 Hub's "No."; the music written in sound.ts plays until then).
@@ -118,13 +118,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('track')
     ap.add_argument('out')
-    ap.add_argument('--fly', type=int, default=2000, help='the frame the flight begins (T.fly in timeline.ts)')
+    ap.add_argument('--fly', type=int, default=1844, help='the frame the flight begins (T.fly in timeline.ts)')
     ap.add_argument('--drop-frame', type=int, help='the frame the drop goes on (default: --fly)')
     ap.add_argument('--drop-at', type=float, default=39.87, help='about where the drop is in the track, in seconds (default: where the plan asks for it). The beat nearest this is used.')
-    ap.add_argument('--frames', type=int, default=2753, help='the length of the video, in frames')
+    ap.add_argument('--frames', type=int, default=2597, help='the length of the video, in frames')
     ap.add_argument('--level', type=float, default=0.08, help='how loud the drop should be in the file (root mean square)')
     ap.add_argument('--wide', action='store_true', help='look for the tempo up to 12%% away from 138.46 instead of 6%%')
-    ap.add_argument('--cut', help='lay the track out in pieces instead of straight through: "700:0-6,1064:6~,2000:23-26". Each piece is the video frame it starts on, then which of the track\'s own bars it plays (counted from 0). A ~ after a piece joins it to the one before with a slow crossfade (a held sound repeated); without it a join is a quick one just ahead of the bar line, and no join at all where the track simply carries on.')
+    ap.add_argument('--cut', help='lay the track out in pieces instead of straight through: "544:0-6,908:6~,1844:23-26". Each piece is the video frame it starts on, then which of the track\'s own bars it plays (counted from 0). A ~ after a piece joins it to the one before with a slow crossfade (a held sound repeated); without it a join is a quick one just ahead of the bar line, and no join at all where the track simply carries on.')
     ap.add_argument('--drop-bar', type=int, default=23, help='which bar of the track the drop is on, its first being 0 (for --cut)')
     args = ap.parse_args()
     drop_frame = args.drop_frame if args.drop_frame is not None else args.fly

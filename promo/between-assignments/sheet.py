@@ -2,8 +2,8 @@
 scene can be read at a glance.
 
   python3 between-assignments/sheet.py <out.jpg> <columns> <tile width> <folder> <frame...>
-  python3 between-assignments/sheet.py /tmp/look.jpg 6 480 /tmp/look 700 706 728
-  python3 between-assignments/sheet.py /tmp/look.jpg 6 480 /tmp/look 1168:1232:4
+  python3 between-assignments/sheet.py /tmp/look.jpg 6 480 /tmp/look 544 550 572
+  python3 between-assignments/sheet.py /tmp/look.jpg 6 480 /tmp/look 1012:1076:4
 
 A frame is a number or from:to:step. The folder holds fNNNN.png or fNNNN.jpg, as
 stills.cjs writes them (or ffmpeg, from a finished video). Needs Pillow.
