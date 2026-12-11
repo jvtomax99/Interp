@@ -14,7 +14,7 @@
 //   npm run between:parts -- --bed=out/bed.wav --bed-from=544 --bed-level=0.9
 //                                            the track begins at that frame (the music written in
 //                                            sound.ts plays before it), at that level
-//   npm run between:parts -- --cut=60 --bed=out/music/bed60.wav --bed-from=544 --borrow
+//   npm run between:parts -- --cut=60 --bed=out/music/bed67.wav --bed-from=544 --borrow
 //                                            the 60-second cut (the timeline's SHORT), to
 //                                            out/between-assignments-60.mp4. Its pieces are kept apart
 //                                            from the long cut's. --borrow takes its opening and its
@@ -64,17 +64,18 @@ const o = (f) => Math.round(SHORT.own(f));                      // where a momen
 // Where the pieces are cut, what each holds, and what one of its frames cost (seconds, measured 2026-12-11
 // with three browsers running in a cloud session). The name in lights is the slow one: its rays are drawn
 // 8 times a frame. The numbers only set the order, longest first, so the last piece is not left to run alone.
-// The campus pieces need its film (between-assignments/film-campus.cjs) and the body's its data (make-body.cjs).
+// The campus pieces need its film (between-assignments/film-campus.cjs), the body's its data (make-body.cjs), and
+// Dr. Smiley's and his brain's the film and the art that between-assignments/film-brain.cjs makes.
 const cuts = own.short ? [
   [0, 'the terminal', 0.6], [T.list, 'the list, first two words', 0.35], [T.item[2], 'the list, last two words', 0.4], [T.no, 'through the ring', 1.7],
   [o(T.tunnel), 'the tunnel', 1.1], [o(T.title), 'the name', 5.5], [o(T.sweep), 'the sand and the heart', 3.3], [o(T.burst), 'the burst', 2.5],
-  [o(T.build), 'the body grows', 3], [o(T.chart), 'its parts named', 3], [o(T.campus), 'the campus', 0.6], [o(T.fly), 'the city', 3.1], [o(T.wall), 'the wall', 0.7],
+  [o(T.build), 'the body grows', 3], [o(T.chart), 'its parts named', 3], [o(T.face), 'Dr. Smiley', 1.6], [o(T.brain), 'his brain', 0.6], [o(T.campus), 'the campus', 0.6], [o(T.fly), 'the city', 3.1], [o(T.wall), 'the wall', 0.7],
   [o(T.kal), 'the kaleidoscope', 2.2], [o(T.black), 'the pager and the end card', 0.1],
 ] : [
   [0, 'the terminal', 0.6], [T.list, 'the list, first two words', 0.35], [T.item[2], 'the list, last two words', 0.4], [T.no, 'through the ring', 1.7],
   [T.tunnel, 'the tunnel', 1.1], [T.title, 'the name', 5.5], [T.title + 78, 'the name falls to sand', 5.5], [T.heart + 44, 'the heart', 1.1],
   [T.burst, 'the burst, and the real heart', 2.5], [T.build, 'the body grows', 3], [T.chart, 'its parts named', 3], [T.explode, 'taken apart, and put back', 3],
-  [T.campus, 'the campus, by day', 0.5], [T.campus + 104, 'the campus, by night, and down the drive', 0.7],
+  [T.face, 'Dr. Smiley', 1.6], [T.brain, 'his brain', 0.6], [T.campus, 'the campus, by day', 0.5], [T.campus + 104, 'the campus, by night, and down the drive', 0.7],
   [T.fly, 'the city, first half', 3.1], [T.fly + 104, 'the city, second half', 3.1], [T.wall, 'the wall', 0.7], [T.kal, 'the kaleidoscope', 2.2], [T.black, 'the pager and the end card', 0.1],
 ];
 const named = (folder, from, to) => path.join(folder, `${String(from).padStart(4, '0')}-${String(to).padStart(4, '0')}.mp4`);
