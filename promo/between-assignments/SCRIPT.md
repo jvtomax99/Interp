@@ -421,10 +421,19 @@ npm run between:parts -- --cut=60 --bed=out/music/bed60.wav --bed-from=544 --bor
 ```
 
 With `--borrow` its first three pieces and its last are the long cut's own files (they are the
-same frames), if the long cut has been drawn at that size, so 11 are drawn: 975 frames.
+same frames), if the long cut has been drawn at that size, so 11 are drawn: 975 frames, about
+14 minutes on 4 cores (2,534 seconds of drawing between three browsers, measured 2026-12-11).
 `--list`, `--only`, `--join` and `--scale` work as they do for the long cut, and `stills.cjs` takes `--cut=60` anywhere after the scale. `npm run
 between:sound60` writes `public/between/sound60.wav` (the effects, and no music after "No."),
 which `npm run studio` needs for the short composition.
+
+That the borrowed pieces are the same picture was checked once by drawing them with the short
+composition as well. The terminal and the second half of the list came out as the long cut's
+files, byte for byte. The other two differed in a few pixels a frame, on thin things that turn
+(the confetti, the list's rows): no more than the long composition differs from itself when the
+same 71 frames of the end card are drawn twice (66 of them not identical, 38 dB at worst). So
+two drawings of a frame are not expected to match to the pixel wherever page elements turn or
+slide. Where only the shaders move, they have matched every time they were compared.
 
 After a change to a scene, both cuts have changed: draw the long cut's pieces it touched, then
 the short cut's pieces that show that scene (`--cut=60 --list` names them). The short cut's

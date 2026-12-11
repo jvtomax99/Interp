@@ -51,7 +51,8 @@ npm run between:sound60    # only its sound: public/between/sound60.wav
   with the same code, so a change to a scene changes both. Only its lines
   and its clock's charges are its own. It has no written music after "No.",
   so it wants a fitted music track (`--bed`); `--borrow` takes its opening
-  and ending from the long cut's drawn pieces, which are the same frames.
+  and ending from the long cut's drawn pieces, which are the same frames
+  (11 pieces are left to draw: about 14 minutes on 4 cores).
   `SCRIPT.md`, "The 60-second cut", has what it leaves out, what goes
   faster and how its music is laid out.
 - Two of its sections are drawn from the app itself, and both are made,

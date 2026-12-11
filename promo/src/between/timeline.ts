@@ -615,7 +615,7 @@ for (const k of [T.no, T.title, T.sweep, T.burst, T.build, T.chart, T.campus, T.
   if ((CUT60.own(k) - T.no) % BAR !== 0) throw new Error(`in the 60-second cut the moment at frame ${k} of the long one is off the bar line (frame ${CUT60.own(k)})`);
 
 // What is said in it. Up to "No." the lines are the long cut's own. After it there are fewer (a line has to be on
-// long enough to read), and three of his are typed faster: he is in more of a hurry.
+// long enough to read), and four of his are typed faster: he is in more of a hurry.
 const SAY60: Said[] = [
   ...SAY.filter((l) => l.at <= T.no),
   {at: o(T.watch), until: o(T.watch) + 52, who: 'hub', text: 'Watch this.'},
