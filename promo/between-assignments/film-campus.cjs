@@ -5,14 +5,16 @@
 // is built). Nothing is drawn here that the app's campus does not draw itself.
 //
 //   node between-assignments/film-campus.cjs                    all of it: public/between/campus/cNNNN.jpg and track.json
-//   node between-assignments/film-campus.cjs --from=250 --upto=311     those frames again (track.json is kept up to date)
+//   node between-assignments/film-campus.cjs --from=150 --upto=207     those frames again (track.json is kept up to date)
 //   node between-assignments/film-campus.cjs --draft=8 --out=/tmp/look   every 8th frame, half size, for a look at the camera's path
 //   node between-assignments/film-campus.cjs --samples=1        no motion blur (seven times quicker)
 //   node between-assignments/film-campus.cjs --workers=1        one browser instead of three
 //
 // A frame is the average of up to 16 moments inside it (more where the camera moves fast), which is
-// the film's motion blur: 2,300 drawings in all, about a second each where the processor does the
-// drawing (a cloud session), so a quarter of an hour with three browsers. track.json says where each
+// the film's motion blur: 1,900 drawings in all for its 208 frames, about a second each where the
+// processor does the drawing (a cloud session), so 12 minutes with three browsers (743 seconds,
+// measured 2026-12-11). Film it again whenever the campus's length, camera, hours or building
+// times change in the timeline: a frame of film belongs to one frame of video. track.json says where each
 // of the five buildings' roofs is in every frame: the video hangs its badges and fireworks there.
 //
 // Needs python3, Playwright with its Chromium (the checks' own: cd tests && npm install) and three.js

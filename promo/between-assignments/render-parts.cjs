@@ -57,7 +57,7 @@ const cuts = [
   [0, 'the terminal', 0.6], [T.list, 'the list, first two words', 0.35], [T.item[2], 'the list, last two words', 0.4], [T.no, 'through the ring', 1.7],
   [T.tunnel, 'the tunnel', 1.1], [T.title, 'the name', 5.5], [T.title + 78, 'the name falls to sand', 5.5], [T.heart + 44, 'the heart', 1.1],
   [T.burst, 'the burst, and the real heart', 2.5], [T.build, 'the body grows', 3], [T.chart, 'its parts named', 3], [T.explode, 'taken apart, and put back', 3],
-  [T.campus, 'the campus, by day', 0.5], [T.campus + 156, 'the campus, by night, and down the drive', 0.7],
+  [T.campus, 'the campus, by day', 0.5], [T.campus + 104, 'the campus, by night, and down the drive', 0.7],
   [T.fly, 'the city, first half', 3.1], [T.fly + 104, 'the city, second half', 3.1], [T.wall, 'the wall', 0.7], [T.kal, 'the kaleidoscope', 2.2], [T.black, 'the pager and the end card', 0.1],
 ];
 const pieces = cuts.map(([from, what, cost], i) => {

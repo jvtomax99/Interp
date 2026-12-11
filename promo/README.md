@@ -26,13 +26,13 @@ like `media/hub-promo.mp4`.
 ## Between assignments
 
 `src/BetweenAssignments.tsx` is "Between assignments", a wide (1920 x 1080),
-87-second comedy video for the team: an interpreter asks the Hub one word
+81-second comedy video for the team: an interpreter asks the Hub one word
 and the Hub won't stop. The plan, the words, Jose's decisions and a table
 of which file holds what are in `between-assignments/SCRIPT.md`.
 
 ```
 node between-assignments/make-body.cjs      # once: the app's 3D Body, packed for the video
-node between-assignments/film-campus.cjs    # once: the app's campus, filmed (about a quarter of an hour)
+node between-assignments/film-campus.cjs    # once: the app's campus, filmed (about 12 minutes)
 npm run between:render     # makes the sound, then writes out/between-assignments.mp4
 npm run between:parts      # the same file, drawn in 19 pieces, three at a time, and joined
 npm run between:sound      # only the sound: public/between/sound.wav
@@ -46,7 +46,7 @@ npm run between:sound      # only the sound: public/between/sound.wav
   pieces from `atlas/models/` into `public/between/body.bin` (49 MB) with
   the 30 Spanish names from `atlas/hub-catalogue.json`. `film-campus.cjs`
   films the campus with the campus's own page, one frame for each of the
-  section's 312 video frames, into `public/between/campus/`; its header
+  section's 208 video frames, into `public/between/campus/`; its header
   lists what it needs (Python, the checks' Playwright, three.js beside the
   campus's tools). Run it again after changing the campus's camera or
   hours in the timeline.
@@ -77,7 +77,7 @@ node out/sound.cjs public/between/sound.wav 1 out/bed.wav 1 544
   pieces on the timeline's beats, draws three at a time, keeps them in
   `out/pieces/` and joins them with no second encode: 23 minutes
   on 4 cores (1,365 seconds, measured 2026-12-11 on the 92-second cut;
-  the 87-second one has 156 fewer frames, all quick ones).
+  the 81-second one has 312 fewer frames).
   After a change, `-- --only=8,9` draws those pieces again and reuses the
   rest; `-- --join` only lays new sound under them; `-- --list` prints the
   pieces; `-- --bed=out/bed.wav --bed-from=544` lays a fitted music track
@@ -96,8 +96,8 @@ npm run between:parts -- --scale=0.5
   (`between-assignments/sheet.py`, Python with Pillow):
 
 ```
-node between-assignments/stills.cjs /tmp/look 0.5 1012 1036 1060
-python3 between-assignments/sheet.py /tmp/look.jpg 3 480 /tmp/look 1012 1036 1060
+node between-assignments/stills.cjs /tmp/look 0.5 960 984 1008
+python3 between-assignments/sheet.py /tmp/look.jpg 3 480 /tmp/look 960 984 1008
 ```
 
 Credits for what the video shows and plays:

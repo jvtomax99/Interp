@@ -439,7 +439,7 @@ const CampusWords: React.FC<{f: number}> = ({f}) => {
   if (!track) return null;
   const n = Math.min(CAMPUS.frames - 1, Math.max(0, Math.round(f - T.campus)));
   const now = campusAt(n);
-  const show = ease(f, T.campus + 12, T.campus + 26) * (1 - ramp(f, T.dive2 + 6, T.dive2 + 18));
+  const show = ease(f, T.campus + 8, T.campus + 20) * (1 - ramp(f, T.dive2 + 6, T.dive2 + 18));
   const card = ease(f, T.campus + 4, T.campus + 18) * (1 - ramp(f, T.fly - 16, T.fly - 6));
   const keys = Object.keys(track.names).filter((k) => track.roofs[k]?.[n]?.[2]).sort((a, b) => track.roofs[a][n][1] - track.roofs[b][n][1]);     // the far ones first: a near one lies over them
   const finished = Object.keys(CAMPUS.finish).filter((k) => n >= CAMPUS.finish[k]).length;
@@ -448,8 +448,8 @@ const CampusWords: React.FC<{f: number}> = ({f}) => {
     <>
       {show > 0.001 ? keys.map((k) => {
         const [x, y] = track.roofs[k][n], level = now.levels[k], done = level >= 1;
-        const steps = Math.min(8, Math.floor((n - CAMPUS.begin[k]) / 9));                      // the tenths it has gained since its first
-        const last = done ? CAMPUS.finish[k] : n >= CAMPUS.begin[k] ? CAMPUS.begin[k] + 9 * steps : -999;
+        const steps = Math.min(Math.round(0.8 / CAMPUS.rise), Math.floor((n - CAMPUS.begin[k]) / CAMPUS.step));      // the steps it has gone up since its first
+        const last = done ? CAMPUS.finish[k] : n >= CAMPUS.begin[k] ? CAMPUS.begin[k] + CAMPUS.step * steps : -999;
         const since = f - T.campus - last;                                                       // frames since it last went up
         const pop = since >= 0 ? (done ? 0.55 : 0.22) * (1 - ease(since, 0, done ? 18 : 9)) : 0;
         const ring = since >= 0 && since < (done ? 20 : 12) ? since / (done ? 20 : 12) : -1;

@@ -21,10 +21,10 @@ export const bump = (f: number, at: number, up: number, down: number, size: numb
 
 // The music's beat, in frames, and its bar of four. From the first bar (frame
 // 24) every bar line is 52 frames after the last, and the big moments sit on
-// one: "No." (544), the name (752), the heart's burst (1012), the real heart
-// (1064), the body (1116), its names (1220), the exploded view (1376), the
-// campus (1532), the city (1844), the wall (2052), the kaleidoscope (2156),
-// the name again (2208).
+// one: "No." (544), the name (752), the heart's burst (960), the real heart
+// (1012), the body (1064), its names (1168), the exploded view (1324), the
+// campus (1480), the city (1688), the wall (1896), the kaleidoscope (2000),
+// the name again (2052).
 export const BEAT = 13;
 export const BAR = BEAT * 4;
 
@@ -38,16 +38,17 @@ export const T = {
   met: 458, thanks2: 492, no: 544,
   // through the ring
   dive: 550, watch: 572, through: 596, tunnel: 648,
-  title: 752, sweep: 856, heart: 864, burst: 1012,
+  // the name, the sand, and the drawn heart: two bars from the sweep to the burst, the heart whole for most of the second
+  title: 752, sweep: 856, heart: 864, burst: 960,
   // the app's 3D Body: the real heart, the body that grows out of it, its parts named, taken apart, put back
-  real: 1064, build: 1116, chart: 1220, explode: 1376, back: 1454, gather: 1506,
-  // the app's campus: a day in six bars, the last of them the run up its drive into a lamp's light
-  campus: 1532, dive2: 1792,
+  real: 1012, build: 1064, chart: 1168, explode: 1324, back: 1402, gather: 1454,
+  // the app's campus: a day in four bars, the last of them the run up its drive into a lamp's light
+  campus: 1480, dive2: 1636,
   // the glossary as a city, the wall, the end
-  fly: 1844, into: 2026, wall: 2052,
-  steps: [2078, 2104, 2130], kal: 2156, finale: 2208, glitch: 2273, black: 2299,
+  fly: 1688, into: 1870, wall: 1896,
+  steps: [1922, 1948, 1974], kal: 2000, finale: 2052, glitch: 2117, black: 2143,
   // the pager
-  pager: 2317, anyway: 2393, card: 2439, tick: 2475, again: 2509, last: 2543, end: 2597,
+  pager: 2161, anyway: 2237, card: 2283, tick: 2319, again: 2353, last: 2387, end: 2441,
 };
 // The picture's own clock (the shaders' time, the dice of each knock) is counted so that "No." is its frame 700,
 // where "No." stood when the pieces after it were first drawn. A change to the opening's length then leaves every
@@ -163,7 +164,7 @@ function titleAt(f: number): Title {
     gain: 1.15 * eio(f, T.title, T.title + 36),
     blur: 90 * (1 - ease(f, T.title + 2, T.title + 52)),
     light: [lerp(430, 1520, ramp(f, T.title + 20, T.sweep + 30)), 552],
-    rays: eio(f, T.title + 26, T.title + 60),
+    rays: eio(f, T.title + 26, T.title + 60) * (1 - eio(f, T.sweep + 30, T.sweep + 44)),      // the light goes out as it reaches the last letter: the heart is already coming together beside it
     sweep: lerp(-0.06, 1.06, ramp(f, T.sweep, T.sweep + 40)),
   };
 }
@@ -271,27 +272,30 @@ function bodyAt(f: number): Body {
 // ------------------------------------------------------------- the campus
 // The film of the app's 3D campus (between-assignments/film-campus.cjs draws it
 // from this plan, a frame of film for a frame of video). A whole midsummer day
-// in under four bars, the camera coming round the front of the board as the
-// five buildings go up a floor at a time; night, and each one is finished on a
-// beat, with fireworks over its roof as the app does it; then the camera drops
+// in under two bars, the camera coming round the front of the board as the
+// five buildings go up two floors at a time; night, and each one is finished on
+// a beat, with fireworks over its roof as the app does it; then the camera drops
 // to the street and goes up the drive beside its row of lamps, into the last one.
 // The board: x from -43 to 41, z from -77 (the back) to 19 (Prospect Avenue, the front), y up.
 export const CAMPUS = {
   frames: T.fly - T.campus,
-  begin: {t: 26, e: 44, s: 62, n: 80, c: 98} as Record<string, number>,          // when each building starts to go up
-  finish: {t: 195, e: 208, s: 221, n: 234, c: 247} as Record<string, number>,    // and when its last floor lands: a beat apart
-  dive: 260,                                                                       // the drop to the street begins, on the bar
+  day: 98,                                                                         // dawn to dark
+  begin: {t: 14, e: 24, s: 34, n: 44, c: 54} as Record<string, number>,          // when each building starts to go up
+  step: 9, rise: 0.2,                                                              // a step every 9 frames, a fifth of the building each: at nine tenths in four
+  finish: {t: 91, e: 104, s: 117, n: 130, c: 143} as Record<string, number>,     // and when its last floor lands: a beat apart
+  dive: 156,                                                                       // the drop to the street begins, on the bar
 };
 const KEYS: {n: number; pos: number[]; look: number[]; fov: number}[] = [
   {n: 0, pos: [-62, 52, 86], look: [-4, 0, -26], fov: 30},              // dawn, from over the front left corner
-  {n: 78, pos: [-18, 34, 70], look: [0, 2, -18], fov: 34},              // morning, nearly square on, and closer
-  {n: 156, pos: [30, 26, 56], look: [1, 3, -16], fov: 36},              // afternoon, from the front right
-  {n: 208, pos: [20, 26, 60], look: [0, 4, -22], fov: 36},              // night: all five roofs in the picture for the fireworks
-  {n: 247, pos: [8, 20, 50], look: [1, 3, -16], fov: 38},               // the last one is finished
-  {n: 260, pos: [4, 13, 40], look: [0, 2.8, -12], fov: 42},             // and down it goes
-  {n: 280, pos: [-1.5, 4.8, 18], look: [-2.4, 2.3, -6], fov: 52},       // over Prospect Avenue, between two trees, at the mouth of the drive
-  {n: 311, pos: [-2.915, 2.155, -2.39], look: [-2.94, 2.15, -6], fov: 62},   // along the drive's row of lamps, and into the last one's light
+  {n: 39, pos: [-18, 34, 70], look: [0, 2, -18], fov: 34},              // morning, nearly square on, and closer
+  {n: 78, pos: [30, 26, 56], look: [1, 3, -16], fov: 36},               // afternoon, from the front right
+  {n: 104, pos: [20, 26, 60], look: [0, 4, -22], fov: 36},              // night: all five roofs in the picture for the fireworks
+  {n: 143, pos: [8, 20, 50], look: [1, 3, -16], fov: 38},               // the last one is finished
+  {n: 156, pos: [4, 13, 40], look: [0, 2.8, -12], fov: 42},             // and down it goes
+  {n: 176, pos: [-1.5, 4.8, 18], look: [-2.4, 2.3, -6], fov: 52},       // over Prospect Avenue, between two trees, at the mouth of the drive
+  {n: 207, pos: [-2.915, 2.155, -2.39], look: [-2.94, 2.15, -6], fov: 62},   // along the drive's row of lamps, and into the last one's light
 ];
+if (KEYS[KEYS.length - 1].n !== CAMPUS.frames - 1 || KEYS[5].n !== CAMPUS.dive) throw new Error('the campus camera and its plan have come apart');
 // A smooth line through the camera's stops (Catmull-Rom): no corner at a stop.
 const through = (v: number[][], i: number, u: number) => v[0].map((_, k) => {
   const p0 = v[Math.max(0, i - 1)][k], p1 = v[i][k], p2 = v[i + 1][k], p3 = v[Math.min(v.length - 1, i + 2)][k];
@@ -305,13 +309,13 @@ export function campusAt(n: number){
   let i = 0; while (i < last && m >= KEYS[i + 1].n) i++;
   const u = Math.min(1, Math.max(0, (m - KEYS[i].n) / (KEYS[i + 1].n - KEYS[i].n)));
   const pos = through(KEYS.map((k) => k.pos), i, u), look = through(KEYS.map((k) => k.look), i, u);
-  const day = Math.min(1, Math.max(0, n) / 196);
+  const day = Math.min(1, Math.max(0, n) / CAMPUS.day);
   const levels: Record<string, number> = {};
-  for (const k in CAMPUS.begin) levels[k] = n >= CAMPUS.finish[k] ? 1 : Math.min(0.9, Math.max(0, Math.floor((n - CAMPUS.begin[k]) / 9 + 1)) / 10);
+  for (const k in CAMPUS.begin) levels[k] = n >= CAMPUS.finish[k] ? 1 : n < CAMPUS.begin[k] ? 0 : Math.min(0.9, 0.1 + CAMPUS.rise * Math.floor((n - CAMPUS.begin[k]) / CAMPUS.step));
   return {
     pos, look, fov: lerp(KEYS[i].fov, KEYS[i + 1].fov, u),
-    hour: lerp(5.2, 21.3, day * day * (3 - 2 * day) * 0.35 + day * 0.65) + Math.max(0, n - 196) * 0.004,     // dawn to dark, lingering a little at each end
-    t: n < 196 ? n * 0.2 : 39.2 + (n - 196) * 0.07,                  // the cars and people: six times life's speed by day, twice by night
+    hour: lerp(5.2, 21.3, day * day * (3 - 2 * day) * 0.35 + day * 0.65) + Math.max(0, n - CAMPUS.day) * 0.004,     // dawn to dark, lingering a little at each end
+    t: n < CAMPUS.day ? n * 0.2 : CAMPUS.day * 0.2 + (n - CAMPUS.day) * 0.07,      // the cars and people: six times life's speed by day, twice by night
     levels,
   };
 }
@@ -326,7 +330,7 @@ function filmAt(f: number): Film {
 // light are the glossary's city.
 const CRUISE = 46;           // pixels a frame down the avenue: one block of the city (shapes.ts) every beat
 function dustAt(f: number): Dust {
-  const formed = ramp(f, T.heart + 44, T.heart + 70);
+  const formed = ramp(f, T.heart + 34, T.heart + 52);
   const u = Math.max(0, f - T.fly);                                // frames into the flight
   const pair = (f - T.burst) / (2 * BEAT), phase = pair - Math.floor(pair);   // the heart beats every two beats of the music, and bursts on one
   const alive = f < T.burst ? 1 : 0;
@@ -335,7 +339,7 @@ function dustAt(f: number): Dust {
   const city = f >= T.campus;                                      // by then the dust is the city, and only that
   const cam = bodyCamAt(f);
   return {
-    m1: ramp(f, T.heart, T.heart + 66),
+    m1: ramp(f, T.heart, T.heart + 52),
     m2: city ? 1 : 0,
     m3: city ? 0 : ramp(f, T.burst, T.real),
     real: [cam.yaw, cam.focal / cam.dist, 1400 / cam.dist],
@@ -446,7 +450,7 @@ export function shotAt(f: number): Shot {
   }
   if (f < T.fly){
     // the campus: in from the white as the sun comes up, out into the white of the last lamp on its drive
-    const n = f - T.campus, dark = eio(n, 176, 204), in2 = Math.pow(ramp(f, T.dive2 + 8, T.fly), 2.4);
+    const n = f - T.campus, dark = eio(n, CAMPUS.day - 10, CAMPUS.day + 4), in2 = Math.pow(ramp(f, T.dive2 + 8, T.fly), 2.4);
     return {t, film: filmAt(f), blur: 0, post: post(f, {bloom: [lerp(0.05, 0.3, dark), lerp(0.06, 0.4, dark)], thr: lerp(0.86, 0.6, dark), ca: 0.0012 + 0.012 * in2, vig: lerp(0.16, 0.34, dark), grain: 0.03, punch: 0.42 * in2,
       flash: Math.max(1 - ease(f, T.campus, T.campus + 24), Math.pow(ramp(f, T.fly - 12, T.fly), 2))})};
   }
@@ -480,8 +484,8 @@ export const SAY: Said[] = [
   {at: T.thanks2, until: T.no - 5, who: 'you', text: 'perfect, thanks', typed: true},      // typed in 24 frames, whole for 16, gone 5 before
   {at: T.no, until: T.watch - 2, who: 'hub', text: 'No.', pop: true},
   {at: T.watch, until: T.watch + 56, who: 'hub', text: 'Watch this.'},
-  {at: T.heart + 46, until: T.heart + 82, who: 'you', text: 'is that a heart?', typed: true},
-  {at: T.heart + 84, until: T.burst - 2, who: 'hub', text: 'Corazón. In 3D.'},
+  {at: T.heart + 22, until: T.heart + 62, who: 'you', text: 'is that a heart?', typed: true},      // he asks as the sand comes together: the last letter and the last grains arrive within a few frames of each other
+  {at: T.heart + 64, until: T.burst - 2, who: 'hub', text: 'Corazón. In 3D.'},
   {at: T.burst + 4, until: T.real - 8, who: 'hub', text: 'Too cute.'},
   {at: T.real + 2, until: T.build - 4, who: 'hub', text: 'The real one.'},
   {at: T.build + 4, until: T.build + 50, who: 'hub', text: 'It comes with a body.'},
@@ -491,11 +495,10 @@ export const SAY: Said[] = [
   {at: T.explode + 4, until: T.explode + 40, who: 'hub', text: 'Exploded view.'},
   {at: T.explode + 46, until: T.back - 2, who: 'you', text: 'put it back', typed: true},
   {at: T.back + 2, until: T.gather + 4, who: 'hub', text: 'Fine.'},
-  {at: T.campus + 8, until: T.campus + 58, who: 'hub', text: 'Now, your campus.'},
-  {at: T.campus + 62, until: T.campus + 124, who: 'hub', text: 'It grows as you practice.'},
-  {at: T.campus + 130, until: T.campus + 186, who: 'you', text: 'I really have to go', typed: true},
-  {at: T.campus + 190, until: T.campus + 247, who: 'hub', text: 'Almost there.'},
-  {at: T.campus + 251, until: T.dive2 + 22, who: 'hub', text: 'There.'},
+  {at: T.campus + 6, until: T.campus + 64, who: 'hub', text: 'Your campus grows as you practice.'},
+  {at: T.campus + 66, until: T.campus + 112, who: 'you', text: 'I really have to go', typed: true},
+  {at: T.campus + 115, until: T.campus + 146, who: 'hub', text: 'Almost there.'},
+  {at: T.campus + 149, until: T.dive2 + 22, who: 'hub', text: 'There.'},
   {at: T.fly + 16, until: T.fly + 90, who: 'you', text: 'you could have just said poisoned', typed: true},
   {at: T.fly + 94, until: T.into + 6, who: 'hub', text: 'I did.'},
   {at: T.wall + 12, until: T.steps[1] + 4, who: 'you', text: 'I asked for ONE word', typed: true},
@@ -515,12 +518,12 @@ export const COSTS: {at: number; s: number; tag: string}[] = [
   ...ITEMS.map((it, i) => ({at: wordAt(i, TICK), s: 7, tag: it.es})),
   {at: T.tunnel + 30, s: 20, tag: 'false friends, as a tunnel'},
   {at: T.title + 44, s: 10, tag: 'its own name in lights'},
-  {at: T.heart + 92, s: 10, tag: 'corazón, in 3D'},
+  {at: T.heart + 68, s: 10, tag: 'corazón, in 3D'},
   {at: T.real + 22, s: 10, tag: 'the real heart'},
   {at: T.build + 30, s: 20, tag: 'the 3D Body: 2,234 parts'},
   {at: T.chart + 40, s: 12, tag: '30 names, in Spanish'},
   {at: T.explode + 22, s: 8, tag: 'an exploded view'},
-  {at: T.campus + 44, s: 15, tag: 'your campus, a whole day'},
+  {at: T.campus + 30, s: 20, tag: 'your campus, a whole day'},
   {at: T.fly + 6, s: 12, tag: 'the glossary, as a city'},
   {at: T.steps[0] + 6, s: 12, tag: 'false friends, as a wall'},
   {at: T.kal + 20, s: 6, tag: 'a kaleidoscope'},

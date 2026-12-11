@@ -281,7 +281,7 @@ const both = (fn: () => void) => { inMusic = true; fn(); inMusic = false; };    
 // THIRD: the written music is in D minor (its third is F). The bed that was made for this cut holds a D all the way and
 // brings in a major third (F sharp) with its beat, from the chart on; the notes that sound over that stretch take it.
 const THIRD = BED ? 78 : 77;
-const tunes = [[74, 81], [65, 69, 74], [72, 69], [62, 69], [69, 72, 77], [72, 77, 81], [74, 81], [69, 62], [74, 78, 81], [78, 81, 86], [81, 78], [78, 86], [69, 74], [74, THIRD, 81]];
+const tunes = [[74, 81], [65, 69, 74], [72, 69], [62, 69], [69, 72, 77], [72, 77, 81], [74, 81], [69, 62], [74, 78, 81, 86], [81, 78], [78, 86], [69, 74], [74, THIRD, 81]];
 const spoken = SAY.filter((l) => l.who === 'hub' && !l.typed && l.at > T.no);
 if (spoken.length !== tunes.length) throw new Error(`the Hub says ${spoken.length} lines after "No." and there are ${tunes.length} tunes for them`);
 const voices: [number, number[]][] = [[T.answer, [69, 74]], [T.here, [74, 72, 69]], ...spoken.map((l, i) => [l.at, tunes[i]] as [number, number[]]), [T.last, [69, 62]]];
@@ -361,9 +361,10 @@ music(T.title, () => { bass(T.title, 38, 70, 1.1); bass(T.title + BAR, 38, 50, 0
 [74, 78, 81, 86, 90].forEach((n, k) => bell(T.title + 2 + k * 5, n, 0.5, -0.5 + 0.25 * k, 1.5));      // the lights coming on, bed or no bed
 whoosh(T.sweep - 4, T.sweep + 46, {f: [4200, 5600], gain: 0.34, peak: 0.35, pan: [-0.7, 0.7], q: 0.4});       // it blows away as sand
 
-// The heart: quiet, and a heartbeat every two beats of the music, in step with the picture. On the next one it bursts.
-pad(T.heart + 6, T.burst, [50, 57], 0.5, {attack: 1.4, release: 0.3, cut: [380, 620]});      // a held D and A: under a bed as well, which is nearly silent here
-[[4, 0.4], [3, 0.6], [2, 0.85], [1, 1]].forEach(([k, g]) => { const f = T.burst - 2 * BEAT * k; thump(f + 1, g); thump(f + 7.8, g * 0.8, true); });
+// The heart: quiet, and a heartbeat every two beats of the music, in step with the picture: one as it comes together,
+// one whole, and on the next it bursts.
+pad(T.heart + 6, T.burst, [50, 57], 0.5, {attack: 0.9, release: 0.3, cut: [380, 620]});      // a held D and A: under a bed as well, which is nearly silent here
+[[2, 0.7], [1, 1]].forEach(([k, g]) => { const f = T.burst - 2 * BEAT * k; thump(f + 1, g); thump(f + 7.8, g * 0.8, true); });
 whoosh(T.burst - 16, T.burst, {f: [700, 3600], gain: 0.6, peak: 0.99});
 
 // The burst: the sparks fly out, hang, and are pulled back in, spiralling, as the real heart.
@@ -438,20 +439,21 @@ climb(T.gather, T.campus, 57, 81, 1);
 for (let g = T.gather; g < T.campus - 1; g += lerp(3.25, 1.2, (g - T.gather) / (T.campus - T.gather))) hat(g, 1.1, 0);
 music(T.gather, () => { pad(T.gather, T.campus, C.pad, 0.9, {attack: 0.05, release: 0.1, cut: [1200, 5000]}); for (let n = 0; n < 4; n++) kick(T.gather + (n * BEAT) / 2, 0.6 + 0.1 * n); });
 
-// The campus: sunrise on the bar, then a day in four bars. A lighter music (D major), plucked and busy as a building
-// site; at dusk it thins out and falls quiet.
+// The campus: sunrise on the bar, then a day in two bars. A lighter music (D major), plucked and busy as a building
+// site; in the second, dusk, it thins out and falls quiet. With the night's bar and the drive's that is D, G, B minor, A.
+const DAY = [D, G];
 impact(T.campus, 1); crash(T.campus, 1);
-whoosh(T.campus, T.campus + 4 * BAR, {f: [600, 1500], gain: 0.3, peak: 0.5, pan: [-0.6, 0.6], q: 0.4, wobble: 0.25});      // the day going by
+whoosh(T.campus, T.campus + DAY.length * BAR, {f: [600, 1500], gain: 0.3, peak: 0.5, pan: [-0.6, 0.6], q: 0.4, wobble: 0.25});      // the day going by
 [74, 78, 81, 86].forEach((n, k) => bell(T.campus + 2 + k * 4, n, 0.5, -0.4 + 0.27 * k, 1.5));      // sunrise, bed or no bed
 music(T.campus, () => {
-  [D, G, Bm, A].forEach((ch, bar) => {
-    const from = T.campus + bar * BAR, dusk = bar === 3;
+  DAY.forEach((ch, bar) => {
+    const from = T.campus + bar * BAR, dusk = bar === DAY.length - 1;
     pad(from, from + BAR, ch.pad, dusk ? 0.6 : 0.8, {attack: 0.05, release: 0.4, cut: dusk ? [2400, 600] : [1500, 2600]});
     for (let b = 0; b < 4; b++){
       const f = from + b * BEAT;
       if (!dusk || b < 2) kick(f, 0.6);
       bass(f, ch.bass + (b % 2 ? 12 : 0), BEAT * 0.5, 0.7); bass(f + BEAT / 2, ch.bass + 12, BEAT * 0.3, 0.45);
-      if (bar >= 1 && b % 2 === 1 && !dusk) clap(f, 0.6);
+      if (b % 2 === 1 && !dusk) clap(f, 0.6);
       for (let q = 0; q < 4; q++){
         const x = dusk ? 1 - (b * 4 + q) / 16 : 1;
         if (q % 2 === 1) hat(f + (q * BEAT) / 4, 0.7 * x, q === 1 ? -0.3 : 0.3);
@@ -471,8 +473,8 @@ Object.entries(CAMPUS.finish).forEach(([k, n], i) => {
     firework(f + late, 0.75 - 0.08 * j, pan + side);
   });
 });
-music(T.campus + 4 * BAR, () => {
-  const from = T.campus + 4 * BAR;
+music(T.campus + DAY.length * BAR, () => {
+  const from = T.campus + DAY.length * BAR;
   pad(from - BEAT, T.dive2, Bm.pad, 0.7, {attack: 0.1, release: 0.3, cut: [700, 1800]});
   for (let b = -1; b < 4; b++){ kick(from + b * BEAT, 0.8); bass(from + b * BEAT, Bm.bass + (b % 2 ? 12 : 0), BEAT * 0.8, 0.7); }
 });
