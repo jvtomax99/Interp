@@ -5,11 +5,12 @@
 // `npm run between:sound` runs this file and writes public/between/sound.wav,
 // which the composition plays. Change a beat in timeline.ts and run it again.
 //
-// node out/sound.cjs <out.wav> [level] [bed.wav] [bed level]: with a bed (a
-// music track made elsewhere, already cut to the video's beat by
+// node out/sound.cjs <out.wav> [level] [bed.wav] [bed level] [bed from]: with
+// a bed (a music track made elsewhere, already cut to the video's beat by
 // between-assignments/fit-bed.py) the effects here play over that music
-// instead of over the music written below. BETWEEN_ONLY=music in the
-// environment writes the music below by itself.
+// instead of over the music written below. "bed from" is the frame the bed
+// begins at: before it, the music written here still plays. BETWEEN_ONLY=music
+// in the environment writes the music below by itself.
 //
 // How it is laid out: small instruments (a key click, a bell, a pad, a kick)
 // write into three mixes: dry, one sent to a room (reverb) and one sent to an
@@ -17,7 +18,7 @@
 
 import {readFileSync, writeFileSync} from 'node:fs';
 import {dice} from './shapes';
-import {BAR, BEAT, FLIP, FPS, LAST, SAY, T, TERMINAL, TICK, TYPING} from './timeline';
+import {BAR, BEAT, CAMPUS, CHART, FIGURES, FLIP, FPS, GROWS, LAST, SAY, T, TERMINAL, TICK, TYPING, campusAt, namedAt} from './timeline';
 import type {Said} from './timeline';
 
 const SR = 48000;
@@ -31,6 +32,7 @@ const die = dice(1207);
 const white = () => die() * 2 - 1;
 
 const BED = process.argv[4];                                   // a music bed to play instead of the music written here
+const BED_FROM = Number(process.argv[6] ?? 0);                 // the frame it begins at
 const ALONE = process.env.BETWEEN_ONLY === 'music';            // or: write this music by itself, with no effects over it
 let inMusic = false;
 
@@ -239,6 +241,18 @@ function beep(frame: number, note: number, seconds: number, gain = 1){
     (Math.sin(TAU * f * t) + 0.3 * Math.sin(3 * TAU * f * t)) * Math.min(1, i / sec(0.004), (len - i) / sec(0.006)) * 0.1 * gain);
 }
 
+// A firework opening: a thud with air in it, crackle, and a few high sparks.
+function firework(frame: number, gain = 1, pan = 0){
+  let z = 0;
+  voice(at(frame), sec(0.5), pan, {dry: 1, room: 0.6}, (_, t) => {
+    const ph = TAU * (70 * t + (90 * (1 - Math.exp(-t * 30))) / 30);
+    z += 0.3 * (white() - z);
+    return (Math.sin(ph) * Math.exp(-t * 16) * 0.5 + z * Math.exp(-t * 20) * 0.9) * rise(t, 0.002) * 0.3 * gain;
+  });
+  for (let k = 0; k < 9; k++) key(frame + 3 + die() * 16, 0.32 * gain, 1);
+  for (let k = 0; k < 3; k++) bell(frame + 1 + die() * 8, [93, 96, 98, 101][Math.floor(die() * 4)], 0.16 * gain, pan + die() * 0.4 - 0.2, 0.9);
+}
+
 // ---------------------------------------------------------------- harmony
 // D minor: home, B flat, F, C. Each chord: its bass note, the held notes, the notes the running line picks from.
 type Chord = {bass: number; pad: number[]; run: number[]};
@@ -248,33 +262,40 @@ const F: Chord = {bass: 41, pad: [53, 57, 60, 65], run: [60, 65, 69, 72, 77]};
 const C: Chord = {bass: 36, pad: [48, 55, 60, 64], run: [60, 64, 67, 72, 74]};
 const Gm: Chord = {bass: 43, pad: [55, 58, 62, 67], run: [62, 67, 70, 74, 79]};
 const D: Chord = {bass: 38, pad: [50, 57, 62, 66, 69], run: [62, 66, 69, 74, 78]};
+// and D major's own, for the campus by day: G, B minor, A
+const G: Chord = {bass: 43, pad: [55, 59, 62, 67], run: [62, 67, 71, 74, 79]};
+const Bm: Chord = {bass: 35, pad: [47, 54, 59, 62], run: [59, 62, 66, 71, 74]};
+const A: Chord = {bass: 33, pad: [45, 52, 57, 61], run: [57, 61, 64, 69, 73]};
 
 // ------------------------------------------------------------------ score
 // Two layers. The effects always play: keys, the Hub's voice, ticks, air,
 // hits, the heartbeat, the pager. The music (chords, bass, drums, the running
 // lines) is made here as well, unless a music bed is named on the command
-// line: then that file plays in its place and this music stays silent.
-const music = (fn: () => void) => { if (BED) return; inMusic = true; fn(); inMusic = false; };
+// line: then that file plays in its place, from the frame it begins at, and
+// this music stays silent from there on. Each stretch of music says where it starts.
+const music = (from: number, fn: () => void) => { if (BED && from >= BED_FROM) return; inMusic = true; fn(); inMusic = false; };
 
 // The conversation: his keys, the Hub's voice.
-const voices: [number, number[]][] = [
-  [T.answer, [69, 74]], [T.here, [74, 72, 69]], [T.watch, [74, 81]], [T.heart + 84, [65, 69, 74]], [T.fly + 88, [69, 74]], [T.steps[1] + 6, [74, 77, 81]], [T.last, [69, 62]],
-];
+// The Hub's lines after "No." each get a few notes as they appear ("That's the list." and "No." have their own sounds below).
+const tunes = [[74, 81], [65, 69, 74], [72, 69], [62, 69], [69, 72, 77], [72, 77, 81], [74, 81], [69, 62], [74, 78, 81], [78, 81, 86], [81, 78], [78, 86], [69, 74], [74, 77, 81]];
+const spoken = SAY.filter((l) => l.who === 'hub' && !l.typed && l.at > T.no);
+if (spoken.length !== tunes.length) throw new Error(`the Hub says ${spoken.length} lines after "No." and there are ${tunes.length} tunes for them`);
+const voices: [number, number[]][] = [[T.answer, [69, 74]], [T.here, [74, 72, 69]], ...spoken.map((l, i) => [l.at, tunes[i]] as [number, number[]]), [T.last, [69, 62]]];
 for (const l of [...TERMINAL, ...SAY, ...LAST]) if (l.typed) typing(l, l.who === 'you' ? 1 : 0.5, l.who === 'you' ? 0 : 1);
 for (const [frame, notes] of voices) blip(frame, notes);
 
 // The terminal: almost nothing, then the room starts to hum as the Hub decides to go on, and the camera goes in.
-music(() => pad(T.here, T.landed + 10, [38, 45], 0.7, {attack: 2.2, release: 0.8, cut: [180, 700]}));
+music(T.here, () => pad(T.here, T.landed + 10, [38, 45], 0.7, {attack: 2.2, release: 0.8, cut: [180, 700]}));
 whoosh(T.zoom - 6, T.landed + 6, {f: [180, 3400], gain: 0.85, peak: 0.86, pan: [-0.3, 0.2]});
 impact(T.landed, 0.45);
 
 // The list: four bars, one a word. The lockup arrives on the bar, turns over on its third beat, and the row is ticked.
 const bars = [...T.item, T.met], chords = [Dm, Bb, F, C], ticks = [74, 77, 81, 86];
-music(() => pad(T.list, T.item[0], Dm.pad, 0.5, {attack: 1.2, release: 0.6, cut: [500, 900]}));
+music(T.list, () => pad(T.list, T.item[0], Dm.pad, 0.5, {attack: 1.2, release: 0.6, cut: [500, 900]}));
 blip(T.list + 6, [81], 0.5);
 for (let b = 0; b < 4; b++){
   const from = bars[b], to = bars[b + 1], beat = (to - from) / 4, ch = chords[b];
-  music(() => {
+  music(from, () => {
     pad(from, to, ch.pad, 0.8, {attack: 0.25, release: 0.9, cut: [900 + 250 * b, 1500 + 450 * b]});
     bass(from, ch.bass, beat * 1.6, 0.7); bass(from + beat * 2, ch.bass, beat, 0.55); bass(from + beat * 3.5, ch.bass + 12, beat * 0.5, 0.4);
     if (b >= 1) for (const k of [0, 2]) kick(from + beat * k, 0.5);
@@ -291,7 +312,7 @@ bell(T.item[2] + 4, 93, 0.35, 0.4, 1.4); bell(T.item[2] + 7, 98, 0.25, 0.5, 1.4)
 bell(T.item[3] + 4, 90, 0.3, 0.4, 1.4); bell(T.item[3] + 8, 93, 0.25, 0.3, 1.4);        // and the ball to a ring
 
 // "That's the list." A full stop. Then "No.", and the room winds up round the ring.
-music(() => { pad(T.met, T.no - 1, [50, 57, 62, 64], 0.75, {attack: 0.2, release: 0.14, cut: [1300, 700]}); bass(T.met, 38, 40, 0.8); });
+music(T.met, () => { pad(T.met, T.no - 1, [50, 57, 62, 64], 0.75, {attack: 0.2, release: 0.14, cut: [1300, 700]}); bass(T.met, 38, 40, 0.8); });
 [74, 81, 86].forEach((n, k) => bell(T.met + k * 4, n, 0.6, -0.2 + 0.2 * k));
 blip(T.no, [57, 50], 1.5); thump(T.no, 0.8);
 whoosh(T.dive - 4, T.through + 2, {f: [240, 3600], gain: 0.75, peak: 0.97, pan: [-0.6, 0.6], wobble: 1.6});
@@ -301,7 +322,7 @@ whoosh(T.through, T.through + 44, {f: [4200, 260], gain: 0.7, peak: 0.08});
 
 // Through the ring: the colour drains to dust (air turning slowly), then the tunnel of words: two bars that build to the name.
 whoosh(T.through + 10, T.tunnel + 30, {f: [420, 900], gain: 0.55, peak: 0.5, pan: [-0.5, 0.5], wobble: 0.9, q: 0.5});
-music(() => {
+music(T.through, () => {
   pad(T.through + 8, T.tunnel, [38, 45, 50], 0.6, {attack: 0.8, release: 0.5, cut: [260, 520]});
   const half = T.tunnel + BAR, scale = [62, 65, 67, 69, 72];
   pad(T.tunnel, half, Bb.pad, 0.75, {attack: 0.3, release: 0.4, cut: [600, 1700]});
@@ -320,8 +341,9 @@ music(() => {
 whoosh(T.title - 46, T.title, {f: [700, 4400], gain: 0.7, peak: 0.98});
 
 // The name in lights.
+impact(T.tunnel + 38, 0.5);                                    // the Hub floors it
 impact(T.title, 1.3); crash(T.title, 1.2);
-music(() => {
+music(T.title, () => {
   pad(T.title, T.sweep + 26, D.pad, 1.25, {attack: 0.03, release: 1.5, cut: [3600, 1400]});
   pad(T.title, T.sweep, [74, 78, 81], 0.8, {attack: 0.03, release: 1.2, cut: [6000, 2200]});
   for (const [k, n] of [[0, 62], [1, 66], [2, 69], [3, 74]] as const) zap(T.title + k * 0.4, n, 1.5, -0.45 + 0.3 * k, 1);
@@ -331,19 +353,131 @@ music(() => {
 whoosh(T.sweep - 4, T.sweep + 46, {f: [4200, 5600], gain: 0.34, peak: 0.35, pan: [-0.7, 0.7], q: 0.4});       // it blows away as sand
 
 // The heart: quiet, and a heartbeat every two beats of the music, in step with the picture. On the next one it bursts.
-music(() => pad(T.heart + 6, T.burst, [50, 57], 0.5, {attack: 1.4, release: 0.3, cut: [380, 620]}));
+music(T.heart, () => pad(T.heart + 6, T.burst, [50, 57], 0.5, {attack: 1.4, release: 0.3, cut: [380, 620]}));
 [[4, 0.4], [3, 0.6], [2, 0.85], [1, 1]].forEach(([k, g]) => { const f = T.burst - 2 * BEAT * k; thump(f + 1, g); thump(f + 7.8, g * 0.8, true); });
 whoosh(T.burst - 16, T.burst, {f: [700, 3600], gain: 0.6, peak: 0.99});
 
-// The burst: sparks, which fall as the plan of a city. Then the towers go up, and on the bar line the flight begins.
-impact(T.burst, 0.85);
+// The burst: the sparks fly out, hang, and are pulled back in, spiralling, as the real heart.
+impact(T.burst, 0.95); crash(T.burst, 0.6);
 whoosh(T.burst, T.burst + 24, {f: [2600, 280], gain: 0.8, peak: 0.2, pan: [-0.3, 0.3]});
 for (let k = 0; k < 14; k++) bell(T.burst + 2 + die() * 22, [86, 88, 89, 93, 96, 98][Math.floor(die() * 6)], 0.26, die() * 1.6 - 0.8, 1.2);
-climb(T.burst + 2 * BEAT, T.fly, 50, 74, 0.8);
-whoosh(T.fly - 22, T.fly + 4, {f: [500, 5200], gain: 0.6, peak: 0.9, pan: [-0.2, 0.2], q: 0.5});
-music(() => {
-  pad(T.burst + 4, T.fly, Dm.pad, 0.55, {attack: 0.6, release: 0.3, cut: [500, 1800]});
-  for (let b = 1; b < 4; b++) kick(T.burst + b * BEAT, 0.3 + 0.15 * b);
+whoosh(T.burst + 20, T.real, {f: [300, 4200], gain: 0.7, peak: 0.96, pan: [0.6, 0], wobble: 2.2});
+climb(T.burst + 22, T.real, 45, 62, 0.7);
+music(T.burst, () => pad(T.burst + 4, T.real, Dm.pad, 0.5, {attack: 0.5, release: 0.2, cut: [500, 1500]}));
+
+// The real heart: it lands, and beats: twice to the bar, in step with the picture, and on under the body, quieter.
+impact(T.real, 1.2);
+bell(T.real + 9, 62, 0.7, 0.3, 1.8); bell(T.real + 12, 69, 0.45, 0.4, 1.8);              // its name
+for (let f = T.real; f < T.gather; f += 2 * BEAT){ const g = f < T.build ? 1 : f < T.chart ? 0.6 : 0.34; thump(f + 1, g); thump(f + 7.8, g * 0.8, true); }
+music(T.real, () => pad(T.real, T.build, [38, 45, 50], 0.7, {attack: 0.1, release: 0.3, cut: [300, 520]}));
+
+// The body grows out of it: air rushing out along the vessels, a line that climbs faster and faster, a tick as each
+// system is done, and the parts counted.
+impact(T.build, 0.6);
+whoosh(T.build - 4, T.build + 60, {f: [240, 3000], gain: 0.6, peak: 0.6, wobble: 1.2, q: 0.5});
+climb(T.build + BAR, T.chart, 50, 74, 0.7);
+GROWS.forEach((g, i) => bell(T.build + g.done, [74, 77, 79, 81, 84, 86, 89][i % 7], 0.6, -0.5, 1.1));
+for (let g = T.build + 4; g < T.build + 104; g += lerp(4.5, 1.1, Math.pow((g - T.build) / 104, 0.8)) * (0.7 + die() * 0.6)) key(g, 0.4, 1);
+music(T.build, () => {
+  pad(T.build, T.build + BAR, Dm.pad, 0.7, {attack: 0.2, release: 0.3, cut: [500, 1300]});
+  pad(T.build + BAR, T.chart, Bb.pad, 0.85, {attack: 0.1, release: 0.25, cut: [900, 3000]});
+  const scale = [62, 65, 67, 69, 72];
+  for (let b = 0, k = 0; b < 8; b++){
+    const f = T.build + b * BEAT, x = b / 8, notes = b < 4 ? 2 : 4, hits = b < 2 ? 0 : b < 6 ? 1 : b < 7 ? 2 : 4;
+    for (let n = 0; n < notes; n++, k++){
+      const step = k - 2 * Math.floor(k / 5);
+      zap(f + (n * BEAT) / notes, scale[step % 5] + 12 * Math.min(2, Math.floor(step / 5)), 0.45 + 0.5 * x, k % 2 ? 0.5 : -0.5, 0.2 + 0.7 * x);
+    }
+    for (let n = 0; n < hits; n++) kick(f + (n * BEAT) / hits, 0.4 + 0.4 * x);
+    bass(f, (b < 4 ? Dm.bass : Bb.bass) + (b % 2 ? 12 : 0), BEAT * 0.8, 0.55);
+    if (b === 7) for (let n = 0; n < 4; n++) clap(f + (n * BEAT) / 4, 0.5 + 0.15 * n);
+  }
+});
+
+// Its parts named: a scan down it, then a note for every label as it lands (they land on the music's quarter beats),
+// climbing, on the side of the picture the label is on; the beat steady under them.
+impact(T.chart, 0.8); crash(T.chart, 0.5);
+whoosh(T.chart - 8, T.chart + 34, {f: [5200, 900], gain: 0.4, peak: 0.5, pan: [-0.3, 0.3], q: 0.4});
+CHART.forEach((c, i) => {
+  const note = [62, 65, 67, 69, 72][i % 5] + 12 * (1 + (Math.floor(i / 5) % 2)), pan = c.side === 'L' ? -0.6 : 0.6;
+  bell(namedAt(i), note, 0.36, pan, 0.6); key(namedAt(i), 0.5, 1);
+});
+music(T.chart, () => {
+  const plan: [Chord, number][] = [[F, 4], [C, 4], [Gm, 2], [Bb, 2]];
+  let f = T.chart, n = 0;
+  for (const [ch, beats] of plan){ drive(f, beats, ch, 0.25 + 0.08 * n, {claps: n >= 1}); f += beats * BEAT; n++; }
+  for (const [b0, b1, note] of [[8, 10, 74], [10, 12, 77]] as const) lead(T.chart + b0 * BEAT, T.chart + b1 * BEAT - 1, note, 0.6);
+});
+
+// Taken apart: a hit, the four figures sliding out to their places, a note as each is named.
+whoosh(T.explode - 12, T.explode, {f: [500, 4200], gain: 0.5, peak: 0.97});
+impact(T.explode, 1.1); crash(T.explode, 0.9);
+whoosh(T.explode, T.explode + 30, {f: [3200, 400], gain: 0.6, peak: 0.25, pan: [-0.8, 0.8]});
+FIGURES.forEach((_, i) => bell(T.explode + 16 + i * 4, [74, 77, 81, 86][i % 4], 0.55, -0.75 + 0.5 * i, 1.2));
+music(T.explode, () => { drive(T.explode, 4, Dm, 0.5, {up: 1, claps: true}); drive(T.explode + BAR, 2, C, 0.55, {up: 1, claps: true}); });
+
+// Put back: the air pulled in, and a snap.
+whoosh(T.back - 10, T.back + 2, {f: [400, 5000], gain: 0.6, peak: 0.95, pan: [0.8, 0]});
+impact(T.back, 0.9); thump(T.back, 0.9, true);
+music(T.back, () => drive(T.back, 4, Bb, 0.5, {up: 1, claps: true}));
+
+// And it all falls into the heart: two beats, rising, to white.
+whoosh(T.gather, T.campus + 2, {f: [300, 5600], gain: 0.8, peak: 0.97, wobble: 3});
+climb(T.gather, T.campus, 57, 81, 1);
+for (let g = T.gather; g < T.campus - 1; g += lerp(3.25, 1.2, (g - T.gather) / (T.campus - T.gather))) hat(g, 1.1, 0);
+music(T.gather, () => { pad(T.gather, T.campus, C.pad, 0.9, {attack: 0.05, release: 0.1, cut: [1200, 5000]}); for (let n = 0; n < 4; n++) kick(T.gather + (n * BEAT) / 2, 0.6 + 0.1 * n); });
+
+// The campus: sunrise on the bar, then a day in four bars. A lighter music (D major), plucked and busy as a building
+// site; at dusk it thins out and falls quiet.
+impact(T.campus, 1); crash(T.campus, 1);
+whoosh(T.campus, T.campus + 4 * BAR, {f: [600, 1500], gain: 0.3, peak: 0.5, pan: [-0.6, 0.6], q: 0.4, wobble: 0.25});      // the day going by
+music(T.campus, () => {
+  [74, 78, 81, 86].forEach((n, k) => bell(T.campus + 2 + k * 4, n, 0.5, -0.4 + 0.27 * k, 1.5));
+  [D, G, Bm, A].forEach((ch, bar) => {
+    const from = T.campus + bar * BAR, dusk = bar === 3;
+    pad(from, from + BAR, ch.pad, dusk ? 0.6 : 0.8, {attack: 0.05, release: 0.4, cut: dusk ? [2400, 600] : [1500, 2600]});
+    for (let b = 0; b < 4; b++){
+      const f = from + b * BEAT;
+      if (!dusk || b < 2) kick(f, 0.6);
+      bass(f, ch.bass + (b % 2 ? 12 : 0), BEAT * 0.5, 0.7); bass(f + BEAT / 2, ch.bass + 12, BEAT * 0.3, 0.45);
+      if (bar >= 1 && b % 2 === 1 && !dusk) clap(f, 0.6);
+      for (let q = 0; q < 4; q++){
+        const x = dusk ? 1 - (b * 4 + q) / 16 : 1;
+        if (q % 2 === 1) hat(f + (q * BEAT) / 4, 0.7 * x, q === 1 ? -0.3 : 0.3);
+        pluck(f + (q * BEAT) / 4, ch.run[[0, 2, 4, 2, 1, 3, 4, 3, 0, 2, 4, 2, 3, 1, 2, 4][b * 4 + q]] + 12, 0.75 * x, q % 2 ? 0.5 : -0.5, 14, 0.45);
+      }
+    }
+  });
+});
+
+// Night. Each building is finished on a beat: its last floor lands (a bell), three rockets go up (a whistle each) and
+// open (a thud and crackle), a little to the side its building is on.
+Object.entries(CAMPUS.finish).forEach(([k, n], i) => {
+  const f = T.campus + n, pan = ({t: 0.15, e: 0, s: -0.5, n: -0.6, c: 0.5} as Record<string, number>)[k] ?? 0;
+  bell(f, [74, 78, 81, 86, 90][i % 5], 0.8, pan, 1.6); thump(f, 0.8, true);
+  [[8, 0], [15, -0.25], [22, 0.25]].forEach(([late, side], j) => {
+    whoosh(f + late - 8, f + late, {f: [1200, 4800], gain: 0.22, peak: 0.9, pan: [pan, pan + side], q: 0.25});
+    firework(f + late, 0.75 - 0.08 * j, pan + side);
+  });
+});
+music(T.campus + 4 * BAR, () => {
+  const from = T.campus + 4 * BAR;
+  pad(from - BEAT, T.dive2, Bm.pad, 0.7, {attack: 0.1, release: 0.3, cut: [700, 1800]});
+  for (let b = -1; b < 4; b++){ kick(from + b * BEAT, 0.8); bass(from + b * BEAT, Bm.bass + (b % 2 ? 12 : 0), BEAT * 0.8, 0.7); }
+});
+
+// Down to the street and up the drive: the lamps go by on the left, closer each time, and the last one fills the picture.
+whoosh(T.dive2 - 6, T.fly, {f: [260, 5200], gain: 0.9, peak: 0.98, pan: [0.3, -0.2], wobble: 1.4});
+climb(T.dive2, T.fly, 57, 86, 1.1);
+for (let g = T.dive2 + 20; g < T.fly - 1; g += lerp(3.25, 1.1, (g - T.dive2 - 20) / (T.fly - T.dive2 - 20))) hat(g, 1.1, 0);
+for (const z of [11, 7.6, 4.2, 0.8]){                           // where the drive's lamps stand (the campus's own model)
+  let n = CAMPUS.dive; while (n < CAMPUS.frames && campusAt(n).pos[2] > z) n += 0.25;
+  whoosh(T.campus + n - 2, T.campus + n + 4, {f: [5200, 1100], gain: 0.4, peak: 0.3, pan: [-0.2, -1], q: 0.5});
+}
+music(T.dive2, () => {
+  pad(T.dive2, T.fly, A.pad.map((n) => n + 12), 0.9, {attack: 0.05, release: 0.1, cut: [900, 5200]});
+  for (let b = 0; b < 4; b++){ const hits = b < 2 ? 1 : b < 3 ? 2 : 4; for (let n = 0; n < hits; n++) kick(T.dive2 + b * BEAT + (n * BEAT) / hits, 0.6 + 0.1 * b); bass(T.dive2 + b * BEAT, A.bass + (b % 2 ? 12 : 0), BEAT * 0.8, 0.7); }
+  for (let n = 0; n < 4; n++) clap(T.fly - BEAT + (n * BEAT) / 4, 0.5 + 0.15 * n);
 });
 
 // A bar of the fast music: kick, bass in octaves, the running line, hats. `heat` is how hard it is driven, 0..1.
@@ -364,8 +498,8 @@ function drive(from: number, beats: number, ch: Chord, heat: number, o: {up?: nu
 }
 
 // The flight down the avenue: four bars, climbing. One block of the city goes by on every beat, left then right.
-impact(T.fly, 0.8); crash(T.fly, 0.7);
-music(() => {
+impact(T.fly, 1); crash(T.fly, 0.9);
+music(T.fly, () => {
   const plan: [Chord, number][] = [[Dm, 4], [F, 4], [Gm, 4], [Bb, 2], [C, 2]];
   let f = T.fly, n = 0;
   for (const [ch, beats] of plan){ drive(f, beats, ch, 0.2 + 0.1 * n, {up: n >= 2 ? 1 : 0, claps: n >= 1}); f += beats * BEAT; n++; }
@@ -378,7 +512,7 @@ climb(T.into - 6, T.wall, 62, 86, 0.9);
 
 // The wall: the beat lands, and each time the wall steps back there are more cards.
 impact(T.wall, 1.1); crash(T.wall, 1);
-music(() => {
+music(T.wall, () => {
   const plan: [Chord, number][] = [[Dm, 2], [Bb, 2], [F, 2], [C, 2]];
   let f = T.wall, n = 0;
   for (const [ch, beats] of plan){ drive(f, beats, ch, 0.6 + 0.08 * n, {up: 1, claps: true}); f += beats * BEAT; n++; }
@@ -391,7 +525,7 @@ for (let g = T.wall + 16; g < T.kal; g += lerp(5, 0.8, Math.pow((g - T.wall) / (
 whoosh(T.kal - 8, T.kal + 22, {f: [500, 4400], gain: 0.6, peak: 0.45});
 [74, 81, 86].forEach((n, k) => bell(T.kal + k * 2, n, 0.6, -0.4 + 0.4 * k, 1.3));
 crash(T.kal, 0.7);
-music(() => {
+music(T.kal, () => {
   const plan: [Chord, number, number][] = [[Dm, 2, 1], [F, 2, 1], [Bb, 2, 2], [C, 2, 2], [C, 1, 4]];
   let f = T.kal, n = 0;
   for (const [ch, beats, double] of plan){ drive(f, beats, ch, 0.8 + 0.05 * n, {up: n >= 2 ? 2 : 1, claps: true, double}); f += beats * BEAT; n++; }
@@ -466,9 +600,10 @@ for (let n = 0; n < N; n++){
 }
 
 // The music bed, if one was named: a 48 kHz, 16-bit, two-channel WAV whose
-// first sample is the video's first frame. It is muffled and low under the
-// terminal, opens up as the camera goes in, steps back for "That's the list."
-// and for the heart, and stops with everything else at the cut to black.
+// first sample is the frame it begins at (the video's first, unless told
+// otherwise). It is muffled and low under the terminal, opens up as the camera
+// goes in, steps back for "That's the list.", for the heart and for the dusk
+// on the campus, and stops with everything else at the cut to black.
 if (BED){
   const file = readFileSync(BED);
   let fmt = -1, data = -1, size = 0;
@@ -480,15 +615,16 @@ if (BED){
   }
   if (fmt < 0 || data < 0 || file.readUInt16LE(fmt) !== 1 || file.readUInt16LE(fmt + 2) !== 2 || file.readUInt32LE(fmt + 4) !== SR || file.readUInt16LE(fmt + 14) !== 16)
     throw new Error(`${BED}: the bed has to be a ${SR} Hz, 16-bit, two-channel WAV`);
-  const count = Math.min(Math.floor(size / 4), at(T.black)), gain = Number(process.argv[5] ?? 1);
+  const first = at(BED_FROM), count = Math.min(Math.floor(size / 4), at(T.black) - first), gain = Number(process.argv[5] ?? 1);
   const line = (f: number, a: number, b: number) => Math.min(1, Math.max(0, (f - a) / (b - a)));
   let l1 = 0, l2 = 0, r1 = 0, r2 = 0;
-  for (let n = 0; n < count; n++){
-    const f = (n / SR) * FPS;
-    const l = file.readInt16LE(data + n * 4) / 32768, r = file.readInt16LE(data + n * 4 + 2) / 32768;
+  for (let k = 0; k < count; k++){
+    const n = first + k, f = (n / SR) * FPS;
+    const l = file.readInt16LE(data + k * 4) / 32768, r = file.readInt16LE(data + k * 4 + 2) / 32768;
     l1 += 0.06 * (l - l1); l2 += 0.06 * (l1 - l2); r1 += 0.06 * (r - r1); r2 += 0.06 * (r1 - r2);      // what is under about 450 Hz: the music heard through a wall
     const open = line(f, T.zoom, T.landed);
-    const level = lerp(0.6, 1, open) * (1 - 0.72 * line(f, T.met - 2, T.met + 8) * (1 - line(f, T.no - 8, T.no))) * (1 - 0.3 * line(f, T.heart, T.heart + 30) * (1 - line(f, T.burst - 6, T.burst)));
+    const level = lerp(0.6, 1, open) * (1 - 0.72 * line(f, T.met - 2, T.met + 8) * (1 - line(f, T.no - 8, T.no))) * (1 - 0.3 * line(f, T.heart, T.heart + 30) * (1 - line(f, T.burst - 6, T.burst)))
+      * line(k, 0, SR * 0.02);                                                 // no click where it comes in
     out.l[n] += lerp(l2, l, open) * level * gain;
     out.r[n] += lerp(r2, r, open) * level * gain;
   }

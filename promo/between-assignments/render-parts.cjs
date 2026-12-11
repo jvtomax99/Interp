@@ -11,6 +11,9 @@
 //   npm run between:parts -- --list          print the pieces and stop
 //   npm run between:parts -- --scale=0.5     a half-size draft (its pieces are kept apart)
 //   npm run between:parts -- --bed=out/bed.wav   a music track under the effects (see fit-bed.py)
+//   npm run between:parts -- --bed=out/bed.wav --bed-from=804 --bed-level=0.9
+//                                            the track begins at that frame (the music written in
+//                                            sound.ts plays before it), at that level
 //
 // The pieces are cut on the timeline's own beats, so the list follows it when
 // a beat moves. A piece drawn before a change to the code is reused as it is:
@@ -22,7 +25,7 @@ const esbuild = require('esbuild');
 
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'out');
-const own = {only: null, reuse: false, join: false, list: false, bed: null};
+const own = {only: null, reuse: false, join: false, list: false, bed: null, bedFrom: '0', bedLevel: '1', name: null};
 const extra = [];
 for (const a of process.argv.slice(2)){
   if (a.startsWith('--only=')) own.only = a.slice(7).split(',').map(Number);
@@ -30,6 +33,9 @@ for (const a of process.argv.slice(2)){
   else if (a === '--join') own.join = true;
   else if (a === '--list') own.list = true;
   else if (a.startsWith('--bed=')) own.bed = path.resolve(a.slice(6));
+  else if (a.startsWith('--bed-from=')) own.bedFrom = a.slice(11);
+  else if (a.startsWith('--bed-level=')) own.bedLevel = a.slice(12);
+  else if (a.startsWith('--name=')) own.name = a.slice(7);                // the finished file's name, in out/
   else extra.push(a);
 }
 const scale = (extra.find((a) => a.startsWith('--scale=')) ?? '--scale=1').slice(8);
@@ -43,12 +49,15 @@ const mod = {exports: {}};
 new Function('module', 'exports', 'require', built.outputFiles[0].text)(mod, mod.exports, require);
 const {T} = mod.exports;
 
-// Where the pieces are cut, what each holds, and what one of its frames cost (seconds, measured 2026-12-10
+// Where the pieces are cut, what each holds, and what one of its frames cost (seconds, measured 2026-12-11
 // with three browsers running in a cloud session). The name in lights is the slow one: its rays are drawn
 // 8 times a frame. The numbers only set the order, longest first, so the last piece is not left to run alone.
+// The campus pieces need its film (between-assignments/film-campus.cjs) and the body's its data (make-body.cjs).
 const cuts = [
   [0, 'the terminal', 0.6], [T.list, 'the list, first two words', 0.35], [T.item[2], 'the list, last two words', 0.4], [T.no, 'through the ring', 1.7],
-  [T.tunnel, 'the tunnel', 1.1], [T.title, 'the name, and the sand', 5.5], [T.heart + 44, 'the heart', 1.1], [T.burst, 'the burst', 2.6],
+  [T.tunnel, 'the tunnel', 1.1], [T.title, 'the name', 5.5], [T.title + 78, 'the name falls to sand', 5.5], [T.heart + 44, 'the heart', 1.1],
+  [T.burst, 'the burst, and the real heart', 2.5], [T.build, 'the body grows', 3], [T.chart, 'its parts named', 3], [T.explode, 'taken apart, and put back', 3],
+  [T.campus, 'the campus, by day', 0.5], [T.campus + 156, 'the campus, by night, and down the drive', 0.7],
   [T.fly, 'the city, first half', 3.1], [T.fly + 104, 'the city, second half', 3.1], [T.wall, 'the wall', 0.7], [T.kal, 'the kaleidoscope', 2.2], [T.black, 'the pager and the end card', 0.1],
 ];
 const pieces = cuts.map(([from, what, cost], i) => {
@@ -63,7 +72,8 @@ if (own.list || own.join){
 
 // the sound
 run(['esbuild', 'src/between/sound.ts', '--bundle', '--platform=node', '--format=cjs', '--outfile=out/sound.cjs', '--log-level=warning']);
-execFileSync('node', ['out/sound.cjs', 'public/between/sound.wav', '1', ...(own.bed ? [own.bed] : [])], {cwd: root, stdio: 'inherit'});
+const sound = own.bed ? path.join(out, 'sound-with-bed.wav') : path.join(root, 'public/between/sound.wav');      // the bed's mix is kept out of the project's own files
+execFileSync('node', ['out/sound.cjs', sound, '1', ...(own.bed ? [own.bed, own.bedLevel, own.bedFrom] : [])], {cwd: root, stdio: 'inherit'});
 
 // the picture: three at a time, the longest jobs first
 const queue = pieces.filter((p) => p.draw).sort((a, b) => b.work - a.work);
@@ -87,8 +97,8 @@ Promise.all([worker(), worker(), worker()]).then(() => {
   // join the pieces as they are (no second encode of the picture) and lay the sound under them
   const list = path.join(dir, 'pieces.txt');
   fs.writeFileSync(list, pieces.map((p) => `file '${p.file}'\n`).join(''));
-  const final = path.join(out, scale === '1' ? 'between-assignments.mp4' : `between-assignments-${scale}.mp4`);
-  run(['remotion', 'ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-i', 'public/between/sound.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', final]);
+  const final = path.join(out, own.name ?? (scale === '1' ? 'between-assignments.mp4' : `between-assignments-${scale}.mp4`));
+  run(['remotion', 'ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-i', sound, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', final]);
   fs.unlinkSync(list);
   console.log(`${final}: done in ${since()} s`);
 }).catch((e) => { console.error(e.message); process.exit(1); });

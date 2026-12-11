@@ -912,25 +912,71 @@ void main(){
 }`;
 
 // Fireworks over a roof: the app sets them off when a building is finished. Each
-// burst is a few hundred sparks from one point, slowing as they go and falling.
+// is a rocket that climbs from the roof for a few frames, then a shell of sparks
+// from where it stops: every spark a head and the streak it leaves, out fast,
+// slowing, falling, and glittering as it burns out. Kind 0 is a round shell in
+// the building's colour with gold through it; kind 1 a gold one that hangs and
+// droops. The points are told apart by their number, not by what is in them.
 export const VS_FIRE = `#version 300 es
-in vec4 aSeed;
 uniform vec2 uRes;
 uniform float uT;
-uniform vec4 uBurst;     // where (pixels), how many frames old, how big
+uniform vec4 uBurst;     // where it opens (pixels), how many frames ago, how big
+uniform vec2 uFrom;      // the roof it climbs from
 uniform vec3 uHue;
+uniform vec2 uKind;      // which kind of shell, and a number of its own
 out vec3 vCol; out float vA; out vec3 vBox;
+const float CLIMB = 8., TRAIL = 10.;
+float h1(float n){ return fract(sin(n * 12.9898 + uKind.y * 78.233) * 43758.5453); }
 void main(){
-  float age = uBurst.z;
-  if (age < 0. || age > 46.){ gl_Position = vec4(3., 3., 3., 1.); gl_PointSize = 1.; vA = 0.; vCol = vec3(0.); vBox = vec3(1.); return; }
-  float ang = aSeed.x * 6.28318, sp = (.35 + .65 * sqrt(aSeed.y)) * uBurst.w;
-  float go = (1. - exp(-age * .16)) / .16;                     // out fast, slowing
-  vec2 p = uBurst.xy + vec2(cos(ang), sin(ang) * .92) * sp * go + vec2(0., .055 * age * age);
-  float glint = step(.7, fract(sin(dot(aSeed.xy, vec2(127.1, 311.7)) + floor(uT * 30. + .5) * 1.618) * 43758.5453));
-  float life = 1. - smoothstep(22. + 20. * aSeed.w, 30. + 16. * aSeed.w, age);
-  vCol = mix(uHue, vec3(1., .86, .5), step(.62, aSeed.w)) * (1. + 2.5 * exp(-age * .5));
-  vA = life * (.5 + 1.6 * glint) * smoothstep(0., 2., age) * .8;
-  vBox = vec3(1., 1., 1.);
+  float age = uBurst.z, id = float(gl_VertexID);
+  vBox = vec3(1.);
+  gl_Position = vec4(3., 3., 3., 1.); gl_PointSize = 1.; vA = 0.; vCol = vec3(0.);
+  if (age < -CLIMB || age > 70.) return;
+  vec2 p; float size;
+  if (age < 0.){
+    // the rocket: a head, and sparks strung out behind it
+    if (id > 59.) return;
+    float up = 1. + age / CLIMB, head = 1. - (1. - up) * (1. - up);
+    float back = (id / 59.) * .34 * up;
+    p = mix(uFrom, uBurst.xy, max(0., head - back)) + (vec2(h1(id), h1(id + .5)) - .5) * vec2(5., 3.) * back * 6.;
+    vCol = mix(vec3(1., .9, .66), uHue, .35) * (id < .5 ? 3. : 1.6);
+    vA = (1. - back * 2.4) * .9;
+    size = id < .5 ? 7. : 2. + 2.4 * (1. - back * 2.6);
+  } else if (id < .5){
+    // the flash as it opens
+    p = uBurst.xy;
+    vCol = mix(vec3(1., .95, .85), uHue, .3) * 1.5;
+    vA = exp(-age * .9);
+    size = 34. * exp(-age * .3) * uBurst.w / 30.;
+  } else {
+    float willow = uKind.x;
+    float j = floor((id - 1.) / TRAIL), q = id - 1. - j * TRAIL;
+    float z = 2. * h1(j) - 1., ang = 6.28318 * h1(j + .37), inner = step(.78, h1(j + .59));
+    vec2 dir = vec2(cos(ang), sin(ang) * .94) * sqrt(1. - z * z);
+    float sp = uBurst.w * mix(mix(.86, 1.02, h1(j + .71)), .3 + .4 * h1(j + .71), inner);
+    float drag = mix(.15, .1, willow), grav = mix(.045, .075, willow);
+    float v = sp * exp(-age * drag);                              // how fast it is going now, pixels a frame
+    float dt = min(mix(.6, 1., willow), 3.2 / max(v, .01));       // the streak: points about 3 pixels apart, never further back than this
+    float a = age - q * dt;
+    if (a < 0.) return;
+    p = uBurst.xy + dir * sp * (1. - exp(-a * drag)) / drag + vec2(0., grav * a * a);
+    float r = h1(j + .23), end = mix(30., 44., willow) + mix(16., 20., willow) * r;
+    float life = 1. - smoothstep(end - 9., end, a);
+    float glint = step(.5, fract(sin(j * 91.7 + floor(uT * 30. + .5) * 1.618 + uKind.y) * 43758.5453));
+    float glitter = mix(1., .2 + 1.7 * glint, smoothstep(end - 22., end - 12., a));
+    float gold = max(willow, step(.64, h1(j + .13)));
+    vec3 col = mix(uHue, vec3(1., .78, .4), gold);
+    float tail = 1. - q / TRAIL;
+    if (q < .5){
+      vCol = mix(col, vec3(1.), .35) * (1.5 + 3. * exp(-a * .4));
+      vA = life * glitter * .95;
+      size = 4.6 + 1.6 * r;
+    } else {
+      vCol = col * (1. + 1.5 * exp(-a * .4));
+      vA = life * tail * sqrt(tail) * min(1., v * dt / 2.6) * .8;      // where the streak bunches up it is let fade, or it would blaze
+      size = 1.6 + 2.6 * tail;
+    }
+  }
   gl_Position = vec4(p.x / 960. - 1., 1. - p.y / 540., 0., 1.);
-  gl_PointSize = (2.2 + 2.2 * aSeed.y) * uRes.x / 1920.;
+  gl_PointSize = max(1., size * uRes.x / 1920.);
 }`;

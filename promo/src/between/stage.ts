@@ -39,6 +39,13 @@ export type Wall = {cells: number; flip: number; tilt: [number, number]; kal: nu
 export type Body = {mvp: number[]; sideways: [number, number, number, number]; aside: number[]; floor: number; eye: [number, number, number]; light: [number, number, number]; grow: number[]; gain: number[]; beat: number; explode: number; gather: number; solid: number; fill: number; rim: number; scan: number; turn: number; marks: [string, number, number][]};
 // The film of the campus: which frame of it, how bright, and the fireworks (a building's letter, and how many frames ago it was finished).
 export type Film = {n: number; gain: number; fire: [string, number][]};
+// The five exam areas' colours (practice/questions.js, CCHI_DOMAINS), by the letter the campus gives each one's building.
+export const AREAS: Record<string, string> = {e: '#8B7BAE', n: '#6F97AC', t: '#B5707D', s: '#BFA05E', c: '#7FA173'};
+// The same as light: brought up to full strength and a little purer, as a firework would be.
+const AREA: Record<string, [number, number, number]> = Object.fromEntries(Object.entries(AREAS).map(([k, hex]) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), top = Math.max(...c), grey = (c[0] + c[1] + c[2]) / 3;
+  return [k, c.map((x) => Math.max(0, grey + (x - grey) * 1.9) / top) as [number, number, number]];
+}));
 export type Post = {bloom: [number, number]; thr: number; ca: number; glitch: number; flash: number; fade: number; grain: number; vig: number; punch: number; shake: [number, number]};
 export type Shot = {t: number; room?: Room; tunnel?: Tunnel; flight?: Flight; title?: Title; dust?: Dust; body?: Body; film?: Film; wall?: Wall; post: Post; blur: number; samples?: number};
 
@@ -373,15 +380,15 @@ export class Stage {
     if (s.body && this.body) this.paintBody(s.body);
     if (s.title || s.dust || s.flight || s.film){ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); }
     if (s.film && this.track){
-      // fireworks over a finished building's roof: three bursts, one after the other, in its colour and gold
-      const HUES: Record<string, [number, number, number]> = {e: [0.45, 0.62, 1], t: [0.2, 0.85, 0.75], s: [1, 0.6, 0.3], n: [0.75, 0.5, 1], c: [1, 0.45, 0.62]};
+      // fireworks over a finished building's roof: three rockets, one after the other, opening in its area's colour and gold
       gl.bindVertexArray(this.points);
       for (const [k, age] of s.film.fire){
         const at = this.track.roofs[k]?.[s.film.n];
         if (!at || !at[2]) continue;
-        [[0, -150, 0, 21], [-130, -90, 7, 17], [140, -110, 14, 19]].forEach(([dx, dy, late, big], i) => {
-          this.fire.use().f('uRes', w, h).f('uT', s.t).f('uBurst', at[0] + dx, at[1] + dy, age - late, big).f('uHue', ...(HUES[k] ?? [1, 0.8, 0.5]));
-          gl.drawArrays(gl.POINTS, (k.charCodeAt(0) * 7 + i) * 1300 % (POINTS - 1300), 1300);
+        [[0, -250, 8, 34], [-170, -150, 15, 26], [185, -185, 22, 29]].forEach(([dx, dy, late, big], i) => {
+          this.fire.use().f('uRes', w, h).f('uT', s.t).f('uBurst', at[0] + dx, at[1] + dy, age - late, big).f('uFrom', at[0], at[1]).f('uHue', ...(AREA[k] ?? [1, 0.8, 0.5]))
+            .f('uKind', i === 1 ? 1 : 0, (k.charCodeAt(0) % 13) + i * 0.37);
+          gl.drawArrays(gl.POINTS, 0, 2601);       // a flash, and 260 sparks of 10 points each
         });
       }
     }

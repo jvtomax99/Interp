@@ -2,10 +2,10 @@ import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {AbsoluteFill, Audio, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import {HEART, place} from './between/anatomy';
 import {bodyJson, campusTrack} from './between/data';
-import type {BodyJson, CampusTrack} from './between/data';
+import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
-import {H, Stage, W} from './between/stage';
-import {CAMPUS, CHART, CLOCK, COSTS, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEMS, LAST, PARTS, SAY, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, bodyCam, camera, ease, eio, leftAt, lerp, namedAt, partsAt, ramp, roomAt, shotAt, sp} from './between/timeline';
+import {AREAS, H, Stage, W} from './between/stage';
+import {CAMPUS, CHART, CLOCK, COSTS, FIGURES, FLIP, FPS, GROWS, HERE, HERO, ITEMS, LAST, SAY, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, bodyCam, camera, campusAt, ease, eio, leftAt, lerp, namedAt, partsAt, ramp, roomAt, shotAt, sp} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
 // Wide, 1920 x 1080, 30 fps. An interpreter asks the Hub one word; the Hub
@@ -417,6 +417,75 @@ const BodyWords: React.FC<{f: number}> = ({f}) => {
   );
 };
 
+// ------------------------------------------------------------- the campus
+// The words over the film of the app's campus: a badge over each of the five
+// buildings, as the app hangs one there (its exam area's name and how far it
+// is built; gold, with a star and a "Finished" ribbon, once it is), the hour
+// of the day going by, and whose map it is. The areas' names are the campus
+// page's own (track.json), their colours the practice bank's.
+const GOLD = '#FFD27A', GOLD2 = '#F2A93B', NAVY = '#231A4A';
+const Star: React.FC<{size: number; fill: string}> = ({size, fill}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" style={{display: 'block'}}><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5 1.3 7.2-6.5-3.5-6.5 3.5 1.3-7.2-5.2-5 7.2-1z" fill={fill} /></svg>
+);
+const hourText = (h: number) => { const m = Math.round(h * 60) % 1440, hr = Math.floor(m / 60); return `${hr % 12 || 12}:${String(m % 60).padStart(2, '0')} ${hr < 12 ? 'am' : 'pm'}`; };
+const CampusWords: React.FC<{f: number}> = ({f}) => {
+  const track = useFile(campusTrack, 'where the roofs of the campus are');
+  if (!track) return null;
+  const n = Math.min(CAMPUS.frames - 1, Math.max(0, Math.round(f - T.campus)));
+  const now = campusAt(n);
+  const show = ease(f, T.campus + 12, T.campus + 26) * (1 - ramp(f, T.dive2 + 6, T.dive2 + 18));
+  const card = ease(f, T.campus + 4, T.campus + 18) * (1 - ramp(f, T.fly - 16, T.fly - 6));
+  const keys = Object.keys(track.names).filter((k) => track.roofs[k]?.[n]?.[2]).sort((a, b) => track.roofs[a][n][1] - track.roofs[b][n][1]);     // the far ones first: a near one lies over them
+  const finished = Object.keys(CAMPUS.finish).filter((k) => n >= CAMPUS.finish[k]).length;
+  const day = Math.min(1, Math.max(0, (now.hour - 5.2) / (21.3 - 5.2)));
+  return (
+    <>
+      {show > 0.001 ? keys.map((k) => {
+        const [x, y] = track.roofs[k][n], level = now.levels[k], done = level >= 1;
+        const steps = Math.min(8, Math.floor((n - CAMPUS.begin[k]) / 9));                      // the tenths it has gained since its first
+        const last = done ? CAMPUS.finish[k] : n >= CAMPUS.begin[k] ? CAMPUS.begin[k] + 9 * steps : -999;
+        const since = f - T.campus - last;                                                       // frames since it last went up
+        const pop = since >= 0 ? (done ? 0.55 : 0.22) * (1 - ease(since, 0, done ? 18 : 9)) : 0;
+        const ring = since >= 0 && since < (done ? 20 : 12) ? since / (done ? 20 : 12) : -1;
+        const ribbon = done ? sp(f, T.campus + CAMPUS.finish[k] + 22, 12, 180, 0.7) : 0;
+        const wide = done ? 150 : 90;
+        return (
+          <React.Fragment key={k}>
+            {ring >= 0 ? <div style={{position: 'absolute', left: x - 30 - wide * ring, top: y + 16 - 12 - wide * 0.38 * ring, width: 60 + 2 * wide * ring, height: 24 + 2 * wide * 0.38 * ring, boxSizing: 'border-box', borderRadius: '50%', border: `${done ? 5 : 3}px solid ${done ? GOLD : '#FFFFFF'}`, opacity: (1 - ring) * show}} /> : null}
+            <div style={{position: 'absolute', left: x, top: y, transform: `translate(-50%, -100%) translateY(-10px) scale(${1 + pop})`, transformOrigin: '50% 100%', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px 9px 14px', borderRadius: 99, whiteSpace: 'nowrap',
+              fontFamily: SANS, fontWeight: 800, fontSize: 25, lineHeight: '30px', letterSpacing: 0, color: done ? NAVY : '#F4F1FA', background: done ? `linear-gradient(${GOLD}, ${GOLD2})` : 'rgba(24,18,52,.84)', border: `2px solid ${done ? '#FFEDC4' : 'rgba(255,255,255,.28)'}`,
+              boxShadow: done ? `0 0 ${34 + 90 * pop}px rgba(255,196,84,${0.5 + 0.5 * pop})` : '0 6px 18px rgba(10,6,30,.4)', opacity: show}}>
+              <span style={{width: 13, height: 13, borderRadius: 7, background: AREAS[k], boxShadow: `0 0 0 2px ${done ? 'rgba(35,26,74,.45)' : 'rgba(255,255,255,.55)'}`}} />
+              <span>{track.names[k]}</span>
+              {done ? <Star size={23} fill={NAVY} /> : <span style={{color: GOLD, fontVariantNumeric: 'tabular-nums'}}>{Math.round(level * 100)}%</span>}
+            </div>
+            {ribbon > 0.01 ? <div style={{position: 'absolute', left: x, top: y - 4, transform: `translate(-50%, 0) scale(${ribbon})`, transformOrigin: '50% 0', padding: '4px 22px 5px', background: `linear-gradient(${GOLD}, ${GOLD2})`, color: NAVY, fontFamily: SANS, fontWeight: 800, fontSize: 15, lineHeight: '18px', letterSpacing: 3, textIndent: 3, textTransform: 'uppercase', whiteSpace: 'nowrap',
+              clipPath: 'polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%, 9px 50%)', opacity: show}}>Finished</div> : null}
+          </React.Fragment>
+        );
+      }) : null}
+
+      <div style={{position: 'absolute', left: 64, top: 56, width: 440, opacity: card, transform: `translateY(${(1 - card) * -24}px)`}}>
+        <div style={{padding: '16px 20px 13px', borderRadius: 14, border: '1.5px solid rgba(190,200,230,.2)', background: 'rgba(10,10,28,.86)', backdropFilter: 'blur(22px)'}}>
+          <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between'}}>
+            <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 16, letterSpacing: 3.6, color: C.faint}}>YOUR CAMPUS</span>
+            <span style={{fontFamily: MONO, fontWeight: 500, fontSize: 29, color: C.ink}}>{hourText(now.hour)}</span>
+          </div>
+          <div style={{height: 4, borderRadius: 2, background: 'rgba(190,200,230,.2)', marginTop: 11}}>
+            <div style={{height: 4, borderRadius: 2, width: `${day * 100}%`, background: day > 0.9 ? C.lilac : C.amber}} />
+          </div>
+          <div style={{display: 'flex', justifyContent: 'space-between', marginTop: 10, height: 20, fontFamily: MONO, fontSize: 15, whiteSpace: 'pre', color: C.soft}}>
+            <span>CoreCHI Practice</span>
+            <span style={{color: finished ? GOLD : C.faint}}>{finished} of 5 finished</span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{position: 'absolute', left: 56, bottom: 24, padding: '4px 10px 5px', borderRadius: 7, background: 'rgba(6,6,16,.62)', fontFamily: MONO, fontSize: 14, letterSpacing: 0.4, color: 'rgba(226,230,242,.82)', opacity: card}}>Map © OpenStreetMap contributors</div>
+    </>
+  );
+};
+
 // The pager. It says where, never who.
 const Pager: React.FC<{f: number}> = ({f}) => {
   if (f < T.pager || f > T.anyway) return null;
@@ -509,6 +578,7 @@ export const BetweenAssignments: React.FC = () => {
       <GlassWords f={f} />
       <RingWords f={f} />
       {f >= T.real - 10 && f < T.campus ? <BodyWords f={f} /> : null}
+      {f >= T.campus && f < T.fly ? <CampusWords f={f} /> : null}
       <Clock f={f} lit={lit} busy={busy} />
       <Caption f={f} lit={lit} busy={busy} />
       <Pager f={f} />

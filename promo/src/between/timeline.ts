@@ -159,7 +159,7 @@ function titleAt(f: number): Title {
 // the trunk while the parts are named, steps back for the legs, pushes into
 // the exploded view on a wider lens, and comes out again.
 const geo = (a: number, b: number, t: number) => Math.exp(lerp(Math.log(a), Math.log(b), t));
-const NAMED = {from: T.chart + 12, each: 3.1, legs: T.chart + 104};      // when the labels land: 27 of them one after another, then the three of the leg
+const NAMED = {from: T.chart + BEAT, each: BEAT / 4, legs: T.chart + 8 * BEAT};      // when the labels land: 27 of them, one on every quarter of a beat, then the three of the leg
 function bodyCamAt(f: number): BodyCam {
   const out = eio(f, T.build, T.chart - 6);                               // the pull back
   const trunk = eio(f, T.chart - 2, T.chart + 26) * (1 - eio(f, NAMED.legs - 14, NAMED.legs + 18));     // in on the trunk, and back for the legs
@@ -227,7 +227,7 @@ export const GROWS: {name: string; from: number; done: number}[] = [
   {name: 'arteries', from: BEGIN[1], done: BEGIN[1] + TAKES[1]}, {name: 'veins', from: BEGIN[2], done: BEGIN[2] + TAKES[2]}, {name: 'bones', from: BEGIN[3], done: BEGIN[3] + TAKES[3]},
   {name: 'organs', from: BEGIN[4], done: BEGIN[5] + TAKES[5]}, {name: 'nerves', from: BEGIN[9], done: BEGIN[9] + TAKES[9]}, {name: 'muscles', from: BEGIN[12], done: BEGIN[12] + TAKES[12] - 2}, {name: 'skin', from: BEGIN[13], done: BEGIN[13] + TAKES[13] - 4},
 ];
-export const namedAt = (i: number) => (i < 27 ? NAMED.from + i * NAMED.each : NAMED.legs + (i - 27) * 9);
+export const namedAt = (i: number) => (i < 27 ? NAMED.from + i * NAMED.each : NAMED.legs + (i - 27) * (BEAT / 2));
 export const PARTS = 2234;                                       // the pieces in the 3D Body (atlas/models/atlas.json)
 export const partsAt = (f: number) => Math.round(PARTS * eio(f, T.build + 2, T.build + 104));
 export function bodyCam(f: number){ const cam = bodyCamAt(f); return {...bodyView(cam), cam}; }
@@ -254,22 +254,27 @@ function bodyAt(f: number): Body {
 
 // ------------------------------------------------------------- the campus
 // The film of the app's 3D campus (between-assignments/film-campus.cjs draws it
-// from this plan, a frame of film for a frame of video). A whole day in four
-// bars, the camera coming round and down as the five buildings go up a tenth at
-// a time; night, and each one is finished on a beat, with fireworks over its
-// roof as the app does it; then down to the street and in at the front door.
+// from this plan, a frame of film for a frame of video). A whole midsummer day
+// in under four bars, the camera coming round the front of the board as the
+// five buildings go up a floor at a time; night, and each one is finished on a
+// beat, with fireworks over its roof as the app does it; then the camera drops
+// to the street and goes up the drive beside its row of lamps, into the last one.
+// The board: x from -43 to 41, z from -77 (the back) to 19 (Prospect Avenue, the front), y up.
 export const CAMPUS = {
   frames: T.fly - T.campus,
   begin: {t: 26, e: 44, s: 62, n: 80, c: 98} as Record<string, number>,          // when each building starts to go up
-  finish: {t: 195, e: 208, s: 221, n: 234, c: 247} as Record<string, number>,    // and when its last tenth lands
+  finish: {t: 195, e: 208, s: 221, n: 234, c: 247} as Record<string, number>,    // and when its last floor lands: a beat apart
+  dive: 260,                                                                       // the drop to the street begins, on the bar
 };
 const KEYS: {n: number; pos: number[]; look: number[]; fov: number}[] = [
-  {n: 0, pos: [-52, 78, 96], look: [-2, 0, -24], fov: 22},
-  {n: 78, pos: [-10, 68, 94], look: [0, 0, -22], fov: 22},
-  {n: 156, pos: [36, 42, 68], look: [2, 2, -18], fov: 26},
-  {n: 208, pos: [17, 14, 44], look: [2, 3, -10], fov: 36},
-  {n: 260, pos: [0, 3.4, 24], look: [0.6, 2.6, -8], fov: 48},
-  {n: 311, pos: [0.9, 1.7, -6.5], look: [0.9, 1.6, -14], fov: 64},
+  {n: 0, pos: [-62, 52, 86], look: [-4, 0, -26], fov: 30},              // dawn, from over the front left corner
+  {n: 78, pos: [-18, 34, 70], look: [0, 2, -18], fov: 34},              // morning, nearly square on, and closer
+  {n: 156, pos: [30, 26, 56], look: [1, 3, -16], fov: 36},              // afternoon, from the front right
+  {n: 208, pos: [20, 26, 60], look: [0, 4, -22], fov: 36},              // night: all five roofs in the picture for the fireworks
+  {n: 247, pos: [8, 20, 50], look: [1, 3, -16], fov: 38},               // the last one is finished
+  {n: 260, pos: [4, 13, 40], look: [0, 2.8, -12], fov: 42},             // and down it goes
+  {n: 280, pos: [-1.5, 4.8, 18], look: [-2.4, 2.3, -6], fov: 52},       // over Prospect Avenue, between two trees, at the mouth of the drive
+  {n: 311, pos: [-2.915, 2.155, -2.39], look: [-2.94, 2.15, -6], fov: 62},   // along the drive's row of lamps, and into the last one's light
 ];
 // A smooth line through the camera's stops (Catmull-Rom): no corner at a stop.
 const through = (v: number[][], i: number, u: number) => v[0].map((_, k) => {
@@ -277,12 +282,14 @@ const through = (v: number[][], i: number, u: number) => v[0].map((_, k) => {
   return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
 });
 export function campusAt(n: number){
+  // the drop gathers speed all the way in: it leaves at half its average speed and arrives at half as much again
+  const v = Math.min(1, Math.max(0, (n - CAMPUS.dive) / (CAMPUS.frames - 1 - CAMPUS.dive)));
+  const m = n <= CAMPUS.dive ? Math.max(0, n) : CAMPUS.dive + (CAMPUS.frames - 1 - CAMPUS.dive) * (0.5 * v + 0.5 * v * v);
   const last = KEYS.length - 2;
-  let i = 0; while (i < last && n >= KEYS[i + 1].n) i++;
-  let u = Math.min(1, Math.max(0, (n - KEYS[i].n) / (KEYS[i + 1].n - KEYS[i].n)));
-  if (i === last) u = Math.pow(u, 2.2);                              // the dive gathers speed all the way in
+  let i = 0; while (i < last && m >= KEYS[i + 1].n) i++;
+  const u = Math.min(1, Math.max(0, (m - KEYS[i].n) / (KEYS[i + 1].n - KEYS[i].n)));
   const pos = through(KEYS.map((k) => k.pos), i, u), look = through(KEYS.map((k) => k.look), i, u);
-  const day = Math.min(1, n / 196);
+  const day = Math.min(1, Math.max(0, n) / 196);
   const levels: Record<string, number> = {};
   for (const k in CAMPUS.begin) levels[k] = n >= CAMPUS.finish[k] ? 1 : Math.min(0.9, Math.max(0, Math.floor((n - CAMPUS.begin[k]) / 9 + 1)) / 10);
   return {
@@ -294,7 +301,7 @@ export function campusAt(n: number){
 }
 function filmAt(f: number): Film {
   const n = Math.min(CAMPUS.frames - 1, Math.max(0, Math.round(f - T.campus)));
-  return {n, gain: 1, fire: Object.keys(CAMPUS.finish).map((k) => [k, n - CAMPUS.finish[k]] as [string, number]).filter((x) => x[1] >= 0 && x[1] < 62)};
+  return {n, gain: 1, fire: Object.keys(CAMPUS.finish).map((k) => [k, f - T.campus - CAMPUS.finish[k]] as [string, number]).filter((x) => x[1] >= 0 && x[1] < 94)};
 }
 
 // ---------------------------------------------------- the dust, twice
@@ -469,7 +476,8 @@ export const SAY: Said[] = [
   {at: T.campus + 8, until: T.campus + 58, who: 'hub', text: 'Now, your campus.'},
   {at: T.campus + 62, until: T.campus + 124, who: 'hub', text: 'It grows as you practice.'},
   {at: T.campus + 130, until: T.campus + 186, who: 'you', text: 'I really have to go', typed: true},
-  {at: T.campus + 190, until: T.dive2 + 20, who: 'hub', text: 'Almost there.'},
+  {at: T.campus + 190, until: T.campus + 247, who: 'hub', text: 'Almost there.'},
+  {at: T.campus + 251, until: T.dive2 + 22, who: 'hub', text: 'There.'},
   {at: T.fly + 16, until: T.fly + 90, who: 'you', text: 'you could have just said poisoned', typed: true},
   {at: T.fly + 94, until: T.into + 6, who: 'hub', text: 'I did.'},
   {at: T.wall + 12, until: T.steps[1] + 4, who: 'you', text: 'I asked for ONE word', typed: true},
