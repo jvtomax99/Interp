@@ -13,7 +13,7 @@ Interpreter Hub.
 
 `promo/between-assignments/SCRIPT.md` is the whole brief and the only place to look: his
 decisions in his words, the script, which file holds what, how every part is built and
-measured, the open questions ("To settle with Jose") and all thirteen rounds.
+measured, the open questions ("To settle with Jose") and all fourteen rounds.
 
 ## Where it stands
 
@@ -29,13 +29,17 @@ measured, the open questions ("To settle with Jose") and all thirteen rounds.
   him on 2026-12-12: the short cut, now 61.6 seconds, opens on a two-second flash of four of its
   biggest moments, and the terminal and the list play faster, so "No." lands at 12.2 seconds
   instead of 18.1. From "No." on it is round 12, picture and sound
-  (`promo/out/between-assignments-60-round13.mp4` is the current short cut).
-- The long cut (88 seconds) has the same changes in its code and has not been drawn since round
+  (`promo/out/between-assignments-60-round13.mp4`).
+- He then asked for "something creative" and picked "A post-credits gag". Round 14 went to him
+  the same day: after the end card goes black, the Hub types "One more: actualmente is curr" and
+  the pager cuts him off ("Emergency Department. Still."). The short cut runs 65.1 seconds
+  (`promo/out/between-assignments-60-round14.mp4` is the current short cut).
+- The long cut (91.8 seconds since the gag) has the same changes in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Waiting on Jose's word on round 13 (the faster start). Ask what he wants before doing anything
+Waiting on Jose's word on round 14 (the post-credits gag). Ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 

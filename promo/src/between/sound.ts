@@ -33,7 +33,7 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {dice} from './shapes';
-import {BAR, BEAT, BEEPS, BRAIN_LINE, CAMPUS, CHART, FIGURES, FLIP, FPS, GROWS, LAST, LONG, SHORT, T, TERMINAL, TICK, TYPING, campusAt, namedAt, wordAt} from './timeline';
+import {BAR, BEAT, BEEPS, BRAIN_LINE, CAMPUS, CHART, FIGURES, FLIP, FPS, GROWS, LAST, LONG, SHORT, STING, T, TERMINAL, TICK, TYPING, campusAt, namedAt, wordAt} from './timeline';
 import type {Said} from './timeline';
 
 const cut = process.env.BETWEEN_CUT === '60' ? SHORT : LONG;      // which length of the video this is the sound of
@@ -1011,7 +1011,7 @@ boom(T.pager, 0.7, 0.45); slam(T.pager, 0.6); thump(T.pager, 0.9); thump(T.pager
 
 // Anyway. One note, then the calm of the end card, the tick, and the last word.
 bell(T.anyway, 62, 0.9, 0, 2); bell(T.anyway, 69, 0.5, 0.2, 2);
-pad(T.card, T.end - 24, [50, 57, 64, 66], 0.8, {attack: 1.1, release: 0.9, cut: [700, 1500]});
+pad(T.card, T.close - 24, [50, 57, 64, 66], 0.8, {attack: 1.1, release: 0.9, cut: [700, 1500]});
 bass(T.card + 4, 38, 90, 0.7);
 bell(T.tick, 81, 1, -0.2); bell(T.tick + 2, 86, 0.8, 0.2);
 for (let k = 0; k < 16; k++) pluck(T.tick + 2 + die() * 16, [86, 88, 90, 93, 95, 98][Math.floor(die() * 6)], 0.28, die() * 1.8 - 0.9, 12, 0.5);   // confetti
@@ -1041,10 +1041,19 @@ if (cut.tease){
   all.forEach((m, i) => { for (const ch of ['l', 'r'] as const) for (let k = OPEN - F; k < N; k++) m[ch][k] = before[i][ch][k] + (m[ch][k] - before[i][ch][k]) * Math.max(0, (OPEN - k) / F); });
 }
 
+// After the end card: black, then the Hub's keys as he sneaks one more in, and the pager again, cut off mid-beep on
+// the frame the picture cuts to black (DONE, below). Both cuts play it alike, so their dice meet here.
+step('the sting');
+typing(STING, 0.5, 1);
+for (const b of BEEPS.slice(0, 5)) beep(T.still + b, 98, 0.1, 1);              // the fifth starts 0.6 frames before the cut
+buzz(T.still + 15, T.still + 23);
+boom(T.still, 0.7, 0.45); slam(T.still, 0.6); thump(T.still, 0.9); thump(T.still + 1, 0.5, true);
+
 if (COUNTING){ process.stdout.write(JSON.stringify(places)); process.exit(0); }      // the run that only counts rolls stops here
 
 // ---------------------------------------------------------------- the room
 const CUT = at(T.black);        // the cut to black: everything still ringing stops here
+const QUIET = at(T.close + 12), DONE = at(T.done);      // the end card gone to black (the room forgets it), and the last cut
 
 // Reverb: eight echoing delays and four smearing ones a side (the well-known Freeverb layout).
 function reverb(x: Float32Array, spread: number){
@@ -1053,7 +1062,7 @@ function reverb(x: Float32Array, spread: number){
   const alls = [556, 441, 341, 225].map((d) => ({buf: new Float32Array(Math.round((d + spread) * k)), i: 0}));
   const feedback = 0.86, damp = 0.28;
   for (let n = 0; n < N; n++){
-    if (n === CUT || n === OPEN){ for (const c of combs){ c.buf.fill(0); c.low = 0; } for (const a of alls) a.buf.fill(0); }
+    if (n === CUT || n === OPEN || n === QUIET){ for (const c of combs){ c.buf.fill(0); c.low = 0; } for (const a of alls) a.buf.fill(0); }
     const input = x[n] * 0.015; let s = 0;
     for (const c of combs){
       const y = c.buf[c.i]; s += y;
@@ -1075,7 +1084,7 @@ function reverb(x: Float32Array, spread: number){
 function bounce(x: Mix, frames: number){
   const d = sec(frames / FPS), a = new Float32Array(N), b = new Float32Array(N); let dull = 0;      // (a length, not a moment of the long cut)
   for (let n = 0; n < N; n++){
-    if (n === CUT || n === OPEN){ a.fill(0, Math.max(0, n - d), n); b.fill(0, Math.max(0, n - d), n); dull = 0; }
+    if (n === CUT || n === OPEN || n === QUIET){ a.fill(0, Math.max(0, n - d), n); b.fill(0, Math.max(0, n - d), n); dull = 0; }
     const backA = n >= d ? a[n - d] : 0, backB = n >= d ? b[n - d] : 0;
     dull += 0.4 * (backB - dull);
     a[n] = (x.l[n] + x.r[n]) * 0.7 + dull * 0.45;
@@ -1185,6 +1194,9 @@ if (BED){
   for (let n = g1, stop = at(T.pager); n < stop; n++){ out.l[n] = 0; out.r[n] = 0; }
 }
 
+// The end card's sound goes with its picture, black is silent until the Hub's first key, and the last cut is dead.
+const CLOSE = at(T.close), MORE = at(T.more);
+const after = (n: number) => (n < CLOSE ? 1 : n < QUIET ? 1 - (n - CLOSE) / (QUIET - CLOSE) : n < MORE ? 0 : n < DONE - sec(0.003) ? 1 : Math.max(0, (DONE - n) / sec(0.003)));
 let held = 0, rounded = 0, most = 0, mostAt = 0;      // how many samples the limiter turned down by more than a decibel, how many were rounded off after it, and the biggest peak that came to it
 // Finishing: nothing below hearing; a limiter; rounding off; a fade at each end; one overall level.
 // Two things keep a hit inside what a file can hold, and each does the part it is good at. Rounding off (clean up to
@@ -1196,7 +1208,7 @@ let held = 0, rounded = 0, most = 0, mostAt = 0;      // how many samples the li
 {
   // (A cut that starts on a hit: its first tenth of a second is a decibel lower, rising to full, or the phone's
   // sound format overshoots on its first sample. Measured 2026-12-12: +0.3 dB over without it, -0.2 dB under with it.)
-  const fadeIn = sec(cut.tease ? 0.002 : 0.05), onset = cut.tease ? sec(0.1) : 0, fadeOut = sec(1.1), level = Number(process.argv[3] ?? 1), CEILING = 1.5, AHEAD = sec(0.005), LET_GO = 1 - Math.exp(-1 / (0.1 * SR));
+  const fadeIn = sec(cut.tease ? 0.002 : 0.05), onset = cut.tease ? sec(0.1) : 0, fadeOut = sec(0.01), level = Number(process.argv[3] ?? 1), CEILING = 1.5, AHEAD = sec(0.005), LET_GO = 1 - Math.exp(-1 / (0.1 * SR));
   for (const ch of [out.l, out.r]){
     let lo = 0;
     for (let n = 0; n < N; n++){
@@ -1239,7 +1251,7 @@ let held = 0, rounded = 0, most = 0, mostAt = 0;      // how many samples the li
     for (const ch of [out.l, out.r]){
       let v = ch[n] * gain;
       if (Math.abs(v) > 0.5){ v = Math.sign(v) * (0.5 + 0.38 * Math.tanh((Math.abs(v) - 0.5) / 0.38)); rounded++; }
-      ch[n] = v * Math.min(1, n / fadeIn, (N - n) / fadeOut) * (n < onset ? 0.89 + (0.11 * n) / onset : 1);
+      ch[n] = v * Math.min(1, n / fadeIn, (N - n) / fadeOut) * (n < onset ? 0.89 + (0.11 * n) / onset : 1) * after(n);
     }
   }
 }

@@ -42,14 +42,18 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   before-and-after reel). The short cut's sound is round 12's: `out/between-assignments-60-round12.mp4`.
 - **Then (2026-12-12):** stop here. The short cut with the made sounds is the finished video;
   the long cut stays as it is unless he asks again. (Picked on a button.)
-- **Then, the same day:** "We need it to be even more exciting." Asked where, he picked "A faster
+- **After round 13 (2026-12-12):** "Let's do something creative." Asked what kind, he picked "A
+  post-credits gag" on a button: after the end card the Hub sneaks back for one more False Friend
+  and the pager cuts him off, about 3 seconds, no credits. Round 14 below. Both cuts have it in
+  their code; only the short one was drawn.
+- **Before that, the same day:** "We need it to be even more exciting." Asked where, he picked "A faster
   start" on a button: open on a two-second flash of the city and the finale, then trim the typing
   so the first hit comes sooner, because the first quarter is the slow part and where people
   decide whether to keep watching. Round 13 below. The short cut only.
 
 ## What it is
 
-Two lengths, written in code: 88 seconds (2,649 frames), and a shorter cut of the same picture
+Two lengths, written in code: 91.8 seconds (2,754 frames since round 14's gag; 88 before), and a shorter cut of the same picture
 (2,025 frames, 67.5 seconds; the files still call it the 60-second cut, which it was until Dr.
 Smiley and his brain joined it; "The 60-second cut", below). The picture is drawn by code from
 the app's own things: its false friends, its 3D Body (the anatomy the 3D Body tool shows), Dr.
@@ -157,6 +161,7 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
 | 79 to 82 | The pager. | PAGER · INTERPRETER NEEDED / Emergency Department. Now. |
 | 82 to 83 | Black. | *Anyway.* |
 | 83 to 88 | The end card. A box ticks itself, with confetti. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING / intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
+| 88 to 92 | After the credits (round 14). The end card fades to black like an ending, and stays black for a second. Then the Hub types one more where "Poisoned." was, and the pager slams back in on the last letter he gets to; the picture and the sound cut to black mid-beep. | `• One more: actualmente is curr` / PAGER · INTERPRETER NEEDED / Emergency Department. Still. |
 
 **The clock.** It starts at 4:00, runs in real time and is charged for every stunt: 161 seconds
 of charges over 69 seconds of running, so it has 10 seconds left when the finale takes the rest.
@@ -289,7 +294,7 @@ the build if one of this cut's big moments is off a bar line, if its clock is no
 | 47.6 to 51.1 | The glossary as a city. | At double speed: two bars instead of four. |
 | 51.1 to 52.8 | The wall. | At double speed: one bar, a step back on each beat. |
 | 52.8 to 57.6 | The kaleidoscope, the finale, the break-up. | The same frames. |
-| 57.6 to 67.5 | Black, the pager, "Anyway.", the end card. | The same frames. |
+| 57.6 to 67.5 | Black, the pager, "Anyway.", the end card (and since round 14 the gag after it, to 71). | The same frames. |
 
 **Its lines.** The three up to "No." are the long cut's. After it, 20 of the long cut's 26:
 `• Watch this.` / `> is that a heart?` / `• Corazón. In 3D.` / `• Too cute.` / `• It comes with a
@@ -719,8 +724,8 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - Dr. Smiley (round 11). He was taken out in round 3 and is back for two bars because Jose asked
   for him. If he drags the look down again, the brain can stay without him: the chart's white
   flash would open on the brain instead, and the two lines that set up the double-tap would go.
-- The short cut's length. It is 61.6 seconds since round 13 (67.5 before it). Back to 60 means
-  taking one more bar out somewhere (a bar is 1.7 seconds).
+- The short cut's length. It is 65.1 seconds since round 14 (61.6 in round 13, 67.5 before it),
+  3.5 of them the gag after the end card.
 - How soon "No." should land (round 13). It is at 12.2 seconds; the option he picked said about
   8. Sooner means the list's four words, or his "perfect, thanks", on screen for less time than it
   takes to read them.
@@ -849,3 +854,16 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    is a decibel lower now, rising to full, and the join writes the sound at 320k instead of 256k
    (it peaks 0.6 dB under). Four pieces drawn, 143 seconds; the flash once more (111) after its
    first stills caught his name half written. To Jose 2026-12-12.
+14. A post-credits gag, which he picked when he asked for "something creative". The end card
+   fades to black over 12 frames and its sound with it; black and silence for about a second;
+   then the Hub types "One more: actualmente is curr" in the end card's column where "Poisoned."
+   was (actualmente, currently, not actually: from the app's own False Friends list), and on the
+   frame of his last letter the pager drops in again, the same card, beeps, rattle and hit, now
+   reading "Emergency Department. Still." Thirty frames later everything cuts to black on the
+   fifth beep. 3.5 seconds; the short cut runs 65.1 (1,953 frames). The timeline has new beats
+   after the end card (`close`, `more`, `still`, `done`, `end`) and `STING`, the Hub's line; the
+   pager draws both pages. The sound picks its dice up at the gag in both cuts (`step('the
+   sting')`), the room forgets the end card when it has gone, and the file no longer fades over its
+   last second (the gag's cut is dead). Both cuts' sound is the same as before to the sample up to
+   the second before the end card closes, where the old fade-out began. Only the last piece was
+   drawn again, 36 seconds; its end card frames match round 13's. To Jose 2026-12-12.

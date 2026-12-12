@@ -5,7 +5,7 @@ import {bodyJson, brainTrack, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
 import {AREAS, H, Stage, W, smileyPlace} from './between/stage';
-import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, PACE, PARTS, SHORT, SPIN, T, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
+import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, PACE, PARTS, SHORT, SPIN, STING, T, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
 import type {Cut} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
@@ -630,12 +630,14 @@ const CampusWords: React.FC<{f: number}> = ({f}) => {
 
 // The pager. It says where, never who. It fills most of the picture, two beams of red go round behind it as on an
 // alarm's beacon, and the whole frame flushes red on every beep (the sound plays the same beeps).
+// It goes off twice: after the cut to black, and once more after the end card, where it is cut off mid-beep.
 const Pager: React.FC<{f: number}> = ({f}) => {
-  if (f < T.pager || f > T.anyway) return null;
-  const k = f - T.pager;
-  const drop = sp(f, T.pager, 10, 200, 0.8);
+  const again = f >= T.still;
+  if (again ? f >= T.done : f < T.pager || f > T.anyway) return null;
+  const at = again ? T.still : T.pager, k = f - at;
+  const drop = sp(f, at, 10, 200, 0.8);
   const shake = Math.sin(k * 2.3) * 16 * Math.exp(-k / 5);
-  const out = ease(f, T.anyway - 18, T.anyway - 6);
+  const out = again ? 0 : ease(f, T.anyway - 18, T.anyway - 6);
   const beep = BEEPS.reduce((a, b) => Math.max(a, k >= b ? Math.exp(-(k - b) / 2.4) : 0), 0);
   const glow = 0.6 + 0.4 * beep, beam = 'rgba(255,40,54,.5)', none = 'rgba(255,40,54,0)';
   return (
@@ -651,7 +653,7 @@ const Pager: React.FC<{f: number}> = ({f}) => {
           </div>
           <div>
             <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 24, letterSpacing: 8, color: 'rgba(255,170,170,.92)', whiteSpace: 'nowrap'}}>PAGER · INTERPRETER NEEDED</div>
-            <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 112, lineHeight: '100px', letterSpacing: 0.5, textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#FFF2F2', marginTop: 12, textShadow: '0 0 44px rgba(255,90,95,.6)'}}>Emergency Department. Now.</div>
+            <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 112, lineHeight: '100px', letterSpacing: 0.5, textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#FFF2F2', marginTop: 12, textShadow: '0 0 44px rgba(255,90,95,.6)'}}>{again ? 'Emergency Department. Still.' : 'Emergency Department. Now.'}</div>
           </div>
         </div>
       </div>
@@ -679,7 +681,8 @@ const Confetti: React.FC<{f: number; x: number; y: number}> = ({f, x, y}) => {
 };
 const END = {left: 540, name: 180, sub: 480, row: 554, last: 716};      // the end card's column, and where each of its rows begins
 const EndCard: React.FC<{f: number}> = ({f}) => {
-  if (f < T.anyway) return null;
+  if (f < T.anyway || f >= T.close + 12) return null;
+  const gone = f >= T.close ? ease(f, T.close, T.close + 12) : 0;      // it goes to black like an ending
   const any = ease(f, T.anyway, T.anyway + 9) * (1 - ease(f, T.card - 16, T.card - 5));
   const title = ease(f, T.card, T.card + 26);
   const sub = ease(f, T.card + 16, T.card + 34);
@@ -691,7 +694,7 @@ const EndCard: React.FC<{f: number}> = ({f}) => {
   const name: React.CSSProperties = {position: 'absolute', left: 0, right: 0, top: END.name, textAlign: 'center', whiteSpace: 'nowrap', fontFamily: SERIF, fontWeight: 400, fontVariationSettings: DISPLAY, fontSize: 236, letterSpacing: lerp(6, -3, title), lineHeight: 1.1};
   const hub: React.CSSProperties = {fontStyle: 'italic', fontVariationSettings: DISPLAY + ", 'WONK' 1"};
   return (
-    <>
+    <div style={{position: 'absolute', inset: 0, opacity: gone ? 1 - gone : undefined}}>
       <div style={{position: 'absolute', left: 0, right: 0, top: 440, textAlign: 'center', ...VOICE, fontVariationSettings: DISPLAY + ", 'WONK' 1", fontSize: 184, lineHeight: 1, letterSpacing: -2, color: C.ink, opacity: any, transform: `translateY(${(1 - Math.min(1, any)) * 10}px)`}}>Anyway.</div>
       {f >= T.card ? (
         <>
@@ -717,7 +720,17 @@ const EndCard: React.FC<{f: number}> = ({f}) => {
           </div>
         </>
       ) : null}
-    </>
+    </div>
+  );
+};
+
+// After the end card: the Hub's one more, in the end card's column where "Poisoned." was, cut off by the pager.
+const Sting: React.FC<{f: number}> = ({f}) => {
+  if (f < T.close + 12 || f >= T.done) return null;
+  return (
+    <div style={{position: 'absolute', left: END.left, top: END.last + 76, height: 76, display: 'flex', alignItems: 'center'}}>
+      <Line who="hub" text={STING.text} start={STING.at} f={f} typed size={40} rate={STING.rate} voice />
+    </div>
   );
 };
 
@@ -753,6 +766,7 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
       <Clock f={f} g={g} cut={cut} lit={lit} busy={busy} bars={bars} />
       <Caption g={g} cut={cut} lit={lit} busy={busy} bars={bars} wash={wash} />
       <EndCard f={f} />
+      <Sting f={f} />
     </AbsoluteFill>
   );
 };

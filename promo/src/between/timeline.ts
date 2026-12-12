@@ -51,7 +51,9 @@ export const T = {
   fly: 1896, into: 2078, wall: 2104,
   steps: [2130, 2156, 2182], kal: 2208, finale: 2260, glitch: 2325, black: 2351,
   // the pager
-  pager: 2369, anyway: 2445, card: 2491, tick: 2527, again: 2561, last: 2595, end: 2649,
+  pager: 2369, anyway: 2445, card: 2491, tick: 2527, again: 2561, last: 2595, close: 2649,
+  // after the end card: black, the Hub sneaks back for one more, the pager again ("Still."), and the cut
+  more: 2689, still: 2718, done: 2748, end: 2754,
 };
 // The picture's own clock (the shaders' time, the dice of each knock) is counted so that "No." is its frame 700,
 // where "No." stood when the pieces after it were first drawn. A change to the opening's length then leaves every
@@ -612,8 +614,12 @@ export const SAY: Said[] = [
 ];
 export const LAST: Said[] = [
   {at: T.again, until: T.last - 4, who: 'you', text: 'again, but shorter', typed: true},
-  {at: T.last, until: T.end, who: 'hub', text: 'Poisoned.'},
+  {at: T.last, until: T.close, who: 'hub', text: 'Poisoned.'},
 ];
+// After the end card has gone to black, the Hub types one more false friend where "Poisoned." was (from the app's own
+// list: actualmente is currently, not actually), and the pager cuts him off on the last letter it gets to.
+export const STING: Said = {at: T.more, until: T.still, who: 'hub', text: 'One more: actualmente is curr', typed: true, rate: 1};
+if (T.more + STING.text.length / STING.rate! !== T.still) throw new Error('the pager has to come back on the frame the Hub types his last letter');
 
 // ------------------------------------------------------------ the clock
 // Time left to the next assignment. It runs in real time, and every stunt
@@ -728,7 +734,7 @@ const CUT60 = edit([
   {from: T.campus, to: T.campus + 2 * BAR, speed: 2},                // the campus's day in one bar
   {from: T.campus + 2 * BAR, to: T.fly, speed: 1},                   // its night and the drive: as they are
   {from: T.fly, to: T.kal, speed: 2},                                // the city in two bars, the wall in one
-  {from: T.kal, to: T.end, speed: 1},                                // the kaleidoscope, the finale, the pager, the end card: as they are
+  {from: T.kal, to: T.end, speed: 1},                                // the kaleidoscope, the finale, the pager, the end card and what comes after it: as they are
 ], TEASE);
 const o = (f: number) => Math.round(CUT60.own(f));
 for (const k of [T.no, T.title, T.sweep, T.burst, T.build, T.chart, T.face, T.brain, T.campus, T.fly, T.wall, T.kal, T.finale])
