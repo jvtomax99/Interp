@@ -12,6 +12,12 @@
 // begins at: before it, the music written here still plays. BETWEEN_ONLY=music
 // in the environment writes the music below by itself.
 //
+// BETWEEN_SFX=<folder> plays the sound effects made by a model (ElevenLabs,
+// 2026-12-12) in place of their coded twins, where the folder has them
+// ("made sounds", below). Without it the sound is what arithmetic makes, the
+// same to the sample as before they existed. BETWEEN_ONLY=<effect> (boom,
+// whoosh, crash, ...) writes that effect by itself, to measure it.
+//
 // BETWEEN_CUT=60 in the environment makes the sound of the 60-second cut
 // instead (the timeline's SHORT). Everything below is still placed by the long
 // cut's frames: `at` puts each sound where its moment falls in the cut being
@@ -69,6 +75,9 @@ function step(place: string){
 const BED = process.argv[4];                                   // a music bed to play instead of the music written here
 const BED_FROM = Number(process.argv[6] ?? 0);                 // the frame it comes in at: the music written here plays until then
 const ALONE = process.env.BETWEEN_ONLY === 'music';            // or: write this music by itself, with no effects over it
+const SOLO = ALONE ? '' : process.env.BETWEEN_ONLY ?? '';      // or one effect by itself (its name, as `tagged` gives it), to measure it
+let playing = '';                                              // the effect whose sounds are being written ('' for the music and the rest)
+let mute = false;                                              // roll a sound's dice and write nothing: a made sound is playing in its place
 let inMusic = false;
 
 type Mix = {l: Float32Array; r: Float32Array};
@@ -79,13 +88,14 @@ type Sends = {dry?: number; room?: number; echo?: number};
 // One sound: `fn` gives its value sample by sample; `pan` is -1 (left) to 1.
 function voice(start: number, len: number, pan: number, to: Sends, fn: (i: number, t: number) => number){
   if (ALONE && !inMusic) return;
+  if (SOLO && playing !== SOLO) return;
   const a = ((Math.max(-1, Math.min(1, pan)) + 1) * Math.PI) / 4, gl = Math.cos(a), gr = Math.sin(a);
   const d = to.dry ?? 1, w = to.room ?? 0, e = to.echo ?? 0, echo = start < at(T.dive) ? echoSlow : echoFast;
   for (let i = 0; i < len; i++){
     const k = start + i;
     if (k >= N) break;
     const v = fn(i, i / SR);
-    if (k < 0) continue;
+    if (k < 0 || mute) continue;
     if (d){ dry.l[k] += v * gl * d; dry.r[k] += v * gr * d; }
     if (w){ room.l[k] += v * gl * w; room.r[k] += v * gr * w; }
     if (e){ echo.l[k] += v * gl * e; echo.r[k] += v * gr * e; }
@@ -240,8 +250,9 @@ function clap(frame: number, gain = 1){
 // Moving air: noise through a filter whose pitch slides from one place to another. Two things make it sound like
 // something going past and not like a hiss: a short echo of itself whose delay slides (`jet`: the hollow sweep of a
 // plane overhead), and a second lot of air heard only at the sides, so it is as wide as the picture.
-function whoosh(from: number, to: number, o: {f: [number, number]; gain?: number; peak?: number; pan?: [number, number]; q?: number; room?: number; wobble?: number; jet?: number}){
+function codedWhoosh(from: number, to: number, o: {f: [number, number]; gain?: number; peak?: number; pan?: [number, number]; q?: number; room?: number; wobble?: number; jet?: number}){
   if (ALONE && !inMusic) return;
+  if (SOLO && playing !== SOLO) return;
   const kept = span(from, to); if (!kept) return; [from, to] = kept;
   const start = at(from), len = at(to) - start, peak = o.peak ?? 0.7, q = o.q ?? 0.8, pan = o.pan ?? [0, 0], fade = sec(0.004), jet = o.jet ?? 0.5;
   const line = new Float32Array(512);
@@ -257,7 +268,7 @@ function whoosh(from: number, to: number, o: {f: [number, number]; gain?: number
     line[w] = bp;
     const d = 26 + 200 * (0.5 + 0.5 * Math.cos(Math.PI * x)), d0 = Math.floor(d), back = line[(w - d0) & 511] * (1 - (d - d0)) + line[(w - d0 - 1) & 511] * (d - d0);
     w = (w + 1) & 511;
-    if (k < 0 || k >= N) continue;
+    if (k < 0 || k >= N || mute) continue;
     const env = (x < peak ? Math.pow(x / peak, 2) : Math.pow((1 - x) / (1 - peak + 1e-6), 1.5)) * Math.min(1, (len - i) / fade) * 0.16 * (o.gain ?? 1);
     const a = ((lerp(pan[0], pan[1], x) + 1) * Math.PI) / 4, v = (bp + jet * back) * env * (1 - 0.25 * jet), side = bp2 * env * 0.42, wet = o.room ?? 0.35;
     dry.l[k] += v * Math.cos(a) + side; dry.r[k] += v * Math.sin(a) - side;
@@ -275,7 +286,7 @@ function impact(frame: number, gain = 1){
     return ((Math.sin(ph) + 0.4 * Math.sin(2 * ph) * Math.exp(-t * 5)) * Math.exp(-t * 3.4) * 0.5 + z * Math.exp(-t * 5.5) * 1.5) * rise(t, 0.003) * 0.42 * gain;
   });
 }
-function crash(frame: number, gain = 1){
+function codedCrash(frame: number, gain = 1){
   if (gone(frame)) return;
   let last = 0;
   voice(at(frame), sec(1.6), 0, {dry: 1, room: 0.6}, (_, t) => { const n = white(), v = n - last * 0.85; last = n; return v * rise(t, 0.002) * Math.exp(-t * 3.6) * 0.035 * gain; });
@@ -287,7 +298,7 @@ function crash(frame: number, gain = 1){
 // that hangs in the room afterwards. `long` stretches what rings on: 1 for a hit with space after it, less for one in a
 // crowd. The lowest note is kept in check: it is what a limiter hears most and a phone hears least, and too much of it
 // turns the rest of the hit down.
-function boom(frame: number, gain = 1, long = 1){
+function codedBoom(frame: number, gain = 1, long = 1){
   if (gone(frame)) return;
   const start = at(frame);
   voice(start, sec(2.4 * long), 0, {dry: 1, room: 0.3}, (_, t) => {
@@ -315,7 +326,7 @@ function boom(frame: number, gain = 1, long = 1){
 
 // A wall of low brass, the trailer's "braam": saw waves on a note, on the octave under it and on its fifth, a hair
 // apart, driven hard, through a filter that snaps open and closes slowly. It sags a little in pitch as it dies.
-function braam(frame: number, note: number, seconds: number, gain = 1){
+function codedBraam(frame: number, note: number, seconds: number, gain = 1){
   if (gone(frame)) return;
   const start = at(frame), all = seconds * 1.5;
   for (const [off, pan, level] of [[-12.07, -0.5, 0.9], [-11.93, 0.5, 0.9], [0.06, -0.3, 1], [-0.06, 0.3, 1], [7.02, 0, 0.45], [12, 0, 0.3]] as const){
@@ -331,7 +342,7 @@ function braam(frame: number, note: number, seconds: number, gain = 1){
 }
 
 // A shimmer: dozens of tiny high notes from a chord, scattered across the picture, more of them early than late.
-function sparkle(from: number, to: number, notes: number[], gain = 1, count = 36){
+function codedSparkle(from: number, to: number, notes: number[], gain = 1, count = 36){
   const kept = span(from, to); if (!kept) return; [from, to] = kept;
   for (let k = 0; k < count; k++){
     const f = hz(notes[Math.floor(die() * notes.length)] + 12 * Math.floor(die() * 2)), when = Math.round(lerp(at(from), at(to), Math.pow(die(), 1.4))), pan = die() * 1.8 - 0.9, loud = 0.4 + die() * 0.6;
@@ -340,13 +351,13 @@ function sparkle(from: number, to: number, notes: number[], gain = 1, count = 36
 }
 
 // A party popper: the crack, the puff of air, and then paper coming down on both sides, its hiss coming and going as the pieces turn over.
-function popper(frame: number, gain = 1){
+function codedPopper(frame: number, gain = 1, crack = true){
   if (gone(frame)) return;
   let last = 0, z = 0;
-  voice(at(frame), sec(0.16), 0, {dry: 1, room: 0.5}, (_, t) => {
+  (crack ? run : hush)(() => voice(at(frame), sec(0.16), 0, {dry: 1, room: 0.5}, (_, t) => {
     const n = white(), hp = n - last; last = n; z += 0.2 * (n - z);
     return (hp * Math.exp(-t * 130) * 0.5 + z * Math.exp(-t * 38) * 0.9 + Math.sin(TAU * (150 * t + (220 * (1 - Math.exp(-t * 60))) / 60)) * Math.exp(-t * 40) * 0.6) * 0.2 * gain;
-  });
+  }));
   for (const side of [-0.7, 0.7]){
     let low = 0, flap = 0, next = 0, target = 0;
     voice(at(frame) + sec(0.05), sec(1.3), side, {dry: 1, room: 0.3}, (i, t) => {
@@ -359,7 +370,7 @@ function popper(frame: number, gain = 1){
 }
 
 // The black bars of the cinema screen closing in: a slide, and a clunk as they stop.
-function shutter(from: number, to: number, gain = 1){
+function codedShutter(from: number, to: number, gain = 1){
   const kept = span(from, to); if (!kept) return; [from, to] = kept;
   const start = at(from), len = at(to) - start; let lp = 0, bp = 0;
   voice(start, len, 0, {dry: 1, room: 0.3}, (i) => {
@@ -396,7 +407,7 @@ function thump(frame: number, gain = 1, second = false){
 }
 
 // A tone that climbs, trembling faster as it goes.
-function climb(from: number, to: number, n0: number, n1: number, gain = 1){
+function codedClimb(from: number, to: number, n0: number, n1: number, gain = 1){
   const kept = span(from, to); if (!kept) return; [from, to] = kept;
   const start = at(from), len = at(to) - start; let ph = 0, wob = 0;
   voice(start, len, 0, {dry: 1, room: 0.5}, (i) => {
@@ -428,7 +439,7 @@ function beep(frame: number, note: number, seconds: number, gain = 1){
   });
 }
 // And its motor, rattling on whatever it was left on: a low buzz in short pulses, each with a clack.
-function buzz(from: number, to: number, gain = 1){
+function codedBuzz(from: number, to: number, gain = 1){
   const kept = span(from, to); if (!kept) return; [from, to] = kept;
   const start = at(from), len = at(to) - start, g = 2 * Math.sin((Math.PI * 1500) / SR); let lp = 0, bp = 0;
   voice(start, len, 0, {dry: 1, room: 0.25}, (i, t) => {
@@ -440,17 +451,208 @@ function buzz(from: number, to: number, gain = 1){
 }
 
 // A firework opening: a thud with air in it, crackle, and a few high sparks.
-function firework(frame: number, gain = 1, pan = 0){
+function codedFirework(frame: number, gain = 1, pan = 0, crackle = true){
   if (gone(frame)) return;
   let z = 0;
-  voice(at(frame), sec(0.5), pan, {dry: 1, room: 0.6}, (_, t) => {
-    const ph = TAU * (70 * t + (90 * (1 - Math.exp(-t * 30))) / 30);
-    z += 0.3 * (white() - z);
-    return (Math.sin(ph) * Math.exp(-t * 16) * 0.5 + z * Math.exp(-t * 20) * 0.9) * rise(t, 0.002) * 0.3 * gain;
+  (crackle ? run : hush)(() => {
+    voice(at(frame), sec(0.5), pan, {dry: 1, room: 0.6}, (_, t) => {
+      const ph = TAU * (70 * t + (90 * (1 - Math.exp(-t * 30))) / 30);
+      z += 0.3 * (white() - z);
+      return (Math.sin(ph) * Math.exp(-t * 16) * 0.5 + z * Math.exp(-t * 20) * 0.9) * rise(t, 0.002) * 0.3 * gain;
+    });
+    for (let k = 0; k < 9; k++) key(frame + 3 + die() * 16, 0.32 * gain, 1);
   });
-  for (let k = 0; k < 9; k++) key(frame + 3 + die() * 16, 0.32 * gain, 1);
   for (let k = 0; k < 3; k++) bell(frame + 1 + die() * 8, [93, 96, 98, 101][Math.floor(die() * 4)], 0.16 * gain, pan + die() * 0.4 - 0.2, 0.9);
 }
+
+// ------------------------------------------------------------ made sounds
+// Sound effects made by a model (ElevenLabs' sound effects, 2026-12-12; SCRIPT.md, "The made sound effects", has the
+// words each was made from). between-assignments/sfx.py turns the downloads into BETWEEN_SFX/<name>.f32: 48 kHz, two
+// channels, floats. They are not in the repository, which is public. Where one is there it plays in its coded twin's
+// place, at the level measured for it (TRIM); where it is not, the coded one plays, as before. The coded one still rolls
+// its dice, writing nothing (`hush`), so every other sound is the same to the sample. Three keep the coded sound with
+// them, because the made one is mostly deep sound, which a phone's speaker cannot play: the big hit (the coded one
+// whole, the made one under it for depth and a longer tail), the heartbeat (the coded knock, the made beat under it)
+// and the pager's rattle (the same); and the climbs stay notes in the key, softer, with the made rush of air under them.
+
+// Each effect's name goes with what it writes, so one effect can be written by itself (BETWEEN_ONLY) and measured;
+// BETWEEN_CALLS=1 lists where each was asked for, and where each made sound played (first sample, last sample), for
+// between-assignments/sfx-levels.py.
+const CALLS = !!process.env.BETWEEN_CALLS && !COUNTING, STRETCHES = new Set(['whoosh', 'sparkle', 'shutter', 'climb', 'buzz']);
+function tagged<F extends (first: number, ...rest: never[]) => void>(name: string, f: F): F {
+  return ((...a: unknown[]) => {
+    const f0 = a[0] as number;
+    if (CALLS){ const k = STRETCHES.has(name) ? span(f0, a[1] as number) : gone(f0) ? null : [f0, f0]; if (k) process.stderr.write(`call\t${name}\t${at(k[0])}\t${at(k[1])}\n`); }
+    const was = playing; playing = name;
+    try { (f as unknown as (...x: unknown[]) => void)(...a); } finally { playing = was; }
+  }) as unknown as F;
+}
+function hush(f: () => void){ const was = mute; mute = true; try { f(); } finally { mute = was; } }
+const run = (f: () => void) => f();
+
+const SFX = process.env.BETWEEN_SFX ?? '';
+// on: where it starts to sound; end: where it stops; top: its loudest moment; starts: where each sound in it begins (all in seconds)
+type Made = {name: string; l: Float32Array; r: Float32Array; n: number; on: number; end: number; top: number; starts: number[]};
+const shelf: Record<string, Made | null> = {};
+function made(name: string): Made | null {
+  if (!SFX) return null;
+  if (name in shelf) return shelf[name];
+  let m: Made | null = null;
+  try {
+    const b = readFileSync(`${SFX}/${name}.f32`), f = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), n = f.length >> 1;
+    const l = new Float32Array(n), r = new Float32Array(n);
+    for (let i = 0; i < n; i++){ l[i] = f[2 * i]; r[i] = f[2 * i + 1]; }
+    const w = sec(0.01), level: number[] = [];                  // its level, a hundredth of a second at a time
+    for (let i = 0; i + w <= n; i += w){ let s = 0; for (let j = i; j < i + w; j++) s += l[j] * l[j] + r[j] * r[j]; level.push(Math.sqrt(s / (2 * w))); }
+    const most = Math.max(...level), near = (i: number) => (level[i - 1] ?? 0) + level[i] + (level[i + 1] ?? 0);
+    let a = 0, z = level.length - 1, top = 0;
+    while (a < z && level[a] < 0.1 * most) a++;
+    while (z > a && level[z] < 0.1 * most) z--;
+    for (let i = 0; i < level.length; i++) if (near(i) > near(top)) top = i;
+    const starts: number[] = [];
+    for (let i = 1; i < level.length; i++) if (level[i] > 0.25 * most && level[i - 1] <= 0.25 * most && (!starts.length || i * 0.01 - starts[starts.length - 1] > 0.12)) starts.push(i * 0.01);
+    m = {name, l, r, n, on: a * 0.01, end: (z + 1) * 0.01, top: top * 0.01 + 0.005, starts};
+    if (CALLS) process.stderr.write(`made\t${name}\t${m.on}\t${m.end}\t${m.top}\t${starts.join(',')}\n`);
+  } catch { m = null; }
+  return (shelf[name] = m);
+}
+// Plays a made sound from `from` to `until` (seconds into it) so that its moment `mark` falls on the video's sample
+// `at0`. `back` plays it backwards (`from`, `until` and `mark` are then times in the backward sound); `rate` above 1
+// plays it faster and higher. A fade at each end so nothing clicks; `pan` moves it from one side to the other; `low`
+// takes out what is under that pitch (Hz), for a sound whose depth would only blur the mix.
+type Play = {mark?: number; from?: number; until?: number; gain?: number; room?: number; pan?: [number, number]; back?: boolean; rate?: number; fadeIn?: number; fadeOut?: number; shape?: (t: number) => number; low?: number};
+function play(m: Made, at0: number, o: Play = {}){
+  if (ALONE && !inMusic) return;
+  if (SOLO && playing !== SOLO) return;
+  const rate = o.rate ?? 1, from = Math.max(0, o.from ?? 0), until = Math.min(m.n / SR, o.until ?? m.n / SR), mark = o.mark ?? 0;
+  if (until <= from) return;
+  const start = at0 + Math.round(((from - mark) / rate) * SR), count = Math.floor(((until - from) / rate) * SR);
+  const fi = Math.max(1, sec(o.fadeIn ?? 0.004)), fo = Math.max(1, sec(o.fadeOut ?? 0.01)), g = o.gain ?? 1, w = o.room ?? 0.3, pan = o.pan ?? [0, 0];
+  if (CALLS) process.stderr.write(`play\t${playing}\t${m.name}\t${start}\t${start + count}\n`);
+  const read = (ch: Float32Array, x: number) => { const q = o.back ? m.n - 1 - x : x; return q >= 0 && q < m.n ? ch[q] : 0; };
+  const cutLow = o.low ? 1 - Math.exp((-TAU * o.low) / SR) : 0, z = [0, 0, 0, 0];
+  const below = (x: number, c: number) => { if (!cutLow) return x; z[c] += cutLow * (x - z[c]); const h = x - z[c]; z[c + 2] += cutLow * (h - z[c + 2]); return h - z[c + 2]; };
+  for (let i = 0; i < count; i++){
+    const k = start + i; if (k < 0) continue; if (k >= N) break;
+    const pos = from * SR + i * rate, j = Math.floor(pos), part = pos - j;
+    const env = Math.min(1, i / fi, (count - i) / fo) * g * (o.shape ? o.shape(i / SR) : 1);
+    const p = Math.max(-1, Math.min(1, lerp(pan[0], pan[1], i / count))), gl = p > 0 ? 1 - p : 1, gr = p < 0 ? 1 + p : 1;
+    const v = below(read(m.l, j) * (1 - part) + read(m.l, j + 1) * part, 0) * env * gl, u = below(read(m.r, j) * (1 - part) + read(m.r, j + 1) * part, 1) * env * gr;
+    dry.l[k] += v; dry.r[k] += u; room.l[k] += v * w; room.r[k] += u * w;
+  }
+}
+const vary = (frame: number, by: number) => 1 - by + 2 * by * ((frame * 0.6180339887) % 1);      // a little faster or slower each time, so a sound used again is not a copy
+
+// How loud each made sound plays. Written by itself, its loudest twentieth of a second at each place it is used is
+// matched to its coded twin's there (the middle of those), three ways: all of it, above 150 Hz (a laptop) and above
+// 400 Hz (a phone); where those disagree, a phone comes first. Measured
+// 2026-12-12 with between-assignments/sfx-levels.py. The metal hit and the floodlights have no twin: on a phone the
+// metal is about as loud as the coded hit with it, and the lights a little over half.
+const TRIM: Record<string, number> = {hit: 0.28, metal: 0.5, braam: 0.7, whoosh: 0.44, whooshBig: 0.95, riser: 0.24, crash: 0.19, sparkle: 1, heartbeat: 0.8, lights: 0.45, shutters: 0.08, buzz: 0.25, fireworks: 0.22, popper: 0.12};
+
+// The names the score uses: each plays the made sound if there is one, and its coded twin if not.
+const boom = tagged('boom', (frame: number, gain = 1, long = 1) => {
+  const m = made('hit');
+  if (!m || gone(frame)){ codedBoom(frame, gain, long); return; }
+  codedBoom(frame, gain, long);                                                           // all of it: its middle is what a phone plays
+  play(m, at(frame), {mark: m.on, from: m.on - 0.005, until: m.on + 3.2 * long, fadeOut: 0.8 * long, gain: gain * TRIM.hit, room: 0.3});
+});
+// A heavier hit, of metal, where the picture slams: the wall, each step it takes back, the kaleidoscope, the pager. Made only.
+const slam = tagged('slam', (frame: number, gain = 1) => {
+  const m = made('metal'); if (!m || gone(frame)) return;
+  play(m, at(frame), {mark: m.on, from: m.on - 0.005, gain: gain * TRIM.metal, room: 0.4, fadeOut: 0.3});
+});
+// Floodlights coming on with the name. Made only.
+const lights = tagged('lights', (frame: number, gain = 1) => {
+  const m = made('lights'); if (!m || gone(frame)) return;
+  play(m, at(frame), {mark: m.on, from: m.on - 0.01, gain: gain * TRIM.lights, room: 0.5, fadeOut: 0.3});
+});
+// The brass is in D, as the coded one is (sfx.py raised it from C), and dies away as the coded one does.
+const braam = tagged('braam', (frame: number, note: number, seconds: number, gain = 1) => {
+  const m = made('braam');
+  if (!m || gone(frame)){ codedBraam(frame, note, seconds, gain); return; }
+  hush(() => codedBraam(frame, note, seconds, gain));
+  play(m, at(frame), {mark: m.on, from: m.on, until: m.on + seconds * 1.5, fadeIn: 0.012, fadeOut: 0.02, gain: gain * TRIM.braam, room: 0.45, shape: (t) => Math.exp((-t * 2.6) / seconds)});
+});
+// A rush of air. One that passes, swells into a hit or falls away after one is made: the fast one up to 0.8 s, the big
+// one up to 3 s. A swell is the made sound played backwards, its dying away becoming the swell, with its loudest moment
+// where the coded one's is. A long one that wobbles stays coded: it keeps moving for as long as it is asked to. What is
+// under 120 Hz is taken out of them: the coded air has none, and on every swell it would only blur the hits.
+const whoosh = tagged('whoosh', (from: number, to: number, o: Parameters<typeof codedWhoosh>[2]) => {
+  const kept = span(from, to), big = made('whooshBig'), small = made('whoosh');
+  const dur = kept ? (at(kept[1]) - at(kept[0])) / SR : 0;
+  if (!kept || !big || !small || o.wobble || dur > 3){ codedWhoosh(from, to, o); return; }
+  hush(() => codedWhoosh(from, to, o));
+  const m = dur <= 0.8 ? small : big, peak = o.peak ?? 0.7, rate = vary(from, 0.08), at0 = at(kept[0]) + Math.round(peak * dur * SR);
+  const gain = (o.gain ?? 1) * TRIM[m === small ? 'whoosh' : 'whooshBig'], room = o.room ?? 0.35, pan = o.pan ?? [0, 0], before = peak * dur * rate, after = (1 - peak) * dur * rate;
+  if (peak >= 0.7){
+    const mark = m.n / SR - m.top;
+    play(m, at0, {back: true, mark, rate, from: mark - before, until: mark + after, fadeIn: Math.min(0.3, before / 3), fadeOut: Math.max(0.004, Math.min(0.05, after / 2)), gain, room, pan, low: 120});
+  } else play(m, at0, {mark: m.top, rate, from: m.top - before, until: m.top + after, fadeIn: Math.min(0.1, before / 2 + 0.004), fadeOut: Math.min(0.25, after / 3), gain, room, pan, low: 120});
+});
+const crash = tagged('crash', (frame: number, gain = 1) => {
+  const m = made('crash');
+  if (!m || gone(frame)){ codedCrash(frame, gain); return; }
+  hush(() => codedCrash(frame, gain));
+  play(m, at(frame), {mark: m.on, from: m.on, until: m.on + 2.2, fadeOut: 0.6, rate: vary(frame, 0.04), gain: gain * TRIM.crash, room: 0.6});
+});
+const sparkle = tagged('sparkle', (from: number, to: number, notes: number[], gain = 1, count = 36) => {
+  const m = made('sparkle'), kept = span(from, to);
+  if (!m || !kept){ codedSparkle(from, to, notes, gain, count); return; }
+  hush(() => codedSparkle(from, to, notes, gain, count));
+  const dur = (at(kept[1]) - at(kept[0])) / SR;
+  play(m, at(kept[0]), {mark: m.on, from: m.on, until: m.on + dur + 0.4, fadeOut: 0.5, gain: gain * TRIM.sparkle, room: 0.7});
+});
+// A heartbeat: the made one's first beat cut in two, its first sound and its second, each where the coded one plays,
+// with the coded knock, whole, over it.
+const beat = tagged('beat', (frame: number, gain = 1, second = 0) => {
+  const m = made('heartbeat');
+  if (!m || gone(frame) || m.starts.length < 2){ thump(frame, gain, !!second); return; }
+  thump(frame, gain, !!second);                                                           // the knock a phone can play
+  const [a, b] = m.starts;
+  play(m, at(frame), second ? {mark: b, from: b - 0.02, until: b + 0.45, fadeOut: 0.15, gain: gain * TRIM.heartbeat, room: 0.22}
+    : {mark: a, from: a - 0.02, until: b - 0.03, fadeOut: 0.05, gain: gain * TRIM.heartbeat, room: 0.22});
+});
+// The popper's bang is made; the paper coming down after it stays coded.
+const popper = tagged('popper', (frame: number, gain = 1) => {
+  const m = made('popper');
+  if (!m || gone(frame)){ codedPopper(frame, gain); return; }
+  codedPopper(frame, gain, false);
+  play(m, at(frame), {mark: m.on, from: m.on - 0.003, gain: gain * TRIM.popper, room: 0.5, fadeOut: 0.2});
+});
+// The bars closing: the made clunk lands where the coded one does, as they stop.
+const shutter = tagged('shutter', (from: number, to: number, gain = 1) => {
+  const m = made('shutters'), kept = span(from, to);
+  if (!m || !kept){ codedShutter(from, to, gain); return; }
+  hush(() => codedShutter(from, to, gain));
+  const dur = (at(kept[1]) - at(kept[0])) / SR;
+  play(m, at(kept[1]), {mark: m.on, from: m.on - dur, fadeIn: 0.05, fadeOut: 0.2, gain: gain * TRIM.shutters, room: 0.3});
+});
+// The climbs stay notes in the key, a little softer, with the made rush of air under them, which stops dead on the hit.
+const climb = tagged('climb', (from: number, to: number, n0: number, n1: number, gain = 1) => {
+  const m = made('riser'), kept = span(from, to);
+  if (!m || !kept){ codedClimb(from, to, n0, n1, gain); return; }
+  codedClimb(from, to, n0, n1, gain * 0.6);
+  const dur = (at(kept[1]) - at(kept[0])) / SR;
+  play(m, at(kept[1]), {mark: m.end, from: m.end - dur, until: m.end, fadeIn: Math.min(0.3, dur / 3), fadeOut: 0.005, gain: gain * TRIM.riser, room: 0.5});
+});
+// The pager rattling on the desk: the coded rattle, and under it a piece of the made buzz (a low hum, which a phone
+// barely plays) as long as each rattle.
+const buzz = tagged('buzz', (from: number, to: number, gain = 1) => {
+  const m = made('buzz'), kept = span(from, to);
+  if (!m || !kept){ codedBuzz(from, to, gain); return; }
+  codedBuzz(from, to, gain);                                                              // the rattle a phone can play
+  const dur = (at(kept[1]) - at(kept[0])) / SR, s = m.on + 0.1;
+  play(m, at(kept[0]), {mark: s, from: s, until: s + dur, fadeIn: 0.012, fadeOut: 0.02, gain: gain * TRIM.buzz, room: 0.25});
+});
+// A firework's bang and crackle are made, each a little higher or lower than the last; its high sparks stay coded,
+// because they are notes in the key.
+const firework = tagged('firework', (frame: number, gain = 1, pan = 0) => {
+  const m = made('fireworks');
+  if (!m || gone(frame)){ codedFirework(frame, gain, pan); return; }
+  codedFirework(frame, gain, pan, false);
+  play(m, at(frame), {mark: m.on, from: m.on, until: m.on + 1.3, fadeOut: 0.5, rate: vary(frame, 0.12), gain: gain * TRIM.fireworks, room: 0.6, pan: [pan, pan]});
+});
 
 // ---------------------------------------------------------------- harmony
 // D minor: home, B flat, F, C. Each chord: its bass note, the held notes, the notes the running line picks from.
@@ -563,7 +765,7 @@ whoosh(T.title - 46, T.title, {f: [700, 4400], gain: 0.7, peak: 0.98});
 
 // The name in lights.
 impact(T.tunnel + 38, 0.5);                                    // the Hub floors it
-boom(T.title, 1.2); crash(T.title, 1.2);
+boom(T.title, 1.2); crash(T.title, 1.2); lights(T.title + 2);
 braam(T.title, 38, 2.2, 1);
 sparkle(T.title + 2, T.title + 70, [86, 90, 93, 98], 1, 44);                    // the lights coming on, all along the name
 both(() => {
@@ -578,7 +780,7 @@ whoosh(T.sweep - 4, T.sweep + 46, {f: [4200, 5600], gain: 0.34, peak: 0.35, pan:
 // The heart: quiet, and a heartbeat every two beats of the music, in step with the picture: one as it comes together,
 // one whole, and on the next it bursts.
 pad(T.heart + 6, T.burst, [50, 57], 0.5, {attack: 0.9, release: 0.3, cut: [380, 620]});      // a held D and A: under a bed as well, which is nearly silent here
-[[2, 0.7], [1, 1]].forEach(([k, g]) => { const f = T.burst - 2 * BEAT * k; thump(f + 1, g); thump(f + 7.8, g * 0.8, true); });
+[[2, 0.7], [1, 1]].forEach(([k, g]) => { const f = T.burst - 2 * BEAT * k; beat(f + 1, g); beat(f + 7.8, g * 0.8, 1); });
 whoosh(T.burst - 16, T.burst, {f: [700, 3600], gain: 0.6, peak: 0.99});
 
 // The burst: the sparks fly out, hang, and are pulled back in, spiralling, as the real heart.
@@ -592,7 +794,7 @@ music(T.burst, () => pad(T.burst + 4, T.real, Dm.pad, 0.5, {attack: 0.5, release
 // The real heart: it lands, and beats: twice to the bar, in step with the picture, and on under the body, quieter.
 boom(T.real, 1.1);
 bell(T.real + 9, 62, 0.7, 0.3, 1.8); bell(T.real + 12, 69, 0.45, 0.4, 1.8);              // its name
-for (let f = T.real; f < T.gather; f += 2 * BEAT){ const g = f < T.build ? 1 : f < T.chart ? 0.6 : 0.34; thump(f + 1, g); thump(f + 7.8, g * 0.8, true); }
+for (let f = T.real; f < T.gather; f += 2 * BEAT){ const g = f < T.build ? 1 : f < T.chart ? 0.6 : 0.34; beat(f + 1, g); beat(f + 7.8, g * 0.8, 1); }
 music(T.real, () => pad(T.real, T.build, [38, 45, 50], 0.7, {attack: 0.1, release: 0.3, cut: [300, 520]}));
 
 // The body grows out of it: air rushing out along the vessels, a line that climbs faster and faster, a tick as each
@@ -772,20 +974,20 @@ for (let g = T.into; g < T.wall - 1; g += lerp(3.25, 1.4, (g - T.into) / (T.wall
 climb(T.into - 6, T.wall, 62, 86, 0.9);
 
 // The wall: the beat lands, and each time the wall steps back there are more cards.
-boom(T.wall, 1.1, 0.8); crash(T.wall, 1.2);
+boom(T.wall, 1.1, 0.8); crash(T.wall, 1.2); slam(T.wall);
 music(T.wall, () => {
   const plan: [Chord, number][] = [[Dm, 2], [Bb, 2], [F, 2], [C, 2]];
   let f = T.wall, n = 0;
   for (const [ch, beats] of plan){ drive(f, beats, ch, 0.6 + 0.08 * n, {up: 1, claps: true}); f += beats * BEAT; n++; }
   for (const [b0, b1, note] of [[0, 4, 77], [4, 6, 81], [6, 8, 79]] as const) lead(T.wall + b0 * BEAT, T.wall + b1 * BEAT - 1, note, 0.9);
 });
-T.steps.forEach((s, k) => { boom(s, 0.6, 0.5); thump(s, 0.9, true); whoosh(s - 6, s + 12, {f: [3600, 500], gain: 0.5, peak: 0.3}); crash(s, 0.35 + 0.1 * k); });
+T.steps.forEach((s, k) => { boom(s, 0.6, 0.5); slam(s, 0.5 + 0.1 * k); thump(s, 0.9, true); whoosh(s - 6, s + 12, {f: [3600, 500], gain: 0.5, peak: 0.3}); crash(s, 0.35 + 0.1 * k); });
 for (let g = T.wall + 16; g < T.kal; g += lerp(5, 0.8, Math.pow((g - T.wall) / (T.kal - T.wall), 1.2)) * (0.6 + die() * 0.8)) key(g, 0.45, 1);     // cards turning over, more and more of them
 
 // The kaleidoscope opens; the name starts to be written; everything doubles.
 whoosh(T.kal - 8, T.kal + 22, {f: [500, 4400], gain: 0.6, peak: 0.45});
 [74, 81, 86].forEach((n, k) => bell(T.kal + k * 2, n, 0.6, -0.4 + 0.4 * k, 1.3));
-crash(T.kal, 0.7); boom(T.kal, 0.85, 0.7);
+crash(T.kal, 0.7); boom(T.kal, 0.85, 0.7); slam(T.kal, 0.8);
 music(T.kal, () => {
   const plan: [Chord, number, number][] = [[Dm, 2, 1], [F, 2, 1], [Bb, 2, 2], [C, 2, 2], [C, 1, 4]];
   let f = T.kal, n = 0;
@@ -801,7 +1003,7 @@ whoosh(T.finale, T.glitch + 2, {f: [900, 4400], gain: 0.6, peak: 0.99});
 step('the pager');                                              // and from here to the end
 for (const b of BEEPS) beep(T.pager + b, 98, 0.1, 1);                            // the picture flushes red on the same frames
 for (const group of [0, 1]) buzz(T.pager + group * 24 + 15, T.pager + group * 24 + 23);      // and between them it rattles on the desk
-boom(T.pager, 0.7, 0.45); thump(T.pager, 0.9); thump(T.pager + 1, 0.5, true);
+boom(T.pager, 0.7, 0.45); slam(T.pager, 0.6); thump(T.pager, 0.9); thump(T.pager + 1, 0.5, true);
 
 // Anyway. One note, then the calm of the end card, the tick, and the last word.
 bell(T.anyway, 62, 0.9, 0, 2); bell(T.anyway, 69, 0.5, 0.2, 2);

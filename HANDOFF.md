@@ -1,4 +1,4 @@
-# Handoff: the "Between assignments" video (2026-12-11)
+# Handoff: the "Between assignments" video (2026-12-12)
 
 **Paste this into a new chat:**
 
@@ -13,24 +13,26 @@ Interpreter Hub.
 
 `promo/between-assignments/SCRIPT.md` is the whole brief and the only place to look: his
 decisions in his words, the script, which file holds what, how every part is built and
-measured, the open questions ("To settle with Jose") and all eleven rounds.
+measured, the open questions ("To settle with Jose") and all twelve rounds.
 
 ## Where it stands
 
 - Branch `claude/nice-euler-578dnm`, pushed. No pull request: Jose has not asked for one.
 - Round 11 went to Jose on 2026-12-11: the shorter cut, 67.5 seconds, with new lettering, black
   bars, a lens finish, rebuilt sound effects, and two new scenes he asked for (Dr. Smiley, the
-  HUMC Brain). He had not answered when this was written.
+  HUMC Brain).
+- Round 12 went to Jose on 2026-12-12: the same short cut with sound effects made by
+  ElevenLabs' model (15 made, 14 used, 78 of his credits), the picture untouched. With it, a
+  before-and-after reel and a zip of the 15 sounds to keep. He had not answered when this was
+  written.
 - The long cut (88 seconds) has the same changes in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Whatever Jose answers to round 11. He was asked two things with buttons: what to do next on the
-video (stop here and keep the code, trim to 60 seconds, drop Dr. Smiley and keep the brain, or
-sound effects made by a model, which cost credits and need his OK with the price first), and
-whether to carry on in the old chat or a new one. If he has not answered, ask again, the same
-way.
+Whatever Jose answers to round 12. He was asked with buttons whether to keep the made sound
+effects, go back to the coded ones, or retake particular sounds (each retake costs credits and
+needs his OK with the price first). If he has not answered, ask again, the same way.
 
 ## What a new chat's machine does not have
 
@@ -46,8 +48,13 @@ in the repo. Before anything can be drawn:
    save it as `promo/out/music/take7.mp3`. Without it the video still builds, with the music
    written in code. Making a new take costs his credits (the first was 710) and needs his OK
    with the price first.
-4. Lay the take out and draw the short cut (commands in `SCRIPT.md`, "Build it", "The 60-second
-   cut"): all 17 pieces took 21 minutes on 4 cores.
+4. **The made sound effects.** `promo/out/sfx/raw/*.mp3` are not in the repo either (their terms
+   forbid handing the raw files out). Jose was sent them on 2026-12-12 as
+   `between-assignments-round12-sound-effects.zip`. Ask him to attach it, unzip the mp3s into
+   `promo/out/sfx/raw/`, and run `python3 between-assignments/sfx.py out/sfx/raw out/sfx` from
+   `promo/`. Without them the video builds with the coded effects, exactly as round 11.
+5. Lay the take out and draw the short cut (commands in `SCRIPT.md`, "Build it", "The 60-second
+   cut"): all 17 pieces took 21 minutes on 4 cores. With the made effects, add `--sfx=out/sfx`.
 
 ## Rules that are easy to break here
 

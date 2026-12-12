@@ -36,6 +36,8 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   while that was being built: "Also show, dr smiley and the brain." That takes back "No Dr.
   Smiley" for one scene. He was told so in a line, and that the brain can stay without him if he
   drags the look down again. Round 11 below. Only the short cut was drawn in round 11.
+- **After round 11 (2026-12-12):** sound effects made by a model, "15 sounds, one take each",
+  at the price he was shown (up to 1,480 credits). (Both picked on buttons.) Round 12 below.
 
 ## What it is
 
@@ -403,6 +405,92 @@ still arithmetic in `sound.ts`:
   (`BETWEEN_LIMITS=1` prints this), and 1.45% of samples are rounded off after it. Whether it
   sounds better is for his ears: nothing here can listen.
 
+**The made sound effects (round 12, 2026-12-12).** He picked "model-made sound effects" and
+then, on a button, "15 sounds, one take each", at up to 1,480 credits (the published price, 40
+credits a second). Each made sound plays in its coded twin's place, at the same frames, set to
+its level by measurement; where one came out wrong, the coded sound stays. Only the short
+cut's sound changed: no picture was drawn again, and the long cut is as it was.
+
+- **Where from:** ElevenLabs' sound effects model (`eleven_text_to_sound_v3`, prompt influence
+  0.5, no looping, the length set for each), on Jose's Starter plan, in one flow named
+  "Interpreter Hub video: sound effects". One take each, never repeated. The words name no
+  person, hospital or project:
+
+  | Name | Seconds | The words |
+  |---|---|---|
+  | `hit` | 4 | Huge low impact hit, deep sub-bass boom, sharp punchy transient, long dark rumbling tail |
+  | `metal` | 3 | Heavy metal slam impact, hard metallic clang over a deep low thud, short ringing tail |
+  | `braam` | 4 | Deep distorted brass braam, one long low sustained note, huge and menacing |
+  | `whoosh` | 1.5 | Fast close whoosh pass-by, airy swish |
+  | `whooshBig` | 3 | Deep heavy whoosh, rush of air swelling and passing by |
+  | `riser` | 3 | Rising tension riser, pitch sweeping upward, building intensity, ends abruptly |
+  | `crash` | 3 | Crash cymbal hit with a long bright shimmering tail |
+  | `sparkle` | 3 | Bright magical sparkle shimmer, tinkling glass chimes |
+  | `heartbeat` | 2 | Two deep heartbeats, close-mic, low thumping lub-dub |
+  | `lights` | 2 | Large stadium floodlights switching on, heavy electrical clunk followed by a rising hum |
+  | `tap` | 0.5 | Single soft fingertip tap on a glass screen, close-mic |
+  | `shutters` | 1.5 | Heavy metal shutters slamming closed, mechanical clunk |
+  | `buzz` | 1.5 | Phone vibrating on a wooden desk, buzzing rattle |
+  | `fireworks` | 3 | Fireworks bursting in the distance, booms and crackling sparks |
+  | `popper` | 2 | Party popper bang followed by paper confetti fluttering down |
+
+- **What it cost:** 78 credits on his account (its meter read 78 of 30,186 afterwards; the month
+  had just refilled), against the 1,480 quoted from the published price and the flow's own
+  estimate of 165. The first of the fifteen, the hit, was asked for straight from their API
+  through this session's connection; that reply said 40 credits and his meter did not move, so
+  it was charged to an account this session cannot read. The other fourteen went through the
+  flow.
+- **Where they are:** `out/sfx/raw/*.mp3` as downloaded (0.8 MB in all), and
+  `between-assignments/sfx.py` turns them into `out/sfx/*.f32` (48 kHz floats; the brass, made in
+  C, is raised to the music's D). Neither is in the repo. Jose was sent the fifteen, with their
+  words, as `between-assignments-round12-sound-effects.zip`, and asked to keep it.
+- **Their terms** (ElevenCreative Terms, Exhibit 4, sound effects, updated 2026-10-09, read
+  2026-12-12): what is made may be used "in films, trailers, advertising, video", commercially
+  where the plan allows it (all paid plans do, their help centre says), combined with other
+  material; no credit line is asked for; it may not be handed out "on a standalone basis" or
+  "as isolated audio files or samples". Their general terms of service and use policy were not
+  read.
+- **What each does** (`sound.ts`, "made sounds"; each falls back to its coded twin):
+
+  | Made | Where (short cut) | How |
+  |---|---|---|
+  | hit | 17 big hits | Under the coded hit, which stays whole: the made one is nearly all below 80 Hz, which a phone barely plays. It adds depth and a longer tail. |
+  | metal | The wall, its four steps back, the kaleidoscope, the pager | New, no twin. |
+  | braam | "No.", the name, the brain, the finale | In the coded brass's place, dying away the same way. |
+  | whooshBig, whoosh | 8 and 53 rushes of air | In the coded air's place, with what is under 120 Hz taken out. A swell into a hit is the sound played backwards, its loudest moment where the coded one's is. Each is a touch faster or slower than the last. The long wavering ones stay coded. |
+  | riser | 8 climbs | Under the coded climb, which stays (its notes are in the key) and is softer. It stops dead on the hit. |
+  | crash | 12 hits | In the coded crash's place. |
+  | sparkle | The name's lights, Dr. Smiley, the brain, the finale, the end card | In the coded shimmer's place. |
+  | heartbeat | 24 beats, the heart to the body | Its first beat cut in two, each half where the coded one plays, under the coded knock, which stays. |
+  | lights | The name in lights | New. It came out as the clunk alone, with no rising hum. |
+  | shutters | The black bars closing on "Watch this." | In the coded slide and clunk's place, its clunk on the frame they stop. |
+  | buzz | The pager's two rattles | It came out as a low hum, not a rattle, so it plays under the coded rattle. |
+  | fireworks | 15 rockets over the campus | In the coded bang and crackle's place; the high sparks stay coded (notes in the key). |
+  | popper | The tick on the end card | Its bang in the coded crack's place; the paper falling stays coded (the made paper is faint). |
+  | tap | Not used | It came out almost silent: noise at -51.5 dB. Dr. Smiley's taps keep the coded sound. |
+
+- **Levels, measured, not heard** (`between-assignments/sfx-levels.py`). Each effect is written by
+  itself twice, coded and made, and at every place a made sound plays the loudest twentieth of
+  a second of each is compared three ways: all of it, above 150 Hz (a laptop) and above 400 Hz
+  (a phone). Where those disagree a phone comes first. Made against coded, the middle of all the
+  places, on a phone: crash, sparkle, heartbeat and the hit 0 dB; the climbs +0.7, the buzz
+  +0.5, the popper +2.2, the brass +2.7, the bars' clunk +3.1; the fast air -1.3, the big air
+  -1.8, the fireworks -1.6. Over all, the deep sounds are the difference: the hit +0.7, the
+  heartbeat +3.7, the buzz +3.7, the air +1.8 to +2.4, and the bars' clunk -12 (the coded one
+  was a 58 Hz thud). The metal is as loud as the hit with it on a phone; the lights 3.8 dB
+  under it. The markers each placement uses (where a sound starts, peaks, ends, the
+  heartbeat's two halves) were read from the files and checked against an earlier reading of
+  them.
+- **The mix:** peaks at -1.1 dB, 2.06% of samples rounded off by the limiter (round 11: 1.45%).
+  The limiter turns down "No." by 0.4 dB, the name 0.8, the names 0.6, the city 0.8, the wall
+  2.0, the finale 2.3 (round 11: 0, 0, 0.4, 1.2, 2.1, 2.6) and nothing else. The made hit was
+  set lower for that (`hit: 0.28`): at 0.4 the name was turned down 1.3 dB, which would have
+  made the coded hit's middle, the part a phone plays, quieter than round 11's. Every other
+  sound is the same to the sample: the coded twin still rolls its dice without writing anything
+  (`hush`), and the dice stand at the same counts at both places the short cut picks them up
+  (1,314,876 and 16,978,912 rolls, with and without the made sounds). Without the folder,
+  both cuts build byte for byte as round 11's.
+
 **The 60-second cut's sound** (`BETWEEN_CUT=60` in the environment; `npm run between:sound60`).
 Nothing is written twice. Every sound is still placed by the long cut's frame, and `at` moves it
 to where that moment falls in this cut; a sound whose moment was left out is not made, and one
@@ -544,6 +632,17 @@ python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed67.wav -
 npm run between:parts -- --cut=60 --bed=out/music/bed67.wav --bed-from=544      # out/between-assignments-60.mp4
 ```
 
+With the made sound effects (round 12; "The made sound effects", above), once the fifteen mp3s are
+in `out/sfx/raw/`:
+
+```
+python3 between-assignments/sfx.py out/sfx/raw out/sfx
+npm run between:parts -- --cut=60 --bed=out/music/bed67.wav --bed-from=544 --sfx=out/sfx --join --name=between-assignments-60-round12.mp4
+python3 between-assignments/sfx-levels.py out/sfx      # each made sound against its coded twin, about 6 minutes
+```
+
+`--join` draws nothing: it lays the new sound under the pieces there are, in 13 seconds.
+
 All 17, 2,025 frames: 21 minutes on 4 cores (1,287 seconds, measured 2026-12-11; the name in
 lights is the slowest at 7.7 seconds a frame, the pager and the end card the fastest at 0.2).
 `--borrow` makes its first three pieces and its last the
@@ -599,8 +698,9 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - Whether the music should stop under Dr. Smiley, as it does now so his taps are heard, or keep
   its beat through him (`--cut "544:1-8,960:12-17,1272:19-27"`, not tried by ear).
 - The long cut with round 11's look, Dr. Smiley and his brain: not drawn ("Build it", above).
-- Sound effects made by a model instead of arithmetic (ElevenLabs has one). Not tried: it would
-  spend his credits, and what it makes could not be kept in the repo.
+- Whether the made sound effects stay (round 12), whether the long cut gets them too, and
+  whether any is worth a retake: the floodlights came out with no hum, the buzz as a hum with no
+  rattle, the tap almost silent. A retake costs a few credits each and needs his OK first.
 
 ## Rounds so far
 
@@ -688,3 +788,14 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    against the word before them (the list is 26 pixels wider), and the comma of the body's
    count hanging into the word PARTS whenever the count began with a 1 (the label is 24 pixels
    lower). To Jose 2026-12-11.
+12. Sound effects made by a model, which he picked after round 11, and "15 sounds, one take
+   each" at up to 1,480 credits. They cost 78. Fourteen are used; the tap came out almost
+   silent and keeps its coded sound. Each made sound is in its coded twin's place at the same
+   frames, set to its level by measurement, phone first ("The made sound effects", above). Three
+   kept their coded twin with them because what was made is mostly deep sound a phone barely
+   plays: the big hit, the heartbeat and the pager's rattle; the climbs keep their notes, with
+   the made riser under them. New: a metal slam on the wall, its steps, the kaleidoscope and the
+   pager, and floodlights with the name. Only the short cut's sound changed: no picture drawn
+   again, everything else in the mix the same to the sample. Sent with a before-and-after reel
+   of six moments and each made sound by itself, and the fifteen files to keep. To Jose
+   2026-12-12.

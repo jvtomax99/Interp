@@ -149,6 +149,13 @@ Credits for what the video shows and plays:
   it is cut to the picture and what their terms allow. The second
   soundtrack is written in code and owes nothing to anyone; it is what
   plays when the take's file is not there.
+- **The made sound effects** (round 12): fifteen made 2026-12-12 with
+  ElevenLabs' sound effects model on Jose's own Starter plan, for 78 of his
+  credits; fourteen are used. Their terms (ElevenCreative Terms, Exhibit 4,
+  updated 2026-10-09) allow them in a video, ask for no credit line, and do
+  not allow the raw files to be handed out on their own, so they are not in
+  the repo; `between-assignments/SCRIPT.md`, "The made sound effects", has
+  the rest. Without them the coded effects play.
 
 `public/` holds what the videos load. The fonts are Big Shoulders (the big
 words and labels), Fraunces (the name, and the Hub's voice) and Geist Mono

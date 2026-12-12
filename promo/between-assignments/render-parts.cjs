@@ -22,6 +22,9 @@
 //                                            (they are the same frames), if the long cut has been drawn
 //                                            at that size. It has no music of its own after "No."
 //                                            (sound.ts says why), so give it a bed.
+//   npm run between:parts -- ... --sfx=out/sfx   the sound effects made by a model in place of
+//                                            the coded ones, where that folder has them (sound.ts,
+//                                            "made sounds"; between-assignments/sfx.py makes the folder)
 //
 // The pieces are cut on the timeline's own beats, so the list follows it when
 // a beat moves. A piece drawn before a change to the code is reused as it is:
@@ -33,7 +36,7 @@ const esbuild = require('esbuild');
 
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'out');
-const own = {only: null, reuse: false, join: false, list: false, bed: null, bedFrom: '0', bedLevel: '1', name: null, short: false, borrow: false};
+const own = {only: null, reuse: false, join: false, list: false, bed: null, bedFrom: '0', bedLevel: '1', name: null, short: false, borrow: false, sfx: null};
 const extra = [];
 for (const a of process.argv.slice(2)){
   if (a.startsWith('--only=')) own.only = a.slice(7).split(',').map(Number);
@@ -46,6 +49,7 @@ for (const a of process.argv.slice(2)){
   else if (a.startsWith('--name=')) own.name = a.slice(7);                // the finished file's name, in out/
   else if (a === '--cut=60') own.short = true;
   else if (a === '--borrow') own.borrow = true;
+  else if (a.startsWith('--sfx=')) own.sfx = path.resolve(a.slice(6));
   else extra.push(a);
 }
 const scale = (extra.find((a) => a.startsWith('--scale=')) ?? '--scale=1').slice(8);
@@ -106,7 +110,7 @@ if (own.list || own.join){
 run(['esbuild', 'src/between/sound.ts', '--bundle', '--platform=node', '--format=cjs', '--outfile=out/sound.cjs', '--log-level=warning']);
 const plain = path.join(root, own.short ? 'public/between/sound60.wav' : 'public/between/sound.wav');
 const sound = own.bed ? path.join(out, own.short ? 'sound60-with-bed.wav' : 'sound-with-bed.wav') : plain;      // the bed's mix is kept out of the project's own files
-const env = own.short ? {...process.env, BETWEEN_CUT: '60'} : process.env;
+const env = {...process.env, ...(own.short ? {BETWEEN_CUT: '60'} : {}), ...(own.sfx ? {BETWEEN_SFX: own.sfx} : {})};
 if (own.short && own.bed && !fs.existsSync(plain)) execFileSync('node', ['out/sound.cjs', plain, '1'], {cwd: root, stdio: 'inherit', env});      // the file the composition names has to be there
 execFileSync('node', ['out/sound.cjs', sound, '1', ...(own.bed ? [own.bed, own.bedLevel, own.bedFrom] : [])], {cwd: root, stdio: 'inherit', env});
 
