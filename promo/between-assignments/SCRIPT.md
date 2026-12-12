@@ -647,7 +647,7 @@ node between-assignments/film-campus.cjs                                        
 npm run between:parts -- --only=7,8,9,10,11,12,13,14,15,16,17,18,19 --bed=out/music/bed9.wav --bed-from=544
 ```
 
-**The 60-second cut** is drawn the same way, in 17 pieces of its own (kept apart, in
+**The 60-second cut** is drawn the same way, in 18 pieces of its own (17 before round 13) (kept apart, in
 `out/pieces/short-scale-1/`):
 
 ```
@@ -719,11 +719,13 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - Dr. Smiley (round 11). He was taken out in round 3 and is back for two bars because Jose asked
   for him. If he drags the look down again, the brain can stay without him: the chart's white
   flash would open on the brain instead, and the two lines that set up the double-tap would go.
-- The short cut's length. It is 67.5 seconds with the two new scenes. Back to 60 means taking
-  seven seconds out somewhere: the two new scenes are 6.9 between them, and a bar anywhere else
-  is 1.7.
+- The short cut's length. It is 61.6 seconds since round 13 (67.5 before it). Back to 60 means
+  taking one more bar out somewhere (a bar is 1.7 seconds).
+- How soon "No." should land (round 13). It is at 12.2 seconds; the option he picked said about
+  8. Sooner means the list's four words, or his "perfect, thanks", on screen for less time than it
+  takes to read them.
 - Whether the music should stop under Dr. Smiley, as it does now so his taps are heard, or keep
-  its beat through him (`--cut "544:1-8,960:12-17,1272:19-27"`, not tried by ear).
+  its beat through him (`--cut "0:27-27,367:1-8,783:12-17,1095:19-27"`, not tried by ear).
 - The long cut with round 11's look, Dr. Smiley and his brain: not drawn ("Build it", above).
 - Whether the long cut gets the made sound effects too (they stay in the short one: his pick
   after round 12), and whether any is worth a retake: the floodlights came out with no hum, the
@@ -827,3 +829,23 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    again, everything else in the mix the same to the sample. Sent with a before-and-after reel
    of six moments and each made sound by itself, and the fifteen files to keep. To Jose
    2026-12-12. He kept them.
+13. A faster start, which he picked when he asked for it to be "even more exciting". The short
+   cut opens on a two-second flash-forward, a beat each: the body growing round the heart, Dr.
+   Smiley with his name whole, the city going by, the kaleidoscope, each cut on a hit with air
+   swelling into the next, a climb under all four and the take's loudest bar under that; it stops
+   dead on the bar line. Then the terminal plays twice as fast and the list 1.6 to 2.4 times;
+   from "That's the list." it is the long cut again. "No." lands at 12.2 seconds (was 18.1), the
+   cut runs 61.6 (was 67.5). The option he picked said the first hit would land by about 8
+   seconds: the flash hits at 0, the list's beat starts at 4.5, but "No." is 12.2, because the
+   list's four words and his "perfect, thanks" still have to be read. Everything after "No." is
+   round 12's, picture and sound: its 14 pieces were reused under new frame numbers (two of
+   their frames drawn again matched the reused ones at 38.5 and 33.4 dB, against 22.5 and 26.7
+   for the frame next to them), and the sound picks its dice up again at "No." from the long cut,
+   so it matches round 12's to within the opening's echo dying away. Found on the way: the echo's
+   delay was read as a moment of the cut, not a length (it would have been 2 seconds long), and
+   the Hub's spoken lines were picked out against the long cut's frame for "No."; both fixed. The
+   long cut's sound is byte-identical. The file's very first sample and one at the city's drop
+   came back 0.2 to 0.3 dB over full from the phone's sound format: the first tenth of a second
+   is a decibel lower now, rising to full, and the join writes the sound at 320k instead of 256k
+   (it peaks 0.6 dB under). Four pieces drawn, 143 seconds; the flash once more (111) after its
+   first stills caught his name half written. To Jose 2026-12-12.

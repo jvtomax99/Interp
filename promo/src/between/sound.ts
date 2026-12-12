@@ -1194,7 +1194,9 @@ let held = 0, rounded = 0, most = 0, mostAt = 0;      // how many samples the li
 // and when a peak is coming that would pass CEILING it has already turned everything down by the time the peak
 // arrives, and lets go again over a tenth of a second. Both sides are turned down together.
 {
-  const fadeIn = sec(cut.tease ? 0.002 : 0.05), fadeOut = sec(1.1), level = Number(process.argv[3] ?? 1), CEILING = 1.5, AHEAD = sec(0.005), LET_GO = 1 - Math.exp(-1 / (0.1 * SR));
+  // (A cut that starts on a hit: its first tenth of a second is a decibel lower, rising to full, or the phone's
+  // sound format overshoots on its first sample. Measured 2026-12-12: +0.3 dB over without it, -0.2 dB under with it.)
+  const fadeIn = sec(cut.tease ? 0.002 : 0.05), onset = cut.tease ? sec(0.1) : 0, fadeOut = sec(1.1), level = Number(process.argv[3] ?? 1), CEILING = 1.5, AHEAD = sec(0.005), LET_GO = 1 - Math.exp(-1 / (0.1 * SR));
   for (const ch of [out.l, out.r]){
     let lo = 0;
     for (let n = 0; n < N; n++){
@@ -1237,7 +1239,7 @@ let held = 0, rounded = 0, most = 0, mostAt = 0;      // how many samples the li
     for (const ch of [out.l, out.r]){
       let v = ch[n] * gain;
       if (Math.abs(v) > 0.5){ v = Math.sign(v) * (0.5 + 0.38 * Math.tanh((Math.abs(v) - 0.5) / 0.38)); rounded++; }
-      ch[n] = v * Math.min(1, n / fadeIn, (N - n) / fadeOut);
+      ch[n] = v * Math.min(1, n / fadeIn, (N - n) / fadeOut) * (n < onset ? 0.89 + (0.11 * n) / onset : 1);
     }
   }
 }

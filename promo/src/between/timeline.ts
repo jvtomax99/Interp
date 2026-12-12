@@ -705,7 +705,7 @@ export const LONG: Cut = {id: 'long', frames: T.end, tease: 0, long: (g) => g, o
 // quarters, and each big moment still sits on a bar line.
 export const TEASE: Piece[] = [
   {from: T.build + 16, to: T.build + 42, speed: 2},                  // the body growing round the heart
-  {from: T.face + 12, to: T.face + 25, speed: 1},                    // Dr. Smiley in his ring
+  {from: T.face + 30, to: T.face + 43, speed: 1},                    // Dr. Smiley in his ring, his name whole and his smile open
   {from: T.fly + 8, to: T.fly + 34, speed: 2},                       // the city going by
   {from: T.finale, to: T.finale + 13, speed: 1},                     // the kaleidoscope
 ];

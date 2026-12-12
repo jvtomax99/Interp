@@ -137,7 +137,9 @@ Promise.all([worker(), worker(), worker()]).then(() => {
   const list = path.join(dir, 'pieces.txt');
   fs.writeFileSync(list, pieces.map((p) => `file '${p.file}'\n`).join(''));
   const final = path.join(out, own.name ?? `between-assignments${own.short ? '-60' : ''}${scale === '1' ? '' : `-${scale}`}.mp4`);
-  run(['remotion', 'ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-i', sound, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', final]);
+  // 320k, not 256k: at 256k the short cut's sound came back from the phone's format 0.17 dB over full at the city's drop
+  // (round 13, 2026-12-12); at 320k it peaks 0.6 dB under
+  run(['remotion', 'ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-i', sound, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-shortest', '-movflags', '+faststart', final]);
   fs.unlinkSync(list);
   console.log(`${final}: done in ${since()} s`);
 }).catch((e) => { console.error(e.message); process.exit(1); });
