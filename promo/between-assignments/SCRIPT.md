@@ -42,6 +42,14 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   before-and-after reel). The short cut's sound is round 12's: `out/between-assignments-60-round12.mp4`.
 - **Then (2026-12-12):** stop here. The short cut with the made sounds is the finished video;
   the long cut stays as it is unless he asks again. (Picked on a button.)
+- **After round 15 (2026-12-12):** "We need it to be even more exciting." Measured first: how much
+  the picture changes, half a second at a time. The middle was already flat out (from the campus
+  to the finale nearly every frame changes); the still stretches were the terminal and the list
+  (3 to 13 seconds) and the ending (53 to 66). Told that more effects over the middle would only
+  be noise, he picked "Tense up the slow parts" on a button: the opening as a countdown (the
+  clock up from the first line, ticking, quicker with the words, a build that stops dead before
+  "No."), punch-ins on the beat over the three still spots in the middle, and the ending's dead
+  holds shortened. Round 16 below. The short cut only.
 - **After round 14 (2026-12-12):** "I don't like the start and the ending. It feels unfinished."
   Both stopped dead into black and silence (the flash into an almost black terminal, the gag
   mid-beep), which reads as a file that broke. Asked how to finish them, he picked "Title in,
@@ -61,7 +69,7 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
 ## What it is
 
 Two lengths, written in code: 93.8 seconds (2,814 frames since round 15; 88 before round 14), and a shorter cut of the same picture
-(2,052 frames, 68.4 seconds since round 15; the files still call it the 60-second cut, which it
+(2,007 frames, 66.9 seconds since round 16; the files still call it the 60-second cut, which it
 was until Dr. Smiley and his brain joined it; "The 60-second cut", below). The picture is drawn by code from
 the app's own things: its false friends, its 3D Body (the anatomy the 3D Body tool shows), Dr.
 Smiley (his own drawings), the HUMC Brain (filmed from its own page) and its campus (filmed
@@ -266,6 +274,23 @@ now, and the long cut's 60 in 16. The table and the numbers below are round 11's
 beats, on a hit with low brass that rings on into the terminal (`TITLE`; the picture behind it is
 the long cut's black before the pager, slowed). "No." comes at 13.5 seconds. Everything after the
 title is round 14's, shifted by 39 frames, and was not drawn again.
+
+**Since round 16 it runs 66.9 seconds, and its opening is a countdown.** The clock is up from the
+terminal's first frame (it comes in at 3:59: it starts running under the title, as far before
+"No." as the long cut's does, and each word costs 7 seconds again, so it still reads 3:20 at
+"No."). A clock ticks under the terminal on the bed's beat, through the list on the list's own
+beat (quicker with each word), and from "That's the list." on the bed's beat again, louder, with
+his heart going under the last four ticks and a climb that stops dead as the room draws breath
+for "No." (`TICKS60` in `timeline.ts`). The clock's figures jump on every tick; each word's
+charge lands with a clunk and knocks the card, which flares amber. From "That's the list." the
+picture pushes in, 7 per cent, and its edges close in and throb with the ticks, until the white
+flash "No." lands in (`PUSH60`). Three stretches of the middle that had gone still punch in on
+the beat, a few per cent and back, harder on the bar (`KICKS60`): the name in lights, the sand
+and the drawn heart (which then beats with the music), and the thirty names. Over the names it
+punches in from the middle of the bottom edge, so the body's credit stays in the picture. The
+ending's three still holds go by faster: "Anyway." half as long, "Poisoned." up for a second
+instead of two, and the black before the Hub's one more half as long. Everything else is round
+15's, and from two seconds after "No." to the end card the sound is round 15's to the sample.
 
 **Since round 13 it opens on a flash-forward.** Four of its biggest
 moments, a beat each, before the story starts: the body growing round the heart, Dr. Smiley in
@@ -674,6 +699,10 @@ python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed62.wav -
 npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544      # out/between-assignments-60.mp4
 ```
 
+(Since round 16 the cut is 2,007 frames and the bed is still made 2,052 long: the bed stops at the
+cut to black, frame 1589, so what comes after that frame is never heard, and nothing before it
+moved.)
+
 (`--bed-from` is a frame of the long cut, "No."; the `--cut` frames are this cut's own. Before
 round 13 it was `bed67.wav`, `--frames 2025 --fly 1428` and the same pieces 177 frames later,
 without the bar at 0; in rounds 13 and 14 they were 39 frames earlier, before the title.)
@@ -683,7 +712,7 @@ in `out/sfx/raw/`:
 
 ```
 python3 between-assignments/sfx.py out/sfx/raw out/sfx
-npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544 --sfx=out/sfx --join --name=between-assignments-60-round15.mp4
+npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544 --sfx=out/sfx --join --name=between-assignments-60-round16.mp4
 python3 between-assignments/sfx-levels.py out/sfx      # each made sound against its coded twin, about 6 minutes
 ```
 
@@ -738,8 +767,9 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - Dr. Smiley (round 11). He was taken out in round 3 and is back for two bars because Jose asked
   for him. If he drags the look down again, the brain can stay without him: the chart's white
   flash would open on the brain instead, and the two lines that set up the double-tap would go.
-- The short cut's length. It is 68.4 seconds since round 15 (65.1 in round 14, 61.6 in round 13,
-  67.5 before them): the title is 1.3 of them, the gag after the end card 3.3 and the name 2.2.
+- The short cut's length. It is 66.9 seconds since round 16 (68.4 in round 15, 65.1 in round 14,
+  61.6 in round 13, 67.5 before them): the title is 1.3 of them, the gag after the end card 3.0
+  and the name 2.2.
 - How soon "No." should land (round 13). It is at 13.5 seconds since the title (12.2 in round 13); the option he picked said about
   8. Sooner means the list's four words, or his "perfect, thanks", on screen for less time than it
   takes to read them.

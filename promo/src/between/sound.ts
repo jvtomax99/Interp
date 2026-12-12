@@ -33,7 +33,7 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {dice} from './shapes';
-import {BAR, BEAT, BEEPS, BRAIN_LINE, CAMPUS, CHART, FIGURES, FLASH, FLIP, FPS, GROWS, LAST, LONG, SHORT, STING, T, TERMINAL, TICK, TYPING, campusAt, namedAt, wordAt} from './timeline';
+import {BAR, BEAT, BEEPS, BRAIN_LINE, CAMPUS, CHART, FIGURES, FLASH, FLIP, FPS, GROWS, LAST, LONG, SHORT, STING, T, TERMINAL, TICK, TICKS60, TYPING, campusAt, namedAt, wordAt} from './timeline';
 import type {Said} from './timeline';
 
 const cut = process.env.BETWEEN_CUT === '60' ? SHORT : LONG;      // which length of the video this is the sound of
@@ -394,6 +394,20 @@ function tap(frame: number, note: number, gain = 1){
   bell(frame, note, 0.7 * gain, 0.15, 0.7);
 }
 
+// A clock (round 16): a click that rings for a moment like a small piece of metal, the tock a little lower. `heavy` is
+// the clunk of the clock being charged: lower, longer, with a knock under it a phone can play.
+function codedTick(frame: number, gain = 1, tock = false, heavy = false){
+  if (gone(frame)) return;
+  const f0 = heavy ? 760 : tock ? 1320 : 1760, g = 2 * Math.sin((Math.PI * f0) / SR), q = heavy ? 0.05 : 0.02;
+  let lp = 0, bp = 0;
+  voice(at(frame), sec(heavy ? 0.3 : 0.12), heavy ? 0 : tock ? -0.12 : 0.12, {dry: 1, room: heavy ? 0.3 : 0.18}, (_, t) => {
+    const n = t < 0.0004 ? Math.sin((Math.PI * t) / 0.0004) : 0;          // struck the same every time (no dice: each tick as loud as the last)
+    lp += g * bp; const hp = n - lp - q * bp; bp += g * hp;
+    const knock = heavy ? soft(Math.sin(TAU * (110 * t + (90 * (1 - Math.exp(-t * 60))) / 60)) * Math.exp(-t * 30), 1.5) : 0;
+    return (bp * Math.exp(-t * (heavy ? 22 : 45)) * 0.3 + knock * 0.5) * rise(t, 0.0005) * 0.5 * gain;
+  });
+}
+
 // One beat of a heart: the first sound low and long, the second higher and short. Rounded off, so there is more of it in the middle, where a phone can play it.
 function thump(frame: number, gain = 1, second = false){
   if (gone(frame)) return;
@@ -648,6 +662,7 @@ const buzz = tagged('buzz', (from: number, to: number, gain = 1) => {
 });
 // A firework's bang and crackle are made, each a little higher or lower than the last; its high sparks stay coded,
 // because they are notes in the key.
+const tick = tagged('tick', codedTick);
 const firework = tagged('firework', (frame: number, gain = 1, pan = 0) => {
   const m = made('fireworks');
   if (!m || gone(frame)){ codedFirework(frame, gain, pan); return; }
@@ -729,6 +744,20 @@ for (let b = 0; b < 4; b++){
 }
 bell(wordAt(2, 4), 93, 0.35, 0.4, 1.4); bell(wordAt(2, 4) + 3, 98, 0.25, 0.5, 1.4);    // the disc turns to glass
 bell(wordAt(3, 4), 90, 0.3, 0.4, 1.4); bell(wordAt(3, 4) + 4, 93, 0.25, 0.3, 1.4);      // and the ball to a ring
+
+// Round 16: the 60-second cut's opening is a countdown (TICKS60, in timeline.ts). A clock ticks from the terminal's
+// first line, softly; through the list on the list's own beat, quicker with each word; and from "That's the list." on
+// the bed's beat, louder, with his heart going under the last four and a climb that stops dead as the room draws
+// breath for "No.". Each word's charge lands on the clock with a clunk. Its frames are the cut's own (`raw`).
+if (cut.tease){
+  const met = cut.own(T.met), no = cut.own(T.no), first = TICKS60[0];
+  raw = true;
+  TICKS60.forEach((g, i) => tick(g, g < met ? lerp(0.5, 0.85, (g - first) / (met - first)) : lerp(0.95, 1.25, (g - met) / (no - met)), i % 2 === 1));
+  for (const c of cut.costs) if (c.at < no) tick(c.at, 0.7, true, true);
+  for (let k = 4; k >= 1; k--){ beat(no - k * BEAT, lerp(0.5, 0.85, (4 - k) / 3)); beat(no - k * BEAT + 4, lerp(0.35, 0.6, (4 - k) / 3), 1); }
+  climb(met + 21, no - 10, 57, 81, 0.6);
+  raw = false;
+}
 
 // From here the 60-second cut is the long cut's length again, frame for frame, and picks the dice up where the long
 // one has them: its faster opening rolls fewer of them, and what comes after "No." stays the sound it was.

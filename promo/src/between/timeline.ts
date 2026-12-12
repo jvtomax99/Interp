@@ -736,7 +736,14 @@ const CUT60 = edit([
   {from: T.campus, to: T.campus + 2 * BAR, speed: 2},                // the campus's day in one bar
   {from: T.campus + 2 * BAR, to: T.fly, speed: 1},                   // its night and the drive: as they are
   {from: T.fly, to: T.kal, speed: 2},                                // the city in two bars, the wall in one
-  {from: T.kal, to: T.end, speed: 1},                                // the kaleidoscope, the finale, the pager, the end card and what comes after it: as they are
+  {from: T.kal, to: T.anyway + 9, speed: 1},                        // the kaleidoscope, the finale, the pager: as they are
+  // Round 16: the ending's three holds, where nothing moves, go by faster (a second and a half in all)
+  {from: T.anyway + 9, to: T.anyway + 31, speed: 2},                 // "Anyway.", held half as long
+  {from: T.anyway + 31, to: T.last + 14, speed: 1},                  // the end card, up to "Poisoned." settled
+  {from: T.last + 14, to: T.close, speed: 2.5},                      // "Poisoned." up a second, not two (the confetti has fallen out of the picture)
+  {from: T.close, to: T.close + 12, speed: 1},                       // the end card going to black
+  {from: T.close + 12, to: T.more - 8, speed: 2},                    // the black before the Hub's one more, half as long
+  {from: T.more - 8, to: T.end, speed: 1},                           // the one more, the pager, the name
 ], TEASE);
 const o = (f: number) => Math.round(CUT60.own(f));
 for (const k of [T.no, T.title, T.sweep, T.burst, T.build, T.chart, T.face, T.brain, T.campus, T.fly, T.wall, T.kal, T.finale])
@@ -770,10 +777,11 @@ const SAY60: Said[] = [
   {at: o(T.finale) + 2, until: o(T.black), who: 'hub', text: 'And now, the grand finale:', typed: true},
 ];
 // And its clock. It reads 3:20 at "No.", as the long cut's does, and there are 21 fewer seconds for it to run down
-// in: the eleven stunts that are left cost more, 153 seconds between them. Its opening is quicker, so less time runs
-// out before "No.", and each of the four words costs a second more (WORD60); it starts running as the first word
-// comes in, at the frame that leaves every frame from "No." on reading as it did before round 13.
-const WORD60 = 8;
+// in: the eleven stunts that are left cost more, 153 seconds between them. Since round 16 it is up from the terminal's
+// first frame (the countdown, below), so it starts running at the same distance before "No." as the long cut's does,
+// under the title, and reads 3:59 as it comes in; the four words cost 7 seconds each, as in the long cut. (Rounds 13
+// to 15 started it at the first word and charged 8.) Every frame from "No." on reads as it did before.
+const WORD60 = 7;
 const COSTS60: Cost[] = [
   ...COSTS.filter((c) => c.at < T.no).map((c) => ({...c, at: o(c.at), s: WORD60})),
   {at: o(T.tunnel + 30), s: 20, tag: 'false friends, as a tunnel'},
@@ -790,6 +798,45 @@ const COSTS60: Cost[] = [
 ];
 const STARTS60 = o(T.no) - (T.no - STARTS) + FPS * (WORD60 - 7) * ITEMS.length;
 export const SHORT: Cut = {id: 'short', ...CUT60, say: SAY60, costs: COSTS60, left: leftOf(COSTS60, o(T.finale), o(T.glitch), STARTS60)};
+
+// Round 16 ("even more exciting", then "tense up the slow parts"). Its opening is a countdown. The clock ticks from the
+// terminal's first line on the bed's beat, counted back from the first word; through the list on the list's own beat,
+// quicker with each word; and from "That's the list." to "No." on the bed's beat again, counted back from "No.". The
+// sound plays a tick on each, and the clock's figures jump on each (own frames).
+export const TICKS60: number[] = (() => {
+  const first = CUT60.own(T.item[0]), met = CUT60.own(T.met), no = CUT60.own(T.no), t: number[] = [];
+  for (let k = Math.floor((first - CUT60.tease) / BEAT); k >= 1; k--) t.push(first - k * BEAT);
+  const bars = [...T.item, T.met];
+  for (let b = 0; b < 4; b++) for (let k = 0; k < 4; k++) t.push(CUT60.own(bars[b] + ((bars[b + 1] - bars[b]) * k) / 4));
+  for (let k = Math.floor((no - met) / BEAT); k >= 1; k--) t.push(no - k * BEAT);
+  return t;
+})();
+// And three stretches of its middle where the picture had gone still (the name in lights, the sand and the drawn heart,
+// the thirty names) punch in on the bed's beat: the picture jumps in by a few per cent and settles back, harder on the
+// bar. The moments that have a knock of their own (the name's, the burst's, Dr. Smiley's) are left to it.
+export const KICKS60: {at: number; amp: number}[] = (() => {
+  const no = CUT60.own(T.no), out: {at: number; amp: number}[] = [];
+  const add = (a: number, b: number) => { for (let g = no + Math.ceil((a - no) / BEAT) * BEAT; g < b; g += BEAT) out.push({at: g, amp: (g - no) % BAR === 0 ? 0.045 : 0.025}); };
+  add(CUT60.own(T.title) + 1, CUT60.own(T.burst));
+  add(CUT60.own(T.chart), CUT60.own(T.face));
+  return out;
+})();
+// Over the thirty names the picture punches in from the middle of its bottom edge, not its middle, so the body's credit
+// (bottom left, BodyParts3D's CC BY 4.0) stays in the picture: from the middle a 4.5 per cent kick takes it off the edge.
+export const LOW60 = {from: CUT60.own(T.chart), to: CUT60.own(T.face)};
+// How far in the picture is pushed at frame g of the 60-second cut: the kicks, and a slow push in from "That's the
+// list." to "No." (the flash "No." lands in hides its going). 1 everywhere else, so the pieces drawn before are kept.
+export const PUSH60 = {from: CUT60.own(T.met), to: CUT60.own(T.no), by: 0.07};
+export function zoom60(g: number){
+  let z = 1;
+  if (g >= PUSH60.from && g < PUSH60.to) z += PUSH60.by * eio(g, PUSH60.from, PUSH60.to - 2);
+  for (const k of KICKS60) if (g >= k.at && g < k.at + 14) z += k.amp * Math.exp(-(g - k.at) / 3.5);
+  return z;
+}
+{
+  for (let i = 1; i < TICKS60.length; i++) if (TICKS60[i] <= TICKS60[i - 1]) throw new Error('the countdown\'s ticks are out of order');
+  if (TICKS60[0] < CUT60.tease) throw new Error('the countdown starts ticking under the title');
+}
 {
   // the clock has to be nearly out, and not out, when the name comes back
   const last = SHORT.left(o(T.finale) + 8), lastLong = LONG.left(T.finale + 8);

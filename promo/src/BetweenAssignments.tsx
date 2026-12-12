@@ -5,7 +5,7 @@ import {bodyJson, brainTrack, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
 import {AREAS, H, Stage, W, smileyPlace} from './between/stage';
-import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, PACE, PARTS, SHORT, SPIN, STING, T, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
+import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, LOW60, PACE, PARTS, PUSH60, SHORT, SPIN, STING, T, TICKS60, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt, zoom60} from './between/timeline';
 import type {Cut} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
@@ -132,22 +132,29 @@ const Terminal: React.FC<{f: number}> = ({f}) => {
 
 // The clock in the corner: time left to the next assignment. The meter of
 // the video. When the pager has gone off it hangs by one corner.
+// In the 60-second cut (round 16) its opening is a countdown: the clock is up from the terminal's first frame, its
+// figures jump on every tick the sound plays (TICKS60), and each of the four words' charges jolts the whole card.
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const Clock: React.FC<{f: number; g: number; cut: Cut; lit: number; busy: number; bars: number}> = ({f, g, cut, lit, busy, bars}) => {
-  if (f < T.list || f >= T.anyway - 4 || g < cut.tease) return null;      // not in a flash-forward: it would read 4:00 over the city
-  const inn = sp(f, T.list + 6, 16, 140);
+  const countdown = cut.tease > 0 && g < cut.own(T.no);
+  if ((cut.tease > 0 ? false : f < T.list) || f >= T.anyway - 4 || g < cut.tease) return null;      // not in a flash-forward: it would read 4:00 over the city
+  const inn = countdown ? sp(g, cut.tease + 2, 16, 140) : sp(f, T.list + 6, 16, 140);
   const left = cut.left(g);
   const tone = left < 20 ? C.red : left < 60 ? C.amber : C.ink;
   const cost = [...cut.costs].reverse().find((c) => g >= c.at && g < c.at + 80);
   const costIn = cost ? ease(g, cost.at, cost.at + 8) * (1 - ramp(g, cost.at + 70, cost.at + 80)) : 0;
   const hit = cost ? 1 - ease(g, cost.at, cost.at + 16) : 0;          // a charge knocks the time: it jumps, and glows amber for a moment
+  const tock = countdown ? TICKS60.filter((t) => t <= g).pop() : undefined;
+  const pulse = tock === undefined ? 0 : Math.exp(-(g - tock) / 3);      // the tick: the figures jump and the edge catches the light
+  const jolt = countdown && cost ? 1 - ease(g, cost.at, cost.at + 20) : 0;      // a word's charge: the card is knocked and flares amber
+  const jx = 11 * jolt * Math.sin((g - (cost?.at ?? 0)) * 2.7), jy = 7 * jolt * Math.cos((g - (cost?.at ?? 0)) * 3.4);
   const hung = f - T.black - 8;
   const angle = hung < 0 ? 0 : 27 * (1 - Math.exp(-hung / 16) * Math.cos(hung / 4.4));
   const out = ease(f, T.anyway - 18, T.anyway - 6);
   const dim = lit > 0.5 ? 'rgba(244,246,250,.78)' : C.faint;
   return (
-    <div style={{position: 'absolute', right: 64, top: lerp(50, (BARS - 94) / 2, bars), width: 512, opacity: Math.min(1, inn * 1.4) * (1 - out), transform: `translateY(${(1 - inn) * -24 + out * 60}px) rotate(${angle}deg)`, transformOrigin: '12px 12px'}}>
-      <div style={{display: 'flex', alignItems: 'center', gap: 22, padding: '14px 22px 14px 20px', borderRadius: 16, border: `1.5px solid ${left < 20 ? 'rgba(255,90,95,.6)' : `rgba(190,200,230,${0.2 + 0.16 * lit})`}`, background: `rgba(10,10,28,${Math.max(lerp(0.94, 0.62, lit), 0.86 * busy)})`, backdropFilter: lit > 0.01 || busy > 0.01 ? `blur(${22 * Math.max(lit, busy)}px)` : undefined}}>
+    <div style={{position: 'absolute', right: 64, top: lerp(50, (BARS - 94) / 2, bars), width: 512, opacity: Math.min(1, inn * 1.4) * (1 - out), transform: `translate(${jx}px, ${(1 - inn) * -24 + out * 60 + jy}px) rotate(${angle}deg)`, transformOrigin: '12px 12px'}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 22, padding: '14px 22px 14px 20px', borderRadius: 16, border: `1.5px solid ${jolt > 0.01 ? `rgba(255,181,71,${Math.max(0.2 + 0.16 * lit, 0.95 * jolt)})` : left < 20 ? 'rgba(255,90,95,.6)' : `rgba(190,200,230,${0.2 + 0.16 * lit + 0.45 * pulse})`}`, background: `rgba(10,10,28,${Math.max(lerp(0.94, 0.62, lit), 0.86 * busy)})`, backdropFilter: lit > 0.01 || busy > 0.01 ? `blur(${22 * Math.max(lit, busy)}px)` : undefined, boxShadow: jolt > 0.01 ? `0 0 ${50 * jolt}px rgba(255,181,71,${0.55 * jolt})` : undefined}}>
         <div style={{flex: 1, minWidth: 0}}>
           <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', fontFamily: MONO, fontWeight: 500}}>
             <span style={{fontSize: 15, letterSpacing: 3.4, color: dim}}>NEXT ASSIGNMENT</span>
@@ -160,7 +167,7 @@ const Clock: React.FC<{f: number; g: number; cut: Cut; lit: number; busy: number
             {cost ? <><span style={{color: C.amber}}>−0:{String(cost.s).padStart(2, '0')}</span>  {cost.tag}</> : null}
           </div>
         </div>
-        <div style={{flex: 'none', width: 122, textAlign: 'right', fontFamily: SANS, fontWeight: 800, fontSize: 64, lineHeight: '54px', color: tone, transform: `scale(${1 + 0.22 * hit})`, transformOrigin: '100% 50%', textShadow: hit > 0.01 ? `0 0 ${30 * hit}px rgba(255,181,71,${hit})` : undefined}}><Figures text={mmss(left)} /></div>
+        <div style={{flex: 'none', width: 122, textAlign: 'right', fontFamily: SANS, fontWeight: 800, fontSize: 64, lineHeight: '54px', color: tone, transform: `scale(${1 + 0.22 * hit + 0.2 * jolt + 0.07 * pulse})`, transformOrigin: '100% 50%', textShadow: hit > 0.01 ? `0 0 ${30 * hit}px rgba(255,181,71,${hit})` : undefined}}><Figures text={mmss(left)} /></div>
       </div>
     </div>
   );
@@ -792,10 +799,15 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
   // a knock moves the picture (stage.ts samples it that far off), so the words that are part of the picture go with it
   const shot = shotAt(f).post, [kx, ky] = shot.shake;
   const wash = ramp(shot.flash, 0.3, 0.85);                          // a flash that takes the picture takes the caption with it
+  // the 60-second cut's punch-ins and its push in before "No." (round 16): the picture and the words in it, not the clock or the captions
+  const z = cut.tease > 0 ? zoom60(g) : 1;
+  const close = cut.tease > 0 && g >= PUSH60.from && g < PUSH60.to ? eio(g, PUSH60.from, PUSH60.to - 2) : 0;      // and the edges closing in as it goes
+  const tock = close > 0 ? TICKS60.filter((t) => t <= g).pop() ?? 0 : 0, throb = close > 0 && tock >= PUSH60.from ? Math.exp(-(g - tock) / 4) : 0;
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       {/* The sound is made by between/sound.ts from the same timeline: `npm run between:sound` writes this file (between:sound60 the short cut's). */}
       <Audio src={staticFile(cut.id === 'long' ? 'between/sound.wav' : 'between/sound60.wav')} />
+      <AbsoluteFill style={{transform: z !== 1 ? `scale(${z})` : undefined, transformOrigin: z !== 1 && g >= LOW60.from && g < LOW60.to ? '50% 100%' : undefined}}>
       <Picture g={g} cut={cut} />
       <Terminal f={f} />
       <AbsoluteFill style={{transform: kx || ky ? `translate(${-kx}px, ${-ky}px)` : undefined}}>
@@ -810,6 +822,8 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
         {f >= T.brain && f < T.campus ? <BrainWords f={f} /> : null}
         {f >= T.campus && f < T.fly ? <CampusWords f={f} /> : null}
       </AbsoluteFill>
+      </AbsoluteFill>
+      {close > 0 ? <div style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse 72% 68% at 50% 50%, rgba(4,2,16,0) ${lerp(70, 38, close)}%, rgba(4,2,16,${0.5 * close + 0.16 * throb * close}) 100%)`}} /> : null}
       <Bars bars={bars} />
       <Pager f={f} />
       <Clock f={f} g={g} cut={cut} lit={lit} busy={busy} bars={bars} />

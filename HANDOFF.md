@@ -37,13 +37,19 @@ measured, the open questions ("To settle with Jose") and all fifteen rounds.
 - He said the start and the end felt unfinished and picked "Title in, logo out". Round 15 went to
   him the same day: the flash lands on the title "Between assignments", and after the pager's
   "Still." the Interpreter Hub wordmark lands with a last chord and fades out. 68.4 seconds
-  (`promo/out/between-assignments-60-round15.mp4` is the current short cut).
+  (`promo/out/between-assignments-60-round15.mp4`).
+- He asked again for "even more exciting". Measured first: the middle was already flat out, the
+  still stretches were the terminal and list and the ending. He picked "Tense up the slow parts".
+  Round 16: the opening is a ticking countdown (the clock up from the first line, ticking faster
+  with the words, a build that stops dead before "No."), the middle punches in on the beat over
+  the name, the heart and the 30 names, and the ending's still holds are shorter. 66.9 seconds
+  (`promo/out/between-assignments-60-round16.mp4` is the current short cut).
 - The long cut (93.8 seconds since round 15) has the same changes in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Waiting on Jose's word on round 15 (the title and the closing name). Ask what he wants before doing anything
+Waiting on Jose's word on round 16 (the countdown opening, the punch-ins, the shorter ending). Ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 
