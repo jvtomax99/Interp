@@ -42,6 +42,13 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   before-and-after reel). The short cut's sound is round 12's: `out/between-assignments-60-round12.mp4`.
 - **Then (2026-12-12):** stop here. The short cut with the made sounds is the finished video;
   the long cut stays as it is unless he asks again. (Picked on a button.)
+- **After round 14 (2026-12-12):** "I don't like the start and the ending. It feels unfinished."
+  Both stopped dead into black and silence (the flash into an almost black terminal, the gag
+  mid-beep), which reads as a file that broke. Asked how to finish them, he picked "Title in,
+  logo out" on a button: the flash lands on the title, and after the pager's "Still." the name
+  lands with a last chord that rings out. Round 15 below. The logo is the "Interpreter Hub"
+  wordmark the end card already uses, not the app's icon: the icon is Hackensack Meridian's
+  mark, and a video that may be passed around should not look like an official HMH piece.
 - **After round 13 (2026-12-12):** "Let's do something creative." Asked what kind, he picked "A
   post-credits gag" on a button: after the end card the Hub sneaks back for one more False Friend
   and the pager cuts him off, about 3 seconds, no credits. Round 14 below. Both cuts have it in
@@ -53,8 +60,8 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
 
 ## What it is
 
-Two lengths, written in code: 91.8 seconds (2,754 frames since round 14's gag; 88 before), and a shorter cut of the same picture
-(1,953 frames, 65.1 seconds since round 14; the files still call it the 60-second cut, which it
+Two lengths, written in code: 93.8 seconds (2,814 frames since round 15; 88 before round 14), and a shorter cut of the same picture
+(2,052 frames, 68.4 seconds since round 15; the files still call it the 60-second cut, which it
 was until Dr. Smiley and his brain joined it; "The 60-second cut", below). The picture is drawn by code from
 the app's own things: its false friends, its 3D Body (the anatomy the 3D Body tool shows), Dr.
 Smiley (his own drawings), the HUMC Brain (filmed from its own page) and its campus (filmed
@@ -161,7 +168,8 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
 | 79 to 82 | The pager. | PAGER · INTERPRETER NEEDED / Emergency Department. Now. |
 | 82 to 83 | Black. | *Anyway.* |
 | 83 to 88 | The end card. A box ticks itself, with confetti. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING / intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
-| 88 to 92 | After the credits (round 14). The end card fades to black like an ending, and stays black for a second. Then the Hub types one more where "Poisoned." was, and the pager slams back in on the last letter he gets to; the picture and the sound cut to black mid-beep. | `• One more: actualmente is curr` / PAGER · INTERPRETER NEEDED / Emergency Department. Still. |
+| 88 to 92 | After the credits (round 14). The end card fades to black like an ending, and stays black for a second. Then the Hub types one more where "Poisoned." was, and the pager slams back in on the last letter he gets to. | `• One more: actualmente is curr` / PAGER · INTERPRETER NEEDED / Emergency Department. Still. |
+| 92 to 94 | The name (round 15). On a hit the pager is gone and the name lands, sharpening; a light crosses it; a last chord rings out and it fades to black with it. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING |
 
 **The clock.** It starts at 4:00, runs in real time and is charged for every stunt: 161 seconds
 of charges over 69 seconds of running, so it has 10 seconds left when the finale takes the rest.
@@ -253,7 +261,13 @@ seconds (theirs: 55.4). The long cut stays as it is; this one is kept beside it.
 both cuts, and this one plays them as they are. Its show-off run is 39.5 seconds in 13 pieces
 now, and the long cut's 60 in 16. The table and the numbers below are round 11's.
 
-**Since round 13 it runs 61.6 seconds, and opens on a flash-forward.** Four of its biggest
+**Since round 15 it runs 68.4 seconds, and the flash-forward lands on a title:** "Between
+*assignments*" over black, under "AN INTERPRETER HUB SHORT", in the end card's face, for three
+beats, on a hit with low brass that rings on into the terminal (`TITLE`; the picture behind it is
+the long cut's black before the pager, slowed). "No." comes at 13.5 seconds. Everything after the
+title is round 14's, shifted by 39 frames, and was not drawn again.
+
+**Since round 13 it opens on a flash-forward.** Four of its biggest
 moments, a beat each, before the story starts: the body growing round the heart, Dr. Smiley in
 his ring, the city going by, the kaleidoscope (`TEASE` in `timeline.ts`, laid out ahead of the
 cut's pieces by `edit`; `SHORT.tease` is its length, one bar). On each cut a hit, air swelling
@@ -652,24 +666,24 @@ node between-assignments/film-campus.cjs                                        
 npm run between:parts -- --only=7,8,9,10,11,12,13,14,15,16,17,18,19 --bed=out/music/bed9.wav --bed-from=544
 ```
 
-**The 60-second cut** is drawn the same way, in 18 pieces of its own (17 before round 13) (kept apart, in
+**The 60-second cut** is drawn the same way, in 19 pieces of its own (17 before round 13, 18 in rounds 13 and 14) (kept apart, in
 `out/pieces/short-scale-1/`):
 
 ```
-python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed62.wav --frames 1848 --fly 1251 --gain 0.4020 --cut "0:27-27,367:1-8,783:12-13,887:6-9,1095:19-27"
+python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed62.wav --frames 2052 --fly 1290 --gain 0.4020 --cut "0:27-27,406:1-8,822:12-13,926:6-9,1134:19-27"
 npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544      # out/between-assignments-60.mp4
 ```
 
 (`--bed-from` is a frame of the long cut, "No."; the `--cut` frames are this cut's own. Before
 round 13 it was `bed67.wav`, `--frames 2025 --fly 1428` and the same pieces 177 frames later,
-without the bar at 0.)
+without the bar at 0; in rounds 13 and 14 they were 39 frames earlier, before the title.)
 
 With the made sound effects (round 12; "The made sound effects", above), once the fifteen mp3s are
 in `out/sfx/raw/`:
 
 ```
 python3 between-assignments/sfx.py out/sfx/raw out/sfx
-npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544 --sfx=out/sfx --join --name=between-assignments-60-round13.mp4
+npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544 --sfx=out/sfx --join --name=between-assignments-60-round15.mp4
 python3 between-assignments/sfx-levels.py out/sfx      # each made sound against its coded twin, about 6 minutes
 ```
 
@@ -724,9 +738,9 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - Dr. Smiley (round 11). He was taken out in round 3 and is back for two bars because Jose asked
   for him. If he drags the look down again, the brain can stay without him: the chart's white
   flash would open on the brain instead, and the two lines that set up the double-tap would go.
-- The short cut's length. It is 65.1 seconds since round 14 (61.6 in round 13, 67.5 before it),
-  3.5 of them the gag after the end card.
-- How soon "No." should land (round 13). It is at 12.2 seconds; the option he picked said about
+- The short cut's length. It is 68.4 seconds since round 15 (65.1 in round 14, 61.6 in round 13,
+  67.5 before them): the title is 1.3 of them, the gag after the end card 3.3 and the name 2.2.
+- How soon "No." should land (round 13). It is at 13.5 seconds since the title (12.2 in round 13); the option he picked said about
   8. Sooner means the list's four words, or his "perfect, thanks", on screen for less time than it
   takes to read them.
 - Whether the music should stop under Dr. Smiley, as it does now so his taps are heard, or keep
@@ -867,3 +881,16 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    last second (the gag's cut is dead). Both cuts' sound is the same as before to the sample up to
    the second before the end card closes, where the old fade-out began. Only the last piece was
    drawn again, 36 seconds; its end card frames match round 13's. To Jose 2026-12-12.
+15. The start and the end finished, after he said they felt unfinished. Both had stopped dead into
+   black and silence. Now the flash-forward's last beat lands on the title, "Between
+   *assignments*" in the end card's face with "AN INTERPRETER HUB SHORT" above it: it comes in
+   blurred and wide on a hit (the big hit, the metal slam, the low brass, a crash; as loud as the
+   flash's last beat, measured), a light crosses it, and it goes as the terminal comes up three
+   beats later, the brass still ringing under the first keys. At the end the pager's "Still." is
+   cut on a hit to the name, "Interpreter *Hub*" with its subtitle, the way the title came in;
+   the end card's chord (D major) rings under it with two bells, and it fades to black over
+   two-thirds of a second with the chord. The short cut runs 68.4 seconds (2,052 frames); "No."
+   at 13.5. Only the title and the last piece were drawn (52 seconds); the 16 in between are round
+   14's under new frame numbers (one checked against a fresh draw: 36.0 dB, its neighbour 25.4).
+   The sound is round 14's from two seconds into the story to the pager's return, to the sample;
+   the long cut's to the cut to the name. To Jose 2026-12-12.

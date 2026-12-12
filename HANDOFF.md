@@ -13,7 +13,7 @@ Interpreter Hub.
 
 `promo/between-assignments/SCRIPT.md` is the whole brief and the only place to look: his
 decisions in his words, the script, which file holds what, how every part is built and
-measured, the open questions ("To settle with Jose") and all fourteen rounds.
+measured, the open questions ("To settle with Jose") and all fifteen rounds.
 
 ## Where it stands
 
@@ -33,13 +33,17 @@ measured, the open questions ("To settle with Jose") and all fourteen rounds.
 - He then asked for "something creative" and picked "A post-credits gag". Round 14 went to him
   the same day: after the end card goes black, the Hub types "One more: actualmente is curr" and
   the pager cuts him off ("Emergency Department. Still."). The short cut runs 65.1 seconds
-  (`promo/out/between-assignments-60-round14.mp4` is the current short cut).
-- The long cut (91.8 seconds since the gag) has the same changes in its code and has not been drawn since round
+  (`promo/out/between-assignments-60-round14.mp4`).
+- He said the start and the end felt unfinished and picked "Title in, logo out". Round 15 went to
+  him the same day: the flash lands on the title "Between assignments", and after the pager's
+  "Still." the Interpreter Hub wordmark lands with a last chord and fades out. 68.4 seconds
+  (`promo/out/between-assignments-60-round15.mp4` is the current short cut).
+- The long cut (93.8 seconds since round 15) has the same changes in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Waiting on Jose's word on round 14 (the post-credits gag). Ask what he wants before doing anything
+Waiting on Jose's word on round 15 (the title and the closing name). Ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 
@@ -63,7 +67,7 @@ in the repo. Before anything can be drawn:
    `promo/out/sfx/raw/`, and run `python3 between-assignments/sfx.py out/sfx/raw out/sfx` from
    `promo/`. Without them the video builds with the coded effects, exactly as round 11.
 5. Lay the take out and draw the short cut (commands in `SCRIPT.md`, "Build it", "The 60-second
-   cut"): 18 pieces, about 21 minutes on 4 cores. With the made effects, add `--sfx=out/sfx`.
+   cut"): 19 pieces, about 21 minutes on 4 cores. With the made effects, add `--sfx=out/sfx`.
 
 ## Rules that are easy to break here
 

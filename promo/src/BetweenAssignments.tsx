@@ -5,7 +5,7 @@ import {bodyJson, brainTrack, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
 import {AREAS, H, Stage, W, smileyPlace} from './between/stage';
-import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, PACE, PARTS, SHORT, SPIN, STING, T, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
+import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, PACE, PARTS, SHORT, SPIN, STING, T, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt} from './between/timeline';
 import type {Cut} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
@@ -724,6 +724,55 @@ const EndCard: React.FC<{f: number}> = ({f}) => {
   );
 };
 
+// The title, between the flash-forward and the story (the 60-second cut only): it lands on the flash's last hit, a
+// light crosses it, and it goes as the terminal comes up. The end card's name, in the same face, at the same weight.
+const Title: React.FC<{g: number; cut: Cut}> = ({g, cut}) => {
+  if (!cut.tease || g < FLASH || g >= cut.tease) return null;
+  const k = g - FLASH, land = ease(k, 0, 10), go = ease(k, TITLE - 10, TITLE);
+  const glint = ramp(k, 5, 27), across = lerp(-6, 106, glint);
+  const band = `linear-gradient(100deg, transparent ${across - 9}%, #000 ${across}%, transparent ${across + 9}%)`;
+  const name: React.CSSProperties = {position: 'absolute', left: 0, right: 0, top: 404, textAlign: 'center', whiteSpace: 'nowrap', fontFamily: SERIF, fontWeight: 400, fontVariationSettings: DISPLAY, fontSize: 200, letterSpacing: lerp(8, -3, land), lineHeight: 1.1};
+  const italic: React.CSSProperties = {fontStyle: 'italic', fontVariationSettings: DISPLAY + ", 'WONK' 1"};
+  return (
+    <div style={{position: 'absolute', inset: 0, opacity: 1 - go, filter: go ? `blur(${go * 10}px)` : undefined, transform: `scale(${1.05 - 0.05 * land + 0.03 * go})`}}>
+      <div style={{position: 'absolute', inset: 0, opacity: 0.85 * (1 - ease(k, 0, 16)), background: 'radial-gradient(ellipse 60% 42% at 50% 52%, rgba(1,184,230,.55), rgba(1,184,230,0) 70%)'}} />
+      <div style={{position: 'absolute', left: 0, right: 0, top: 360, textAlign: 'center', fontFamily: MONO, fontWeight: 500, fontSize: 22, letterSpacing: 9, textIndent: 9, color: C.cyan, opacity: ease(k, 3, 12)}}>AN INTERPRETER HUB SHORT</div>
+      <div style={{...name, color: C.ink, filter: `blur(${(1 - land) * 12}px)`, textShadow: '0 0 80px rgba(120,200,255,.22)'}}>
+        Between <span style={{...italic, color: C.cyan, textShadow: '0 0 70px rgba(1,184,230,.5)'}}>assignments</span>
+      </div>
+      {glint > 0 && glint < 1 ? (
+        <div style={{...name, color: '#fff', textShadow: '0 0 24px rgba(255,255,255,.95), 0 0 70px rgba(150,220,255,.85)', WebkitMaskImage: band, maskImage: band}}>
+          Between <span style={italic}>assignments</span>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+// The very end, on the cut that stops the pager: the name, a light across it, and a fade to black with the last chord.
+const Logo: React.FC<{f: number}> = ({f}) => {
+  if (f < T.done || f >= T.end) return null;
+  const k = f - T.done, land = ease(k, 0, 12), out = ease(f, T.out, T.end - 4);
+  const glint = ramp(k, 8, 38), across = lerp(-6, 106, glint);
+  const band = `linear-gradient(100deg, transparent ${across - 8}%, #000 ${across}%, transparent ${across + 8}%)`;
+  const name: React.CSSProperties = {position: 'absolute', left: 0, right: 0, top: 362, textAlign: 'center', whiteSpace: 'nowrap', fontFamily: SERIF, fontWeight: 400, fontVariationSettings: DISPLAY, fontSize: 236, letterSpacing: lerp(6, -3, land), lineHeight: 1.1};
+  const hub: React.CSSProperties = {fontStyle: 'italic', fontVariationSettings: DISPLAY + ", 'WONK' 1"};
+  return (
+    <div style={{position: 'absolute', inset: 0, opacity: 1 - out, transform: `scale(${1.04 - 0.04 * land})`}}>
+      <div style={{position: 'absolute', inset: 0, opacity: 0.8 * (1 - ease(k, 0, 18)), background: 'radial-gradient(ellipse 58% 40% at 50% 46%, rgba(1,184,230,.5), rgba(1,184,230,0) 70%)'}} />
+      <div style={{...name, color: C.ink, filter: `blur(${(1 - land) * 14}px)`, textShadow: '0 0 80px rgba(120,200,255,.22)'}}>
+        Interpreter <span style={{...hub, color: C.cyan, textShadow: '0 0 70px rgba(1,184,230,.5)'}}>Hub</span>
+      </div>
+      {glint > 0 && glint < 1 ? (
+        <div style={{...name, color: '#fff', textShadow: '0 0 24px rgba(255,255,255,.95), 0 0 70px rgba(150,220,255,.85)', WebkitMaskImage: band, maskImage: band}}>
+          Interpreter <span style={hub}>Hub</span>
+        </div>
+      ) : null}
+      <div style={{position: 'absolute', left: 0, right: 0, top: 664, textAlign: 'center', fontFamily: SANS, fontWeight: 700, fontSize: 28, letterSpacing: 11, textIndent: 11, color: C.soft, opacity: ease(k, 10, 24)}}>SPANISH · ENGLISH · MEDICAL INTERPRETING</div>
+    </div>
+  );
+};
+
 // After the end card: the Hub's one more, in the end card's column where "Poisoned." was, cut off by the pager.
 const Sting: React.FC<{f: number}> = ({f}) => {
   if (f < T.close + 12 || f >= T.done) return null;
@@ -767,6 +816,8 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
       <Caption g={g} cut={cut} lit={lit} busy={busy} bars={bars} wash={wash} />
       <EndCard f={f} />
       <Sting f={f} />
+      <Logo f={f} />
+      <Title g={g} cut={cut} />
     </AbsoluteFill>
   );
 };

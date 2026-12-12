@@ -53,7 +53,7 @@ export const T = {
   // the pager
   pager: 2369, anyway: 2445, card: 2491, tick: 2527, again: 2561, last: 2595, close: 2649,
   // after the end card: black, the Hub sneaks back for one more, the pager again ("Still."), and the cut
-  more: 2689, still: 2718, done: 2748, end: 2754,
+  more: 2689, still: 2718, done: 2748, out: 2794, end: 2814,      // done: the logo, on the cut; out: it starts to go
 };
 // The picture's own clock (the shaders' time, the dice of each knock) is counted so that "No." is its frame 700,
 // where "No." stood when the pieces after it were first drawn. A change to the opening's length then leaves every
@@ -706,7 +706,7 @@ function edit(pieces: Piece[], tease: Piece[] = []){
 export const LONG: Cut = {id: 'long', frames: T.end, tease: 0, long: (g) => g, own: (f) => f, shows: () => true, say: SAY, costs: COSTS, left: leftAt};
 
 // The 60-second cut (62 seconds since round 13). It opens with a flash-forward, one bar of four shots from later on
-// (round 13: "even more exciting"). Then the terminal and the list go by faster than in the long cut, so "No." comes
+// (round 13: "even more exciting"), which lands on the video's title (round 15: "it feels unfinished"). Then the terminal and the list go by faster than in the long cut, so "No." comes
 // at 12 seconds and not 18. From "No." to the end the run is 22 and three quarter bars instead of 34 and three
 // quarters, and each big moment still sits on a bar line.
 export const TEASE: Piece[] = [
@@ -714,7 +714,9 @@ export const TEASE: Piece[] = [
   {from: T.face + 30, to: T.face + 43, speed: 1},                    // Dr. Smiley in his ring, his name whole and his smile open
   {from: T.fly + 8, to: T.fly + 34, speed: 2},                       // the city going by
   {from: T.finale, to: T.finale + 13, speed: 1},                     // the kaleidoscope
+  {from: T.black, to: T.black + 13, speed: 1 / 3},                   // the title, over black (the long cut's black before the pager, slowed)
 ];
+export const FLASH = BAR, TITLE = 3 * BEAT;                            // the flash-forward is a bar; the title, three beats
 const CUT60 = edit([
   {from: 0, to: T.list, speed: 2},                                   // the word, the answer, "while you're here": twice as fast
   {from: T.list, to: T.met, speed: 1.6, into: 2.4},                  // the four words, faster and faster
@@ -739,7 +741,7 @@ const CUT60 = edit([
 const o = (f: number) => Math.round(CUT60.own(f));
 for (const k of [T.no, T.title, T.sweep, T.burst, T.build, T.chart, T.face, T.brain, T.campus, T.fly, T.wall, T.kal, T.finale])
   if ((CUT60.own(k) - CUT60.own(T.no)) % BAR !== 0) throw new Error(`in the 60-second cut the moment at frame ${k} of the long one is off the bar line (frame ${CUT60.own(k)})`);
-if (CUT60.tease !== BAR) throw new Error(`the flash-forward is ${CUT60.tease} frames, and should be one bar`);
+if (CUT60.tease !== FLASH + TITLE) throw new Error(`the flash-forward and the title are ${CUT60.tease} frames, and should be ${FLASH + TITLE}`);
 
 // What is said in it. Up to "No." the lines are the long cut's own, where they fall in this one (the three after the
 // list go by at the long cut's pace). After it there are fewer (a line has to be on long enough to read), and four of

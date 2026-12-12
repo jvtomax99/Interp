@@ -62,7 +62,7 @@ const run = (args) => execFileSync('npx', args, {cwd: root, stdio: 'inherit'});
 const built = esbuild.buildSync({entryPoints: [path.join(root, 'src/between/timeline.ts')], bundle: true, platform: 'node', format: 'cjs', write: false, logLevel: 'silent'});
 const mod = {exports: {}};
 new Function('module', 'exports', 'require', built.outputFiles[0].text)(mod, mod.exports, require);
-const {T, SHORT} = mod.exports;
+const {T, SHORT, FLASH} = mod.exports;
 const o = (f) => Math.round(SHORT.own(f));                      // where a moment of the long cut falls in the 60-second one
 
 // Where the pieces are cut, what each holds, and what one of its frames cost (seconds, measured 2026-12-11
@@ -71,10 +71,10 @@ const o = (f) => Math.round(SHORT.own(f));                      // where a momen
 // The campus pieces need its film (between-assignments/film-campus.cjs), the body's its data (make-body.cjs), and
 // Dr. Smiley's and his brain's the film and the art that between-assignments/film-brain.cjs makes.
 const cuts = own.short ? [
-  [0, 'the flash-forward', 2.5], [SHORT.tease, 'the terminal', 0.6], [o(T.list), 'the list, first two words', 0.35], [o(T.item[2]), 'the list, last two words', 0.4], [o(T.no), 'through the ring', 1.7],
+  [0, 'the flash-forward', 2.5], [FLASH, 'the title', 0.4], [SHORT.tease, 'the terminal', 0.6], [o(T.list), 'the list, first two words', 0.35], [o(T.item[2]), 'the list, last two words', 0.4], [o(T.no), 'through the ring', 1.7],
   [o(T.tunnel), 'the tunnel', 1.1], [o(T.title), 'the name', 5.5], [o(T.sweep), 'the sand and the heart', 3.3], [o(T.burst), 'the burst', 2.5],
   [o(T.build), 'the body grows', 3], [o(T.chart), 'its parts named', 3], [o(T.face), 'Dr. Smiley', 1.6], [o(T.brain), 'his brain', 0.6], [o(T.campus), 'the campus', 0.6], [o(T.fly), 'the city', 3.1], [o(T.wall), 'the wall', 0.7],
-  [o(T.kal), 'the kaleidoscope', 2.2], [o(T.black), 'the pager and the end card', 0.1],
+  [o(T.kal), 'the kaleidoscope', 2.2], [o(T.black), 'the pager, the end card and the name', 0.1],
 ] : [
   [0, 'the terminal', 0.6], [T.list, 'the list, first two words', 0.35], [T.item[2], 'the list, last two words', 0.4], [T.no, 'through the ring', 1.7],
   [T.tunnel, 'the tunnel', 1.1], [T.title, 'the name', 5.5], [T.title + 78, 'the name falls to sand', 5.5], [T.heart + 44, 'the heart', 1.1],
