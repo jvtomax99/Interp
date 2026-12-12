@@ -38,6 +38,8 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   drags the look down again. Round 11 below. Only the short cut was drawn in round 11.
 - **After round 11 (2026-12-12):** sound effects made by a model, "15 sounds, one take each",
   at the price he was shown (up to 1,480 credits). (Both picked on buttons.) Round 12 below.
+- **After round 12 (2026-12-12):** keep the made sounds (picked on a button, after the
+  before-and-after reel). The short cut's sound is round 12's: `out/between-assignments-60-round12.mp4`.
 
 ## What it is
 
@@ -698,9 +700,10 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - Whether the music should stop under Dr. Smiley, as it does now so his taps are heard, or keep
   its beat through him (`--cut "544:1-8,960:12-17,1272:19-27"`, not tried by ear).
 - The long cut with round 11's look, Dr. Smiley and his brain: not drawn ("Build it", above).
-- Whether the made sound effects stay (round 12), whether the long cut gets them too, and
-  whether any is worth a retake: the floodlights came out with no hum, the buzz as a hum with no
-  rattle, the tap almost silent. A retake costs a few credits each and needs his OK first.
+- Whether the long cut gets the made sound effects too (they stay in the short one: his pick
+  after round 12), and whether any is worth a retake: the floodlights came out with no hum, the
+  buzz as a hum with no rattle, the tap almost silent. A retake costs a few credits each and
+  needs his OK first.
 
 ## Rounds so far
 
@@ -798,4 +801,4 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    pager, and floodlights with the name. Only the short cut's sound changed: no picture drawn
    again, everything else in the mix the same to the sample. Sent with a before-and-after reel
    of six moments and each made sound by itself, and the fifteen files to keep. To Jose
-   2026-12-12.
+   2026-12-12. He kept them.

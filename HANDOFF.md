@@ -23,16 +23,17 @@ measured, the open questions ("To settle with Jose") and all twelve rounds.
   HUMC Brain).
 - Round 12 went to Jose on 2026-12-12: the same short cut with sound effects made by
   ElevenLabs' model (15 made, 14 used, 78 of his credits), the picture untouched. With it, a
-  before-and-after reel and a zip of the 15 sounds to keep. He had not answered when this was
-  written.
+  before-and-after reel and a zip of the 15 sounds to keep. He kept the made sounds
+  (`promo/out/between-assignments-60-round12.mp4` is the current short cut).
 - The long cut (88 seconds) has the same changes in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Whatever Jose answers to round 12. He was asked with buttons whether to keep the made sound
-effects, go back to the coded ones, or retake particular sounds (each retake costs credits and
-needs his OK with the price first). If he has not answered, ask again, the same way.
+Whatever Jose answers next. After keeping round 12's sounds he was asked with buttons whether
+to stop here with the short cut, draw the long cut again with round 11's look and the made
+sounds, or change something else in the short cut. If he has not answered, ask again, the same
+way. Anything that spends credits needs his OK with the price first.
 
 ## What a new chat's machine does not have
 
