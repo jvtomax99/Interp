@@ -54,8 +54,8 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
 ## What it is
 
 Two lengths, written in code: 91.8 seconds (2,754 frames since round 14's gag; 88 before), and a shorter cut of the same picture
-(2,025 frames, 67.5 seconds; the files still call it the 60-second cut, which it was until Dr.
-Smiley and his brain joined it; "The 60-second cut", below). The picture is drawn by code from
+(1,953 frames, 65.1 seconds since round 14; the files still call it the 60-second cut, which it
+was until Dr. Smiley and his brain joined it; "The 60-second cut", below). The picture is drawn by code from
 the app's own things: its false friends, its 3D Body (the anatomy the 3D Body tool shows), Dr.
 Smiley (his own drawings), the HUMC Brain (filmed from its own page) and its campus (filmed
 from the campus's own page). Nothing is shot with a camera and nothing comes from a picture model.
