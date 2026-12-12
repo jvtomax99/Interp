@@ -30,10 +30,9 @@ measured, the open questions ("To settle with Jose") and all twelve rounds.
 
 ## Next step
 
-Whatever Jose answers next. After keeping round 12's sounds he was asked with buttons whether
-to stop here with the short cut, draw the long cut again with round 11's look and the made
-sounds, or change something else in the short cut. If he has not answered, ask again, the same
-way. Anything that spends credits needs his OK with the price first.
+None: Jose chose to stop here on 2026-12-12. The short cut with the made sounds is the finished
+video. If he comes back to it, ask what he wants before doing anything; the open questions are in
+`SCRIPT.md`, "To settle with Jose". Anything that spends credits needs his OK with the price first.
 
 ## What a new chat's machine does not have
 

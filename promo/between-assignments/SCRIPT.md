@@ -40,6 +40,8 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   at the price he was shown (up to 1,480 credits). (Both picked on buttons.) Round 12 below.
 - **After round 12 (2026-12-12):** keep the made sounds (picked on a button, after the
   before-and-after reel). The short cut's sound is round 12's: `out/between-assignments-60-round12.mp4`.
+- **Then (2026-12-12):** stop here. The short cut with the made sounds is the finished video;
+  the long cut stays as it is unless he asks again. (Picked on a button.)
 
 ## What it is
 
