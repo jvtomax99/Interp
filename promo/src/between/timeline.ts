@@ -639,8 +639,8 @@ export const CLOCK = 240;
 // It has to read 3:20 at "No.", where the kept pieces pick it up (KEPT, above), so it too is counted back from there:
 // it starts 340 frames before, as the first word arrives, and the four words cost 7 seconds each.
 const STARTS = T.no - 340;
-const leftOf = (costs: Cost[], finale: number, glitch: number) => (f: number) => {
-  const run = Math.max(0, f - STARTS) / FPS;
+const leftOf = (costs: Cost[], finale: number, glitch: number, starts = STARTS) => (f: number) => {
+  const run = Math.max(0, f - starts) / FPS;
   const spent = costs.reduce((a, c) => a + c.s * ease(f, c.at, c.at + 14), 0);
   return Math.max(0, CLOCK - run - spent) * (1 - eio(f, finale + 8, glitch + 4));
 };
@@ -659,6 +659,7 @@ type Piece = {from: number; to: number; speed: number; into?: number};
 export type Cut = {
   id: 'long' | 'short';
   frames: number;                       // how long it is
+  tease: number;                        // how many frames of flash-forward it opens with, before its own first frame
   long: (g: number) => number;          // the moment of the long cut that this cut's frame g shows
   own: (f: number) => number;           // where a moment of the long cut falls in this one (one that was left out: where the picture jumps over it)
   shows: (f: number) => boolean;        // whether that moment is in this cut at all
@@ -666,19 +667,22 @@ export type Cut = {
   costs: Cost[];                        // what the clock is charged, in this cut's own frames
   left: (g: number) => number;          // and what it reads
 };
-function edit(pieces: Piece[]){
+// `tease`: pieces played first, as a flash-forward. They show moments from later on, so they are not where those
+// moments fall in the cut: `own` and `shows` know only the pieces after them.
+function edit(pieces: Piece[], tease: Piece[] = []){
   let start = 0;
-  const laid = pieces.map((p) => {
+  const all = [...tease, ...pieces].map((p) => {
     const into = p.into ?? p.speed, n = (p.to - p.from) / ((p.speed + into) / 2);
     if (Math.abs(n - Math.round(n)) > 1e-9) throw new Error(`the piece from ${p.from} to ${p.to} is not a whole number of frames long`);
     const q = {from: p.from, to: p.to, speed: p.speed, into, start, n: Math.round(n)};
     start += q.n;
     return q;
   });
+  const laid = all.slice(tease.length), teased = laid[0].start;
   const frames = start;
   const long = (g: number) => {
     const h = Math.round(g);            // a moment between two frames (the motion blur's) belongs to the frame it is nearest
-    const p = laid.find((q) => h < q.start + q.n) ?? laid[laid.length - 1], u = g - p.start;
+    const p = all.find((q) => h < q.start + q.n) ?? all[all.length - 1], u = g - p.start;
     return p.from + p.speed * u + ((p.into - p.speed) * u * u) / (2 * p.n);
   };
   const own = (f: number) => {
@@ -691,15 +695,24 @@ function edit(pieces: Piece[]){
     }
     return frames;
   };
-  return {frames, long, own, shows: (f: number) => laid.some((p) => f >= p.from && f < p.to)};
+  return {frames, tease: teased, long, own, shows: (f: number) => laid.some((p) => f >= p.from && f < p.to)};
 }
-export const LONG: Cut = {id: 'long', frames: T.end, long: (g) => g, own: (f) => f, shows: () => true, say: SAY, costs: COSTS, left: leftAt};
+export const LONG: Cut = {id: 'long', frames: T.end, tease: 0, long: (g) => g, own: (f) => f, shows: () => true, say: SAY, costs: COSTS, left: leftAt};
 
-// The 60-second cut (67 seconds since Dr. Smiley and his brain joined it). The opening and the ending are the long
-// cut's, frame for frame; the run between them is 22 and three quarter bars instead of 34 and three quarters, and
-// each big moment still sits on a bar line.
+// The 60-second cut (62 seconds since round 13). It opens with a flash-forward, one bar of four shots from later on
+// (round 13: "even more exciting"). Then the terminal and the list go by faster than in the long cut, so "No." comes
+// at 12 seconds and not 18. From "No." to the end the run is 22 and three quarter bars instead of 34 and three
+// quarters, and each big moment still sits on a bar line.
+export const TEASE: Piece[] = [
+  {from: T.build + 16, to: T.build + 42, speed: 2},                  // the body growing round the heart
+  {from: T.face + 12, to: T.face + 25, speed: 1},                    // Dr. Smiley in his ring
+  {from: T.fly + 8, to: T.fly + 34, speed: 2},                       // the city going by
+  {from: T.finale, to: T.finale + 13, speed: 1},                     // the kaleidoscope
+];
 const CUT60 = edit([
-  {from: 0, to: T.through, speed: 1},                                // the terminal, the list, "No.", the dive: as they are
+  {from: 0, to: T.list, speed: 2},                                   // the word, the answer, "while you're here": twice as fast
+  {from: T.list, to: T.met, speed: 1.6, into: 2.4},                  // the four words, faster and faster
+  {from: T.met, to: T.through, speed: 1},                            // "That's the list.", his thanks, "No.", the dive: as they are
   {from: T.through, to: T.tunnel, speed: 3, into: 1},                // through the ring in half a bar
   {from: T.tunnel, to: T.tunnel + 26, speed: 1},                     // the words, slowly enough to read
   {from: T.tunnel + 26, to: T.title, speed: 1, into: 2},             // then faster and faster, to the name
@@ -716,15 +729,17 @@ const CUT60 = edit([
   {from: T.campus + 2 * BAR, to: T.fly, speed: 1},                   // its night and the drive: as they are
   {from: T.fly, to: T.kal, speed: 2},                                // the city in two bars, the wall in one
   {from: T.kal, to: T.end, speed: 1},                                // the kaleidoscope, the finale, the pager, the end card: as they are
-]);
+], TEASE);
 const o = (f: number) => Math.round(CUT60.own(f));
 for (const k of [T.no, T.title, T.sweep, T.burst, T.build, T.chart, T.face, T.brain, T.campus, T.fly, T.wall, T.kal, T.finale])
-  if ((CUT60.own(k) - T.no) % BAR !== 0) throw new Error(`in the 60-second cut the moment at frame ${k} of the long one is off the bar line (frame ${CUT60.own(k)})`);
+  if ((CUT60.own(k) - CUT60.own(T.no)) % BAR !== 0) throw new Error(`in the 60-second cut the moment at frame ${k} of the long one is off the bar line (frame ${CUT60.own(k)})`);
+if (CUT60.tease !== BAR) throw new Error(`the flash-forward is ${CUT60.tease} frames, and should be one bar`);
 
-// What is said in it. Up to "No." the lines are the long cut's own. After it there are fewer (a line has to be on
-// long enough to read), and four of his are typed faster: he is in more of a hurry.
+// What is said in it. Up to "No." the lines are the long cut's own, where they fall in this one (the three after the
+// list go by at the long cut's pace). After it there are fewer (a line has to be on long enough to read), and four of
+// his are typed faster: he is in more of a hurry.
 const SAY60: Said[] = [
-  ...SAY.filter((l) => l.at <= T.no),
+  ...SAY.filter((l) => l.at <= T.no).map((l) => ({...l, at: o(l.at), until: o(l.until)})),
   {at: o(T.watch), until: o(T.watch) + 52, who: 'hub', text: 'Watch this.'},
   {at: o(T.heart) + 22, until: o(T.heart) + 62, who: 'you', text: 'is that a heart?', typed: true},
   {at: o(T.heart) + 64, until: o(T.burst) - 2, who: 'hub', text: 'Corazón. In 3D.'},
@@ -746,10 +761,13 @@ const SAY60: Said[] = [
   {at: o(T.kal) + 20, until: o(T.finale), who: 'you', text: 'please stop', typed: true, rate: 0.9},
   {at: o(T.finale) + 2, until: o(T.black), who: 'hub', text: 'And now, the grand finale:', typed: true},
 ];
-// And its clock. It reads the same as the long cut's up to "No." (3:20), and there are 21 fewer seconds for it
-// to run down in: the eleven stunts that are left cost more, 153 seconds between them.
+// And its clock. It reads 3:20 at "No.", as the long cut's does, and there are 21 fewer seconds for it to run down
+// in: the eleven stunts that are left cost more, 153 seconds between them. Its opening is quicker, so less time runs
+// out before "No.", and each of the four words costs a second more (WORD60); it starts running as the first word
+// comes in, at the frame that leaves every frame from "No." on reading as it did before round 13.
+const WORD60 = 8;
 const COSTS60: Cost[] = [
-  ...COSTS.filter((c) => c.at < T.no),
+  ...COSTS.filter((c) => c.at < T.no).map((c) => ({...c, at: o(c.at), s: WORD60})),
   {at: o(T.tunnel + 30), s: 20, tag: 'false friends, as a tunnel'},
   {at: o(T.title + 44), s: 10, tag: 'its own name in lights'},
   {at: o(T.heart + 68), s: 10, tag: 'corazón, in 3D'},
@@ -762,7 +780,8 @@ const COSTS60: Cost[] = [
   {at: o(T.steps[0] + 6), s: 14, tag: 'false friends, as a wall'},
   {at: o(T.kal + 20), s: 6, tag: 'a kaleidoscope'},
 ];
-export const SHORT: Cut = {id: 'short', ...CUT60, say: SAY60, costs: COSTS60, left: leftOf(COSTS60, o(T.finale), o(T.glitch))};
+const STARTS60 = o(T.no) - (T.no - STARTS) + FPS * (WORD60 - 7) * ITEMS.length;
+export const SHORT: Cut = {id: 'short', ...CUT60, say: SAY60, costs: COSTS60, left: leftOf(COSTS60, o(T.finale), o(T.glitch), STARTS60)};
 {
   // the clock has to be nearly out, and not out, when the name comes back
   const last = SHORT.left(o(T.finale) + 8), lastLong = LONG.left(T.finale + 8);

@@ -42,6 +42,10 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   before-and-after reel). The short cut's sound is round 12's: `out/between-assignments-60-round12.mp4`.
 - **Then (2026-12-12):** stop here. The short cut with the made sounds is the finished video;
   the long cut stays as it is unless he asks again. (Picked on a button.)
+- **Then, the same day:** "We need it to be even more exciting." Asked where, he picked "A faster
+  start" on a button: open on a two-second flash of the city and the finale, then trim the typing
+  so the first hit comes sooner, because the first quarter is the slow part and where people
+  decide whether to keep watching. Round 13 below. The short cut only.
 
 ## What it is
 
@@ -243,6 +247,21 @@ seconds (theirs: 55.4). The long cut stays as it is; this one is kept beside it.
 **Since round 11 it runs 67.5 seconds.** Dr. Smiley and his brain, two bars each, went into
 both cuts, and this one plays them as they are. Its show-off run is 39.5 seconds in 13 pieces
 now, and the long cut's 60 in 16. The table and the numbers below are round 11's.
+
+**Since round 13 it runs 61.6 seconds, and opens on a flash-forward.** Four of its biggest
+moments, a beat each, before the story starts: the body growing round the heart, Dr. Smiley in
+his ring, the city going by, the kaleidoscope (`TEASE` in `timeline.ts`, laid out ahead of the
+cut's pieces by `edit`; `SHORT.tease` is its length, one bar). On each cut a hit, air swelling
+into the next, a climb under all four, and the take's loudest bar (27, the one under the
+kaleidoscope later) under that. Everything stops dead on the bar line, and the terminal comes
+out of two frames of silence. The clock is hidden in it (it would read 4:00 over the city). Then
+the terminal plays twice as fast, the list 1.6 to 2.4 times, and from "That's the list." it is
+the long cut again, frame for frame: "No." lands at 12.2 seconds instead of 18.1. Each word on
+the list still costs 8 seconds on the clock instead of 7, so the clock reads at "No." exactly
+what it read before (200.67 seconds), and everything after "No." is round 12's, picture and
+sound: those 14 pieces were not drawn again, only given new frame numbers. The sound picks its
+dice up again at "No." where the long cut has them (`step('No.')`), so its noise is round 12's
+too.
 
 **It is an edit of the long cut, not a second video.** `SHORT` in `timeline.ts` is a list of
 pieces of the long cut, each with the speed it plays at; a piece can also go evenly from one
@@ -632,16 +651,20 @@ npm run between:parts -- --only=7,8,9,10,11,12,13,14,15,16,17,18,19 --bed=out/mu
 `out/pieces/short-scale-1/`):
 
 ```
-python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed67.wav --frames 2025 --fly 1428 --gain 0.4020 --cut "544:1-8,960:12-13,1064:6-9,1272:19-27"
-npm run between:parts -- --cut=60 --bed=out/music/bed67.wav --bed-from=544      # out/between-assignments-60.mp4
+python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed62.wav --frames 1848 --fly 1251 --gain 0.4020 --cut "0:27-27,367:1-8,783:12-13,887:6-9,1095:19-27"
+npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544      # out/between-assignments-60.mp4
 ```
+
+(`--bed-from` is a frame of the long cut, "No."; the `--cut` frames are this cut's own. Before
+round 13 it was `bed67.wav`, `--frames 2025 --fly 1428` and the same pieces 177 frames later,
+without the bar at 0.)
 
 With the made sound effects (round 12; "The made sound effects", above), once the fifteen mp3s are
 in `out/sfx/raw/`:
 
 ```
 python3 between-assignments/sfx.py out/sfx/raw out/sfx
-npm run between:parts -- --cut=60 --bed=out/music/bed67.wav --bed-from=544 --sfx=out/sfx --join --name=between-assignments-60-round12.mp4
+npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544 --sfx=out/sfx --join --name=between-assignments-60-round13.mp4
 python3 between-assignments/sfx-levels.py out/sfx      # each made sound against its coded twin, about 6 minutes
 ```
 
@@ -649,8 +672,8 @@ python3 between-assignments/sfx-levels.py out/sfx      # each made sound against
 
 All 17, 2,025 frames: 21 minutes on 4 cores (1,287 seconds, measured 2026-12-11; the name in
 lights is the slowest at 7.7 seconds a frame, the pager and the end card the fastest at 0.2).
-`--borrow` makes its first three pieces and its last the
-long cut's own files instead of drawing them (they are the same frames): round 10 drew 11 pieces
+`--borrow` makes its last piece the long cut's own file instead of drawing it (the same frames;
+until round 13 its first three were too, but its opening is faster than the long cut's now): round 10 drew 11 pieces
 that way, 975 frames in about 14 minutes. **Do not use it until the long cut has been drawn
 again**: the long cut's pieces in `out/pieces/` are round 9's picture, with the old lettering
 and no lens finish, and borrowing them would put that opening and that ending on the new

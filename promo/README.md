@@ -27,9 +27,10 @@ like `media/hub-promo.mp4`.
 
 `src/BetweenAssignments.tsx` is "Between assignments", a wide (1920 x 1080)
 comedy video for the team: an interpreter asks the Hub one word and the Hub
-won't stop. It comes in two lengths: 88 seconds, and a shorter cut of 67.5
-(the files still call that one the 60-second cut, which it was until Dr.
-Smiley and the HUMC Brain joined it). Only the shorter one has been drawn
+won't stop. It comes in two lengths: 88 seconds, and a shorter cut of 61.6
+(the files call that one the 60-second cut; it ran 67.5 from Dr. Smiley and
+the HUMC Brain joining it until round 13, which opens it on a two-second
+flash of what is coming and plays the typing faster). Only the shorter one has been drawn
 with the newest look; the long cut's last drawn file is an older, 81-second
 one. The plan, the words, Jose's decisions and a table of which file holds
 what are in `between-assignments/SCRIPT.md`.

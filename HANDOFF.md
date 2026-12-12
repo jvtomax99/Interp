@@ -13,7 +13,7 @@ Interpreter Hub.
 
 `promo/between-assignments/SCRIPT.md` is the whole brief and the only place to look: his
 decisions in his words, the script, which file holds what, how every part is built and
-measured, the open questions ("To settle with Jose") and all twelve rounds.
+measured, the open questions ("To settle with Jose") and all thirteen rounds.
 
 ## Where it stands
 
@@ -24,15 +24,20 @@ measured, the open questions ("To settle with Jose") and all twelve rounds.
 - Round 12 went to Jose on 2026-12-12: the same short cut with sound effects made by
   ElevenLabs' model (15 made, 14 used, 78 of his credits), the picture untouched. With it, a
   before-and-after reel and a zip of the 15 sounds to keep. He kept the made sounds
-  (`promo/out/between-assignments-60-round12.mp4` is the current short cut).
+  (`promo/out/between-assignments-60-round12.mp4`).
+- He then asked for it to be "even more exciting" and picked "A faster start". Round 13 went to
+  him on 2026-12-12: the short cut, now 61.6 seconds, opens on a two-second flash of four of its
+  biggest moments, and the terminal and the list play faster, so "No." lands at 12.2 seconds
+  instead of 18.1. From "No." on it is round 12, picture and sound
+  (`promo/out/between-assignments-60-round13.mp4` is the current short cut).
 - The long cut (88 seconds) has the same changes in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-None: Jose chose to stop here on 2026-12-12. The short cut with the made sounds is the finished
-video. If he comes back to it, ask what he wants before doing anything; the open questions are in
-`SCRIPT.md`, "To settle with Jose". Anything that spends credits needs his OK with the price first.
+Waiting on Jose's word on round 13 (the faster start). Ask what he wants before doing anything
+else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
+needs his OK with the price first.
 
 ## What a new chat's machine does not have
 
@@ -54,7 +59,7 @@ in the repo. Before anything can be drawn:
    `promo/out/sfx/raw/`, and run `python3 between-assignments/sfx.py out/sfx/raw out/sfx` from
    `promo/`. Without them the video builds with the coded effects, exactly as round 11.
 5. Lay the take out and draw the short cut (commands in `SCRIPT.md`, "Build it", "The 60-second
-   cut"): all 17 pieces took 21 minutes on 4 cores. With the made effects, add `--sfx=out/sfx`.
+   cut"): 18 pieces, about 21 minutes on 4 cores. With the made effects, add `--sfx=out/sfx`.
 
 ## Rules that are easy to break here
 

@@ -40,8 +40,9 @@ const cut = process.env.BETWEEN_CUT === '60' ? SHORT : LONG;      // which lengt
 const SAY = cut.say;                                             // its lines, which are in its own frames
 const SR = 48000;
 const N = Math.ceil((cut.frames / FPS) * SR);
-const at = (frame: number) => Math.round((cut.own(frame) / FPS) * SR);      // a moment of the long cut, as a sample of this cut's sound
-const gone = (frame: number) => !cut.shows(frame);              // that moment was left out of this cut
+let raw = false;                                                // the flash-forward that opens the 60-second cut is written in that cut's own frames
+const at = (frame: number) => Math.round(((raw ? frame : cut.own(frame)) / FPS) * SR);      // a moment of the long cut, as a sample of this cut's sound
+const gone = (frame: number) => !raw && !cut.shows(frame);      // that moment was left out of this cut
 // A sound with a length: all of it if it begins in the cut; from the next frame that is in the cut if it begins in
 // a stretch that was left out and ends after it; none of it if it ends in there too.
 const span = (from: number, to: number): [number, number] | null => {
@@ -56,7 +57,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 // The dice: everything left to chance here (a key's pitch, the hiss in a rush of air, which bell rings) is rolled with
 // these, in the order the score asks. Both cuts play the same opening and the same ending, and a sound is only the
 // same if it is rolled the same. So the 60-second cut, whose middle asks for fewer rolls, is told how many the long
-// cut has made by the time it reaches each of two places (its last typed lines, and the pager) and picks the dice up
+// cut has made by the time it reaches each of three places (its last typed lines, "No." and the pager) and picks the dice up
 // there: `step`. It finds out by running this file once more as the long cut with BETWEEN_DICE set, which makes no
 // sound file and only counts. (These dice move on by the same amount at every roll, so a place in their run is a seed.)
 const SEED = 1207, EACH = 0x6D2B79F5, COUNTING = !!process.env.BETWEEN_DICE;
@@ -688,13 +689,13 @@ const TUNES: Record<string, number[]> = {
   'Exploded view.': [74, 81], 'Fine.': [69, 62], 'Oh, and I have a face.': [74, THIRD, 81], 'Double-tap my head.': [81, 81, 86], [BRAIN_LINE]: [62, 69, 74, THIRD],
   'Your campus grows as you practice.': [74, 78, 81, 86], 'Almost there.': [81, 78], 'There.': [78, 86], 'I did.': [69, 74], 'Have them all.': [74, THIRD, 81],
 };
-const spoken = SAY.filter((l) => l.who === 'hub' && !l.typed && l.at > T.no);
+const spoken = SAY.filter((l) => l.who === 'hub' && !l.typed && l.at > cut.own(T.no));      // (the lines are in this cut's frames)
 for (const l of spoken) if (!TUNES[l.text]) throw new Error(`the Hub says "${l.text}" and there is no tune for it`);
 const voices: [number, number[]][] = [[T.answer, [69, 74]], [T.here, [74, 72, 69]], ...spoken.map((l) => [cut.long(l.at), TUNES[l.text]] as [number, number[]]), [T.last, [69, 62]]];
 const type = (l: Said, own: boolean) => { if (l.typed) typing(l, l.who === 'you' ? 1 : 0.5, l.who === 'you' ? 0 : 1, own); };
 for (const l of TERMINAL) type(l, false);
 for (const l of SAY) type(l, true);
-step('the last lines');                                         // from here to "No." both cuts roll alike: the last lines' keys, then the opening's sounds
+step('the last lines');                                         // from here both cuts roll alike: the last lines' keys, then the opening's sounds
 for (const l of LAST) type(l, false);
 for (const [frame, notes] of voices) blip(frame, notes);
 
@@ -729,6 +730,9 @@ for (let b = 0; b < 4; b++){
 bell(wordAt(2, 4), 93, 0.35, 0.4, 1.4); bell(wordAt(2, 4) + 3, 98, 0.25, 0.5, 1.4);    // the disc turns to glass
 bell(wordAt(3, 4), 90, 0.3, 0.4, 1.4); bell(wordAt(3, 4) + 4, 93, 0.25, 0.3, 1.4);      // and the ball to a ring
 
+// From here the 60-second cut is the long cut's length again, frame for frame, and picks the dice up where the long
+// one has them: its faster opening rolls fewer of them, and what comes after "No." stays the sound it was.
+step('No.');
 // "That's the list." A full stop, held while he types his thanks. It lets go as his line does, so "No." comes out
 // of a beat of nothing, and the room winds up round the ring.
 music(T.met, () => { pad(T.met, T.no - 12, [50, 57, 62, 64], 0.75, {attack: 0.2, release: 0.16, cut: [1300, 700]}); bass(T.met, 38, 40, 0.8); });
@@ -1017,6 +1021,26 @@ whoosh(T.card + 18, T.card + 58, {f: [2400, 6400], gain: 0.16, peak: 0.5, pan: [
 sparkle(T.card + 20, T.card + 60, [86, 90, 93, 98], 0.5, 18);
 bass(T.last, 38, 50, 0.8); bell(T.last + 2, 74, 0.6, 0, 1.6);
 
+// The flash-forward. The 60-second cut opens on four of its biggest moments, a beat each, before the story starts
+// (TEASE in timeline.ts): the body growing round the heart, Dr. Smiley, the city, the kaleidoscope. A hit on each cut,
+// air swelling into the next, a climb under all four, and the bed's loudest bar under that (below). Its frames are the
+// cut's own, so the score is told so (`raw`). It stops dead where the story begins: whatever it left ringing there is
+// taken out again, and the room and the echoes forget it on that sample. Written last, so the rest rolls its dice as before.
+const OPEN = cut.tease ? Math.round((cut.tease / FPS) * SR) : -1;      // the sample the story starts on
+if (cut.tease){
+  const E = cut.tease, all = [dry, room, echoSlow, echoFast], before = all.map((m) => ({l: m.l.slice(), r: m.r.slice()}));
+  raw = true;
+  boom(0, 1.1); slam(0, 0.8); crash(0, 0.9);
+  for (const k of [1, 2, 3]) whoosh(13 * k - 7, 13 * k, {f: [700, 5600], gain: 0.5, peak: 0.96, pan: k === 2 ? [0.6, -0.2] : [-0.6, 0.2]});
+  boom(13, 0.8); slam(13, 0.5);
+  boom(26, 0.9); crash(26, 0.6);
+  boom(39, 1.1); slam(39, 0.8); braam(39, 38, 0.5, 1); sparkle(40, E, [86, 90, 93, 98, 102], 0.8, 14);
+  climb(0, E, 62, 86, 0.9);
+  raw = false;
+  const F = sec(0.003);                                          // stops in 3 ms, which is dead but does not click
+  all.forEach((m, i) => { for (const ch of ['l', 'r'] as const) for (let k = OPEN - F; k < N; k++) m[ch][k] = before[i][ch][k] + (m[ch][k] - before[i][ch][k]) * Math.max(0, (OPEN - k) / F); });
+}
+
 if (COUNTING){ process.stdout.write(JSON.stringify(places)); process.exit(0); }      // the run that only counts rolls stops here
 
 // ---------------------------------------------------------------- the room
@@ -1029,7 +1053,7 @@ function reverb(x: Float32Array, spread: number){
   const alls = [556, 441, 341, 225].map((d) => ({buf: new Float32Array(Math.round((d + spread) * k)), i: 0}));
   const feedback = 0.86, damp = 0.28;
   for (let n = 0; n < N; n++){
-    if (n === CUT){ for (const c of combs){ c.buf.fill(0); c.low = 0; } for (const a of alls) a.buf.fill(0); }
+    if (n === CUT || n === OPEN){ for (const c of combs){ c.buf.fill(0); c.low = 0; } for (const a of alls) a.buf.fill(0); }
     const input = x[n] * 0.015; let s = 0;
     for (const c of combs){
       const y = c.buf[c.i]; s += y;
@@ -1049,9 +1073,9 @@ function reverb(x: Float32Array, spread: number){
 }
 // Echo: the sound comes back on the left, then the right, then the left again, a little duller each time.
 function bounce(x: Mix, frames: number){
-  const d = at(frames), a = new Float32Array(N), b = new Float32Array(N); let dull = 0;
+  const d = sec(frames / FPS), a = new Float32Array(N), b = new Float32Array(N); let dull = 0;      // (a length, not a moment of the long cut)
   for (let n = 0; n < N; n++){
-    if (n === CUT){ a.fill(0, Math.max(0, n - d), n); b.fill(0, Math.max(0, n - d), n); dull = 0; }
+    if (n === CUT || n === OPEN){ a.fill(0, Math.max(0, n - d), n); b.fill(0, Math.max(0, n - d), n); dull = 0; }
     const backA = n >= d ? a[n - d] : 0, backB = n >= d ? b[n - d] : 0;
     dull += 0.4 * (backB - dull);
     a[n] = (x.l[n] + x.r[n]) * 0.7 + dull * 0.45;
@@ -1066,8 +1090,9 @@ const out: Mix = mix();
 for (let n = 0; n < N; n++){
   const el = (n >= slow.d ? slow.l[n - slow.d] : 0) + (n >= fast.d ? fast.l[n - fast.d] : 0);
   const er = (n >= slow.d ? slow.r[n - slow.d] : 0) + (n >= fast.d ? fast.r[n - fast.d] : 0);
-  out.l[n] = dry.l[n] + wetL[n] * 3.2 + el * 0.6;
-  out.r[n] = dry.r[n] + wetR[n] * 3.2 + er * 0.6;
+  const w = n < OPEN ? Math.min(1, (OPEN - n) / sec(0.003)) : 1;      // the flash-forward's room and echoes stop with it
+  out.l[n] = dry.l[n] + wetL[n] * 3.2 * w + el * 0.6 * w;
+  out.r[n] = dry.r[n] + wetR[n] * 3.2 * w + er * 0.6 * w;
 }
 
 // The music bed, if one was named: a 48 kHz, 16-bit, two-channel WAV whose
@@ -1099,6 +1124,12 @@ if (BED){
   const hits = [T.fly, T.wall, T.finale].map(cut.own);
   const again = cut.id === 'long' ? null : [T.brain - 1, T.brain, T.campus - 6, T.campus].map(cut.own);      // the short cut's bed plays that same hit again as his brain opens: held back the same
   const under = (f: number) => { let d = 0; for (const h of hits) if (f > h - 0.4 && f < h + 11) d = Math.max(d, f < h ? (f - h + 0.4) / 0.4 : 1 - (f - h) / 11); return 1 - 0.2 * d; };
+  // Under the flash-forward the bed plays the bar fit-bed.py was told to put there (its loudest), open and full, and
+  // stops with it. (Its loudest moment comes to the limiter at about the kaleidoscope's.)
+  for (let n = 0; n < Math.min(OPEN, first, Math.floor(size / 4)); n++){
+    const k = Math.min(1, n / sec(0.002), (OPEN - n) / sec(0.003)) * 1.15 * gain;
+    out.l[n] += (file.readInt16LE(data + n * 4) / 32768) * k; out.r[n] += (file.readInt16LE(data + n * 4 + 2) / 32768) * k;
+  }
   let l1 = 0, l2 = 0, r1 = 0, r2 = 0;
   for (let n = first; n < last; n++){
     const f = (n / SR) * FPS;
@@ -1163,7 +1194,7 @@ let held = 0, rounded = 0, most = 0, mostAt = 0;      // how many samples the li
 // and when a peak is coming that would pass CEILING it has already turned everything down by the time the peak
 // arrives, and lets go again over a tenth of a second. Both sides are turned down together.
 {
-  const fadeIn = sec(0.05), fadeOut = sec(1.1), level = Number(process.argv[3] ?? 1), CEILING = 1.5, AHEAD = sec(0.005), LET_GO = 1 - Math.exp(-1 / (0.1 * SR));
+  const fadeIn = sec(cut.tease ? 0.002 : 0.05), fadeOut = sec(1.1), level = Number(process.argv[3] ?? 1), CEILING = 1.5, AHEAD = sec(0.005), LET_GO = 1 - Math.exp(-1 / (0.1 * SR));
   for (const ch of [out.l, out.r]){
     let lo = 0;
     for (let n = 0; n < N; n++){
@@ -1184,7 +1215,7 @@ let held = 0, rounded = 0, most = 0, mostAt = 0;      // how many samples the li
   // it comes down at once (it has been warned) and goes back up slowly; then a short average, so the way down is a slope and not a step
   let g = 1, sum = 0; const smooth = new Float32Array(N);
   for (let n = 0; n < N; n++){
-    if (n === CUT) g = 1;                                              // the black is silence: it forgets what came before, so both cuts end alike
+    if (n === CUT || n === OPEN) g = 1;                                // the black is silence: it forgets what came before, so both cuts end alike (and the story forgets the flash-forward)
     g = Math.min(least[n], g + (1 - g) * LET_GO); smooth[n] = g;
   }
   // BETWEEN_LIMITS=1 prints how far the limiter turns each big moment down: a mix cannot be heard where this is made, so it is read
@@ -1193,6 +1224,10 @@ let held = 0, rounded = 0, most = 0, mostAt = 0;      // how many samples the li
     for (const [name, f] of Object.entries(moments)) if (cut.shows(f)){
       let low = 1, top = 0; for (let n = at(f); n < at(f + 12) && n < N; n++){ low = Math.min(low, smooth[n]); top = Math.max(top, Math.abs(out.l[n]), Math.abs(out.r[n])); }
       console.log(`  ${name.padEnd(13)} comes to the limiter at ${(20 * Math.log10(top)).toFixed(1).padStart(5)} dB and is turned down by ${(-20 * Math.log10(low)).toFixed(1)} dB`);
+    }
+    for (let k = 0; k * BEAT < cut.tease; k++){
+      let low = 1, top = 0; for (let n = sec((k * BEAT) / FPS); n < sec((k * BEAT + 12) / FPS); n++){ low = Math.min(low, smooth[n]); top = Math.max(top, Math.abs(out.l[n]), Math.abs(out.r[n])); }
+      console.log(`  ${`flash ${k + 1}`.padEnd(13)} comes to the limiter at ${(20 * Math.log10(top)).toFixed(1).padStart(5)} dB and is turned down by ${(-20 * Math.log10(low)).toFixed(1)} dB`);
     }
   }
   for (let n = 0; n < N; n++){

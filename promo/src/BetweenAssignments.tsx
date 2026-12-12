@@ -134,7 +134,7 @@ const Terminal: React.FC<{f: number}> = ({f}) => {
 // the video. When the pager has gone off it hangs by one corner.
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const Clock: React.FC<{f: number; g: number; cut: Cut; lit: number; busy: number; bars: number}> = ({f, g, cut, lit, busy, bars}) => {
-  if (f < T.list || f >= T.anyway - 4) return null;
+  if (f < T.list || f >= T.anyway - 4 || g < cut.tease) return null;      // not in a flash-forward: it would read 4:00 over the city
   const inn = sp(f, T.list + 6, 16, 140);
   const left = cut.left(g);
   const tone = left < 20 ? C.red : left < 60 ? C.amber : C.ink;
