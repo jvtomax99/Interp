@@ -57,6 +57,13 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   pager, then the name once. The button said about 8 seconds after the finale; it is 10.5 from
   the cut to black to the last frame (15.4 in round 15), because all three jokes stayed, and 8
   would cost one of them. Folded into round 16; the code is shared, so both cuts have it.
+- **After round 16 (2026-12-13):** "The ending needs work", again. Looked at half a second at a
+  time (`ending-strip`, sent to him): it goes black three times (after the finale, after the
+  pager, around "Anyway."), and from the end card to the gag it is a small column of text on an
+  empty black frame for 4.5 seconds, about 2 per cent of full brightness, still once the confetti
+  has fallen. He picked "Dark and empty" on a button: no black gaps, the end card big and centred
+  with light and motion behind it, every joke kept. Round 17. (The black after the finale's
+  break-up is the pager joke's timing: keep that one short cut, lose the others.)
 - **After round 14 (2026-12-12):** "I don't like the start and the ending. It feels unfinished."
   Both stopped dead into black and silence (the flash into an almost black terminal, the gag
   mid-beep), which reads as a file that broke. Asked how to finish them, he picked "Title in,

@@ -53,7 +53,12 @@ measured, the open questions ("To settle with Jose") and all sixteen rounds.
 
 ## Next step
 
-Waiting on Jose's word on round 16 (the countdown opening, the punch-ins, the one ending). Ask what he wants before doing anything
+Round 17, the ending. Jose watched round 16 and said "The ending needs work" again, then picked
+"Dark and empty" (`SCRIPT.md`, "After round 16"): no black gaps after the pager and around
+"Anyway." (keep the one short black after the finale's break-up: it is the pager joke's timing),
+the end card big and centred with light and motion behind it instead of a small column on black,
+the gag and the name over the same lit ground, every joke kept. Plan it in a few lines, show him
+a still of the new end card before drawing the rest, and only piece 19 needs drawing. Otherwise ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 
