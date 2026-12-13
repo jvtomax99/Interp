@@ -686,34 +686,22 @@ const Confetti: React.FC<{f: number; x: number; y: number}> = ({f, x, y}) => {
     ))}</>
   );
 };
-const END = {left: 540, name: 180, sub: 480, row: 554, last: 716};      // the end card's column, and where each of its rows begins
+// The end card: the one word he asked for, ticked, and the last of the conversation under it. Since round 16 it is not
+// an ending of its own: no name on it (the name comes once, at the very end) and no going to black. The Hub keeps going
+// on it (Sting) until the pager drops over it and the video cuts to the name.
+const END = {left: 540, row: 345, last: 507};      // its column, and where its rows begin
 const EndCard: React.FC<{f: number}> = ({f}) => {
-  if (f < T.anyway || f >= T.close + 12) return null;
-  const gone = f >= T.close ? ease(f, T.close, T.close + 12) : 0;      // it goes to black like an ending
-  const any = ease(f, T.anyway, T.anyway + 9) * (1 - ease(f, T.card - 16, T.card - 5));
-  const title = ease(f, T.card, T.card + 26);
-  const sub = ease(f, T.card + 16, T.card + 34);
-  const row = ease(f, T.card + 22, T.card + 38);
+  if (f < T.anyway || f >= T.done) return null;
+  const any = ease(f, T.anyway, T.anyway + 9) * (1 - ease(f, T.card - 8, T.card - 2));
+  const row = ease(f, T.card, T.card + 10);
   const tick = sp(f, T.tick, 10, 230, 0.6), on = f >= T.tick;
-  const glint = ramp(f, T.card + 18, T.card + 58), across = lerp(2, 98, glint);      // once it has settled a light crosses the name, left to right
-  const band = `linear-gradient(100deg, transparent ${across - 8}%, #000 ${across}%, transparent ${across + 8}%)`;
   const ring = ramp(f, T.tick, T.tick + 34), r = 34 + 760 * (1 - Math.pow(1 - ring, 2.4));
-  const name: React.CSSProperties = {position: 'absolute', left: 0, right: 0, top: END.name, textAlign: 'center', whiteSpace: 'nowrap', fontFamily: SERIF, fontWeight: 400, fontVariationSettings: DISPLAY, fontSize: 236, letterSpacing: lerp(6, -3, title), lineHeight: 1.1};
-  const hub: React.CSSProperties = {fontStyle: 'italic', fontVariationSettings: DISPLAY + ", 'WONK' 1"};
+  const under = 1 - ease(f, T.still, T.still + 4);          // the pager drops over it and the card goes: its box is see-through, and only the line it cut off is left to read
   return (
-    <div style={{position: 'absolute', inset: 0, opacity: gone ? 1 - gone : undefined}}>
+    <div style={{position: 'absolute', inset: 0}}>
       <div style={{position: 'absolute', left: 0, right: 0, top: 440, textAlign: 'center', ...VOICE, fontVariationSettings: DISPLAY + ", 'WONK' 1", fontSize: 184, lineHeight: 1, letterSpacing: -2, color: C.ink, opacity: any, transform: `translateY(${(1 - Math.min(1, any)) * 10}px)`}}>Anyway.</div>
       {f >= T.card ? (
-        <>
-          <div style={{...name, color: C.ink, opacity: title, filter: `blur(${(1 - title) * 16}px)`, textShadow: '0 0 80px rgba(120,200,255,.22)'}}>
-            Interpreter <span style={{...hub, color: C.cyan, textShadow: '0 0 70px rgba(1,184,230,.5)'}}>Hub</span>
-          </div>
-          {glint > 0 && glint < 1 ? (
-            <div style={{...name, color: '#fff', textShadow: '0 0 24px rgba(255,255,255,.95), 0 0 70px rgba(150,220,255,.85)', WebkitMaskImage: band, maskImage: band}}>
-              Interpreter <span style={hub}>Hub</span>
-            </div>
-          ) : null}
-          <div style={{position: 'absolute', left: 0, right: 0, top: END.sub, textAlign: 'center', fontFamily: SANS, fontWeight: 700, fontSize: 28, letterSpacing: 11, textIndent: 11, color: C.soft, opacity: sub}}>SPANISH · ENGLISH · MEDICAL INTERPRETING</div>
+        <div style={{position: 'absolute', inset: 0, opacity: under < 1 ? under : undefined}}>
           {on && ring < 1 ? <div style={{position: 'absolute', left: END.left + 30 - r, top: END.row + 35 - r, width: 2 * r, height: 2 * r, boxSizing: 'border-box', borderRadius: '50%', border: `${1 + 5 * (1 - ring)}px solid ${C.mint}`, opacity: 0.85 * (1 - ring)}} /> : null}
           <div style={{position: 'absolute', left: END.left, width: 900, top: END.row, height: 70, display: 'flex', alignItems: 'center', gap: 26, opacity: row, transform: `translateY(${(1 - row) * 14}px)`}}>
             <div style={{flex: 'none', width: 60, height: 60, borderRadius: 14, boxSizing: 'border-box', border: `3px solid ${on ? C.mint : 'rgba(190,198,220,.5)'}`, background: on ? `rgba(94,234,212,${0.2 + 0.7 * Math.min(1, tick)})` : 'transparent', transform: `scale(${on ? 0.76 + 0.24 * tick : 1})`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
@@ -725,7 +713,7 @@ const EndCard: React.FC<{f: number}> = ({f}) => {
           <div style={{position: 'absolute', left: END.left, top: END.last}}>
             {LAST.map((l, i) => <div key={i} style={{height: 76, display: 'flex', alignItems: 'center'}}><Line who={l.who} text={l.text} start={l.at} f={f} typed={l.typed} size={40} hold={l.typed ? l.until : undefined} voice /></div>)}
           </div>
-        </>
+        </div>
       ) : null}
     </div>
   );
@@ -780,11 +768,11 @@ const Logo: React.FC<{f: number}> = ({f}) => {
   );
 };
 
-// After the end card: the Hub's one more, in the end card's column where "Poisoned." was, cut off by the pager.
+// On the end card, under "Poisoned.": the Hub's one more, cut off by the pager (which dims the card, not this line).
 const Sting: React.FC<{f: number}> = ({f}) => {
-  if (f < T.close + 12 || f >= T.done) return null;
+  if (f < STING.at - 8 || f >= T.done) return null;
   return (
-    <div style={{position: 'absolute', left: END.left, top: END.last + 76, height: 76, display: 'flex', alignItems: 'center'}}>
+    <div style={{position: 'absolute', left: END.left, top: END.last + 2 * 76, height: 76, display: 'flex', alignItems: 'center'}}>
       <Line who="hub" text={STING.text} start={STING.at} f={f} typed size={40} rate={STING.rate} voice />
     </div>
   );

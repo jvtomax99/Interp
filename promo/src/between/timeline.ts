@@ -50,10 +50,11 @@ export const T = {
   // the glossary as a city, the wall, the end
   fly: 1896, into: 2078, wall: 2104,
   steps: [2130, 2156, 2182], kal: 2208, finale: 2260, glitch: 2325, black: 2351,
-  // the pager
-  pager: 2369, anyway: 2445, card: 2491, tick: 2527, again: 2561, last: 2595, close: 2649,
-  // after the end card: black, the Hub sneaks back for one more, the pager again ("Still."), and the cut
-  more: 2689, still: 2718, done: 2748, out: 2794, end: 2814,      // done: the logo, on the cut; out: it starts to go
+  // the pager, "Anyway.", and the end card: the word he asked for, ticked, and the last of the conversation under it
+  pager: 2369, anyway: 2421, card: 2451, tick: 2463, again: 2487, last: 2520,
+  // on the end card the Hub keeps going, one more, the pager cuts him off ("Still."), and the cut to the name: the one
+  // ending (round 16: before it the end card had the name too and went to black first, and the name came twice)
+  more: 2542, still: 2571, done: 2601, out: 2647, end: 2667,      // done: the name, on the cut; out: it starts to go
 };
 // The picture's own clock (the shaders' time, the dice of each knock) is counted so that "No." is its frame 700,
 // where "No." stood when the pieces after it were first drawn. A change to the opening's length then leaves every
@@ -500,8 +501,8 @@ const post = (f: number, o: Partial<Post>): Post => {
 // when the body starts to grow and wants the whole height. 0 is none, 1 is closed to BARS pixels each.
 export const BARS = 138;
 export const barsAt = (f: number) => eio(f, T.watch - 2, T.watch + 10) * (1 - eio(f, T.build, T.build + 9));
-// The pager's beeps: three, three times, in frames after it goes off. The picture flashes red on each, and the sound plays them.
-export const BEEPS = [0, 1, 2].flatMap((group) => [0, 1, 2].map((k) => group * 24 + k * 5.4));
+// The pager's beeps: three, twice, in frames after it goes off. The picture flashes red on each, and the sound plays them.
+export const BEEPS = [0, 1].flatMap((group) => [0, 1, 2].map((k) => group * 24 + k * 5.4));      // (three times before round 16)
 
 // Everything the stage needs to draw one moment.
 export function shotAt(f: number): Shot {
@@ -614,10 +615,10 @@ export const SAY: Said[] = [
 ];
 export const LAST: Said[] = [
   {at: T.again, until: T.last - 4, who: 'you', text: 'again, but shorter', typed: true},
-  {at: T.last, until: T.close, who: 'hub', text: 'Poisoned.'},
+  {at: T.last, until: T.done, who: 'hub', text: 'Poisoned.'},
 ];
-// After the end card has gone to black, the Hub types one more false friend where "Poisoned." was (from the app's own
-// list: actualmente is currently, not actually), and the pager cuts him off on the last letter it gets to.
+// Under "Poisoned.", on the end card, the Hub types one more false friend (from the app's own list: actualmente is
+// currently, not actually), and the pager cuts him off on the last letter it gets to.
 export const STING: Said = {at: T.more, until: T.still, who: 'hub', text: 'One more: actualmente is curr', typed: true, rate: 1};
 if (T.more + STING.text.length / STING.rate! !== T.still) throw new Error('the pager has to come back on the frame the Hub types his last letter');
 
@@ -736,14 +737,7 @@ const CUT60 = edit([
   {from: T.campus, to: T.campus + 2 * BAR, speed: 2},                // the campus's day in one bar
   {from: T.campus + 2 * BAR, to: T.fly, speed: 1},                   // its night and the drive: as they are
   {from: T.fly, to: T.kal, speed: 2},                                // the city in two bars, the wall in one
-  {from: T.kal, to: T.anyway + 9, speed: 1},                        // the kaleidoscope, the finale, the pager: as they are
-  // Round 16: the ending's three holds, where nothing moves, go by faster (a second and a half in all)
-  {from: T.anyway + 9, to: T.anyway + 31, speed: 2},                 // "Anyway.", held half as long
-  {from: T.anyway + 31, to: T.last + 14, speed: 1},                  // the end card, up to "Poisoned." settled
-  {from: T.last + 14, to: T.close, speed: 2.5},                      // "Poisoned." up a second, not two (the confetti has fallen out of the picture)
-  {from: T.close, to: T.close + 12, speed: 1},                       // the end card going to black
-  {from: T.close + 12, to: T.more - 8, speed: 2},                    // the black before the Hub's one more, half as long
-  {from: T.more - 8, to: T.end, speed: 1},                           // the one more, the pager, the name
+  {from: T.kal, to: T.end, speed: 1},                                // the kaleidoscope, the finale, the pager, the end card and the name: as they are
 ], TEASE);
 const o = (f: number) => Math.round(CUT60.own(f));
 for (const k of [T.no, T.title, T.sweep, T.burst, T.build, T.chart, T.face, T.brain, T.campus, T.fly, T.wall, T.kal, T.finale])

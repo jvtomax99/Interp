@@ -50,6 +50,13 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   clock up from the first line, ticking, quicker with the words, a build that stops dead before
   "No."), punch-ins on the beat over the three still spots in the middle, and the ending's dead
   holds shortened. Round 16 below. The short cut only.
+- **Then, while round 16 was drawn:** "The ending needs work." Told that cutting it shorter would
+  not fix it, because it stopped three times (the end card, its fade to black, the name) and
+  showed the name twice, he picked "Too many endings" on a button: one ending. The pager,
+  "Anyway.", the end card, the Hub's one more typed on it under "Poisoned." and cut off by the
+  pager, then the name once. The button said about 8 seconds after the finale; it is 10.5 from
+  the cut to black to the last frame (15.4 in round 15), because all three jokes stayed, and 8
+  would cost one of them. Folded into round 16; the code is shared, so both cuts have it.
 - **After round 14 (2026-12-12):** "I don't like the start and the ending. It feels unfinished."
   Both stopped dead into black and silence (the flash into an almost black terminal, the gag
   mid-beep), which reads as a file that broke. Asked how to finish them, he picked "Title in,
@@ -68,8 +75,8 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
 
 ## What it is
 
-Two lengths, written in code: 93.8 seconds (2,814 frames since round 15; 88 before round 14), and a shorter cut of the same picture
-(2,007 frames, 66.9 seconds since round 16; the files still call it the 60-second cut, which it
+Two lengths, written in code: 88.9 seconds (2,667 frames since round 16; 93.8 in round 15, 88 before round 14), and a shorter cut of the same picture
+(1,905 frames, 63.5 seconds since round 16; the files still call it the 60-second cut, which it
 was until Dr. Smiley and his brain joined it; "The 60-second cut", below). The picture is drawn by code from
 the app's own things: its false friends, its 3D Body (the anatomy the 3D Body tool shows), Dr.
 Smiley (his own drawings), the HUMC Brain (filmed from its own page) and its campus (filmed
@@ -173,11 +180,11 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
 | 70 to 74 | The light is a wall of word cards, seen at an angle, that turn over. Three times, two beats apart, the wall steps back and there are more of them. | `> I asked for ONE word` / `• Have them all.` / clock: "false friends, as a wall", 12 s |
 | 74 to 78 | The wall opens into a kaleidoscope. A light starts to write the name across it. The clock runs to 0:00. | `> please stop` / `• And now, the grand finale:` / clock: "a kaleidoscope", 6 s |
 | 78 to 79 | The picture breaks up and cuts to black. Silence. | |
-| 79 to 82 | The pager. | PAGER · INTERPRETER NEEDED / Emergency Department. Now. |
-| 82 to 83 | Black. | *Anyway.* |
-| 83 to 88 | The end card. A box ticks itself, with confetti. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING / intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
-| 88 to 92 | After the credits (round 14). The end card fades to black like an ending, and stays black for a second. Then the Hub types one more where "Poisoned." was, and the pager slams back in on the last letter he gets to. | `• One more: actualmente is curr` / PAGER · INTERPRETER NEEDED / Emergency Department. Still. |
-| 92 to 94 | The name (round 15). On a hit the pager is gone and the name lands, sharpening; a light crosses it; a last chord rings out and it fades to black with it. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING |
+| 79 to 80.7 | The pager. | PAGER · INTERPRETER NEEDED / Emergency Department. Now. |
+| 80.7 to 81.7 | Black. | *Anyway.* |
+| 81.7 to 84.7 | The end card (since round 16 without the name on it). A box ticks itself, with confetti. | intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
+| 84.7 to 86.7 | The one more (round 14; since round 16 on the end card, not after it has gone to black). Under "Poisoned." the Hub types one more, and the pager slams back in on the last letter he gets to; the card goes out from under it. | `• One more: actualmente is curr` / PAGER · INTERPRETER NEEDED / Emergency Department. Still. |
+| 86.7 to 88.9 | The name (round 15; since round 16 the only time it shows). On a hit the pager is gone and the name lands, sharpening; a light crosses it; a last chord rings out and it fades to black with it. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING |
 
 **The clock.** It starts at 4:00, runs in real time and is charged for every stunt: 161 seconds
 of charges over 69 seconds of running, so it has 10 seconds left when the finale takes the rest.
@@ -275,7 +282,7 @@ beats, on a hit with low brass that rings on into the terminal (`TITLE`; the pic
 the long cut's black before the pager, slowed). "No." comes at 13.5 seconds. Everything after the
 title is round 14's, shifted by 39 frames, and was not drawn again.
 
-**Since round 16 it runs 66.9 seconds, and its opening is a countdown.** The clock is up from the
+**Since round 16 it runs 63.5 seconds, its opening is a countdown, and it ends once.** The clock is up from the
 terminal's first frame (it comes in at 3:59: it starts running under the title, as far before
 "No." as the long cut's does, and each word costs 7 seconds again, so it still reads 3:20 at
 "No."). A clock ticks under the terminal on the bed's beat, through the list on the list's own
@@ -288,9 +295,15 @@ flash "No." lands in (`PUSH60`). Three stretches of the middle that had gone sti
 the beat, a few per cent and back, harder on the bar (`KICKS60`): the name in lights, the sand
 and the drawn heart (which then beats with the music), and the thirty names. Over the names it
 punches in from the middle of the bottom edge, so the body's credit stays in the picture. The
-ending's three still holds go by faster: "Anyway." half as long, "Poisoned." up for a second
-instead of two, and the black before the Hub's one more half as long. Everything else is round
-15's, and from two seconds after "No." to the end card the sound is round 15's to the sample.
+ending is one ending, in both cuts (the beats are in `T`, so the long cut has it too): the
+pager (two groups of beeps, not three), "Anyway." for a second, the end card, its box ticked
+with confetti, "again, but shorter", "Poisoned.", and under it the Hub types one more; the
+pager slams back in on the last letter he gets to, the card goes out from under it (its box is
+see-through) so only his cut-off line is left to read, and on a hit the name, once, with the
+last chord. The end card no longer has the name on it, and nothing fades to black before the
+name. From the cut to black to the last frame is 10.5 seconds (15.4 in round 15). Everything
+else is round 15's, and from 17.7 seconds (four after "No.", where the countdown's echo has
+died) to the pager's last beeps the sound is round 15's to the sample.
 
 **Since round 13 it opens on a flash-forward.** Four of its biggest
 moments, a beat each, before the story starts: the body growing round the heart, Dr. Smiley in
@@ -333,7 +346,7 @@ the build if one of this cut's big moments is off a bar line, if its clock is no
 | 47.6 to 51.1 | The glossary as a city. | At double speed: two bars instead of four. |
 | 51.1 to 52.8 | The wall. | At double speed: one bar, a step back on each beat. |
 | 52.8 to 57.6 | The kaleidoscope, the finale, the break-up. | The same frames. |
-| 57.6 to 67.5 | Black, the pager, "Anyway.", the end card (and since round 14 the gag after it, to 71). | The same frames. |
+| 57.6 to 67.5 | Black, the pager, "Anyway.", the end card (since round 14 the gag after it, and since round 16 the gag on the end card, then the name). | The same frames. |
 
 **Its lines.** The three up to "No." are the long cut's. After it, 20 of the long cut's 26:
 `• Watch this.` / `> is that a heart?` / `• Corazón. In 3D.` / `• Too cute.` / `• It comes with a
@@ -699,7 +712,7 @@ python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed62.wav -
 npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544      # out/between-assignments-60.mp4
 ```
 
-(Since round 16 the cut is 2,007 frames and the bed is still made 2,052 long: the bed stops at the
+(Since round 16 the cut is 1,905 frames and the bed is still made 2,052 long: the bed stops at the
 cut to black, frame 1589, so what comes after that frame is never heard, and nothing before it
 moved.)
 
@@ -767,9 +780,9 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - Dr. Smiley (round 11). He was taken out in round 3 and is back for two bars because Jose asked
   for him. If he drags the look down again, the brain can stay without him: the chart's white
   flash would open on the brain instead, and the two lines that set up the double-tap would go.
-- The short cut's length. It is 66.9 seconds since round 16 (68.4 in round 15, 65.1 in round 14,
-  61.6 in round 13, 67.5 before them): the title is 1.3 of them, the gag after the end card 3.0
-  and the name 2.2.
+- The short cut's length. It is 63.5 seconds since round 16 (68.4 in round 15, 65.1 in round 14,
+  61.6 in round 13, 67.5 before them): the title is 1.3 of them, and from the cut to black to
+  the last frame 10.5 (the pager 1.7, "Anyway." 1.0, the end card with the gag 5.0, the name 2.2).
 - How soon "No." should land (round 13). It is at 13.5 seconds since the title (12.2 in round 13); the option he picked said about
   8. Sooner means the list's four words, or his "perfect, thanks", on screen for less time than it
   takes to read them.
@@ -924,3 +937,24 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    14's under new frame numbers (one checked against a fresh draw: 36.0 dB, its neighbour 25.4).
    The sound is round 14's from two seconds into the story to the pager's return, to the sample;
    the long cut's to the cut to the name. To Jose 2026-12-12.
+16. Tensed up, after he asked for "even more exciting" and picked "Tense up the slow parts"; and
+   one ending, after he said "The ending needs work" and picked "Too many endings". The short
+   cut's opening is a countdown: the clock up from the terminal's first frame at 3:59, a tick on
+   every beat (on the list's own, quicker, beat through the four words), a clunk and an amber
+   knock on each word's charge, louder ticks, his heart and a climb after "That's the list." while
+   the picture pushes in 7 per cent and its edges close in, all of it stopping dead three frames
+   before "No.". The name in lights, the sand and the heart, and the thirty names punch in on the
+   beat (`KICKS60`; the names from the bottom edge, so the body's credit stays whole). The ending,
+   in both cuts' code: pager, "Anyway.", the end card with the one more typed under "Poisoned."
+   and cut off by the pager, then the name once; the end card's own name and its fade to black are
+   gone. The short cut runs 63.5 seconds (1,905 frames), the long cut 88.9 (2,667, not drawn). The
+   ticks are struck by a fixed pulse, not noise, so every one is as loud as the last (noise gave
+   them 19 dB of spread). Found on the way: the countdown's last heartbeat rang into "No." and
+   took the file to 0.05 dB under full (now gated dead before it; -0.4 at worst), and the shorter
+   ending rolled fewer dice before the flash, which changed its noise (the flash's dice count is
+   pinned to round 15's, `FLASH_DICE`, so the flash and title are round 15's to the sample).
+   Drawn: pieces 3, 4, 5, 8, 9, 12 and 19, 329 seconds, and 19 three more times for the ending
+   (the card ghosted through the pager's see-through box until it went out fully). The other 12
+   are round 15's; one of their frames drawn fresh matched at 37.7 dB, its neighbour 26.5. The
+   long cut's sound is round 15's to the sample up to the pager's last beeps. Loudness -13.0
+   LUFS, true peak -0.3 dB.

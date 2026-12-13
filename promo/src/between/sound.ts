@@ -749,14 +749,18 @@ bell(wordAt(3, 4), 90, 0.3, 0.4, 1.4); bell(wordAt(3, 4) + 4, 93, 0.25, 0.3, 1.4
 // first line, softly; through the list on the list's own beat, quicker with each word; and from "That's the list." on
 // the bed's beat, louder, with his heart going under the last four and a climb that stops dead as the room draws
 // breath for "No.". Each word's charge lands on the clock with a clunk. Its frames are the cut's own (`raw`).
+// All of it stops dead three frames before "No.", so the hit comes out of nothing (with the last heartbeat still
+// ringing under it, the phone's sound format went over full scale there: -0.05 dB, measured 2026-12-13).
 if (cut.tease){
   const met = cut.own(T.met), no = cut.own(T.no), first = TICKS60[0];
+  const S = sec((no - 3) / FPS), F = sec(0.003), all = [dry, room, echoSlow, echoFast], before = all.map((m) => ({l: m.l.slice(S - F), r: m.r.slice(S - F)}));
   raw = true;
   TICKS60.forEach((g, i) => tick(g, g < met ? lerp(0.5, 0.85, (g - first) / (met - first)) : lerp(0.95, 1.25, (g - met) / (no - met)), i % 2 === 1));
   for (const c of cut.costs) if (c.at < no) tick(c.at, 0.7, true, true);
   for (let k = 4; k >= 1; k--){ beat(no - k * BEAT, lerp(0.5, 0.85, (4 - k) / 3)); beat(no - k * BEAT + 4, lerp(0.35, 0.6, (4 - k) / 3), 1); }
-  climb(met + 21, no - 10, 57, 81, 0.6);
+  climb(met + 21, no - 10, 57, 81, 0.4);
   raw = false;
+  all.forEach((m, i) => { for (const ch of ['l', 'r'] as const) for (let k = S - F; k < N; k++){ const was = before[i][ch][k - S + F]; m[ch][k] = was + (m[ch][k] - was) * Math.max(0, (S - k) / F); } });
 }
 
 // From here the 60-second cut is the long cut's length again, frame for frame, and picks the dice up where the long
@@ -1032,22 +1036,21 @@ sparkle(T.finale + 4, T.glitch, [86, 90, 93, 98, 102], 0.9, 40);                
 climb(T.finale + 4, T.glitch + 2, 74, 93, 1.25);
 whoosh(T.finale, T.glitch + 2, {f: [900, 4400], gain: 0.6, peak: 0.99});
 
-// The pager: silence first (made below), then it drops into the picture: three beeps, three times.
+// The pager: silence first (made below), then it drops into the picture: three beeps, twice.
 step('the pager');                                              // and from here to the end
 for (const b of BEEPS) beep(T.pager + b, 98, 0.1, 1);                            // the picture flushes red on the same frames
 for (const group of [0, 1]) buzz(T.pager + group * 24 + 15, T.pager + group * 24 + 23);      // and between them it rattles on the desk
 boom(T.pager, 0.7, 0.45); slam(T.pager, 0.6); thump(T.pager, 0.9); thump(T.pager + 1, 0.5, true);
 
-// Anyway. One note, then the calm of the end card, the tick, and the last word.
+// Anyway. One note, then the calm of the end card, the tick, and the last word. (The end card has no name since round
+// 16, so the light that crossed it, and its sound, have gone.)
 bell(T.anyway, 62, 0.9, 0, 2); bell(T.anyway, 69, 0.5, 0.2, 2);
-pad(T.card, T.close - 24, [50, 57, 64, 66], 0.8, {attack: 1.1, release: 0.9, cut: [700, 1500]});
+pad(T.card, T.still - 4, [50, 57, 64, 66], 0.8, {attack: 1.1, release: 0.9, cut: [700, 1500]});
 bass(T.card + 4, 38, 90, 0.7);
 bell(T.tick, 81, 1, -0.2); bell(T.tick + 2, 86, 0.8, 0.2);
 for (let k = 0; k < 16; k++) pluck(T.tick + 2 + die() * 16, [86, 88, 90, 93, 95, 98][Math.floor(die() * 6)], 0.28, die() * 1.8 - 0.9, 12, 0.5);   // confetti
 whoosh(T.tick, T.tick + 14, {f: [3000, 6000], gain: 0.25, peak: 0.15});
 popper(T.tick + 1, 1);
-whoosh(T.card + 18, T.card + 58, {f: [2400, 6400], gain: 0.16, peak: 0.5, pan: [-0.8, 0.8], q: 0.4});      // a light crossing the name
-sparkle(T.card + 20, T.card + 60, [86, 90, 93, 98], 0.5, 18);
 bass(T.last, 38, 50, 0.8); bell(T.last + 2, 74, 0.6, 0, 1.6);
 
 // The flash-forward. The 60-second cut opens on four of its biggest moments, a beat each, before the story starts
@@ -1056,7 +1059,12 @@ bass(T.last, 38, 50, 0.8); bell(T.last + 2, 74, 0.6, 0, 1.6);
 // cut's own, so the score is told so (`raw`). It stops dead where the story begins: whatever it left ringing there is
 // taken out again, and the room and the echoes forget it on that sample. Written last, so the rest rolls its dice as before.
 const OPEN = cut.tease ? sec(FLASH / FPS) : -1;                  // the sample the title lands on, where the flash-forward stops
+// Its dice are picked up where round 15 had them here (FLASH_DICE), so it stays the sound Jose approved whatever the
+// ending before it in this file rolls: round 16's shorter ending rolled fewer, the flash's noise came out different,
+// and its first sample went from -0.5 to -0.27 dB in the phone's sound format.
+const FLASH_DICE = 15135413;
 if (cut.tease){
+  rolled = FLASH_DICE; roll = dice((SEED + Math.imul(rolled, EACH)) >>> 0);
   const E = cut.tease, all = [dry, room, echoSlow, echoFast], before = all.map((m) => ({l: m.l.slice(), r: m.r.slice()}));
   raw = true;
   boom(0, 1.1); slam(0, 0.8); crash(0, 0.9);
@@ -1076,17 +1084,17 @@ if (cut.tease){
   raw = false;
 }
 
-// After the end card: black, then the Hub's keys as he sneaks one more in, and the pager again, cut off mid-beep on
-// the frame the picture cuts to black (DONE, below). Both cuts play it alike, so their dice meet here.
+// On the end card: the Hub's keys as he sneaks one more in, and the pager again, cut off mid-beep on the frame the
+// picture cuts to the name (DONE, below). Both cuts play it alike, so their dice meet here.
 step('the sting');
 {
-  const D = at(T.done), F = sec(0.003), all = [dry, room, echoSlow, echoFast], before = all.map((m) => ({l: m.l.slice(D - F), r: m.r.slice(D - F)}));
+  const D = at(T.done), F = sec(0.003), all = [dry, room, echoSlow, echoFast];
   typing(STING, 0.5, 1);
   for (const b of BEEPS.slice(0, 5)) beep(T.still + b, 98, 0.1, 1);            // the fifth starts 0.6 frames before the cut
   buzz(T.still + 15, T.still + 23);
   boom(T.still, 0.7, 0.45); slam(T.still, 0.6); thump(T.still, 0.9); thump(T.still + 1, 0.5, true);
-  // all of it stops dead on the cut to the name (the room forgets it there too, below)
-  all.forEach((m, i) => { for (const ch of ['l', 'r'] as const) for (let k = D - F; k < N; k++){ const was = before[i][ch][k - D + F]; m[ch][k] = was + (m[ch][k] - was) * Math.max(0, (D - k) / F); } });
+  // all of it, the end card's chord with it, stops dead on the cut to the name (the room forgets it there too, below)
+  all.forEach((m) => { for (const ch of ['l', 'r'] as const) for (let k = D - F; k < N; k++) m[ch][k] *= Math.max(0, (D - k) / F); });
 }
 // The name (round 15): a hit and the end card's own chord, D major, held, with two bells and a shimmer as the light
 // crosses it; it goes with the picture.
@@ -1099,7 +1107,7 @@ if (COUNTING){ process.stdout.write(JSON.stringify(places)); process.exit(0); } 
 
 // ---------------------------------------------------------------- the room
 const CUT = at(T.black);        // the cut to black: everything still ringing stops here
-const QUIET = at(T.close + 12), DONE = at(T.done);      // the end card gone to black (the room forgets it), and the cut to the name
+const DONE = at(T.done);         // the cut to the name: the room forgets the end card there
 
 // Reverb: eight echoing delays and four smearing ones a side (the well-known Freeverb layout).
 function reverb(x: Float32Array, spread: number){
@@ -1108,7 +1116,7 @@ function reverb(x: Float32Array, spread: number){
   const alls = [556, 441, 341, 225].map((d) => ({buf: new Float32Array(Math.round((d + spread) * k)), i: 0}));
   const feedback = 0.86, damp = 0.28;
   for (let n = 0; n < N; n++){
-    if (n === CUT || n === OPEN || n === QUIET || n === DONE){ for (const c of combs){ c.buf.fill(0); c.low = 0; } for (const a of alls) a.buf.fill(0); }
+    if (n === CUT || n === OPEN || n === DONE){ for (const c of combs){ c.buf.fill(0); c.low = 0; } for (const a of alls) a.buf.fill(0); }
     const input = x[n] * 0.015; let s = 0;
     for (const c of combs){
       const y = c.buf[c.i]; s += y;
@@ -1130,7 +1138,7 @@ function reverb(x: Float32Array, spread: number){
 function bounce(x: Mix, frames: number){
   const d = sec(frames / FPS), a = new Float32Array(N), b = new Float32Array(N); let dull = 0;      // (a length, not a moment of the long cut)
   for (let n = 0; n < N; n++){
-    if (n === CUT || n === OPEN || n === QUIET || n === DONE){ a.fill(0, Math.max(0, n - d), n); b.fill(0, Math.max(0, n - d), n); dull = 0; }
+    if (n === CUT || n === OPEN || n === DONE){ a.fill(0, Math.max(0, n - d), n); b.fill(0, Math.max(0, n - d), n); dull = 0; }
     const backA = n >= d ? a[n - d] : 0, backB = n >= d ? b[n - d] : 0;
     dull += 0.4 * (backB - dull);
     a[n] = (x.l[n] + x.r[n]) * 0.7 + dull * 0.45;
@@ -1240,10 +1248,9 @@ if (BED){
   for (let n = g1, stop = at(T.pager); n < stop; n++){ out.l[n] = 0; out.r[n] = 0; }
 }
 
-// The end card's sound goes with its picture, black is silent until the Hub's first key, and the name's chord goes
-// with the name.
-const CLOSE = at(T.close), MORE = at(T.more), OUT = at(T.out), GONE = at(T.end - 4);
-const after = (n: number) => (n < CLOSE ? 1 : n < QUIET ? 1 - (n - CLOSE) / (QUIET - CLOSE) : n < MORE ? 0 : n < OUT ? 1 : Math.max(0, (GONE - n) / (GONE - OUT)));
+// The name's chord goes with the name.
+const OUT = at(T.out), GONE = at(T.end - 4);
+const after = (n: number) => (n < OUT ? 1 : Math.max(0, (GONE - n) / (GONE - OUT)));
 let held = 0, rounded = 0, most = 0, mostAt = 0;      // how many samples the limiter turned down by more than a decibel, how many were rounded off after it, and the biggest peak that came to it
 // Finishing: nothing below hearing; a limiter; rounding off; a fade at each end; one overall level.
 // Two things keep a hit inside what a file can hold, and each does the part it is good at. Rounding off (clean up to

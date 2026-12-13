@@ -13,7 +13,7 @@ Interpreter Hub.
 
 `promo/between-assignments/SCRIPT.md` is the whole brief and the only place to look: his
 decisions in his words, the script, which file holds what, how every part is built and
-measured, the open questions ("To settle with Jose") and all fifteen rounds.
+measured, the open questions ("To settle with Jose") and all sixteen rounds.
 
 ## Where it stands
 
@@ -42,14 +42,18 @@ measured, the open questions ("To settle with Jose") and all fifteen rounds.
   still stretches were the terminal and list and the ending. He picked "Tense up the slow parts".
   Round 16: the opening is a ticking countdown (the clock up from the first line, ticking faster
   with the words, a build that stops dead before "No."), the middle punches in on the beat over
-  the name, the heart and the 30 names, and the ending's still holds are shorter. 66.9 seconds
+  the name, the heart and the 30 names. While it was drawn he said "The ending needs work" and
+  picked "Too many endings": now one ending, the pager, "Anyway.", the end card with the Hub's
+  one more typed under "Poisoned." and cut off by the pager, then the name once (it was on the
+  end card too). 10.5 seconds from the cut to black to the end, not the 8 the button said, because
+  all three jokes stayed. 63.5 seconds. Went to him on 2026-12-13
   (`promo/out/between-assignments-60-round16.mp4` is the current short cut).
-- The long cut (93.8 seconds since round 15) has the same changes in its code and has not been drawn since round
+- The long cut (88.9 seconds since round 16) has the same ending in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Waiting on Jose's word on round 16 (the countdown opening, the punch-ins, the shorter ending). Ask what he wants before doing anything
+Waiting on Jose's word on round 16 (the countdown opening, the punch-ins, the one ending). Ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 

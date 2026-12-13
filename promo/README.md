@@ -27,13 +27,14 @@ like `media/hub-promo.mp4`.
 
 `src/BetweenAssignments.tsx` is "Between assignments", a wide (1920 x 1080)
 comedy video for the team: an interpreter asks the Hub one word and the Hub
-won't stop. It comes in two lengths: 93.8 seconds, and a shorter cut of
-66.9 (the files call that one the 60-second cut). Round 13 opened the short
+won't stop. It comes in two lengths: 88.9 seconds, and a shorter cut of
+63.5 (the files call that one the 60-second cut). Round 13 opened the short
 cut on a two-second flash of what is coming and played the typing faster;
 round 14 put a gag after the end card of both; round 15 landed the flash on
 a title and ended both on the name, with a last chord; round 16 made the short
 cut's opening a ticking countdown, punched in on the beat where the middle went
-still, and shortened the ending's holds. Only the shorter one has been drawn
+still, and made the ending one ending (the gag on the end card, the name
+once). Only the shorter one has been drawn
 with the newest look; the long cut's last drawn file is an older, 81-second
 one. The plan, the words, Jose's decisions and a table of which file holds
 what are in `between-assignments/SCRIPT.md`.
