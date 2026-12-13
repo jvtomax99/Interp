@@ -13,7 +13,7 @@ Interpreter Hub.
 
 `promo/between-assignments/SCRIPT.md` is the whole brief and the only place to look: his
 decisions in his words, the script, which file holds what, how every part is built and
-measured, the open questions ("To settle with Jose") and all sixteen rounds.
+measured, the open questions ("To settle with Jose") and all seventeen rounds.
 
 ## Where it stands
 
@@ -48,17 +48,17 @@ measured, the open questions ("To settle with Jose") and all sixteen rounds.
   end card too). 10.5 seconds from the cut to black to the end, not the 8 the button said, because
   all three jokes stayed. 63.5 seconds. Went to him on 2026-12-13
   (`promo/out/between-assignments-60-round16.mp4` is the current short cut).
+- He said "The ending needs work" again and picked "Dark and empty". Round 17: the ending sits on
+  out-of-focus lights in the city's colours from the pager's going to the end, no black after
+  the pager or around "Anyway.", the end card big and in the middle, the second pager higher so
+  the cut-off line reads under it. Sound unchanged. 63.5 seconds
+  (`promo/out/between-assignments-60-round17.mp4` is the current short cut).
 - The long cut (88.9 seconds since round 16) has the same ending in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Round 17, the ending. Jose watched round 16 and said "The ending needs work" again, then picked
-"Dark and empty" (`SCRIPT.md`, "After round 16"): no black gaps after the pager and around
-"Anyway." (keep the one short black after the finale's break-up: it is the pager joke's timing),
-the end card big and centred with light and motion behind it instead of a small column on black,
-the gag and the name over the same lit ground, every joke kept. Plan it in a few lines, show him
-a still of the new end card before drawing the rest, and only piece 19 needs drawing. Otherwise ask what he wants before doing anything
+Waiting on Jose's word on round 17 (the lit ending). Ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 

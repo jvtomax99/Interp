@@ -189,7 +189,7 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
 | 78 to 79 | The picture breaks up and cuts to black. Silence. | |
 | 79 to 80.7 | The pager. | PAGER · INTERPRETER NEEDED / Emergency Department. Now. |
 | 80.7 to 81.7 | Black. | *Anyway.* |
-| 81.7 to 84.7 | The end card (since round 16 without the name on it). A box ticks itself, with confetti. | intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
+| 81.7 to 84.7 | The end card (since round 16 without the name on it; since round 17 big and in the middle, over out-of-focus lights in the city's colours that rise from the pager's going to the end). A box ticks itself, with confetti. | intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
 | 84.7 to 86.7 | The one more (round 14; since round 16 on the end card, not after it has gone to black). Under "Poisoned." the Hub types one more, and the pager slams back in on the last letter he gets to; the card goes out from under it. | `• One more: actualmente is curr` / PAGER · INTERPRETER NEEDED / Emergency Department. Still. |
 | 86.7 to 88.9 | The name (round 15; since round 16 the only time it shows). On a hit the pager is gone and the name lands, sharpening; a light crosses it; a last chord rings out and it fades to black with it. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING |
 
@@ -288,6 +288,16 @@ now, and the long cut's 60 in 16. The table and the numbers below are round 11's
 beats, on a hit with low brass that rings on into the terminal (`TITLE`; the picture behind it is
 the long cut's black before the pager, slowed). "No." comes at 13.5 seconds. Everything after the
 title is round 14's, shifted by 39 frames, and was not drawn again.
+
+**Since round 17 the ending is lit.** From the pager's going to the last frame the words sit on
+out-of-focus lights in the city's colours, drifting up past the camera, the nearest biggest and
+fastest, with the middle kept darker so the words read (`Ground`; drawn in the page, not by the
+stage). The pager's red gives way to them as it goes, so there is no black after it or around
+"Anyway."; the one black left is the half second after the finale's break-up, the pager joke's
+timing. The end card is big and in the middle (the word 96 pixels high, was 66; the lines 54,
+was 40, set in under the word), and the second pager drops higher and knocks the Hub's cut-off
+line down out of its way. The ending averaged 2 per cent of full brightness; it is about 9 now.
+The sound is round 16's, to the sample. Both cuts' code.
 
 **Since round 16 it runs 63.5 seconds, its opening is a countdown, and it ends once.** The clock is up from the
 terminal's first frame (it comes in at 3:59: it starts running under the title, as far before
@@ -964,4 +974,12 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    (the card ghosted through the pager's see-through box until it went out fully). The other 12
    are round 15's; one of their frames drawn fresh matched at 37.7 dB, its neighbour 26.5. The
    long cut's sound is round 15's to the sample up to the pager's last beeps. Loudness -13.0
-   LUFS, true peak -0.3 dB.
+   LUFS, true peak -0.3 dB. To Jose 2026-12-13.
+17. The ending lit, after he said once more that it needed work and picked "Dark and empty": a
+   strip of it, half a second a frame, showed three black gaps and a small column of text on
+   black, about 2 per cent of full brightness, for 4.5 seconds. Now the pager's red gives way to
+   out-of-focus lights in the city's colours that drift up to the last frame, "Anyway." and the
+   end card sit on them, the card is big and in the middle, and the second pager drops higher and
+   knocks the cut-off line down (at first it covered it). About 9 per cent brightness; the only
+   black is the half second after the finale. Only piece 19 drawn, 36 seconds; the sound is
+   round 16's to the sample. 63.5 seconds.

@@ -34,7 +34,7 @@ round 14 put a gag after the end card of both; round 15 landed the flash on
 a title and ended both on the name, with a last chord; round 16 made the short
 cut's opening a ticking countdown, punched in on the beat where the middle went
 still, and made the ending one ending (the gag on the end card, the name
-once). Only the shorter one has been drawn
+once); round 17 lit the ending, the end card big over drifting lights. Only the shorter one has been drawn
 with the newest look; the long cut's last drawn file is an older, 81-second
 one. The plan, the words, Jose's decisions and a table of which file holds
 what are in `between-assignments/SCRIPT.md`.

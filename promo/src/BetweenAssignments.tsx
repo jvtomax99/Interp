@@ -652,7 +652,7 @@ const Pager: React.FC<{f: number}> = ({f}) => {
       <div style={{position: 'absolute', left: 960 - 1400, top: 540 - 1400, width: 2800, height: 2800, opacity: (1 - out) * Math.min(1, k / 6), filter: 'blur(30px)',
         background: `conic-gradient(from ${k * 7.5}deg at 50% 50%, ${none} 0deg, ${beam} 24deg, ${none} 56deg, ${none} 180deg, ${beam} 204deg, ${none} 236deg, ${none} 360deg)`}} />
       <div style={{position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: (1 - out) * beep, background: 'radial-gradient(ellipse at 50% 50%, rgba(255,40,54,0) 28%, rgba(255,40,54,.55) 100%)'}} />
-      <div style={{position: 'absolute', left: 0, right: 0, top: 412, display: 'flex', justifyContent: 'center', opacity: Math.min(1, drop * 2) * (1 - out), transform: `translate(${shake}px, ${(1 - drop) * -260 - out * 40}px) rotate(${-4 + (1 - drop) * 7}deg) scale(${(0.92 + 0.08 * drop) * (1 + 0.03 * beep)})`}}>
+      <div style={{position: 'absolute', left: 0, right: 0, top: again ? 318 : 412, display: 'flex', justifyContent: 'center', opacity: Math.min(1, drop * 2) * (1 - out), transform: `translate(${shake}px, ${(1 - drop) * -260 - out * 40}px) rotate(${-4 + (1 - drop) * 7}deg) scale(${(0.92 + 0.08 * drop) * (1 + 0.03 * beep)})`}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 46, padding: '42px 64px 46px 54px', borderRadius: 34, background: 'linear-gradient(180deg, rgba(86,10,20,.97), rgba(44,6,12,.97))', border: '3px solid rgba(255,96,102,.9)', boxShadow: `0 0 ${90 * glow}px rgba(255,60,70,.6), 0 0 ${300 * glow}px rgba(255,50,60,.36), inset 0 0 70px rgba(255,90,95,.16)`}}>
           <div style={{flex: 'none', width: 164, height: 114, borderRadius: 22, boxSizing: 'border-box', border: '3.5px solid rgba(255,150,150,.9)', padding: 14, display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
             <div style={{height: 44, borderRadius: 8, background: `rgba(255,120,120,${0.22 + 0.7 * beep})`}} />
@@ -686,32 +686,74 @@ const Confetti: React.FC<{f: number; x: number; y: number}> = ({f, x, y}) => {
     ))}</>
   );
 };
-// The end card: the one word he asked for, ticked, and the last of the conversation under it. Since round 16 it is not
-// an ending of its own: no name on it (the name comes once, at the very end) and no going to black. The Hub keeps going
-// on it (Sting) until the pager drops over it and the video cuts to the name.
-const END = {left: 540, row: 345, last: 507};      // its column, and where its rows begin
+// The ground of the ending (round 17): from the pager going to the last frame the words sit on light, not on black.
+// Lights in the glossary city's colours, out of focus, drift up past the camera (the nearest biggest and fastest), as
+// if the city were still out there behind the card; the middle is kept darker so the words read over it.
+const BOKEH = (() => {
+  const r = dice(171), colours = [C.cyan, C.sky, C.mint, C.amber, C.rose, C.lilac, C.cyan, C.sky];
+  return Array.from({length: 48}, () => {
+    const near = r();
+    return {x: r() * 2240 - 160, y: r() * 1720 - 120, d: lerp(60, 330, near * near), c: colours[Math.floor(r() * colours.length)], a: lerp(0.2, 0.55, r()),
+      rise: lerp(0.2, 1.3, near), sway: r() * 6.28, wob: lerp(6, 26, r()), tw: r() * 6.28, blur: lerp(1, 9, near)};
+  });
+})();
+const alpha = (hex: string, a: number) => hex + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
+const Ground: React.FC<{f: number}> = ({f}) => {
+  const from = T.anyway - 18;                                         // as the pager starts to go: its red gives way to this
+  if (f < from || f >= T.end) return null;
+  const k = f - from, lit = ease(f, from, T.anyway + 4) * (1 - ease(f, T.out, T.end - 4));
+  return (
+    <div style={{position: 'absolute', inset: 0, opacity: lit}}>
+      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 110% 85% at 50% 58%, #10133A 0%, #080A22 52%, #03030D 100%)'}} />
+      <div style={{position: 'absolute', inset: 0, transform: `scale(${1 + 0.06 * k / (T.end - from)})`}}>
+        {BOKEH.map((b, i) => {
+          const x = b.x + Math.sin(k * 0.021 + b.sway) * b.wob, y = b.y - b.rise * k;
+          if (y < -b.d || y > H + b.d) return null;
+          const a = b.a * (0.78 + 0.22 * Math.sin(k * 0.05 + b.tw));
+          return <div key={i} style={{position: 'absolute', left: x - b.d / 2, top: y - b.d / 2, width: b.d, height: b.d, borderRadius: '50%', mixBlendMode: 'screen', filter: `blur(${b.blur}px)`,
+            background: `radial-gradient(circle closest-side, ${alpha(b.c, a * 0.7)} 0%, ${alpha(b.c, a)} 82%, ${alpha(b.c, a * 0.5)} 93%, ${alpha(b.c, 0)} 100%)`}} />;
+        })}
+      </div>
+      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 48% 42% at 50% 52%, rgba(3,3,13,.78), rgba(3,3,13,.35) 60%, rgba(3,3,13,0) 100%)'}} />
+    </div>
+  );
+};
+
+// The end card: the one word he asked for, ticked, and the last of the conversation under it, big and in the middle of
+// the picture (round 17; before it was a small column on black). It is not an ending of its own: no name on it (the
+// name comes once, at the very end) and no going to black. The Hub keeps going on it, one more (STING), until the pager
+// drops over the card and only the line it cut off is left to read; then the cut to the name.
+const END = {top: 350, size: 54, indent: 118};      // where the card begins, its lines' size, and how far in they sit (under the word, not the box)
 const EndCard: React.FC<{f: number}> = ({f}) => {
   if (f < T.anyway || f >= T.done) return null;
   const any = ease(f, T.anyway, T.anyway + 9) * (1 - ease(f, T.card - 8, T.card - 2));
   const row = ease(f, T.card, T.card + 10);
   const tick = sp(f, T.tick, 10, 230, 0.6), on = f >= T.tick;
-  const ring = ramp(f, T.tick, T.tick + 34), r = 34 + 760 * (1 - Math.pow(1 - ring, 2.4));
-  const under = 1 - ease(f, T.still, T.still + 4);          // the pager drops over it and the card goes: its box is see-through, and only the line it cut off is left to read
+  const ring = ramp(f, T.tick, T.tick + 34), r = 44 + 900 * (1 - Math.pow(1 - ring, 2.4));
+  const under = 1 - ease(f, T.still, T.still + 4);          // the pager drops over the card and the card goes: only the line it cut off is left
+  const knock = f >= T.still ? sp(f, T.still + 2, 10, 260, 0.5) : 0;      // and the line it cut off is knocked down out of its way, the cursor still blinking
   return (
     <div style={{position: 'absolute', inset: 0}}>
       <div style={{position: 'absolute', left: 0, right: 0, top: 440, textAlign: 'center', ...VOICE, fontVariationSettings: DISPLAY + ", 'WONK' 1", fontSize: 184, lineHeight: 1, letterSpacing: -2, color: C.ink, opacity: any, transform: `translateY(${(1 - Math.min(1, any)) * 10}px)`}}>Anyway.</div>
       {f >= T.card ? (
-        <div style={{position: 'absolute', inset: 0, opacity: under < 1 ? under : undefined}}>
-          {on && ring < 1 ? <div style={{position: 'absolute', left: END.left + 30 - r, top: END.row + 35 - r, width: 2 * r, height: 2 * r, boxSizing: 'border-box', borderRadius: '50%', border: `${1 + 5 * (1 - ring)}px solid ${C.mint}`, opacity: 0.85 * (1 - ring)}} /> : null}
-          <div style={{position: 'absolute', left: END.left, width: 900, top: END.row, height: 70, display: 'flex', alignItems: 'center', gap: 26, opacity: row, transform: `translateY(${(1 - row) * 14}px)`}}>
-            <div style={{flex: 'none', width: 60, height: 60, borderRadius: 14, boxSizing: 'border-box', border: `3px solid ${on ? C.mint : 'rgba(190,198,220,.5)'}`, background: on ? `rgba(94,234,212,${0.2 + 0.7 * Math.min(1, tick)})` : 'transparent', transform: `scale(${on ? 0.76 + 0.24 * tick : 1})`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-              <svg width="40" height="40" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke="#06221E" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, tick))} /></svg>
+        <div style={{position: 'absolute', left: 0, right: 0, top: END.top, display: 'flex', justifyContent: 'center'}}>
+          <div>
+            <div style={{height: 110, display: 'flex', alignItems: 'center', gap: 34, opacity: row * under, transform: `translateY(${(1 - row) * 16}px)`}}>
+              <div style={{position: 'relative', flex: 'none', width: 84, height: 84}}>
+                {on && ring < 1 ? <div style={{position: 'absolute', left: 42 - r, top: 42 - r, width: 2 * r, height: 2 * r, boxSizing: 'border-box', borderRadius: '50%', border: `${1 + 6 * (1 - ring)}px solid ${C.mint}`, opacity: 0.85 * (1 - ring)}} /> : null}
+                <div style={{width: 84, height: 84, borderRadius: 19, boxSizing: 'border-box', border: `4px solid ${on ? C.mint : 'rgba(190,198,220,.5)'}`, background: on ? `rgba(94,234,212,${0.2 + 0.7 * Math.min(1, tick)})` : 'transparent', transform: `scale(${on ? 0.76 + 0.24 * tick : 1})`, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: on ? `0 0 ${40 * Math.min(1, tick)}px rgba(94,234,212,.45)` : undefined}}>
+                  <svg width="56" height="56" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke="#06221E" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, tick))} /></svg>
+                </div>
+                <Confetti f={f} x={42} y={42} />
+              </div>
+              <div style={{fontFamily: SANS, fontWeight: 800, fontSize: 96, lineHeight: 1, letterSpacing: 0.8, color: C.ink, whiteSpace: 'pre', textShadow: '0 2px 30px rgba(0,0,0,.6)'}}>intoxicado<span style={{fontWeight: 500, color: C.soft}}>  is poisoned, not drunk</span></div>
             </div>
-            <div style={{fontFamily: SANS, fontWeight: 800, fontSize: 66, lineHeight: 1, letterSpacing: 0.6, color: C.ink, whiteSpace: 'pre'}}>intoxicado<span style={{fontWeight: 500, color: C.soft}}>  is poisoned, not drunk</span></div>
-          </div>
-          <Confetti f={f} x={END.left + 30} y={END.row + 35} />
-          <div style={{position: 'absolute', left: END.left, top: END.last}}>
-            {LAST.map((l, i) => <div key={i} style={{height: 76, display: 'flex', alignItems: 'center'}}><Line who={l.who} text={l.text} start={l.at} f={f} typed={l.typed} size={40} hold={l.typed ? l.until : undefined} voice /></div>)}
+            <div style={{height: 46}} />
+            {[...LAST, STING].map((l, i) => (
+              <div key={i} style={{height: 84, marginLeft: END.indent, display: 'flex', alignItems: 'center', opacity: l === STING ? undefined : under, transform: l === STING && knock ? `translate(${-14 * knock * Math.exp(-(f - T.still) / 4) * Math.cos(f - T.still)}px, ${44 * knock}px)` : undefined}}>
+                <Line who={l.who} text={l.text} start={l.at} f={f} typed={l.typed} size={END.size} hold={l.typed && l !== STING ? l.until : undefined} rate={l.rate} voice />
+              </div>
+            ))}
           </div>
         </div>
       ) : null}
@@ -768,16 +810,6 @@ const Logo: React.FC<{f: number}> = ({f}) => {
   );
 };
 
-// On the end card, under "Poisoned.": the Hub's one more, cut off by the pager (which dims the card, not this line).
-const Sting: React.FC<{f: number}> = ({f}) => {
-  if (f < STING.at - 8 || f >= T.done) return null;
-  return (
-    <div style={{position: 'absolute', left: END.left, top: END.last + 2 * 76, height: 76, display: 'flex', alignItems: 'center'}}>
-      <Line who="hub" text={STING.text} start={STING.at} f={f} typed size={40} rate={STING.rate} voice />
-    </div>
-  );
-};
-
 const Video: React.FC<{cut: Cut}> = ({cut}) => {
   const g = useCurrentFrame();
   const f = cut.long(g);
@@ -813,11 +845,11 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
       </AbsoluteFill>
       {close > 0 ? <div style={{position: 'absolute', inset: 0, background: `radial-gradient(ellipse 72% 68% at 50% 50%, rgba(4,2,16,0) ${lerp(70, 38, close)}%, rgba(4,2,16,${0.5 * close + 0.16 * throb * close}) 100%)`}} /> : null}
       <Bars bars={bars} />
+      <Ground f={f} />
       <Pager f={f} />
       <Clock f={f} g={g} cut={cut} lit={lit} busy={busy} bars={bars} />
       <Caption g={g} cut={cut} lit={lit} busy={busy} bars={bars} wash={wash} />
       <EndCard f={f} />
-      <Sting f={f} />
       <Logo f={f} />
       <Title g={g} cut={cut} />
     </AbsoluteFill>
