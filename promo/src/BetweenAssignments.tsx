@@ -860,12 +860,17 @@ const focusAt = (i: number) => { const x = ramp(i, ER.swoop - 28, ER.swoop + 12)
 // The walkway's side (ER.walkway) in the swoop's last frames, where Kling drew it with the campus's lettering (the court
 // film has its letters painted out: film-campus.cjs): where it is, how strongly to soften it, and how far round it (the
 // swoop only follows the camera's move closely, so well round it). Before frame 88 the top of the picture is soft anyway
-// (FOCUS); after the join it lets go over 6 frames.
+// (FOCUS); after the join it lets go over 3 frames.
+// Only the stretch of it left of the cherry tree (0.1 to 0.6 of its length, west to east), where the letters show: the
+// tree in front of the rest keeps its own focus.
+const WALK_SHOWN = [0.1, 0.6];
 const walkwayAt = (i: number) => {
-  if (i < 88 || i >= ER.swoop + 6) return null;
-  const q = ER.walkway.map((p) => (i < ER.swoop ? orbitSee(ER.start - ER.pace * (ER.swoop - i), p) : erSee(i - ER.swoop, p)));
+  if (i < 88 || i >= ER.swoop + 3) return null;
+  const [a, b, c, d] = ER.walkway, at = (p: number[], r: number[], x: number) => p.map((v, k) => lerp(v, r[k], x)), [s0, s1] = WALK_SHOWN;
+  const part = [at(a, b, s0), at(a, b, s1), at(d, c, s1), at(d, c, s0)];
+  const q = part.map((p) => (i < ER.swoop ? orbitSee(ER.start - ER.pace * (ER.swoop - i), p) : erSee(i - ER.swoop, p)));
   if (q.some((x) => !x)) return null;
-  return {q: q as [number, number][], strength: 1 - ramp(i, ER.swoop, ER.swoop + 6), round: 26};
+  return {q: q as [number, number][], strength: 1 - ramp(i, ER.swoop, ER.swoop + 3), round: lerp(26, 8, ramp(i, 100, 116))};
 };
 // A convex outline pushed out by e pixels on every side.
 const grow = (q: [number, number][], e: number) => {
@@ -883,7 +888,7 @@ const Film: React.FC<{src: string; i: number}> = ({src, i}) => {
     <>
       <Img src={src} style={{...at, filter: 'contrast(1.07) saturate(1.16)'}} />
       <Img src={src} style={{...at, filter: 'contrast(1.07) saturate(1.16) blur(7px)', WebkitMaskImage: TILT, maskImage: TILT}} />
-      {walk ? [[walk.round + 16, 0.35], [walk.round + 8, 0.6], [walk.round, 1]].map(([e, o]) => (
+      {walk ? [[walk.round + 12, 0.35], [walk.round + 6, 0.6], [walk.round, 1]].map(([e, o]) => (
         <Img key={e} src={src} style={{...at, filter: soft, opacity: o * walk.strength, clipPath: `polygon(${grow(walk.q, e).map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(', ')})`}} />
       )) : null}
       <Img src={src} style={{...at, filter: 'brightness(0.8) contrast(5) saturate(1.3) blur(16px)', mixBlendMode: 'screen', opacity: 0.4}} />

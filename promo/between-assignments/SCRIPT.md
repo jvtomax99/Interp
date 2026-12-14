@@ -1114,3 +1114,16 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    ambulance turns in. Every worded frame read at full size. Only piece 19 drawn, 61 seconds; the
    sound is round 19's to the sample up to the cut. 69.0 seconds, 2,070 frames, -13.3 LUFS, true
    peak -0.3 dBFS. No credits.
+21. Cooler and more cinematic, with Kling 4.5, after he picked "Kling swoop, then ours". "Still."
+   cuts to a 4-second swoop Kling made between two of the campus's own frames (low behind the
+   ambulance in Atlantic Street, up into the high view of the ER court); the court film carries
+   on from its last frame, retimed to start at the swoop's own speed (the picture changes 2.5 a
+   frame before the join, 3.3 on it, 2.9 to 3.4 after, as the camera picks up and the badge
+   pops). A film look over both: widescreen bars, a miniature's focus, glowing lights; the card
+   in the top bar, the map's credit in the bottom one. The siren runs through the swoop and fades
+   as it climbs, with a rush of air under the climb. Found on the way: round 20's film showed the
+   walkway's lettering (the hospital's name) readable for its first second; now painted out of
+   the court film and softened in the swoop's last second, every frame of that stretch read at
+   full size. He saw the 480p draft (5 credits) in a preview, then OKed the 1080p finish (12.5):
+   30 of his Higgsfield credits left. Only piece 19 drawn, 113 seconds; the sound is round 20's
+   to the sample up to the cut. 71.9 seconds, 2,157 frames, -13.3 LUFS, true peak -0.3 dBFS.
