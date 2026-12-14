@@ -84,6 +84,13 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   to the hospital's real ER court as the city's ambulance pulls in, Dr. Smiley popping up over
   the ER, the intoxicado line and its rendering as the sim's speech bubbles, then he signs off.
   Drawn from the app's own campus, no credits. The Kling shot is no longer used. Round 20.
+- **After round 20 (2026-12-14):** "Make it cooler and more cinematic. Use kling 4.5". Asked how,
+  he picked "Kling swoop, then ours" on a button: Kling makes a 5-second move from two of the
+  campus's own frames, low behind the ambulance on Atlantic Street up into the high view of the
+  ER court, and our film carries on from its last frame with Dr. Smiley and the bubbles; and a
+  film look in code over both (widescreen bars, a miniature's focus, glowing lights). A 5-credit
+  draft he saw in a preview first, then 12.5 to finish it at 1080p (30 of his Higgsfield
+  credits left). Round 21.
 - **After round 14 (2026-12-12):** "I don't like the start and the ending. It feels unfinished."
   Both stopped dead into black and silence (the flash into an almost black terminal, the gag
   mid-beep), which reads as a file that broke. Asked how to finish them, he picked "Title in,
@@ -102,12 +109,14 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
 
 ## What it is
 
-Two lengths, written in code: 94.4 seconds (2,832 frames since round 20; 93.9 in round 19, 88.9 in rounds 16 to 18, 93.8 in round 15, 88 before round 14), and a shorter cut of the same picture
-(2,070 frames, 69.0 seconds since round 20, 68.5 in round 19, 63.5 in rounds 16 to 18; the files still call it the 60-second cut, which it
+Two lengths, written in code: 97.3 seconds (2,919 frames since round 21; 94.4 in round 20, 93.9 in round 19, 88.9 in rounds 16 to 18, 93.8 in round 15, 88 before round 14), and a shorter cut of the same picture
+(2,157 frames, 71.9 seconds since round 21, 69.0 in round 20, 68.5 in round 19, 63.5 in rounds 16 to 18; the files still call it the 60-second cut, which it
 was until Dr. Smiley and his brain joined it; "The 60-second cut", below). The picture is drawn by code from
 the app's own things: its false friends, its 3D Body (the anatomy the 3D Body tool shows), Dr.
 Smiley (his own drawings), the HUMC Brain (filmed from its own page) and its campus (filmed
-from the campus's own page). Nothing is shot with a camera and nothing comes from a picture model.
+from the campus's own page). Nothing is shot with a camera, and the one thing a picture model made
+is the swoop that opens the ER (since round 21): Kling's move between two of the campus's own
+frames, in the campus's own look.
 The long cut has not been drawn since round 9, when it was 81 seconds: `out/between-assignments.mp4`
 is that one, with the old lettering and without Dr. Smiley.
 The soundtrack is one generated music take with the video's own effects over it, Jose's pick
@@ -129,7 +138,7 @@ the video plays when the take's file is not there (Sound, below).
 | Tool (`promo/between-assignments/`) | What it does |
 |---|---|
 | `make-body.cjs` | Packs the 3D Body for the video: the 2,234 pieces the tool shows (`atlas/models/`) and the 30 structures the Hub has a checked Spanish name for (`atlas/hub-catalogue.json`). Writes `public/between/body.bin` and `body.json`. |
-| `film-campus.cjs` | Films the campus: one frame for each of the campus section's 208 video frames, drawn by the campus's own page and posed from the timeline (camera, hour, how far each building is built). Writes `public/between/campus/` and `track.json`, which says where each roof is so the badges and fireworks hang on it. With `--shot=er` (round 20) it films the ER at night instead, 165 frames, to `public/between/er/`. |
+| `film-campus.cjs` | Films the campus: one frame for each of the campus section's 208 video frames, drawn by the campus's own page and posed from the timeline (camera, hour, how far each building is built). Writes `public/between/campus/` and `track.json`, which says where each roof is so the badges and fireworks hang on it. With `--shot=er` it films the ER court at night instead: since round 21 the part after the swoop, 132 frames, to `public/between/court/` (round 20's 165 frames went to `public/between/er/`). |
 | `film-brain.cjs` | Films the HUMC Brain: one frame for each of the brain section's 104 video frames, drawn by the brain's own page (`brain/index.html`, its own `data.json`), posed from the timeline. Writes `public/between/brain/` and `track.json` (the page's counts, and where each region is in each frame, so its label hangs on it). Stops if the page's counts are not the ones the video shows. Also copies Dr. Smiley's four drawings from `drsmiley/` to `public/between/smiley/`. 42 seconds. |
 | `fit-bed.py` | Cuts a music track to the video's beat, bar by bar. |
 | `render-parts.cjs` | Draws the video in 21 pieces (the shorter cut in 17), three at a time, and joins them with the sound (`npm run between:parts`). |
@@ -211,8 +220,8 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
 | 80.7 to 81.7 | Black. | *Anyway.* |
 | 81.7 to 84.7 | The end card (since round 16 without the name on it; since round 17 big and in the middle, over out-of-focus lights in the city's colours that rise from the pager's going to the end). A box ticks itself, with confetti. | intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
 | 84.7 to 86.7 | The one more (round 14; since round 16 on the end card, not after it has gone to black). Under "Poisoned." the Hub types one more, and the pager slams back in on the last letter he gets to; the card goes out from under it. | `• One more: actualmente is curr` / PAGER · INTERPRETER NEEDED / Emergency Department. Still. |
-| 86.7 to 92.2 | The ER (round 20; round 19 had a filmed shot here). The pager cuts to the app's campus at night, over Atlantic Street, the city's ambulance coming up it with its lights going; the camera swings round as it turns in to the ER court and stops at the doors. Dr. Smiley pops up over the ER in a small ring; the mother's bubble points to her by the glass; yours answers, with a tick, and he smiles. | YOUR CAMPUS · INTERPRETER NEEDED / EMERGENCY DEPARTMENT / THE MOTHER: *Mi hijo está **intoxicado**, comió algo malo.* / YOU: My son has **food poisoning**, he ate something bad. ✓ / Map © OpenStreetMap contributors |
-| 92.2 to 94.4 | The name (round 15; since round 16 the only time it shows; since round 18 with Dr. Smiley beside it, in his ring, blinking and smiling). On a hit the pager is gone and the name lands, sharpening; a light crosses it; a last chord rings out and it fades to black with it. Since round 20 his ring is his badge from the ER, flying across on the hit. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING |
+| 86.7 to 95.1 | The ER (round 20; round 19 had a filmed shot here; since round 21 in widescreen, opening with a swoop). The pager cuts to the app's campus at night, low in Atlantic Street behind the city's ambulance, its lights strobing on the walls; the camera soars up into the high view of the ER court, then swings round as the ambulance turns in and stops at the doors. Dr. Smiley pops up over the ER in a small ring; the mother's bubble points to her by the glass; yours answers, with a tick, and he smiles. | YOUR CAMPUS · INTERPRETER NEEDED / EMERGENCY DEPARTMENT / THE MOTHER: *Mi hijo está **intoxicado**, comió algo malo.* / YOU: My son has **food poisoning**, he ate something bad. ✓ / Map © OpenStreetMap contributors |
+| 95.1 to 97.3 | The name (round 15; since round 16 the only time it shows; since round 18 with Dr. Smiley beside it, in his ring, blinking and smiling). On a hit the pager is gone and the name lands, sharpening; a light crosses it; a last chord rings out and it fades to black with it. Since round 20 his ring is his badge from the ER, flying across on the hit. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING |
 
 **The clock.** It starts at 4:00, runs in real time and is charged for every stunt: 161 seconds
 of charges over 69 seconds of running, so it has 10 seconds left when the finale takes the rest.
@@ -327,8 +336,10 @@ would each work it out a little differently). The camera starts high over Atlant
 the city's own ambulance comes up with its lights going (its timing is the city's clock, 78.2 to
 88.4 seconds of it, a little under twice life's speed), and swings round as the ambulance turns
 in to the hospital's real ER court and stops at the doors, ending high in the north-west, the
-way a sim game looks at its town. The skybridge's lettering is seen edge-on, so nothing of the
-hospital's name or mark can be read. Over it the campus's own kind of things: its card (YOUR
+way a sim game looks at its town. (Round 20's notes said the skybridge's lettering was only
+seen edge-on; it was not: for the first second or so of that film its side faced the camera
+and "JOSEPH M. SANZARI FAMILY WALKWAY" could be read at full size. Found and fixed in round 21,
+below.) Over it the campus's own kind of things: its card (YOUR
 CAMPUS, INTERPRETER NEEDED, EMERGENCY DEPARTMENT), the map's credit, Dr. Smiley's badge hanging
 over the ER the way the campus's badges hang on roofs (his sign-off ring, made smaller), and the
 two lines as speech bubbles: the mother's, with a dotted line to the parent waiting by the glass
@@ -337,6 +348,38 @@ he finishes his smile. On the name's hit the badge flies across and grows into t
 ring. Under it: the siren yelping and dying as the ambulance turns in, the night's air, a pop
 for him and for each bubble, the low chord opening to the end card's own on your line, the end
 card's two bells on the tick.
+
+**Since round 21 the ER opens with a swoop, in widescreen.** For the first 4 seconds the picture
+is a camera move Kling 4.5 made between two of the campus's own frames: the start filmed low in
+Atlantic Street behind the ambulance (city time 76.5), the end the court film's frame 60. It is
+24 frames a second, shown one to each of the video's frames (`ER.swoop`, 120), so its 5 seconds
+play in 4; its last frame is the end image, so the court film carries on from exactly that
+picture. The court film is round 20's camera move from its frame 60 on, retimed (`erMove`): it
+starts at the swoop's own speed at its end (0.65 of the move's, measured on the frames) and
+catches up over about 10 frames, so the join has no jolt, and it holds still at the end while
+the city goes on. The swoop's frames are `public/between/swoop/` (bought, never in the repo;
+the 1080p file is `out/kling/swoop/swoop-1080.mp4`, in Jose's Higgsfield library as job
+77a92ef6). Over both a film look in code (`Film` in the composition): the picture a little
+richer, a miniature's focus (soft above and below a sharp band), the lights glowing (a blurred
+copy of only the brightest of it, added on), the edges darker, and the film's own widescreen
+bars (`Bars`), closing in on the cut and kept over the name; the card sits in the top bar and
+the map's credit in the bottom one.
+
+The skybridge (the campus's Joseph M. Sanzari Family Walkway over Atlantic Street) is lettered
+along both sides with its name and the hospital's ("Hackensack Meridian Health, Hackensack
+University Medical Center"), and the video never lets the hospital's name or mark be read.
+Three things keep it so. In the swoop's street part the sharp band is on the ambulance and
+everything behind it, the skybridge with it, is soft (`FOCUS`), and the focus moves up to the
+court only at the end of the climb. In the swoop's last second, where Kling drew the side
+face-on, that side is softened where it stands (`walkwayAt`: its four corners, `ER.walkway`,
+projected through the camera's move, which the swoop follows to within a few pixels there),
+feathered, letting go over the court film's first 6 frames. And the court film is filmed with
+the lettering painted out of the walkway's picture, in its own band colours (`film-campus.cjs`,
+for the ER only), so nothing there needs softening and the cherry tree in front stays sharp.
+Every frame from the swoop's 88th to the court film's 30th was read at full size and zoomed in
+for it. The campus's other signs near the court (the wayfinding sign by the tree, the
+children's hospital's name over its door) are a few pixels high or seen edge-on. The siren runs through the swoop, further off and duller as the
+camera climbs, with a rush of air under the climb, and dies as the ambulance turns in.
 
 **In round 19 the pager cut to a filmed ED** (5 seconds): a mother says the end card's own false friend, *Mi hijo está intoxicado, comió
 algo malo.*, and the interpreter, in the first person as interpreters speak, renders it right:
@@ -791,7 +834,7 @@ python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed62.wav -
 npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544      # out/between-assignments-60.mp4
 ```
 
-(Since round 20 the cut is 2,070 frames, 2,055 in round 19, 1,905 in rounds 16 to 18, and the bed is still made 2,052 long: the bed stops at the
+(Since round 21 the cut is 2,157 frames, 2,070 in round 20, 2,055 in round 19, 1,905 in rounds 16 to 18, and the bed is still made 2,052 long: the bed stops at the
 cut to black, frame 1589, so what comes after that frame is never heard, and nothing before it
 moved.)
 
@@ -859,11 +902,12 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - Dr. Smiley (round 11). He was taken out in round 3 and is back for two bars because Jose asked
   for him. If he drags the look down again, the brain can stay without him: the chart's white
   flash would open on the brain instead, and the two lines that set up the double-tap would go.
-- The short cut's length. It is 69.0 seconds since round 20 (68.5 in round 19, 63.5 in rounds
-  16 to 18, 68.4 in round 15, 65.1 in round 14, 61.6 in round 13, 67.5 before them): the title
-  is 1.3 of them, and from the cut to black to the last frame 16.0 (the pager 1.7, "Anyway."
-  1.0, the end card with the gag 5.0, the ER 5.5, the name 2.2). If it has to come down again,
-  the ER shot is the newest five and a half seconds.
+- The short cut's length. It is 71.9 seconds since round 21 (69.0 in round 20, 68.5 in round 19,
+  63.5 in rounds 16 to 18, 68.4 in round 15, 65.1 in round 14, 61.6 in round 13, 67.5 before
+  them): the title is 1.3 of them, and from the cut to black to the last frame 18.9 (the pager
+  1.7, "Anyway." 1.0, the end card with the gag 5.0, the ER 8.4 of which the swoop is 4.0, the
+  name 2.2). If it has to come down again, the swoop is the newest four seconds: without it the
+  ER is round 20's again.
 - How soon "No." should land (round 13). It is at 13.5 seconds since the title (12.2 in round 13); the option he picked said about
   8. Sooner means the list's four words, or his "perfect, thanks", on screen for less time than it
   takes to read them.

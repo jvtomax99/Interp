@@ -5,7 +5,7 @@ import {bodyJson, brainTrack, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
 import {AREAS, H, SM, Stage, W, smileyPlace} from './between/stage';
-import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, ER, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, LOW60, PACE, PARTS, PUSH60, SHORT, SPIN, STING, T, TICKS60, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, erSee, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, signFace, sp, wordAt, zoom60} from './between/timeline';
+import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, ER, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, LOW60, PACE, PARTS, PUSH60, SHORT, SPIN, STING, T, TICKS60, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, erSee, eio, faceAt, orbitSee, lerp, namedAt, ramp, roomAt, shotAt, signFace, sp, wordAt, zoom60} from './between/timeline';
 import type {Cut} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
@@ -853,16 +853,39 @@ const Bubble: React.FC<{line: {at: number; who: string; text: string; mark: stri
 // model town), the lights glowing (a blurred copy of only the brightest of it, added on), the edges darker; and the
 // widescreen bars, the film's own (Bars), closing in on the cut and kept over the name. In the street the focus is on
 // the ambulance and what is behind it is soft, the skybridge with it (its lettering is the real building's name, and the
-// video never lets it be read); as the camera climbs the focus moves up to the court.
+// video never lets it be read); the focus moves up to the court only at the end of the climb, finishing just after the
+// court film takes over, where the skybridge is edge-on (in the 1080p swoop its letters face the camera until then).
 const FOCUS = {street: [450, 560, 820, 1000], court: [130, 356, 670, 940]};      // soft above the first, sharp from the second to the third, soft below the last
-const focusAt = (i: number) => { const x = ramp(i, 64, ER.swoop); return FOCUS.street.map((v, k) => lerp(v, FOCUS.court[k], x * x * (3 - 2 * x))); };
+const focusAt = (i: number) => { const x = ramp(i, ER.swoop - 28, ER.swoop + 12); return FOCUS.street.map((v, k) => lerp(v, FOCUS.court[k], x * x * (3 - 2 * x))); };
+// The walkway's side (ER.walkway) in the swoop's last frames, where Kling drew it with the campus's lettering (the court
+// film has its letters painted out: film-campus.cjs): where it is, how strongly to soften it, and how far round it (the
+// swoop only follows the camera's move closely, so well round it). Before frame 88 the top of the picture is soft anyway
+// (FOCUS); after the join it lets go over 6 frames.
+const walkwayAt = (i: number) => {
+  if (i < 88 || i >= ER.swoop + 6) return null;
+  const q = ER.walkway.map((p) => (i < ER.swoop ? orbitSee(ER.start - ER.pace * (ER.swoop - i), p) : erSee(i - ER.swoop, p)));
+  if (q.some((x) => !x)) return null;
+  return {q: q as [number, number][], strength: 1 - ramp(i, ER.swoop, ER.swoop + 6), round: 26};
+};
+// A convex outline pushed out by e pixels on every side.
+const grow = (q: [number, number][], e: number) => {
+  const cx = q.reduce((s, p) => s + p[0], 0) / q.length, cy = q.reduce((s, p) => s + p[1], 0) / q.length;
+  const out = (p: [number, number], r: [number, number]) => { const dx = r[0] - p[0], dy = r[1] - p[1], l = Math.hypot(dx, dy) || 1; let nx = dy / l, ny = -dx / l;
+    if (nx * (p[0] - cx) + ny * (p[1] - cy) < 0){ nx = -nx; ny = -ny; } return [nx, ny]; };
+  return q.map((p, k) => { const n1 = out(q[(k + q.length - 1) % q.length], p), n2 = out(p, q[(k + 1) % q.length]), m = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+    return [p[0] + (e * (n1[0] + n2[0])) / m, p[1] + (e * (n1[1] + n2[1])) / m]; });
+};
 const Film: React.FC<{src: string; i: number}> = ({src, i}) => {
   const at: React.CSSProperties = {position: 'absolute', left: 0, top: 0, width: W, height: H};
   const [a, b, c, d] = focusAt(i), TILT = `linear-gradient(to bottom, #000 ${a}px, transparent ${b}px, transparent ${c}px, #000 ${d}px)`;
+  const walk = walkwayAt(i), soft = 'contrast(1.07) saturate(1.16) blur(9px)';
   return (
     <>
       <Img src={src} style={{...at, filter: 'contrast(1.07) saturate(1.16)'}} />
       <Img src={src} style={{...at, filter: 'contrast(1.07) saturate(1.16) blur(7px)', WebkitMaskImage: TILT, maskImage: TILT}} />
+      {walk ? [[walk.round + 16, 0.35], [walk.round + 8, 0.6], [walk.round, 1]].map(([e, o]) => (
+        <Img key={e} src={src} style={{...at, filter: soft, opacity: o * walk.strength, clipPath: `polygon(${grow(walk.q, e).map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(', ')})`}} />
+      )) : null}
       <Img src={src} style={{...at, filter: 'brightness(0.8) contrast(5) saturate(1.3) blur(16px)', mixBlendMode: 'screen', opacity: 0.4}} />
       <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 85% 80% at 50% 45%, rgba(3,3,13,0) 55%, rgba(3,3,13,.5) 100%)'}} />
     </>

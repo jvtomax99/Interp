@@ -657,12 +657,16 @@ export const ER = {
   t0: 78.2, rate: 0.062,                // the city's own clock, a little under twice life's speed: from life(0) its ambulance turns off
                                         // Atlantic into the court at about 80 and stops at the doors at 86.5 (measured, round 20)
   orbit: 165, start: 60,                // the camera's move, in its own frames (round 20's film), and the one the court film starts on
-  lag: 3.5, settle: 10,                 // and how it starts: at the swoop's own speed at its end (0.65 of the move's, measured on the
-                                        // draft), catching up with it over about 10 frames, so the join has no jolt
+  pace: 0.65, settle: 10,               // and how it starts: at the swoop's own speed at its end (0.65 of the move's, measured on the
+                                        // draft and again on the 1080p swoop), catching up with it over about 10 frames: no jolt
   from: {target: [-24.5, 0.5, -22], az: -9, r: 16.2, h: 15.5, fov: 40},   // high over Atlantic, looking up it at the ambulance
   to: {target: [-20, 0.5, -26.5], az: -104, r: 14.4, h: 14.5, fov: 36},   // the court from high in the north-west
   over: [-18.26, 0.8, -27.02],          // Dr. Smiley's badge hangs over this: where the ambulance stops, at the ER's glass entrance
   mother: [-17.5, 1.0, -25.35],         // a parent waiting by the ER's glass with a child (build.py's people): her bubble points here
+  // The walkway over Atlantic Street (the campus's back.js: from (-26.12, -31.19) to (-16.85, -31.64), 1.1 high round 2.3,
+  // the walkway's name and the hospital's lettered along both its sides): the side this camera sees, as four corners. The
+  // video softens it wherever it faces the camera (ErShot), so its names are never read.
+  walkway: [[-26.147, 1.72, -30.631], [-16.877, 1.72, -31.081], [-16.877, 2.88, -31.081], [-26.147, 2.88, -30.631]],
   badge: JOIN + 6,                      // he pops up
   heard: {at: JOIN + 16, who: 'The mother', text: 'Mi hijo está intoxicado, comió algo malo.', mark: 'intoxicado'},
   truth: {at: JOIN + 72, who: 'You', text: 'My son has food poisoning, he ate something bad.', mark: 'food poisoning'},
@@ -679,12 +683,15 @@ function orbitAt(n: number){
     hour: ER.hour, t: ER.t0 + n * ER.rate, levels: LEVELS_DONE};
 }
 // The court film's frame k (any fraction: the film's shutter samples between frames): the move from its frame 60 on.
-export const erMove = (k: number) => ER.start + k - ER.lag * (1 - Math.exp(-Math.max(0, k) / ER.settle));
+export const erMove = (k: number) => ER.start + k - (1 - ER.pace) * ER.settle * (1 - Math.exp(-Math.max(0, k) / ER.settle));
 export const erAt = (k: number) => orbitAt(erMove(k));
 // Where a point of the city is in the court film's frame n, in the video's pixels (null: behind the camera). The film's
 // own camera, as film-campus.cjs poses it: up is up, fov is the height's.
-export function erSee(n: number, p: number[]): [number, number] | null {
-  const s = erAt(n), sub = (x: number[], y: number[]) => x.map((v, i) => v - y[i]), dot = (x: number[], y: number[]) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+export const erSee = (n: number, p: number[]) => see(erAt(n), p);
+// The same for the camera's move in its own frames (the swoop's last frames follow it: orbitSee(ER.start - ER.pace * frames left, p)).
+export const orbitSee = (n: number, p: number[]) => see(orbitAt(n), p);
+function see(s: ReturnType<typeof orbitAt>, p: number[]): [number, number] | null {
+  const sub = (x: number[], y: number[]) => x.map((v, i) => v - y[i]), dot = (x: number[], y: number[]) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
   const unit = (x: number[]) => { const l = Math.hypot(x[0], x[1], x[2]) || 1; return x.map((v) => v / l); };
   const cross = (x: number[], y: number[]) => [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
   const f = unit(sub(s.look, s.pos)), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), d = sub(p, s.pos), z = dot(d, f);

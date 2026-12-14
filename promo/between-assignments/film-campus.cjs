@@ -146,6 +146,25 @@ async function film(){
   const html = build();
   const workers = await Promise.all(Array.from({length: Math.max(1, Math.min(frames.length, Number(arg('workers', er ? 1 : 3))))}, () => open(w, h, html)));
   const names = workers[0].names;
+  // The ER's camera sees the walkway over Atlantic Street side-on, and the campus letters its sides with the walkway's
+  // name and the hospital's (back.js). The video never lets the hospital's name or mark be read, so for the ER the
+  // film paints those letters out of the walkway's picture, in its own band colours; nothing else about it changes.
+  if (er) for (const {page: pg} of workers){
+    const hit = await pg.evaluate(() => {
+      let n = 0;
+      window.__L.scene.traverse((o) => {
+        const c = o.material && o.material.map && o.material.map.image;
+        if (!(c instanceof HTMLCanvasElement) || c.width !== 1024 || c.height !== 128) return;
+        const g = c.getContext('2d'), [r, gr, b] = g.getImageData(5, 60, 1, 1).data;
+        if (Math.abs(r - 0x5f) > 6 || Math.abs(gr - 0x82) > 6 || Math.abs(b - 0x96) > 6) return;      // the walkway's glass band
+        g.fillStyle = '#d9dce0'; g.fillRect(312, 4, 400, 40);      // its name, between the children's silhouettes
+        g.fillStyle = '#f4f5f7'; g.fillRect(0, 92, 1024, 36);      // the hospital's, along the bottom band
+        o.material.map.needsUpdate = true; n++;
+      });
+      return n;
+    });
+    if (!hit) throw new Error('the walkway\'s lettered sides were not found: back.js changed?');
+  }
   console.log(`the campus is ready (${since()} s); filming ${frames.length} frames at ${w} x ${h} to ${out}`);
   const whole = !draft && !list && !er;      // the ER has no roofs to track: the video works out where things are itself (erSee)
   const trackFile = path.join(out, 'track.json');

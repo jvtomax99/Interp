@@ -39,7 +39,8 @@ Dr. Smiley sign off beside the name; round 19 cut from the last pager to a
 filmed ED (made by Kling); round 20 cuts instead to the app's own campus at
 night, the ambulance pulling in to the ER, Dr. Smiley over it and the end
 card's false friend rendered right in speech bubbles, his badge flying into
-the sign-off. Only the shorter one has been drawn
+the sign-off; round 21 opens that ER with a Kling swoop up the street behind the
+ambulance, in widescreen with a miniature's focus. Only the shorter one has been drawn
 with the newest look; the long cut's last drawn file is an older, 81-second
 one. The plan, the words, Jose's decisions and a table of which file holds
 what are in `between-assignments/SCRIPT.md`.

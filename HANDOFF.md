@@ -13,7 +13,7 @@ Interpreter Hub.
 
 `promo/between-assignments/SCRIPT.md` is the whole brief and the only place to look: his
 decisions in his words, the script, which file holds what, how every part is built and
-measured, the open questions ("To settle with Jose") and all twenty rounds.
+measured, the open questions ("To settle with Jose") and all twenty-one rounds.
 
 ## Where it stands
 
@@ -70,19 +70,28 @@ measured, the open questions ("To settle with Jose") and all twenty rounds.
   swinging down to the hospital's ER court as the city's ambulance pulls in; Dr. Smiley pops up
   over the ER, the mother's line and YOUR rendering come as speech bubbles, and his badge flies
   into the sign-off ring. Drawn from the app's campus, no credits; the Kling shot is not used.
-  69.0 seconds (`promo/out/between-assignments-60-round20.mp4` is current).
+  69.0 seconds (`promo/out/between-assignments-60-round20.mp4`).
+- He said "Make it cooler and more cinematic. Use kling 4.5" and picked "Kling swoop, then
+  ours". Round 21: the ER opens with a 4-second Kling swoop made from two of the campus's own
+  frames (low behind the ambulance in Atlantic Street, up into the high view of the court),
+  then our court film carries on from its last frame; a film look over both (widescreen bars,
+  a miniature's focus that keeps the skybridge's real name unreadable, glowing lights). He saw
+  the 480p draft (5 credits) in a preview, then OKed the 1080p finish (12.5): 30 credits left.
+  71.9 seconds (`promo/out/between-assignments-60-round21.mp4` is current). The swoop is bought:
+  `promo/out/kling/swoop/swoop-1080.mp4` and `promo/public/between/swoop/` (ignored), never
+  committed; it is in his Higgsfield library as job 77a92ef6.
 - The long cut (88.9 seconds since round 16) has the same ending in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Waiting on Jose's word on round 20 (the sim city's ER, then Dr. Smiley signing off). Ask what he wants before doing anything
+Waiting on Jose's word on round 21 (the Kling swoop into the sim city's ER, in widescreen). Ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 
 ## What a new chat's machine does not have
 
-Everything under `promo/out/` and seven things under `promo/public/between/` are made, not kept
+Everything under `promo/out/` and eight things under `promo/public/between/` are made, not kept
 in the repo. Before anything can be drawn:
 
 1. `cd promo && npm install`, and `cd tests && npm install` (the films use the checks' browser).
@@ -99,9 +108,13 @@ in the repo. Before anything can be drawn:
    `between-assignments-round12-sound-effects.zip`. Ask him to attach it, unzip the mp3s into
    `promo/out/sfx/raw/`, and run `python3 between-assignments/sfx.py out/sfx/raw out/sfx` from
    `promo/`. Without them the video builds with the coded effects, exactly as round 11.
-5. **The ER film (round 20).** From `promo/`: `node between-assignments/film-campus.cjs
-   --shot=er` (one browser, about 25 minutes; same tools as the campus film in step 2). Piece 19
-   cannot be drawn without it. (Round 19's Kling shot is no longer used.)
+5. **The ER (round 21).** From `promo/`: `node between-assignments/film-campus.cjs --shot=er`
+   (the court film, one browser, about 10 minutes with the warm-up; same tools as the campus
+   film in step 2). Then the swoop's frames: download the 1080p swoop from Jose's Higgsfield
+   library (job 77a92ef6) into a new folder, `promo/out/kling/swoop/swoop-1080.mp4`, and run
+   `ffmpeg -i out/kling/swoop/swoop-1080.mp4 -frames:v 120 -start_number 0 -vf
+   scale=1920:1080:flags=lanczos -q:v 2 public/between/swoop/s%04d.jpg` from `promo/`. Piece 19
+   cannot be drawn without both. (Round 19's Kling shot and round 20's `er/` film are not used.)
 6. Lay the take out and draw the short cut (commands in `SCRIPT.md`, "Build it", "The 60-second
    cut"): 19 pieces, about 21 minutes on 4 cores. With the made effects, add `--sfx=out/sfx`.
 
