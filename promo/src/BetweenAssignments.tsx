@@ -1,11 +1,11 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import {AbsoluteFill, Audio, Img, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import {HEART, place} from './between/anatomy';
 import {bodyJson, brainTrack, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
 import {AREAS, H, SM, Stage, W, smileyPlace} from './between/stage';
-import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, LOW60, PACE, PARTS, PUSH60, SHORT, SPIN, STING, T, TICKS60, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, signFace, sp, wordAt, zoom60} from './between/timeline';
+import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, ED, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, LOW60, PACE, PARTS, PUSH60, SHORT, SPIN, STING, T, TICKS60, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, signFace, sp, wordAt, zoom60} from './between/timeline';
 import type {Cut} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
@@ -640,7 +640,7 @@ const CampusWords: React.FC<{f: number}> = ({f}) => {
 // It goes off twice: after the cut to black, and once more after the end card, where it is cut off mid-beep.
 const Pager: React.FC<{f: number}> = ({f}) => {
   const again = f >= T.still;
-  if (again ? f >= T.done : f < T.pager || f > T.anyway) return null;
+  if (again ? f >= T.ed : f < T.pager || f > T.anyway) return null;
   const at = again ? T.still : T.pager, k = f - at;
   const drop = sp(f, at, 10, 200, 0.8);
   const shake = Math.sin(k * 2.3) * 16 * Math.exp(-k / 5);
@@ -725,7 +725,7 @@ const Ground: React.FC<{f: number}> = ({f}) => {
 // drops over the card and only the line it cut off is left to read; then the cut to the name.
 const END = {top: 350, size: 54, indent: 118};      // where the card begins, its lines' size, and how far in they sit (under the word, not the box)
 const EndCard: React.FC<{f: number}> = ({f}) => {
-  if (f < T.anyway || f >= T.done) return null;
+  if (f < T.anyway || f >= T.ed) return null;
   const any = ease(f, T.anyway, T.anyway + 9) * (1 - ease(f, T.card - 8, T.card - 2));
   const row = ease(f, T.card, T.card + 10);
   const tick = sp(f, T.tick, 10, 230, 0.6), on = f >= T.tick;
@@ -783,6 +783,42 @@ const Title: React.FC<{g: number; cut: Cut}> = ({g, cut}) => {
         </div>
       ) : null}
     </div>
+  );
+};
+
+// The ED (round 19): the shot Kling made, cut in hard on the pager's cut-off and hard out on the name's hit, with the
+// mother's line and the interpreter's rendering under it. The word that matters is marked in each: the false friend in
+// amber, the right rendering in mint with the end card's tick.
+const Sub: React.FC<{line: {at: number; until: number; who: string; text: string; mark: string}; f: number; spanish?: boolean}> = ({line, f, spanish}) => {
+  if (f < line.at || f >= line.until) return null;
+  const inn = ease(f, line.at, line.at + 8) * (1 - ease(f, line.until - 6, line.until)), i = line.text.indexOf(line.mark);
+  const tick = spanish ? 0 : sp(f, line.at + 14, 10, 230, 0.6);
+  return (
+    <div style={{position: 'absolute', left: 0, right: 0, top: 832, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, opacity: inn, transform: `translateY(${(1 - inn) * 10}px)`}}>
+      <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 22, letterSpacing: 7, color: spanish ? 'rgba(255,214,160,.85)' : 'rgba(170,245,232,.9)', textTransform: 'uppercase', textShadow: '0 2px 12px rgba(0,0,0,.9)'}}>{line.who}</div>
+      <div style={{...(spanish ? VOICE : {fontFamily: SERIF, fontWeight: 400, fontVariationSettings: "'opsz' 72"}), fontSize: 58, lineHeight: 1.2, color: C.ink, whiteSpace: 'nowrap', textShadow: '0 2px 18px rgba(0,0,0,.85), 0 0 4px rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', gap: 18}}>
+        <span>{line.text.slice(0, i)}<span style={{color: spanish ? C.amber : C.mint}}>{line.mark}</span>{line.text.slice(i + line.mark.length)}</span>
+        {spanish ? null : (
+          <span style={{flex: 'none', width: 46, height: 46, borderRadius: 11, background: `rgba(94,234,212,${0.25 + 0.65 * Math.min(1, tick)})`, border: `3px solid ${C.mint}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${0.6 + 0.4 * Math.min(1.1, tick)})`, opacity: Math.min(1, tick * 2)}}>
+            <svg width="30" height="30" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke="#06221E" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, tick))} /></svg>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+};
+const EdShot: React.FC<{f: number; cut: Cut}> = ({f, cut}) => {
+  if (f < T.ed || f >= T.done) return null;
+  const from = Math.round(cut.own(T.ed));
+  return (
+    <AbsoluteFill>
+      <Sequence from={from} durationInFrames={T.done - T.ed} layout="none">
+        <OffthreadVideo src={staticFile(ED.clip)} muted style={{position: 'absolute', left: 0, top: 0, width: W, height: H, objectFit: 'cover', filter: 'contrast(1.06) saturate(.92)'}} />
+      </Sequence>
+      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 80% 75% at 50% 45%, rgba(3,3,13,0) 55%, rgba(3,3,13,.55) 100%), linear-gradient(180deg, rgba(3,3,13,0) 62%, rgba(3,3,13,.7) 100%)'}} />
+      <Sub line={ED.heard} f={f} spanish />
+      <Sub line={ED.truth} f={f} />
+    </AbsoluteFill>
   );
 };
 
@@ -882,6 +918,7 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
       <Clock f={f} g={g} cut={cut} lit={lit} busy={busy} bars={bars} />
       <Caption g={g} cut={cut} lit={lit} busy={busy} bars={bars} wash={wash} />
       <EndCard f={f} />
+      <EdShot f={f} cut={cut} />
       <Logo f={f} />
       <Title g={g} cut={cut} />
     </AbsoluteFill>

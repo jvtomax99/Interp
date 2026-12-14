@@ -53,8 +53,9 @@ export const T = {
   // the pager, "Anyway.", and the end card: the word he asked for, ticked, and the last of the conversation under it
   pager: 2369, anyway: 2421, card: 2451, tick: 2463, again: 2487, last: 2520,
   // on the end card the Hub keeps going, one more, the pager cuts him off ("Still."), and the cut to the name: the one
-  // ending (round 16: before it the end card had the name too and went to black first, and the name came twice)
-  more: 2542, still: 2571, done: 2601, out: 2647, end: 2667,      // done: the name, on the cut; out: it starts to go
+  // ending (round 16: before it the end card had the name too and went to black first, and the name came twice).
+  // Since round 19 the pager cuts to the ED first (ed): she gets it right, then the name.
+  more: 2542, still: 2571, ed: 2601, done: 2751, out: 2797, end: 2817,      // done: the name, on the cut; out: it starts to go
 };
 // The picture's own clock (the shaders' time, the dice of each knock) is counted so that "No." is its frame 700,
 // where "No." stood when the pieces after it were first drawn. A change to the opening's length then leaves every
@@ -634,6 +635,17 @@ export const LAST: Said[] = [
 // Under "Poisoned.", on the end card, the Hub types one more false friend (from the app's own list: actualmente is
 // currently, not actually), and the pager cuts him off on the last letter it gets to.
 export const STING: Said = {at: T.more, until: T.still, who: 'hub', text: 'One more: actualmente is curr', typed: true, rate: 1};
+// The ED (round 19): the pager cuts to her at work, and she gets it right. A filmed shot made by Kling (out/kling, not in
+// the repo: public/between/kling/ed.mp4), 5 seconds: the mother talks with her hands while the interpreter listens, then
+// she turns to the doctor and explains. The words are the app's own (falsefriends/list.js, intoxicado: `heard` and
+// `truth`), the interpreter in the first person, as interpreters speak; `mark` is the word that matters in each line,
+// and `who` is said over it, so her line reads as hers and not as a subtitle of the mother's.
+export const ED = {
+  clip: 'between/kling/ed.mp4',
+  heard: {at: T.ed + 10, until: T.ed + 78, who: 'The mother', text: 'Mi hijo está intoxicado, comió algo malo.', mark: 'intoxicado'},
+  truth: {at: T.ed + 88, until: T.done, who: 'The interpreter', text: 'My son has food poisoning, he ate something bad.', mark: 'food poisoning'},
+};
+if (T.done - T.ed !== 150) throw new Error('the ED shot is 5 seconds: T.done has to be T.ed + 150');
 if (T.more + STING.text.length / STING.rate! !== T.still) throw new Error('the pager has to come back on the frame the Hub types his last letter');
 
 // ------------------------------------------------------------ the clock

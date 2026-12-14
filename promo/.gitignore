@@ -11,3 +11,5 @@ public/between/campus/
 # made by `node between-assignments/film-brain.cjs` from the app's HUMC Brain page, with copies of the app's drawings of Dr. Smiley
 public/between/brain/
 public/between/smiley/
+# the ED shot (round 19), made by Kling on Jose's Higgsfield account: bought, so never in the repo (out/kling/final2/ed-1080.mp4, sound taken off)
+public/between/kling/

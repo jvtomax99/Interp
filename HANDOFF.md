@@ -13,7 +13,7 @@ Interpreter Hub.
 
 `promo/between-assignments/SCRIPT.md` is the whole brief and the only place to look: his
 decisions in his words, the script, which file holds what, how every part is built and
-measured, the open questions ("To settle with Jose") and all eighteen rounds.
+measured, the open questions ("To settle with Jose") and all nineteen rounds.
 
 ## Where it stands
 
@@ -57,19 +57,26 @@ measured, the open questions ("To settle with Jose") and all eighteen rounds.
   interpreter running for the ED doors was cut in as a preview; he then wanted it "Dr. smiley
   related" and picked "Smiley signs off". Round 18: on the cut to the name Dr. Smiley rises into
   his ring beside it, blinks and smiles, drawn from his own faces. No credits; the Kling draft is
-  in `promo/out/kling/` and not used (`promo/out/between-assignments-60-round18.mp4` is current).
+  in `promo/out/kling/` and not used (`promo/out/between-assignments-60-round18.mp4`).
+- He wanted it "doctor smiley related" and about interpreting, and picked "She gets it right".
+  Round 19: "Still." cuts to a 5-second Kling shot of the interpreter in the ED (finished at
+  1080p; 17.5 credits spent on it, 47.5 left), the mother's intoxicado line and her right
+  rendering as subtitles from the app's list, then Dr. Smiley signs off. 68.5 seconds
+  (`promo/out/between-assignments-60-round19.mp4` is current). The shot is bought: it stays in
+  `promo/out/kling/final2/` and `promo/public/between/kling/` (ignored), never committed; a new
+  chat's machine does not have it, so piece 19 cannot be drawn there without it.
 - The long cut (88.9 seconds since round 16) has the same ending in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Waiting on Jose's word on round 18 (Dr. Smiley signing off with the name). Ask what he wants before doing anything
+Waiting on Jose's word on round 19 (the ED shot, then Dr. Smiley signing off). Ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 
 ## What a new chat's machine does not have
 
-Everything under `promo/out/` and five things under `promo/public/between/` are made, not kept
+Everything under `promo/out/` and six things under `promo/public/between/` are made, not kept
 in the repo. Before anything can be drawn:
 
 1. `cd promo && npm install`, and `cd tests && npm install` (the films use the checks' browser).
@@ -86,7 +93,12 @@ in the repo. Before anything can be drawn:
    `between-assignments-round12-sound-effects.zip`. Ask him to attach it, unzip the mp3s into
    `promo/out/sfx/raw/`, and run `python3 between-assignments/sfx.py out/sfx/raw out/sfx` from
    `promo/`. Without them the video builds with the coded effects, exactly as round 11.
-5. Lay the take out and draw the short cut (commands in `SCRIPT.md`, "Build it", "The 60-second
+5. **The ED shot (round 19).** Made by Kling on Jose's Higgsfield account, so it is in his
+   Higgsfield library (made 2026-12-14, the 1080p one, job `362cdafc`); the Higgsfield tools here
+   can find it, or ask him to attach it. Save it as `promo/out/kling/final2/ed-1080.mp4`, then
+   from `promo/`: `ffmpeg -i out/kling/final2/ed-1080.mp4 -an -c:v copy public/between/kling/ed.mp4`.
+   Without it piece 19 cannot be drawn.
+6. Lay the take out and draw the short cut (commands in `SCRIPT.md`, "Build it", "The 60-second
    cut"): 19 pieces, about 21 minutes on 4 cores. With the made effects, add `--sfx=out/sfx`.
 
 ## Rules that are easy to break here

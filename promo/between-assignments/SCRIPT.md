@@ -72,6 +72,12 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   wrote "I want it to be Dr. smiley related" and picked "Smiley signs off" on a button: drawn by
   code with his own faces, no credits. The draft is in `out/kling/` (not in the repo) and is not
   in the video. Round 18.
+- **After round 18 (2026-12-14):** "I want it to be doctor smiley related and think of
+  interpreting". Offered endings that put an interpreter at work, he picked "She gets it right"
+  on a button: a Kling shot after "Still.", the interpreter in the ED with a doctor and a mother
+  (both away from or side-on to the camera), the mother's line and her rendering as subtitles
+  from the app's checked intoxicado card, then Dr. Smiley signs off. A 5-credit draft, then
+  12.5 to finish it at 1080p (47.5 of his 70 Higgsfield credits left). Round 19.
 - **After round 14 (2026-12-12):** "I don't like the start and the ending. It feels unfinished."
   Both stopped dead into black and silence (the flash into an almost black terminal, the gag
   mid-beep), which reads as a file that broke. Asked how to finish them, he picked "Title in,
@@ -90,8 +96,8 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
 
 ## What it is
 
-Two lengths, written in code: 88.9 seconds (2,667 frames since round 16; 93.8 in round 15, 88 before round 14), and a shorter cut of the same picture
-(1,905 frames, 63.5 seconds since round 16; the files still call it the 60-second cut, which it
+Two lengths, written in code: 93.9 seconds (2,817 frames since round 19; 88.9 in rounds 16 to 18, 93.8 in round 15, 88 before round 14), and a shorter cut of the same picture
+(2,055 frames, 68.5 seconds since round 19, 63.5 in rounds 16 to 18; the files still call it the 60-second cut, which it
 was until Dr. Smiley and his brain joined it; "The 60-second cut", below). The picture is drawn by code from
 the app's own things: its false friends, its 3D Body (the anatomy the 3D Body tool shows), Dr.
 Smiley (his own drawings), the HUMC Brain (filmed from its own page) and its campus (filmed
@@ -199,7 +205,8 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
 | 80.7 to 81.7 | Black. | *Anyway.* |
 | 81.7 to 84.7 | The end card (since round 16 without the name on it; since round 17 big and in the middle, over out-of-focus lights in the city's colours that rise from the pager's going to the end). A box ticks itself, with confetti. | intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
 | 84.7 to 86.7 | The one more (round 14; since round 16 on the end card, not after it has gone to black). Under "Poisoned." the Hub types one more, and the pager slams back in on the last letter he gets to; the card goes out from under it. | `• One more: actualmente is curr` / PAGER · INTERPRETER NEEDED / Emergency Department. Still. |
-| 86.7 to 88.9 | The name (round 15; since round 16 the only time it shows; since round 18 with Dr. Smiley beside it, in his ring, blinking and smiling). On a hit the pager is gone and the name lands, sharpening; a light crosses it; a last chord rings out and it fades to black with it. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING |
+| 86.7 to 91.7 | The ED (round 19). The pager cuts to a filmed shot: the interpreter, from behind, between a doctor and a mother in the Emergency Department. The mother talks with her hands; the interpreter turns to the doctor and renders it, right. Made by Kling, its sound not used. | THE MOTHER / *Mi hijo está **intoxicado**, comió algo malo.* / THE INTERPRETER / My son has **food poisoning**, he ate something bad. ✓ |
+| 91.7 to 93.9 | The name (round 15; since round 16 the only time it shows; since round 18 with Dr. Smiley beside it, in his ring, blinking and smiling). On a hit the pager is gone and the name lands, sharpening; a light crosses it; a last chord rings out and it fades to black with it. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING |
 
 **The clock.** It starts at 4:00, runs in real time and is charged for every stunt: 161 seconds
 of charges over 69 seconds of running, so it has 10 seconds left when the finale takes the rest.
@@ -304,6 +311,21 @@ him, the subtitle under it, the two centred together as one closing picture. He 
 page from the app's own drawings (`Portrait`, built as the stage builds him, `SM` in
 `stage.ts`), because the lit ground is in the page and would hide the stage's picture. No extra
 time, and the sound is round 17's to the sample.
+
+**Since round 19 the pager cuts to the ED.** "Still." is cut off on the frame the picture goes to
+a filmed shot of the interpreter at work (5 seconds, `ED` in `timeline.ts`, `EdShot` in the
+composition): a mother says the end card's own false friend, *Mi hijo está intoxicado, comió
+algo malo.*, and the interpreter, in the first person as interpreters speak, renders it right:
+*My son has food poisoning, he ate something bad.* Both lines are the app's (`falsefriends/list.js`,
+`heard` and `truth`); the trap word is amber, the right one mint with the end card's tick, and
+each line says who speaks it, so hers does not read as a subtitle of the mother's. The shot was
+made by Kling 4.5 on Jose's Higgsfield account (a 480p draft, then finished at 1080p): bought,
+so it lives in `out/kling/final2/` and, without its sound, in `public/between/kling/` (both
+ignored, never committed). Nobody's face faces the camera for long, no text or logo is in it,
+and it shows no patient. Under it the sound drops about 17 dB to the room: air, a monitor's
+steady beep, a low chord under the mother's line that opens to the end card's own as she gets
+it right and rises into the name's hit. The shot's own sound is not used (what it says is not
+checked). Five seconds longer; the sound up to the cut is round 18's to the sample.
 
 **Since round 17 the ending is lit.** From the pager's going to the last frame the words sit on
 out-of-focus lights in the city's colours, drifting up past the camera, the nearest biggest and
@@ -745,7 +767,7 @@ python3 between-assignments/fit-bed.py out/music/take7.mp3 out/music/bed62.wav -
 npm run between:parts -- --cut=60 --bed=out/music/bed62.wav --bed-from=544      # out/between-assignments-60.mp4
 ```
 
-(Since round 16 the cut is 1,905 frames and the bed is still made 2,052 long: the bed stops at the
+(Since round 19 the cut is 2,055 frames, 1,905 in rounds 16 to 18, and the bed is still made 2,052 long: the bed stops at the
 cut to black, frame 1589, so what comes after that frame is never heard, and nothing before it
 moved.)
 
@@ -813,9 +835,11 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
 - Dr. Smiley (round 11). He was taken out in round 3 and is back for two bars because Jose asked
   for him. If he drags the look down again, the brain can stay without him: the chart's white
   flash would open on the brain instead, and the two lines that set up the double-tap would go.
-- The short cut's length. It is 63.5 seconds since round 16 (68.4 in round 15, 65.1 in round 14,
-  61.6 in round 13, 67.5 before them): the title is 1.3 of them, and from the cut to black to
-  the last frame 10.5 (the pager 1.7, "Anyway." 1.0, the end card with the gag 5.0, the name 2.2).
+- The short cut's length. It is 68.5 seconds since round 19 (63.5 in rounds 16 to 18, 68.4 in
+  round 15, 65.1 in round 14, 61.6 in round 13, 67.5 before them): the title is 1.3 of them, and
+  from the cut to black to the last frame 15.5 (the pager 1.7, "Anyway." 1.0, the end card with
+  the gag 5.0, the ED 5.0, the name 2.2). If it has to come down again, the ED shot is the
+  newest five seconds.
 - How soon "No." should land (round 13). It is at 13.5 seconds since the title (12.2 in round 13); the option he picked said about
   8. Sooner means the list's four words, or his "perfect, thanks", on screen for less time than it
   takes to read them.
@@ -1005,3 +1029,11 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    On the cut to the name his ring opens, he comes up into it, blinks and smiles with his own
    drawn faces, and the name sits beside him, both centred. Only piece 19 drawn, 38 seconds; the
    sound is round 17's to the sample. 63.5 seconds.
+19. She gets it right, after he wanted the ending "doctor smiley related" and about
+   interpreting. "Still." cuts to a Kling shot in the ED (a 5-credit draft, finished at 1080p
+   for 12.5; 47.5 credits left): the mother's line and the interpreter's right rendering as
+   subtitles from the app's intoxicado card, each with who speaks it, then Dr. Smiley signs off.
+   A quiet room under it (air, a monitor, a chord rising into the name); the shot's own sound
+   is not used. The shot's back wall looks more like a lab than an ED. Only piece 19 drawn, 66
+   seconds; the sound is round 18's to the sample up to the cut. 68.5 seconds, 2,055 frames,
+   -13.1 LUFS, true peak -0.3 dBFS.

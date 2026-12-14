@@ -33,7 +33,7 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {dice} from './shapes';
-import {BAR, BEAT, BEEPS, BRAIN_LINE, CAMPUS, CHART, FIGURES, FLASH, FLIP, FPS, GROWS, LAST, LONG, SHORT, STING, T, TERMINAL, TICK, TICKS60, TYPING, campusAt, namedAt, wordAt} from './timeline';
+import {BAR, BEAT, BEEPS, BRAIN_LINE, CAMPUS, ED, CHART, FIGURES, FLASH, FLIP, FPS, GROWS, LAST, LONG, SHORT, STING, T, TERMINAL, TICK, TICKS60, TYPING, campusAt, namedAt, wordAt} from './timeline';
 import type {Said} from './timeline';
 
 const cut = process.env.BETWEEN_CUT === '60' ? SHORT : LONG;      // which length of the video this is the sound of
@@ -1085,17 +1085,31 @@ if (cut.tease){
 }
 
 // On the end card: the Hub's keys as he sneaks one more in, and the pager again, cut off mid-beep on the frame the
-// picture cuts to the name (DONE, below). Both cuts play it alike, so their dice meet here.
+// picture cuts to the ED (since round 19; to the name before: DONE, below). Both cuts play it alike, so their dice meet here.
 step('the sting');
 {
-  const D = at(T.done), F = sec(0.003), all = [dry, room, echoSlow, echoFast];
+  const D = at(T.ed), F = sec(0.003), all = [dry, room, echoSlow, echoFast];
   typing(STING, 0.5, 1);
   for (const b of BEEPS.slice(0, 5)) beep(T.still + b, 98, 0.1, 1);            // the fifth starts 0.6 frames before the cut
   buzz(T.still + 15, T.still + 23);
   boom(T.still, 0.7, 0.45); slam(T.still, 0.6); thump(T.still, 0.9); thump(T.still + 1, 0.5, true);
-  // all of it, the end card's chord with it, stops dead on the cut to the name (the room forgets it there too, below)
+  // all of it, the end card's chord with it, stops dead on the cut to the ED (the room forgets it there too, below)
   all.forEach((m) => { for (const ch of ['l', 'r'] as const) for (let k = D - F; k < N; k++) m[ch][k] *= Math.max(0, (D - k) / F); });
 }
+// The ED (round 19): the room's air, a monitor somewhere keeping a steady beat, a low chord held under the mother's
+// line, and as she turns to the doctor and gets it right, the chord opens to the end card's own and rises into the name.
+// (The shot's own sound is not used: what Kling made it say is not checked.)
+{
+  const s = at(T.ed), len = at(T.done) - s; let z1 = 0, z2 = 0;
+  voice(s, len, 0, {dry: 0.6, room: 0.6}, (i) => {
+    z1 += 0.08 * (white() - z1); z2 += 0.08 * (z1 - z2);
+    return z2 * 0.22 * Math.min(1, i / sec(0.004), (len - i) / sec(0.01));
+  });
+}
+for (let k = T.ed + 8; k < T.done - 20; k += 26) beep(k, 84, 0.11, 0.07);
+pad(T.ed + 2, ED.truth.at + 4, [38, 45, 50], 0.45, {attack: 0.5, release: 0.5, cut: [260, 420]});
+pad(ED.truth.at - 2, T.done, [50, 57, 62, 66], 0.5, {attack: 0.9, release: 0.25, cut: [500, 1300]});
+whoosh(T.done - 16, T.done, {f: [300, 2400], gain: 0.35, peak: 0.95});
 // The name (round 15): a hit and the end card's own chord, D major, held, with two bells and a shimmer as the light
 // crosses it; it goes with the picture.
 boom(T.done, 0.9, 1.2); bass(T.done, 38, 60, 0.8);
@@ -1107,7 +1121,7 @@ if (COUNTING){ process.stdout.write(JSON.stringify(places)); process.exit(0); } 
 
 // ---------------------------------------------------------------- the room
 const CUT = at(T.black);        // the cut to black: everything still ringing stops here
-const DONE = at(T.done);         // the cut to the name: the room forgets the end card there
+const DONE = at(T.ed);           // the cut to the ED (since round 19; to the name before): the room forgets the pager there
 
 // Reverb: eight echoing delays and four smearing ones a side (the well-known Freeverb layout).
 function reverb(x: Float32Array, spread: number){
@@ -1288,7 +1302,7 @@ let held = 0, rounded = 0, most = 0, mostAt = 0;      // how many samples the li
   }
   // BETWEEN_LIMITS=1 prints how far the limiter turns each big moment down: a mix cannot be heard where this is made, so it is read
   if (process.env.BETWEEN_LIMITS){
-    const moments: Record<string, number> = {'the name, at the end': T.done, 'No.': T.no, name: T.title, burst: T.burst, 'real heart': T.real, body: T.build, names: T.chart, exploded: T.explode, 'Dr. Smiley': T.face, brain: T.brain, campus: T.campus, city: T.fly, wall: T.wall, kaleidoscope: T.kal, finale: T.finale};
+    const moments: Record<string, number> = {'the name, at the end': T.done, 'the ED': T.ed, 'No.': T.no, name: T.title, burst: T.burst, 'real heart': T.real, body: T.build, names: T.chart, exploded: T.explode, 'Dr. Smiley': T.face, brain: T.brain, campus: T.campus, city: T.fly, wall: T.wall, kaleidoscope: T.kal, finale: T.finale};
     for (const [name, f] of Object.entries(moments)) if (cut.shows(f)){
       let low = 1, top = 0; for (let n = at(f); n < at(f + 12) && n < N; n++){ low = Math.min(low, smooth[n]); top = Math.max(top, Math.abs(out.l[n]), Math.abs(out.r[n])); }
       console.log(`  ${name.padEnd(13)} comes to the limiter at ${(20 * Math.log10(top)).toFixed(1).padStart(5)} dB and is turned down by ${(-20 * Math.log10(low)).toFixed(1)} dB`);
