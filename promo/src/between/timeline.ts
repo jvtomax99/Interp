@@ -292,6 +292,20 @@ const BROW_SIDE = [0.9, 1.2], UNIT = 480 / 106;
 const ACTS: [number, string][] = [[0, 'rest'], [6, 'blink1'], [7, 'blink2'], [8, 'shut'], [10, 'blink2'], [11, 'blink1'], [12, 'smile1'], [14, 'smile2'], [16, 'smile'], [43, 'smile2'], [45, 'smile1'], [47, 'rest'],
   [54, 'lookU'], [74, 'rest'], [T.tap[0] - T.face, 'surprised'], [T.tap[1] - T.face, 'laughB'], [T.tap[1] - T.face + 3, 'laugh'], [T.tap[1] - T.face + 6, 'laughB'], [T.tap[1] - T.face + 9, 'laugh'], [T.tap[1] - T.face + 12, 'laughB'], [T.tap[1] - T.face + 15, 'laugh']];
 const glide = Easing.bezier(0.34, 1.45, 0.64, 1);                 // the app's brow curve: past the pose, then back to it
+// The very end (round 17): he signs off beside the name. Up into his ring, a blink, the smile: the faces he makes when he
+// first appears, in the same order, and nothing the app does not draw. `k` is frames after the cut to the name.
+const SIGN: [number, string][] = [[0, 'rest'], [14, 'blink1'], [15, 'blink2'], [16, 'shut'], [18, 'blink2'], [19, 'blink1'], [20, 'smile1'], [22, 'smile2'], [24, 'smile']];
+export function signFace(k: number): {frame: number; brows: number[]} {
+  const whole = Math.round(k);
+  let i = 0; while (i < SIGN.length - 1 && whole >= SIGN[i + 1][0]) i++;
+  const pose = (j: number) => BROWS[BROW_OF[SIGN[j][1]] ?? 'rest'];
+  let brows = pose(0);
+  for (let j = 1; j <= i; j++){                                   // as in faceAt: each pose glided to from wherever the last glide had got to
+    const upTo = j < i ? SIGN[j + 1][0] + 1 : k, u = glide(Math.min(1, Math.max(0, (upTo - SIGN[j][0] - 1) / 9))), to = pose(j);
+    brows = brows.map((x, n) => x + (to[n] - x) * u);
+  }
+  return {frame: FACES.indexOf(SIGN[i][1]), brows: [brows[0] * UNIT * BROW_SIDE[0], brows[1] * BROW_SIDE[0], brows[2] * UNIT * BROW_SIDE[1], brows[3] * BROW_SIDE[1]]};
+}
 // Where his picture stands (the middle of its bottom edge, which is below the frame: he is head and shoulders), how big
 // it is drawn (the app's drawing is 480 by 600), and where on it he is tapped, in the drawing's own pixels.
 export const SMILEY = {x: 1050, foot: 1108, size: 1.5, tap: [246, 132] as [number, number]};

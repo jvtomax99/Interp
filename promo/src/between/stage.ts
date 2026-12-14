@@ -51,7 +51,7 @@ export type Brain = {n: number; gain: number};
 // The app's drawing of him is 480 by 600; one face of the strip is 302 by 222 and sits at (80, 212) on it; his brows
 // are 130 by 65 at (90, 175) and 125 by 90 at (270, 190) (drSmileyArt in features/smiley-engine.js, in his picture's pixels).
 // The portrait is painted on a sheet with room round it, so the light round his edge has somewhere to be.
-const SM = {w: 480, h: 600, face: [80, 212, 302, 222], browL: [90, 175, 130, 65], browR: [270, 190, 125, 90], pad: 44, pivot: [0.5, 0.85]};
+export const SM = {w: 480, h: 600, face: [80, 212, 302, 222], browL: [90, 175, 130, 65], browR: [270, 190, 125, 90], pad: 44, pivot: [0.5, 0.85]};
 // Where the sheet is in the picture for this pose (left, top, width, height), what he tilts about, and where a point
 // of his drawing (in its own pixels) is, tilt and all.
 export function smileyPlace(o: Face){

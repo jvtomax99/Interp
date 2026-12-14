@@ -64,6 +64,14 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   has fallen. He picked "Dark and empty" on a button: no black gaps, the end card big and centred
   with light and motion behind it, every joke kept. Round 17. (The black after the finale's
   break-up is the pager joke's timing: keep that one short cut, lose the others.)
+- **After round 17 (2026-12-14):** "Kling 4.5 can it be used to complete this video". Told that
+  it is on his Higgsfield account (Kling 4.5 Preview) but cannot draw the app's words or screens,
+  only something code cannot (a person), he picked a 5-credit draft of the interpreter, from
+  behind, running for the ED doors after "Still.". It came out usable (no face, no text, no logo;
+  the phone's red glow cut off the pager's red) but walked before it ran. Asked what next, he
+  wrote "I want it to be Dr. smiley related" and picked "Smiley signs off" on a button: drawn by
+  code with his own faces, no credits. The draft is in `out/kling/` (not in the repo) and is not
+  in the video. Round 18.
 - **After round 14 (2026-12-12):** "I don't like the start and the ending. It feels unfinished."
   Both stopped dead into black and silence (the flash into an almost black terminal, the gag
   mid-beep), which reads as a file that broke. Asked how to finish them, he picked "Title in,
@@ -191,7 +199,7 @@ half is the Hub showing off what it holds: the heart, the body, the campus, the 
 | 80.7 to 81.7 | Black. | *Anyway.* |
 | 81.7 to 84.7 | The end card (since round 16 without the name on it; since round 17 big and in the middle, over out-of-focus lights in the city's colours that rise from the pager's going to the end). A box ticks itself, with confetti. | intoxicado is poisoned, not drunk / `> again, but shorter` / `• Poisoned.` |
 | 84.7 to 86.7 | The one more (round 14; since round 16 on the end card, not after it has gone to black). Under "Poisoned." the Hub types one more, and the pager slams back in on the last letter he gets to; the card goes out from under it. | `• One more: actualmente is curr` / PAGER · INTERPRETER NEEDED / Emergency Department. Still. |
-| 86.7 to 88.9 | The name (round 15; since round 16 the only time it shows). On a hit the pager is gone and the name lands, sharpening; a light crosses it; a last chord rings out and it fades to black with it. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING |
+| 86.7 to 88.9 | The name (round 15; since round 16 the only time it shows; since round 18 with Dr. Smiley beside it, in his ring, blinking and smiling). On a hit the pager is gone and the name lands, sharpening; a light crosses it; a last chord rings out and it fades to black with it. | Interpreter *Hub* / SPANISH · ENGLISH · MEDICAL INTERPRETING |
 
 **The clock.** It starts at 4:00, runs in real time and is charged for every stunt: 161 seconds
 of charges over 69 seconds of running, so it has 10 seconds left when the finale takes the rest.
@@ -288,6 +296,14 @@ now, and the long cut's 60 in 16. The table and the numbers below are round 11's
 beats, on a hit with low brass that rings on into the terminal (`TITLE`; the picture behind it is
 the long cut's black before the pager, slowed). "No." comes at 13.5 seconds. Everything after the
 title is round 14's, shifted by 39 frames, and was not drawn again.
+
+**Since round 18 Dr. Smiley signs off.** On the cut to the name his ring of light opens to the
+left of it, he comes up into it, blinks and smiles (`signFace` in `timeline.ts`: the faces he
+makes when he first appears, in the same order, moved only by a lift), and the name sits beside
+him, the subtitle under it, the two centred together as one closing picture. He is drawn in the
+page from the app's own drawings (`Portrait`, built as the stage builds him, `SM` in
+`stage.ts`), because the lit ground is in the page and would hide the stage's picture. No extra
+time, and the sound is round 17's to the sample.
 
 **Since round 17 the ending is lit.** From the pager's going to the last frame the words sit on
 out-of-focus lights in the city's colours, drifting up past the camera, the nearest biggest and
@@ -982,4 +998,10 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    end card sit on them, the card is big and in the middle, and the second pager drops higher and
    knocks the cut-off line down (at first it covered it). About 9 per cent brightness; the only
    black is the half second after the finale. Only piece 19 drawn, 36 seconds; the sound is
-   round 16's to the sample. 63.5 seconds.
+   round 16's to the sample. 63.5 seconds. To Jose 2026-12-13.
+18. Dr. Smiley signs off, after he asked whether Kling 4.5 could finish the video and then wanted
+   it "Dr. smiley related". One Kling draft was made first (5 of his 70 Higgsfield credits, the
+   interpreter running for the ED doors) and cut in as a rough preview; it is not in the video.
+   On the cut to the name his ring opens, he comes up into it, blinks and smiles with his own
+   drawn faces, and the name sits beside him, both centred. Only piece 19 drawn, 38 seconds; the
+   sound is round 17's to the sample. 63.5 seconds.

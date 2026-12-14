@@ -13,7 +13,7 @@ Interpreter Hub.
 
 `promo/between-assignments/SCRIPT.md` is the whole brief and the only place to look: his
 decisions in his words, the script, which file holds what, how every part is built and
-measured, the open questions ("To settle with Jose") and all seventeen rounds.
+measured, the open questions ("To settle with Jose") and all eighteen rounds.
 
 ## Where it stands
 
@@ -53,12 +53,17 @@ measured, the open questions ("To settle with Jose") and all seventeen rounds.
   the pager or around "Anyway.", the end card big and in the middle, the second pager higher so
   the cut-off line reads under it. Sound unchanged. 63.5 seconds
   (`promo/out/between-assignments-60-round17.mp4` is the current short cut).
+- He asked whether Kling 4.5 could finish it. One 5-credit Kling draft (Higgsfield) of the
+  interpreter running for the ED doors was cut in as a preview; he then wanted it "Dr. smiley
+  related" and picked "Smiley signs off". Round 18: on the cut to the name Dr. Smiley rises into
+  his ring beside it, blinks and smiles, drawn from his own faces. No credits; the Kling draft is
+  in `promo/out/kling/` and not used (`promo/out/between-assignments-60-round18.mp4` is current).
 - The long cut (88.9 seconds since round 16) has the same ending in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Waiting on Jose's word on round 17 (the lit ending). Ask what he wants before doing anything
+Waiting on Jose's word on round 18 (Dr. Smiley signing off with the name). Ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 

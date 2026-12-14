@@ -1,11 +1,11 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import {AbsoluteFill, Audio, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, Img, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import {HEART, place} from './between/anatomy';
 import {bodyJson, brainTrack, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
-import {AREAS, H, Stage, W, smileyPlace} from './between/stage';
-import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, LOW60, PACE, PARTS, PUSH60, SHORT, SPIN, STING, T, TICKS60, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, sp, wordAt, zoom60} from './between/timeline';
+import {AREAS, H, SM, Stage, W, smileyPlace} from './between/stage';
+import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, LOW60, PACE, PARTS, PUSH60, SHORT, SPIN, STING, T, TICKS60, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, signFace, sp, wordAt, zoom60} from './between/timeline';
 import type {Cut} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
@@ -786,17 +786,49 @@ const Title: React.FC<{g: number; cut: Cut}> = ({g, cut}) => {
   );
 };
 
-// The very end, on the cut that stops the pager: the name, a light across it, and a fade to black with the last chord.
+// Dr. Smiley's portrait as the app builds it (and as the stage paints it, SM in between/stage.ts): his head and
+// shoulders, one drawn face of the strip over them, then each brow, lifted and turned about its own middle.
+const Portrait: React.FC<{frame: number; brows: number[]}> = ({frame, brows}) => {
+  const [fx, fy, fw, fh] = SM.face, [lx, ly, lw, lh] = SM.browL, [rx, ry, rw, rh] = SM.browR;
+  return (
+    <div style={{position: 'absolute', left: 0, top: 0, width: SM.w, height: SM.h}}>
+      <Img src={staticFile('between/smiley/base.webp')} style={{position: 'absolute', left: 0, top: 0, width: SM.w, height: SM.h}} />
+      <div style={{position: 'absolute', left: fx, top: fy, width: fw, height: fh, overflow: 'hidden'}}>
+        <Img src={staticFile('between/smiley/face.webp')} style={{position: 'absolute', left: -frame * fw, top: 0, height: fh, maxWidth: 'none'}} />
+      </div>
+      <Img src={staticFile('between/smiley/brow-l.webp')} style={{position: 'absolute', left: lx, top: ly + brows[0], width: lw, height: lh, transform: `rotate(${brows[1]}deg)`}} />
+      <Img src={staticFile('between/smiley/brow-r.webp')} style={{position: 'absolute', left: rx, top: ry + brows[2], width: rw, height: rh, transform: `rotate(${brows[3]}deg)`}} />
+    </div>
+  );
+};
+
+// The very end, on the cut that stops the pager: Dr. Smiley and the name side by side (round 17: he signs off). His ring
+// of light opens, he comes up into it and smiles (signFace: a blink, then the smile, his own drawn faces, moved only by a
+// lift), the name lands beside him and a light crosses it; then everything goes to black with the last chord.
+const SIGN = {x: 184, ring: 380, gap: 60, top: 384, sub: 634, size: 190, scale: 0.8, look: [240, 275]};      // the lockup, centred: ring, then the name (1,111 wide at this size)
 const Logo: React.FC<{f: number}> = ({f}) => {
   if (f < T.done || f >= T.end) return null;
   const k = f - T.done, land = ease(k, 0, 12), out = ease(f, T.out, T.end - 4);
   const glint = ramp(k, 8, 38), across = lerp(-6, 106, glint);
   const band = `linear-gradient(100deg, transparent ${across - 8}%, #000 ${across}%, transparent ${across + 8}%)`;
-  const name: React.CSSProperties = {position: 'absolute', left: 0, right: 0, top: 362, textAlign: 'center', whiteSpace: 'nowrap', fontFamily: SERIF, fontWeight: 400, fontVariationSettings: DISPLAY, fontSize: 236, letterSpacing: lerp(6, -3, land), lineHeight: 1.1};
+  const left = SIGN.x + SIGN.ring + SIGN.gap;
+  const name: React.CSSProperties = {position: 'absolute', left, top: SIGN.top, whiteSpace: 'nowrap', fontFamily: SERIF, fontWeight: 400, fontVariationSettings: DISPLAY, fontSize: SIGN.size, letterSpacing: lerp(5, -2.4, land), lineHeight: 1.1};
   const hub: React.CSSProperties = {fontStyle: 'italic', fontVariationSettings: DISPLAY + ", 'WONK' 1"};
+  const R = SIGN.ring, open = sp(f, T.done, 12, 170), rise = sp(f, T.done + 3, 15, 150), face = signFace(k);
+  const ring = (w: number): React.CSSProperties => ({position: 'absolute', inset: 0, borderRadius: '50%', background: 'conic-gradient(from 210deg, #FF8FC0, #FFFFFF, #6FE0F9, #01B8E6, #B79CFF, #FF8FC0)',
+    WebkitMaskImage: `radial-gradient(farthest-side, transparent calc(100% - ${w}px), #000 calc(100% - ${w - 1}px))`, maskImage: `radial-gradient(farthest-side, transparent calc(100% - ${w}px), #000 calc(100% - ${w - 1}px))`});
   return (
     <div style={{position: 'absolute', inset: 0, opacity: 1 - out, transform: `scale(${1.04 - 0.04 * land})`}}>
-      <div style={{position: 'absolute', inset: 0, opacity: 0.8 * (1 - ease(k, 0, 18)), background: 'radial-gradient(ellipse 58% 40% at 50% 46%, rgba(1,184,230,.5), rgba(1,184,230,0) 70%)'}} />
+      <div style={{position: 'absolute', inset: 0, opacity: 0.8 * (1 - ease(k, 0, 18)), background: 'radial-gradient(ellipse 58% 40% at 50% 50%, rgba(1,184,230,.5), rgba(1,184,230,0) 70%)'}} />
+      <div style={{position: 'absolute', left: SIGN.x, top: 540 - R / 2, width: R, height: R, opacity: Math.min(1, open * 1.6), transform: `scale(${0.72 + 0.28 * open})`}}>
+        <div style={{...ring(10), filter: 'blur(14px)', opacity: 0.9}} />
+        <div style={{position: 'absolute', inset: 4, borderRadius: '50%', overflow: 'hidden', background: 'radial-gradient(circle at 50% 38%, #1F4FA0 0%, #0C1A4A 46%, #060A22 100%)'}}>
+          <div style={{position: 'absolute', left: (R - 8) / 2 - SIGN.look[0] * SIGN.scale, top: (R - 8) / 2 - SIGN.look[1] * SIGN.scale + (1 - rise) * R * 0.9, width: SM.w, height: SM.h, transform: `scale(${SIGN.scale})`, transformOrigin: '0 0'}}>
+            <Portrait frame={face.frame} brows={face.brows} />
+          </div>
+        </div>
+        <div style={ring(4)} />
+      </div>
       <div style={{...name, color: C.ink, filter: `blur(${(1 - land) * 14}px)`, textShadow: '0 0 80px rgba(120,200,255,.22)'}}>
         Interpreter <span style={{...hub, color: C.cyan, textShadow: '0 0 70px rgba(1,184,230,.5)'}}>Hub</span>
       </div>
@@ -805,7 +837,7 @@ const Logo: React.FC<{f: number}> = ({f}) => {
           Interpreter <span style={hub}>Hub</span>
         </div>
       ) : null}
-      <div style={{position: 'absolute', left: 0, right: 0, top: 664, textAlign: 'center', fontFamily: SANS, fontWeight: 700, fontSize: 28, letterSpacing: 11, textIndent: 11, color: C.soft, opacity: ease(k, 10, 24)}}>SPANISH · ENGLISH · MEDICAL INTERPRETING</div>
+      <div style={{position: 'absolute', left: left + 6, top: SIGN.sub, fontFamily: SANS, fontWeight: 700, fontSize: 28, letterSpacing: 11, color: C.soft, whiteSpace: 'nowrap', opacity: ease(k, 10, 24)}}>SPANISH · ENGLISH · MEDICAL INTERPRETING</div>
     </div>
   );
 };
