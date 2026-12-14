@@ -1096,20 +1096,23 @@ step('the sting');
   // all of it, the end card's chord with it, stops dead on the cut to the ED (the room forgets it there too, below)
   all.forEach((m) => { for (const ch of ['l', 'r'] as const) for (let k = D - F; k < N; k++) m[ch][k] *= Math.max(0, (D - k) / F); });
 }
-// The ER (round 20): the app's campus at night. The city's ambulance comes up Atlantic yelping and its siren dies as
-// it turns in to the court; the night's air; a pop as Dr. Smiley comes up over the ER and one for each bubble; a low
-// chord under the mother's line that opens to the end card's own as you render it, with the end card's tick, and rises
-// into the name.
+// The ER (round 20): the app's campus at night. The city's ambulance comes up Atlantic yelping (since round 21 the
+// camera starts right behind it in the street and soars up and away: the siren further off and duller as it rises, a
+// rush of air under the climb) and its siren dies as it turns in to the court; the night's air; a pop as Dr. Smiley
+// comes up over the ER and one for each bubble; a low chord under the mother's line that opens to the end card's own as
+// you render it, with the end card's tick, and rises into the name.
 {
-  const s0 = at(T.ed), len = at(T.ed + 52) - s0, end = sec(0.3), F = sec(0.003);
+  const s0 = at(T.ed), len = at(T.ed + 104) - s0, end = sec(0.3), F = sec(0.003);
+  const rise = (t: number) => { const x = Math.min(1, Math.max(0, (t - 1.5) / 1.2)); return x * x * (3 - 2 * x); };      // the swoop's climb: 1.5 to 2.7 s in
   let ph = 0, z = 0, last = 650;
   voice(s0, len + end, -0.3, {dry: 0.6, room: 0.65}, (i, t) => {
-    const x = (t * 3.2) % 1, up = x < 0.75 ? x / 0.75 : 1 - (x - 0.75) / 0.25, stop = i < len ? 0 : (i - len) / end;
+    const x = (t * 3.2) % 1, up = x < 0.75 ? x / 0.75 : 1 - (x - 0.75) / 0.25, stop = i < len ? 0 : (i - len) / end, far = rise(t);
     if (i < len) last = 650 + 850 * up;
     ph += (TAU * lerp(last, 360, stop)) / SR;
-    z += 0.22 * (Math.tanh(2.6 * Math.sin(ph)) - z);
-    return z * Math.min(1, i / F) * (i < len ? lerp(0.7, 1, Math.min(1, t / 1.1)) : 1 - stop) * 0.05;
+    z += lerp(0.22, 0.09, far) * (Math.tanh(2.6 * Math.sin(ph)) - z);
+    return z * Math.min(1, i / F) * (i < len ? lerp(0.7, 1, Math.min(1, t / 1.1)) : 1 - stop) * lerp(0.065, 0.032, far);
   });
+  whoosh(T.ed + 42, T.ed + 84, {f: [160, 1500], gain: 0.42, peak: 0.55, pan: [-0.2, 0.2]});
   const a0 = at(T.ed), alen = at(T.done) - a0; let z1 = 0, z2 = 0;
   voice(a0, alen, 0, {dry: 0.6, room: 0.6}, (i) => {
     z1 += 0.08 * (white() - z1); z2 += 0.08 * (z1 - z2);

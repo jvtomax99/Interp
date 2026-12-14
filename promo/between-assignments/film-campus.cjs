@@ -9,8 +9,9 @@
 //   node between-assignments/film-campus.cjs --draft=8 --out=/tmp/look   every 8th frame, half size, for a look at the camera's path
 //   node between-assignments/film-campus.cjs --samples=1        no motion blur (seven times quicker)
 //   node between-assignments/film-campus.cjs --workers=1        one browser instead of three
-//   node between-assignments/film-campus.cjs --shot=er          the ER at night instead (round 20: ER and erAt in the timeline):
-//                                                               public/between/er/eNNNN.jpg, 165 frames, about 15 minutes
+//   node between-assignments/film-campus.cjs --shot=er          the ER court at night instead (since round 21 the part after the
+//                                                               swoop: ER and erAt in the timeline): public/between/court/eNNNN.jpg,
+//                                                               132 frames, about 12 minutes (round 20's 165 went to public/between/er)
 //
 // The ER shot follows the city's own ambulance, whose traffic the page works out step by step from its clock. So it is
 // filmed by one browser, which first runs the clock from 0 up to the shot (nothing drawn) and then only forward, frame
@@ -136,7 +137,7 @@ async function film(){
   const campusAt = er ? P.erAt : P.campusAt, CAMPUS = er ? P.ER : P.CAMPUS, mark = er ? 'e' : 'c';
   const draft = Number(arg('draft', 0)), most = Number(arg('samples', draft ? 1 : 16));
   const from = Number(arg('from', 0)), upto = Number(arg('upto', CAMPUS.frames - 1));
-  const out = path.resolve(arg('out', path.join(root, er ? 'public/between/er' : 'public/between/campus')));
+  const out = path.resolve(arg('out', path.join(root, er ? 'public/between/court' : 'public/between/campus')));
   fs.mkdirSync(out, {recursive: true});
   const list = arg('frames', '');                                      // --frames=0,6,12: just those
   const frames = []; if (list) frames.push(...list.split(',').map(Number)); else for (let n = from; n <= upto; n += draft || 1) frames.push(n);

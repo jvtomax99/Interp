@@ -792,7 +792,8 @@ const Title: React.FC<{g: number; cut: Cut}> = ({g, cut}) => {
 // two lines as speech bubbles, a sim's way of saying who speaks: the mother's from where she waits by the glass, and
 // YOURS, the interpreter's, with the end card's tick. He smiles as you get it right. On the name's hit his badge flies
 // across and becomes the sign-off's ring (Logo).
-const erFrame = (n: number) => staticFile(`between/er/e${String(n).padStart(4, '0')}.jpg`);
+const erFrame = (n: number) => staticFile(`between/court/e${String(n).padStart(4, '0')}.jpg`);
+const swoopFrame = (n: number) => staticFile(`between/swoop/s${String(n).padStart(4, '0')}.jpg`);
 const ER_BADGE = 0.4;                                    // his badge, as a share of the sign-off's ring
 const erBadge = (n: number): [number, number] => {      // the middle of his badge in film frame n
   const p = erSee(n, ER.over);
@@ -847,17 +848,37 @@ const Bubble: React.FC<{line: {at: number; who: string; text: string; mark: stri
     </div>
   );
 };
-const HEARD_AT = {left: 1214, top: 96}, TRUTH_AT = {right: 64, top: 650};      // the mother's, top right over the roofs; yours, low right over the street
+// The film look over the swoop and the court (round 21, "more cinematic"): the picture a little richer, a miniature's
+// focus (sharp across the middle where the street and the court are, soft above and below, the way a tilted lens sees a
+// model town), the lights glowing (a blurred copy of only the brightest of it, added on), the edges darker; and the
+// widescreen bars, the film's own (Bars), closing in on the cut and kept over the name. In the street the focus is on
+// the ambulance and what is behind it is soft, the skybridge with it (its lettering is the real building's name, and the
+// video never lets it be read); as the camera climbs the focus moves up to the court.
+const FOCUS = {street: [450, 560, 820, 1000], court: [130, 356, 670, 940]};      // soft above the first, sharp from the second to the third, soft below the last
+const focusAt = (i: number) => { const x = ramp(i, 64, ER.swoop); return FOCUS.street.map((v, k) => lerp(v, FOCUS.court[k], x * x * (3 - 2 * x))); };
+const Film: React.FC<{src: string; i: number}> = ({src, i}) => {
+  const at: React.CSSProperties = {position: 'absolute', left: 0, top: 0, width: W, height: H};
+  const [a, b, c, d] = focusAt(i), TILT = `linear-gradient(to bottom, #000 ${a}px, transparent ${b}px, transparent ${c}px, #000 ${d}px)`;
+  return (
+    <>
+      <Img src={src} style={{...at, filter: 'contrast(1.07) saturate(1.16)'}} />
+      <Img src={src} style={{...at, filter: 'contrast(1.07) saturate(1.16) blur(7px)', WebkitMaskImage: TILT, maskImage: TILT}} />
+      <Img src={src} style={{...at, filter: 'brightness(0.8) contrast(5) saturate(1.3) blur(16px)', mixBlendMode: 'screen', opacity: 0.4}} />
+      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 85% 80% at 50% 45%, rgba(3,3,13,0) 55%, rgba(3,3,13,.5) 100%)'}} />
+    </>
+  );
+};
+const HEARD_AT = {left: 1214, top: 176}, TRUTH_AT = {right: 64, top: 650};      // the mother's, top right over the roofs; yours, low right over the street
 const ErShot: React.FC<{f: number}> = ({f}) => {
   if (f < T.ed || f >= T.done + 6) return null;
-  const n = Math.min(ER.frames - 1, Math.max(0, Math.round(f - T.ed)));
+  const i = Math.max(0, Math.round(f - T.ed)), swoop = i < ER.swoop, n = Math.min(ER.frames - 1, Math.max(0, i - ER.swoop));
   const gone = ease(f, T.done, T.done + 6), card = ease(f, T.ed + 4, T.ed + 16);
   const [bx, by] = erBadge(n), pop = sp(f, ER.badge, 10, 190, 0.7), size = SIGN.ring * ER_BADGE;
   const mother = erSee(n, ER.mother), from = [HEARD_AT.left + 58, HEARD_AT.top + 214], draw = ease(f, ER.heard.at + 4, ER.heard.at + 14);
   return (
     <AbsoluteFill style={{opacity: 1 - gone}}>
-      <Img src={erFrame(n)} style={{position: 'absolute', left: 0, top: 0, width: W, height: H, filter: 'contrast(1.05) saturate(1.12)'}} />
-      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 85% 80% at 50% 45%, rgba(3,3,13,0) 55%, rgba(3,3,13,.5) 100%)'}} />
+      <Film src={swoop ? swoopFrame(i) : erFrame(n)} i={i} />
+      <Bars bars={eio(f, T.ed, T.ed + 8)} />
       {mother && f >= ER.heard.at ? (
         <svg width={W} height={H} style={{position: 'absolute', left: 0, top: 0}}>
           <line x1={from[0]} y1={from[1]} x2={lerp(from[0], mother[0], draw)} y2={lerp(from[1], mother[1] - 16, draw)} stroke="rgba(255,214,160,.75)" strokeWidth={3} strokeDasharray="2 9" strokeLinecap="round" />
@@ -872,7 +893,7 @@ const ErShot: React.FC<{f: number}> = ({f}) => {
       ) : null}
       <Bubble line={ER.heard} f={f} place={HEARD_AT} />
       <Bubble line={ER.truth} f={f} yours place={TRUTH_AT} />
-      <div style={{position: 'absolute', left: 64, top: 50, opacity: card, transform: `translateY(${(1 - card) * -24}px)`}}>
+      <div style={{position: 'absolute', left: 64, top: 17, opacity: card, transform: `translateY(${(1 - card) * -24}px)`}}>
         <div style={{padding: '14px 24px 16px 22px', borderRadius: 16, border: '1.5px solid rgba(190,200,230,.2)', background: 'rgba(10,10,28,.86)', backdropFilter: 'blur(22px)'}}>
           <div style={{display: 'flex', alignItems: 'center', gap: 26, fontFamily: MONO, fontWeight: 500, whiteSpace: 'pre'}}>
             <span style={{fontSize: 15, letterSpacing: 3.4, color: C.faint}}>YOUR CAMPUS</span>
@@ -982,6 +1003,7 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
       <EndCard f={f} />
       <ErShot f={f} />
       <Logo f={f} />
+      <Bars bars={f >= T.done ? 1 : 0} />
       <Title g={g} cut={cut} />
     </AbsoluteFill>
   );
