@@ -1061,3 +1061,12 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    is not used. The shot's back wall looks more like a lab than an ED. Only piece 19 drawn, 66
    seconds; the sound is round 18's to the sample up to the cut. 68.5 seconds, 2,055 frames,
    -13.1 LUFS, true peak -0.3 dBFS.
+20. The sim city's ER, after he wanted it "dr smiley and the cchi sim related not realistic".
+   "Still." cuts to the CoreCHI Practice card's campus at night, filmed from its own page (165
+   frames, 15 minutes, one browser): the camera swings from over Atlantic Street to the ER court
+   as the city's ambulance turns in and stops at the doors. Dr. Smiley's badge pops up over the
+   ER, the mother's bubble (dotted line to her by the glass) and YOURS with the tick, his smile on
+   it, and on the name's hit the badge flies into the sign-off ring. The siren dies as the
+   ambulance turns in. Every worded frame read at full size. Only piece 19 drawn, 61 seconds; the
+   sound is round 19's to the sample up to the cut. 69.0 seconds, 2,070 frames, -13.3 LUFS, true
+   peak -0.3 dBFS. No credits.

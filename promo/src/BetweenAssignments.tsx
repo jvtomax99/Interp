@@ -849,9 +849,9 @@ const Bubble: React.FC<{line: {at: number; who: string; text: string; mark: stri
 };
 const HEARD_AT = {left: 1214, top: 96}, TRUTH_AT = {right: 64, top: 650};      // the mother's, top right over the roofs; yours, low right over the street
 const ErShot: React.FC<{f: number}> = ({f}) => {
-  if (f < T.ed || f >= T.done + 8) return null;
+  if (f < T.ed || f >= T.done + 6) return null;
   const n = Math.min(ER.frames - 1, Math.max(0, Math.round(f - T.ed)));
-  const gone = ease(f, T.done, T.done + 8), card = ease(f, T.ed + 4, T.ed + 16);
+  const gone = ease(f, T.done, T.done + 6), card = ease(f, T.ed + 4, T.ed + 16);
   const [bx, by] = erBadge(n), pop = sp(f, ER.badge, 10, 190, 0.7), size = SIGN.ring * ER_BADGE;
   const mother = erSee(n, ER.mother), from = [HEARD_AT.left + 58, HEARD_AT.top + 214], draw = ease(f, ER.heard.at + 4, ER.heard.at + 14);
   return (
