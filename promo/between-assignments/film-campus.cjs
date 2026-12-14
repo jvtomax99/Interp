@@ -9,6 +9,12 @@
 //   node between-assignments/film-campus.cjs --draft=8 --out=/tmp/look   every 8th frame, half size, for a look at the camera's path
 //   node between-assignments/film-campus.cjs --samples=1        no motion blur (seven times quicker)
 //   node between-assignments/film-campus.cjs --workers=1        one browser instead of three
+//   node between-assignments/film-campus.cjs --shot=er          the ER at night instead (round 20: ER and erAt in the timeline):
+//                                                               public/between/er/eNNNN.jpg, 165 frames, about 15 minutes
+//
+// The ER shot follows the city's own ambulance, whose traffic the page works out step by step from its clock. So it is
+// filmed by one browser, which first runs the clock from 0 up to the shot (nothing drawn) and then only forward, frame
+// after frame: three browsers would each work the traffic out a little differently and the cars would twitch.
 //
 // A frame is the average of up to 16 moments inside it (more where the camera moves fast), which is
 // the film's motion blur: 1,900 drawings in all for its 208 frames, about a second each where the
@@ -126,20 +132,21 @@ function travel(a, b){
 const SHUTTER = 0.6;        // the share of a frame the film's shutter is open for
 async function film(){
   const arg = (name, fallback) => { const a = process.argv.slice(2).find((x) => x.startsWith(`--${name}=`)); return a ? a.slice(name.length + 3) : fallback; };
-  const {campusAt, CAMPUS} = plan();
+  const P = plan(), er = arg('shot', 'campus') === 'er';
+  const campusAt = er ? P.erAt : P.campusAt, CAMPUS = er ? P.ER : P.CAMPUS, mark = er ? 'e' : 'c';
   const draft = Number(arg('draft', 0)), most = Number(arg('samples', draft ? 1 : 16));
   const from = Number(arg('from', 0)), upto = Number(arg('upto', CAMPUS.frames - 1));
-  const out = path.resolve(arg('out', path.join(root, 'public/between/campus')));
+  const out = path.resolve(arg('out', path.join(root, er ? 'public/between/er' : 'public/between/campus')));
   fs.mkdirSync(out, {recursive: true});
   const list = arg('frames', '');                                      // --frames=0,6,12: just those
   const frames = []; if (list) frames.push(...list.split(',').map(Number)); else for (let n = from; n <= upto; n += draft || 1) frames.push(n);
   const [w, h] = draft || list ? [960, 540] : [1920, 1080];
   const started = Date.now(), since = () => Math.round((Date.now() - started) / 1000);
   const html = build();
-  const workers = await Promise.all(Array.from({length: Math.max(1, Math.min(frames.length, Number(arg('workers', 3))))}, () => open(w, h, html)));
+  const workers = await Promise.all(Array.from({length: Math.max(1, Math.min(frames.length, Number(arg('workers', er ? 1 : 3))))}, () => open(w, h, html)));
   const names = workers[0].names;
   console.log(`the campus is ready (${since()} s); filming ${frames.length} frames at ${w} x ${h} to ${out}`);
-  const whole = !draft && !list;
+  const whole = !draft && !list && !er;      // the ER has no roofs to track: the video works out where things are itself (erSee)
   const trackFile = path.join(out, 'track.json');
   const track = whole && fs.existsSync(trackFile) ? JSON.parse(fs.readFileSync(trackFile, 'utf8')) : {frames: CAMPUS.frames, names, roofs: {}, levels: {}};
   if (track.frames !== CAMPUS.frames){ track.frames = CAMPUS.frames; track.roofs = {}; track.levels = {}; }
@@ -148,12 +155,14 @@ async function film(){
   const queue = frames.slice();
   let done = 0, drawn = 0;
   await Promise.all(workers.map(async ({page: pg}) => {
+    let warm = !er;
     for (let n = queue.shift(); n !== undefined; n = queue.shift()){
+      if (!warm){ await pg.evaluate((t) => { for (let x = 0; x < t; x += 0.1) window.__L.life(x); }, campusAt(n - SHUTTER).t); warm = true; }
       const centre = campusAt(n);
       const count = Math.max(1, Math.min(most, Math.ceil(travel(campusAt(n - SHUTTER / 2), campusAt(n + SHUTTER / 2)) / 2.5)));
       const moments = Array.from({length: count}, (_, i) => campusAt(n + SHUTTER * ((i + 0.5) / count - 0.5)));
       const got = await pg.evaluate(([c, m, q]) => window.__shoot(c, m, q), [centre, moments, whole ? 0.93 : 0.85]);
-      fs.writeFileSync(path.join(out, 'c' + String(n).padStart(4, '0') + '.jpg'), Buffer.from(got.jpeg.split(',')[1], 'base64'));
+      fs.writeFileSync(path.join(out, mark + String(n).padStart(4, '0') + '.jpg'), Buffer.from(got.jpeg.split(',')[1], 'base64'));
       for (const k in names){ track.roofs[k][n] = got.roofs[k]; track.levels[k][n] = centre.levels[k]; }
       done++; drawn += count;
       if (done % 20 === 0 || done === frames.length) console.log(`${done} of ${frames.length} frames, ${drawn} drawings, ${since()} s in`);

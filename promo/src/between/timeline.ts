@@ -54,8 +54,9 @@ export const T = {
   pager: 2369, anyway: 2421, card: 2451, tick: 2463, again: 2487, last: 2520,
   // on the end card the Hub keeps going, one more, the pager cuts him off ("Still."), and the cut to the name: the one
   // ending (round 16: before it the end card had the name too and went to black first, and the name came twice).
-  // Since round 19 the pager cuts to the ED first (ed): she gets it right, then the name.
-  more: 2542, still: 2571, ed: 2601, done: 2751, out: 2797, end: 2817,      // done: the name, on the cut; out: it starts to go
+  // Since round 19 the pager cuts to the ED first (ed): she gets it right, then the name. Since round 20 the ED is the
+  // app's own campus at night (ER, below), not a filmed one, and half a second longer.
+  more: 2542, still: 2571, ed: 2601, done: 2766, out: 2812, end: 2832,      // done: the name, on the cut; out: it starts to go
 };
 // The picture's own clock (the shaders' time, the dice of each knock) is counted so that "No." is its frame 700,
 // where "No." stood when the pieces after it were first drawn. A change to the opening's length then leaves every
@@ -635,17 +636,48 @@ export const LAST: Said[] = [
 // Under "Poisoned.", on the end card, the Hub types one more false friend (from the app's own list: actualmente is
 // currently, not actually), and the pager cuts him off on the last letter it gets to.
 export const STING: Said = {at: T.more, until: T.still, who: 'hub', text: 'One more: actualmente is curr', typed: true, rate: 1};
-// The ED (round 19): the pager cuts to her at work, and she gets it right. A filmed shot made by Kling (out/kling, not in
-// the repo: public/between/kling/ed.mp4), 5 seconds: the mother talks with her hands while the interpreter listens, then
-// she turns to the doctor and explains. The words are the app's own (falsefriends/list.js, intoxicado: `heard` and
-// `truth`), the interpreter in the first person, as interpreters speak; `mark` is the word that matters in each line,
-// and `who` is said over it, so her line reads as hers and not as a subtitle of the mother's.
-export const ED = {
-  clip: 'between/kling/ed.mp4',
-  heard: {at: T.ed + 10, until: T.ed + 78, who: 'The mother', text: 'Mi hijo está intoxicado, comió algo malo.', mark: 'intoxicado'},
-  truth: {at: T.ed + 88, until: T.done, who: 'The interpreter', text: 'My son has food poisoning, he ate something bad.', mark: 'food poisoning'},
+// The ER (round 20; round 19 had a filmed shot here, made by Kling, and Jose wanted it Dr. Smiley's and the CCHI sim
+// city's, not real). The pager says Emergency Department, so the film goes there: the app's campus from CoreCHI
+// Practice, filmed again by between-assignments/film-campus.cjs (--shot=er) from this plan, at night, at the hospital's
+// real ER court off Atlantic Street. The city's own ambulance comes up Atlantic with its lights going and turns in to
+// the doors while the camera swings round from over the street to the court seen from high in the north-west, the way a
+// sim game looks at its town. Dr. Smiley pops up over the ER, the mother speaks and YOU render it, in speech bubbles:
+// the words are the app's own (falsefriends/list.js, intoxicado: `heard` and `truth`), the interpreter in the first
+// person, as interpreters speak; `mark` is the word that matters in each line. He smiles as you get it right.
+export const ER = {
+  frames: 165,                          // 5.5 seconds: T.done - T.ed
+  hour: 21.8,                           // night, every building finished and lit (the campus was finished earlier in the film)
+  t0: 78.2, rate: 0.062,                // the city's own clock, a little under twice life's speed: from life(0) its ambulance turns off
+                                        // Atlantic into the court at about 80 and stops at the doors at 86.5 (measured, round 20)
+  from: {target: [-24.5, 0.5, -22], az: -9, r: 16.2, h: 15.5, fov: 40},   // high over Atlantic, looking up it at the ambulance
+  to: {target: [-20, 0.5, -26.5], az: -104, r: 14.4, h: 14.5, fov: 36},   // the court from high in the north-west
+  over: [-18.26, 0.8, -27.02],          // Dr. Smiley's badge hangs over this: where the ambulance stops, at the ER's glass entrance
+  mother: [-17.5, 1.0, -25.35],         // a parent waiting by the ER's glass with a child (build.py's people): her bubble points here
+  badge: T.ed + 14,                     // he pops up
+  heard: {at: T.ed + 38, who: 'The mother', text: 'Mi hijo está intoxicado, comió algo malo.', mark: 'intoxicado'},
+  truth: {at: T.ed + 96, who: 'You', text: 'My son has food poisoning, he ate something bad.', mark: 'food poisoning'},
+  tick: T.ed + 110,                     // the tick on your line, and his smile finished on it
 };
-if (T.done - T.ed !== 150) throw new Error('the ED shot is 5 seconds: T.done has to be T.ed + 150');
+if (T.done - T.ed !== ER.frames) throw new Error('the ER shot is ER.frames long: T.done has to be T.ed + ER.frames');
+const LEVELS_DONE = {t: 1, e: 1, s: 1, n: 1, c: 1} as Record<string, number>;
+export function erAt(n: number){
+  const x = Math.min(1, Math.max(0, n / (ER.frames - 1))), u = 1 - Math.pow(1 - x, 2.2);      // already moving on the cut, settling at the end
+  const a = ER.from, b = ER.to, target = a.target.map((v, i) => lerp(v, b.target[i], u));
+  const az = (lerp(a.az, b.az, u) * Math.PI) / 180, r = lerp(a.r, b.r, u), h = lerp(a.h, b.h, u);
+  return {pos: [target[0] + r * Math.sin(az), target[1] + h, target[2] + r * Math.cos(az)], look: target, fov: lerp(a.fov, b.fov, u),
+    hour: ER.hour, t: ER.t0 + n * ER.rate, levels: LEVELS_DONE};
+}
+// Where a point of the city is in the ER film's frame n, in the video's pixels (null: behind the camera). The film's
+// own camera, as film-campus.cjs poses it: up is up, fov is the height's.
+export function erSee(n: number, p: number[]): [number, number] | null {
+  const s = erAt(n), sub = (x: number[], y: number[]) => x.map((v, i) => v - y[i]), dot = (x: number[], y: number[]) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+  const unit = (x: number[]) => { const l = Math.hypot(x[0], x[1], x[2]) || 1; return x.map((v) => v / l); };
+  const cross = (x: number[], y: number[]) => [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+  const f = unit(sub(s.look, s.pos)), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), d = sub(p, s.pos), z = dot(d, f);
+  if (z < 0.4) return null;
+  const k = 540 / Math.tan((s.fov * Math.PI) / 360);
+  return [960 + (dot(d, r) * k) / z, 540 - (dot(d, u) * k) / z];
+}
 if (T.more + STING.text.length / STING.rate! !== T.still) throw new Error('the pager has to come back on the frame the Hub types his last letter');
 
 // ------------------------------------------------------------ the clock

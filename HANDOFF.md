@@ -13,7 +13,7 @@ Interpreter Hub.
 
 `promo/between-assignments/SCRIPT.md` is the whole brief and the only place to look: his
 decisions in his words, the script, which file holds what, how every part is built and
-measured, the open questions ("To settle with Jose") and all nineteen rounds.
+measured, the open questions ("To settle with Jose") and all twenty rounds.
 
 ## Where it stands
 
@@ -64,19 +64,25 @@ measured, the open questions ("To settle with Jose") and all nineteen rounds.
   rendering as subtitles from the app's list, then Dr. Smiley signs off. 68.5 seconds
   (`promo/out/between-assignments-60-round19.mp4` is current). The shot is bought: it stays in
   `promo/out/kling/final2/` and `promo/public/between/kling/` (ignored), never committed; a new
-  chat's machine does not have it, so piece 19 cannot be drawn there without it.
+  chat's machine does not have it.
+- He said "No make it dr smiley and the cchi sim related not realistic" and picked "The sim
+  city's ER". Round 20: "Still." cuts to the CoreCHI Practice card's city at night, the camera
+  swinging down to the hospital's ER court as the city's ambulance pulls in; Dr. Smiley pops up
+  over the ER, the mother's line and YOUR rendering come as speech bubbles, and his badge flies
+  into the sign-off ring. Drawn from the app's campus, no credits; the Kling shot is not used.
+  69.0 seconds (`promo/out/between-assignments-60-round20.mp4` is current).
 - The long cut (88.9 seconds since round 16) has the same ending in its code and has not been drawn since round
   9. Its music has to be laid out again first (`SCRIPT.md`, "Build it").
 
 ## Next step
 
-Waiting on Jose's word on round 19 (the ED shot, then Dr. Smiley signing off). Ask what he wants before doing anything
+Waiting on Jose's word on round 20 (the sim city's ER, then Dr. Smiley signing off). Ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 
 ## What a new chat's machine does not have
 
-Everything under `promo/out/` and six things under `promo/public/between/` are made, not kept
+Everything under `promo/out/` and seven things under `promo/public/between/` are made, not kept
 in the repo. Before anything can be drawn:
 
 1. `cd promo && npm install`, and `cd tests && npm install` (the films use the checks' browser).
@@ -93,11 +99,9 @@ in the repo. Before anything can be drawn:
    `between-assignments-round12-sound-effects.zip`. Ask him to attach it, unzip the mp3s into
    `promo/out/sfx/raw/`, and run `python3 between-assignments/sfx.py out/sfx/raw out/sfx` from
    `promo/`. Without them the video builds with the coded effects, exactly as round 11.
-5. **The ED shot (round 19).** Made by Kling on Jose's Higgsfield account, so it is in his
-   Higgsfield library (made 2026-12-14, the 1080p one, job `362cdafc`); the Higgsfield tools here
-   can find it, or ask him to attach it. Save it as `promo/out/kling/final2/ed-1080.mp4`, then
-   from `promo/`: `ffmpeg -i out/kling/final2/ed-1080.mp4 -an -c:v copy public/between/kling/ed.mp4`.
-   Without it piece 19 cannot be drawn.
+5. **The ER film (round 20).** From `promo/`: `node between-assignments/film-campus.cjs
+   --shot=er` (one browser, about 25 minutes; same tools as the campus film in step 2). Piece 19
+   cannot be drawn without it. (Round 19's Kling shot is no longer used.)
 6. Lay the take out and draw the short cut (commands in `SCRIPT.md`, "Build it", "The 60-second
    cut"): 19 pieces, about 21 minutes on 4 cores. With the made effects, add `--sfx=out/sfx`.
 

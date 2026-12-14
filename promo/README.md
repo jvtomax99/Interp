@@ -35,9 +35,11 @@ a title and ended both on the name, with a last chord; round 16 made the short
 cut's opening a ticking countdown, punched in on the beat where the middle went
 still, and made the ending one ending (the gag on the end card, the name
 once); round 17 lit the ending, the end card big over drifting lights; round 18 has
-Dr. Smiley sign off beside the name; round 19 cuts from the last pager to a
-filmed shot of the interpreter getting the end card's false friend right in
-the ED (made by Kling, bought, so not in the repo). Only the shorter one has been drawn
+Dr. Smiley sign off beside the name; round 19 cut from the last pager to a
+filmed ED (made by Kling); round 20 cuts instead to the app's own campus at
+night, the ambulance pulling in to the ER, Dr. Smiley over it and the end
+card's false friend rendered right in speech bubbles, his badge flying into
+the sign-off. Only the shorter one has been drawn
 with the newest look; the long cut's last drawn file is an older, 81-second
 one. The plan, the words, Jose's decisions and a table of which file holds
 what are in `between-assignments/SCRIPT.md`.

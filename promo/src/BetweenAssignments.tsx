@@ -1,11 +1,11 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, Img, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
 import {HEART, place} from './between/anatomy';
 import {bodyJson, brainTrack, campusTrack} from './between/data';
 import type {BodyJson} from './between/data';
 import {dice} from './between/shapes';
 import {AREAS, H, SM, Stage, W, smileyPlace} from './between/stage';
-import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, ED, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, LOW60, PACE, PARTS, PUSH60, SHORT, SPIN, STING, T, TICKS60, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, signFace, sp, wordAt, zoom60} from './between/timeline';
+import {BARS, BEEPS, BRAIN, CAMPUS, CHART, CLOCK, ER, FIGURES, FLIP, FPS, GROWS, HERO, ITEMS, LAST, LONG, LOW60, PACE, PARTS, PUSH60, SHORT, SPIN, STING, T, TICKS60, TITLE, FLASH, TERM, TERMINAL, TICK, TYPING, apartAt, barsAt, bodyCam, camera, campusAt, ease, erSee, eio, faceAt, lerp, namedAt, ramp, roomAt, shotAt, signFace, sp, wordAt, zoom60} from './between/timeline';
 import type {Cut} from './between/timeline';
 
 // "Between assignments": between-assignments/SCRIPT.md, start to finish.
@@ -786,38 +786,104 @@ const Title: React.FC<{g: number; cut: Cut}> = ({g, cut}) => {
   );
 };
 
-// The ED (round 19): the shot Kling made, cut in hard on the pager's cut-off and hard out on the name's hit, with the
-// mother's line and the interpreter's rendering under it. The word that matters is marked in each: the false friend in
-// amber, the right rendering in mint with the end card's tick.
-const Sub: React.FC<{line: {at: number; until: number; who: string; text: string; mark: string}; f: number; spanish?: boolean}> = ({line, f, spanish}) => {
-  if (f < line.at || f >= line.until) return null;
-  const inn = ease(f, line.at, line.at + 8) * (1 - ease(f, line.until - 6, line.until)), i = line.text.indexOf(line.mark);
-  const tick = spanish ? 0 : sp(f, line.at + 14, 10, 230, 0.6);
+// The ER (round 20): the pager cuts to the app's own campus at night, at the hospital's ER court, filmed from the
+// campus's page (film-campus.cjs --shot=er, frame for frame: public/between/er). Over it, the campus's own kind of
+// things: its card, Dr. Smiley's badge hanging over the ER the way the campus's badges hang on its roofs, and the
+// two lines as speech bubbles, a sim's way of saying who speaks: the mother's from where she waits by the glass, and
+// YOURS, the interpreter's, with the end card's tick. He smiles as you get it right. On the name's hit his badge flies
+// across and becomes the sign-off's ring (Logo).
+const erFrame = (n: number) => staticFile(`between/er/e${String(n).padStart(4, '0')}.jpg`);
+const ER_BADGE = 0.4;                                    // his badge, as a share of the sign-off's ring
+const erBadge = (n: number): [number, number] => {      // the middle of his badge in film frame n
+  const p = erSee(n, ER.over);
+  return p ? [p[0], p[1] - 30 - (SIGN.ring * ER_BADGE) / 2] : [960, 300];
+};
+const erFace = (f: number) => signFace(Math.max(0, f - (ER.tick - 20)));      // at rest, then a blink and the smile, finished on the tick
+const ringMask = (w: number): React.CSSProperties => ({position: 'absolute', inset: 0, borderRadius: '50%', background: 'conic-gradient(from 210deg, #FF8FC0, #FFFFFF, #6FE0F9, #01B8E6, #B79CFF, #FF8FC0)',
+  WebkitMaskImage: `radial-gradient(farthest-side, transparent calc(100% - ${w}px), #000 calc(100% - ${w - 1}px))`, maskImage: `radial-gradient(farthest-side, transparent calc(100% - ${w}px), #000 calc(100% - ${w - 1}px))`});
+// His ring as the sign-off draws it, SIGN.ring across, whatever size it is shown at: the badge is this, made smaller.
+const SignRing: React.FC<{face: {frame: number; brows: number[]}; rise?: number}> = ({face, rise = 1}) => {
+  const R = SIGN.ring;
   return (
-    <div style={{position: 'absolute', left: 0, right: 0, top: 832, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, opacity: inn, transform: `translateY(${(1 - inn) * 10}px)`}}>
-      <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 22, letterSpacing: 7, color: spanish ? 'rgba(255,214,160,.85)' : 'rgba(170,245,232,.9)', textTransform: 'uppercase', textShadow: '0 2px 12px rgba(0,0,0,.9)'}}>{line.who}</div>
-      <div style={{...(spanish ? VOICE : {fontFamily: SERIF, fontWeight: 400, fontVariationSettings: "'opsz' 72"}), fontSize: 58, lineHeight: 1.2, color: C.ink, whiteSpace: 'nowrap', textShadow: '0 2px 18px rgba(0,0,0,.85), 0 0 4px rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', gap: 18}}>
-        <span>{line.text.slice(0, i)}<span style={{color: spanish ? C.amber : C.mint}}>{line.mark}</span>{line.text.slice(i + line.mark.length)}</span>
-        {spanish ? null : (
-          <span style={{flex: 'none', width: 46, height: 46, borderRadius: 11, background: `rgba(94,234,212,${0.25 + 0.65 * Math.min(1, tick)})`, border: `3px solid ${C.mint}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${0.6 + 0.4 * Math.min(1.1, tick)})`, opacity: Math.min(1, tick * 2)}}>
-            <svg width="30" height="30" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke="#06221E" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, tick))} /></svg>
-          </span>
-        )}
+    <>
+      <div style={{...ringMask(10), filter: 'blur(14px)', opacity: 0.9}} />
+      <div style={{position: 'absolute', inset: 4, borderRadius: '50%', overflow: 'hidden', background: 'radial-gradient(circle at 50% 38%, #1F4FA0 0%, #0C1A4A 46%, #060A22 100%)'}}>
+        <div style={{position: 'absolute', left: (R - 8) / 2 - SIGN.look[0] * SIGN.scale, top: (R - 8) / 2 - SIGN.look[1] * SIGN.scale + (1 - rise) * R * 0.9, width: SM.w, height: SM.h, transform: `scale(${SIGN.scale})`, transformOrigin: '0 0'}}>
+          <Portrait frame={face.frame} brows={face.brows} />
+        </div>
+      </div>
+      <div style={ringMask(4)} />
+    </>
+  );
+};
+// A line in two, after its first comma, with the word that matters in its colour.
+const twoLines = (text: string, mark: string, colour: string) => {
+  const cut = text.indexOf(', ') + 1, lines = [text.slice(0, cut), text.slice(cut + 1)];
+  return lines.map((l, i) => {
+    const at = l.indexOf(mark);
+    return <div key={i}>{at < 0 ? l : <>{l.slice(0, at)}<span style={{color: colour}}>{mark}</span>{l.slice(at + mark.length)}</>}</div>;
+  });
+};
+const Bubble: React.FC<{line: {at: number; who: string; text: string; mark: string}; f: number; yours?: boolean; place: React.CSSProperties}> = ({line, f, yours, place}) => {
+  if (f < line.at) return null;
+  const pop = sp(f, line.at, 11, 210, 0.6), tick = yours ? sp(f, ER.tick, 10, 230, 0.6) : 0;
+  const edge = yours ? 'rgba(94,234,212,.7)' : 'rgba(255,214,160,.4)', fill = yours ? 'rgba(6,30,36,.92)' : 'rgba(12,12,32,.9)';
+  return (
+    <div style={{position: 'absolute', ...place, opacity: Math.min(1, pop * 1.5), transform: `scale(${0.55 + 0.45 * pop})`, transformOrigin: yours ? '100% 100%' : '0 100%'}}>
+      <div style={{position: 'relative', padding: '18px 34px 24px', borderRadius: 30, background: fill, border: `2px solid ${edge}`, boxShadow: `0 16px 50px rgba(0,0,0,.55)${yours ? `, 0 0 ${40 * tick}px rgba(94,234,212,${0.35 * Math.min(1, tick)})` : ''}`}}>
+        <div style={{fontFamily: MONO, fontWeight: 500, fontSize: 20, letterSpacing: 6, textTransform: 'uppercase', color: yours ? C.mint : 'rgba(255,214,160,.9)'}}>{line.who}</div>
+        <div style={{display: 'flex', alignItems: 'flex-end', gap: 18, marginTop: 6}}>
+          <div style={{...(yours ? {fontFamily: SERIF, fontWeight: 400, fontVariationSettings: "'opsz' 72"} : VOICE), fontSize: 54, lineHeight: 1.18, color: C.ink, whiteSpace: 'nowrap'}}>
+            {twoLines(line.text, line.mark, yours ? C.mint : C.amber)}
+          </div>
+          {yours ? (
+            <div style={{flex: 'none', width: 50, height: 50, marginBottom: 8, borderRadius: 12, background: `rgba(94,234,212,${0.2 + 0.7 * Math.min(1, tick)})`, border: `3px solid ${C.mint}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${0.6 + 0.4 * Math.min(1.12, tick)})`, opacity: Math.min(1, tick * 2)}}>
+              <svg width="32" height="32" viewBox="0 0 20 20"><path d="M4 10.5 L8.4 14.6 L16 5.8" fill="none" stroke="#06221E" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" strokeDashoffset={20 * (1 - Math.min(1, tick))} /></svg>
+            </div>
+          ) : null}
+        </div>
+        <div style={{position: 'absolute', [yours ? 'right' : 'left']: 46, bottom: -12, width: 24, height: 24, background: fill, borderRight: `2px solid ${edge}`, borderBottom: `2px solid ${edge}`, transform: 'rotate(45deg)'}} />
       </div>
     </div>
   );
 };
-const EdShot: React.FC<{f: number; cut: Cut}> = ({f, cut}) => {
-  if (f < T.ed || f >= T.done) return null;
-  const from = Math.round(cut.own(T.ed));
+const HEARD_AT = {left: 1214, top: 96}, TRUTH_AT = {right: 64, top: 650};      // the mother's, top right over the roofs; yours, low right over the street
+const ErShot: React.FC<{f: number}> = ({f}) => {
+  if (f < T.ed || f >= T.done + 8) return null;
+  const n = Math.min(ER.frames - 1, Math.max(0, Math.round(f - T.ed)));
+  const gone = ease(f, T.done, T.done + 8), card = ease(f, T.ed + 4, T.ed + 16);
+  const [bx, by] = erBadge(n), pop = sp(f, ER.badge, 10, 190, 0.7), size = SIGN.ring * ER_BADGE;
+  const mother = erSee(n, ER.mother), from = [HEARD_AT.left + 58, HEARD_AT.top + 214], draw = ease(f, ER.heard.at + 4, ER.heard.at + 14);
   return (
-    <AbsoluteFill>
-      <Sequence from={from} durationInFrames={T.done - T.ed} layout="none">
-        <OffthreadVideo src={staticFile(ED.clip)} muted style={{position: 'absolute', left: 0, top: 0, width: W, height: H, objectFit: 'cover', filter: 'contrast(1.06) saturate(.92)'}} />
-      </Sequence>
-      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 80% 75% at 50% 45%, rgba(3,3,13,0) 55%, rgba(3,3,13,.55) 100%), linear-gradient(180deg, rgba(3,3,13,0) 62%, rgba(3,3,13,.7) 100%)'}} />
-      <Sub line={ED.heard} f={f} spanish />
-      <Sub line={ED.truth} f={f} />
+    <AbsoluteFill style={{opacity: 1 - gone}}>
+      <Img src={erFrame(n)} style={{position: 'absolute', left: 0, top: 0, width: W, height: H, filter: 'contrast(1.05) saturate(1.12)'}} />
+      <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 85% 80% at 50% 45%, rgba(3,3,13,0) 55%, rgba(3,3,13,.5) 100%)'}} />
+      {mother && f >= ER.heard.at ? (
+        <svg width={W} height={H} style={{position: 'absolute', left: 0, top: 0}}>
+          <line x1={from[0]} y1={from[1]} x2={lerp(from[0], mother[0], draw)} y2={lerp(from[1], mother[1] - 16, draw)} stroke="rgba(255,214,160,.75)" strokeWidth={3} strokeDasharray="2 9" strokeLinecap="round" />
+          <circle cx={mother[0]} cy={mother[1] - 16} r={9 * draw} fill="none" stroke="rgba(255,214,160,.9)" strokeWidth={3} />
+        </svg>
+      ) : null}
+      {f >= ER.badge && f < T.done ? (
+        <div style={{position: 'absolute', left: bx - SIGN.ring / 2, top: by - SIGN.ring / 2, width: SIGN.ring, height: SIGN.ring, transform: `scale(${ER_BADGE * pop})`, opacity: Math.min(1, pop * 2)}}>
+          <SignRing face={erFace(f)} />
+          <div style={{position: 'absolute', left: SIGN.ring / 2 - 24, top: SIGN.ring - 6, width: 48, height: 48, background: '#9FD8F0', clipPath: 'polygon(0 0, 100% 0, 50% 100%)'}} />
+        </div>
+      ) : null}
+      <Bubble line={ER.heard} f={f} place={HEARD_AT} />
+      <Bubble line={ER.truth} f={f} yours place={TRUTH_AT} />
+      <div style={{position: 'absolute', left: 64, top: 50, opacity: card, transform: `translateY(${(1 - card) * -24}px)`}}>
+        <div style={{padding: '14px 24px 16px 22px', borderRadius: 16, border: '1.5px solid rgba(190,200,230,.2)', background: 'rgba(10,10,28,.86)', backdropFilter: 'blur(22px)'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 26, fontFamily: MONO, fontWeight: 500, whiteSpace: 'pre'}}>
+            <span style={{fontSize: 15, letterSpacing: 3.4, color: C.faint}}>YOUR CAMPUS</span>
+            <span style={{display: 'flex', alignItems: 'center', gap: 9, fontSize: 14, letterSpacing: 2, color: 'rgba(255,170,170,.92)'}}>
+              <span style={{width: 10, height: 10, borderRadius: 5, background: C.red, opacity: 0.45 + 0.55 * Math.abs(Math.cos((f - T.ed) * 0.32))}} />INTERPRETER NEEDED
+            </span>
+          </div>
+          <div style={{marginTop: 6, fontFamily: SANS, fontWeight: 800, fontSize: 44, lineHeight: '48px', letterSpacing: 0.6, color: C.ink, textTransform: 'uppercase'}}>Emergency Department</div>
+        </div>
+      </div>
+      <div style={{position: 'absolute', left: 56, bottom: 24, padding: '4px 10px 5px', borderRadius: 7, background: 'rgba(6,6,16,.62)', fontFamily: MONO, fontSize: 15, letterSpacing: 0.3, color: 'rgba(226,230,242,.84)', opacity: card}}>Map © OpenStreetMap contributors</div>
     </AbsoluteFill>
   );
 };
@@ -838,9 +904,9 @@ const Portrait: React.FC<{frame: number; brows: number[]}> = ({frame, brows}) =>
   );
 };
 
-// The very end, on the cut that stops the pager: Dr. Smiley and the name side by side (round 17: he signs off). His ring
-// of light opens, he comes up into it and smiles (signFace: a blink, then the smile, his own drawn faces, moved only by a
-// lift), the name lands beside him and a light crosses it; then everything goes to black with the last chord.
+// The very end: Dr. Smiley and the name side by side (round 18: he signs off). Since round 20 his ring is the badge he
+// wore over the ER: on the name's hit it flies across and grows into place, still smiling (his own drawn faces), the
+// name lands beside him and a light crosses it; then everything goes to black with the last chord.
 const SIGN = {x: 184, ring: 380, gap: 60, top: 384, sub: 634, size: 190, scale: 0.8, look: [240, 275]};      // the lockup, centred: ring, then the name (1,111 wide at this size)
 const Logo: React.FC<{f: number}> = ({f}) => {
   if (f < T.done || f >= T.end) return null;
@@ -850,21 +916,12 @@ const Logo: React.FC<{f: number}> = ({f}) => {
   const left = SIGN.x + SIGN.ring + SIGN.gap;
   const name: React.CSSProperties = {position: 'absolute', left, top: SIGN.top, whiteSpace: 'nowrap', fontFamily: SERIF, fontWeight: 400, fontVariationSettings: DISPLAY, fontSize: SIGN.size, letterSpacing: lerp(5, -2.4, land), lineHeight: 1.1};
   const hub: React.CSSProperties = {fontStyle: 'italic', fontVariationSettings: DISPLAY + ", 'WONK' 1"};
-  const R = SIGN.ring, open = sp(f, T.done, 12, 170), rise = sp(f, T.done + 3, 15, 150), face = signFace(k);
-  const ring = (w: number): React.CSSProperties => ({position: 'absolute', inset: 0, borderRadius: '50%', background: 'conic-gradient(from 210deg, #FF8FC0, #FFFFFF, #6FE0F9, #01B8E6, #B79CFF, #FF8FC0)',
-    WebkitMaskImage: `radial-gradient(farthest-side, transparent calc(100% - ${w}px), #000 calc(100% - ${w - 1}px))`, maskImage: `radial-gradient(farthest-side, transparent calc(100% - ${w}px), #000 calc(100% - ${w - 1}px))`});
+  const R = SIGN.ring, fly = sp(f, T.done, 13, 150), [bx, by] = erBadge(ER.frames - 1);
+  const cx = lerp(bx, SIGN.x + R / 2, fly), cy = lerp(by, 540, fly), grow = lerp(ER_BADGE, 1, fly);
   return (
+    <>
     <div style={{position: 'absolute', inset: 0, opacity: 1 - out, transform: `scale(${1.04 - 0.04 * land})`}}>
       <div style={{position: 'absolute', inset: 0, opacity: 0.8 * (1 - ease(k, 0, 18)), background: 'radial-gradient(ellipse 58% 40% at 50% 50%, rgba(1,184,230,.5), rgba(1,184,230,0) 70%)'}} />
-      <div style={{position: 'absolute', left: SIGN.x, top: 540 - R / 2, width: R, height: R, opacity: Math.min(1, open * 1.6), transform: `scale(${0.72 + 0.28 * open})`}}>
-        <div style={{...ring(10), filter: 'blur(14px)', opacity: 0.9}} />
-        <div style={{position: 'absolute', inset: 4, borderRadius: '50%', overflow: 'hidden', background: 'radial-gradient(circle at 50% 38%, #1F4FA0 0%, #0C1A4A 46%, #060A22 100%)'}}>
-          <div style={{position: 'absolute', left: (R - 8) / 2 - SIGN.look[0] * SIGN.scale, top: (R - 8) / 2 - SIGN.look[1] * SIGN.scale + (1 - rise) * R * 0.9, width: SM.w, height: SM.h, transform: `scale(${SIGN.scale})`, transformOrigin: '0 0'}}>
-            <Portrait frame={face.frame} brows={face.brows} />
-          </div>
-        </div>
-        <div style={ring(4)} />
-      </div>
       <div style={{...name, color: C.ink, filter: `blur(${(1 - land) * 14}px)`, textShadow: '0 0 80px rgba(120,200,255,.22)'}}>
         Interpreter <span style={{...hub, color: C.cyan, textShadow: '0 0 70px rgba(1,184,230,.5)'}}>Hub</span>
       </div>
@@ -875,6 +932,11 @@ const Logo: React.FC<{f: number}> = ({f}) => {
       ) : null}
       <div style={{position: 'absolute', left: left + 6, top: SIGN.sub, fontFamily: SANS, fontWeight: 700, fontSize: 28, letterSpacing: 11, color: C.soft, whiteSpace: 'nowrap', opacity: ease(k, 10, 24)}}>SPANISH · ENGLISH · MEDICAL INTERPRETING</div>
     </div>
+    {/* outside the lockup's settle, so it leaves from exactly where the badge was */}
+    <div style={{position: 'absolute', left: cx - R / 2, top: cy - R / 2, width: R, height: R, opacity: 1 - out, transform: `scale(${grow})`}}>
+      <SignRing face={signFace(24 + k)} />
+    </div>
+    </>
   );
 };
 
@@ -918,7 +980,7 @@ const Video: React.FC<{cut: Cut}> = ({cut}) => {
       <Clock f={f} g={g} cut={cut} lit={lit} busy={busy} bars={bars} />
       <Caption g={g} cut={cut} lit={lit} busy={busy} bars={bars} wash={wash} />
       <EndCard f={f} />
-      <EdShot f={f} cut={cut} />
+      <ErShot f={f} />
       <Logo f={f} />
       <Title g={g} cut={cut} />
     </AbsoluteFill>
