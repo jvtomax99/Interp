@@ -349,7 +349,9 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
 
 - **My Day and the iPhone widget**: the widget can't read cases that stay on
   the phone, so this needs a readable copy online. Jose decides once the
-  alerts are proven.
+  alerts are proven. A widget from the Hub itself is impossible (Apple
+  allows them only from App Store apps); the stand-in is My Day's "Open the
+  Hub here" switch (2026-12-15).
 - **Documents extras** (`docs/features/documents.md`, "does not do"):
   offline copy, typed text and search inside a form, English side by side,
   Home's search, teammates suggesting a form. Trigger: Jose asks.
