@@ -23,7 +23,7 @@ import { createSign } from 'node:crypto';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/datastore';
 
-let cached = null;   // { token, until } -- a warm instance reuses it
+let cached = {};   // scope -> { token, until } -- a warm instance reuses it
 
 // The key from Vercel's settings, or null when there isn't one (or it isn't
 // a service account key). Never logged.
@@ -42,25 +42,26 @@ export function serviceAccount(env = process.env) {
 const b64url = (v) => Buffer.from(typeof v === 'string' ? v : JSON.stringify(v)).toString('base64url');
 
 // The signed note Google trades for an access token.
-function signedAssertion(sa, nowSec = Math.floor(Date.now() / 1000)) {
+function signedAssertion(sa, scope, nowSec = Math.floor(Date.now() / 1000)) {
   const head = b64url({ alg: 'RS256', typ: 'JWT' });
-  const body = b64url({ iss: sa.email, scope: SCOPE, aud: TOKEN_URL, iat: nowSec, exp: nowSec + 3600 });
+  const body = b64url({ iss: sa.email, scope, aud: TOKEN_URL, iat: nowSec, exp: nowSec + 3600 });
   const signer = createSign('RSA-SHA256');
   signer.update(`${head}.${body}`);
   return `${head}.${body}.${signer.sign(sa.key).toString('base64url')}`;
 }
 
-// An access token for Firestore, or null when no key is set. A key that is
+// An access token for Firestore (or another Google service, by its scope:
+// api/_timer.js), or null when no key is set. A key that is
 // set but refused throws, so the run reports it instead of quietly writing
 // unsigned (which the lock would refuse anyway).
-export async function serviceToken(env = process.env, fetchImpl = fetch) {
+export async function serviceToken(env = process.env, fetchImpl = fetch, scope = SCOPE) {
   const sa = serviceAccount(env);
   if (!sa) return null;
-  if (cached && cached.until > Date.now()) return cached.token;
+  if (cached[scope] && cached[scope].until > Date.now()) return cached[scope].token;
   const res = await fetchImpl(TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: signedAssertion(sa) }).toString()
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: signedAssertion(sa, scope) }).toString()
   });
   let data = {};
   try { data = await res.json(); } catch (e) { /* not JSON */ }
@@ -68,11 +69,11 @@ export async function serviceToken(env = process.env, fetchImpl = fetch) {
     throw new Error(`Google refused the service account key (${res.status}${data.error ? ': ' + data.error : ''})`);
   }
   const life = Math.max(60, Number(data.expires_in) || 3600);
-  cached = { token: data.access_token, until: Date.now() + (life - 60) * 1000 };
-  return cached.token;
+  cached[scope] = { token: data.access_token, until: Date.now() + (life - 60) * 1000 };
+  return cached[scope].token;
 }
 
-export function forgetServiceToken() { cached = null; }
+export function forgetServiceToken() { cached = {}; }
 
 /* A Firebase sign-in ticket for one account (email sign-in, api/sign-in.js):
  * a "custom token", signed with the same service account key. The phone
