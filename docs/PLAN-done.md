@@ -5,6 +5,10 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-15 Promo video "Between assignments" (#312). A comedy video for the team, written in code with
+  Remotion in `promo/`: 21 rounds with Jose, round 21 kept (71.9 s short cut, Kling swoop into the CoreCHI sim
+  city's ER, Dr. Smiley signs off). The brief, every round and how to rebuild it are in
+  `promo/between-assignments/SCRIPT.md`. Made and bought files stay out of the repo. Nothing in the app changed.
 - 2026-12-10 Documents, version 1 (#311). More, Reference, Documents: blank hospital forms read page by page
   in the photo viewer; owner-only add (PDF through pdf.js, or photos, each page a 1600 px JPEG, ticked as blank) and
   remove; `hub-documents` with an owner-only rule. Checks in `documents.cjs` and the rules test; guide answers added.

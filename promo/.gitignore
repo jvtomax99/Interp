@@ -1,2 +1,21 @@
 node_modules
 out
+# made by `npm run between:sound` and `npm run between:sound60`
+public/between/sound.wav
+public/between/sound60.wav
+# made by `node between-assignments/make-body.cjs` from the app's 3D Body data (49 MB)
+public/between/body.bin
+public/between/body.json
+# made by `node between-assignments/film-campus.cjs` from the app's 3D campus
+public/between/campus/
+# and its ER at night: node between-assignments/film-campus.cjs --shot=er (round 20's in er/, since round 21's court/)
+public/between/er/
+public/between/court/
+# the swoop up Atlantic Street that opens the ER (round 21), made by Kling on Jose's Higgsfield account from two frames
+# of the campus, as frames: bought, so never in the repo
+public/between/swoop/
+# made by `node between-assignments/film-brain.cjs` from the app's HUMC Brain page, with copies of the app's drawings of Dr. Smiley
+public/between/brain/
+public/between/smiley/
+# the ED shot of round 19 (not used since round 20), made by Kling on Jose's Higgsfield account: bought, so never in the repo
+public/between/kling/
