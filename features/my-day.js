@@ -361,7 +361,7 @@ async function mydReadShot(file){
   try{
     const words = await scan.wordsIn(file, p => { const bar = document.querySelector('.myd-progress'); if(bar && mine()) bar.value = p; }, stop.signal);
     if(!mine()) return;
-    const now = Date.now(), found = read.readSchedule(words, { today: mydDayOf(now), fallback: mydShown(now), buildings: mydLearned('place'), units: mydLearned('unit') });
+    const now = Date.now(), found = read.readSchedule(words, { today: mydDayOf(now), fallback: mydShown(now), buildings: mydLearned('place'), units: mydLearned('unit'), height: words.height });
     if(!found.cases.length) return mydOpenShot('No times found in that picture. Make sure the whole schedule shows, then try again.');
     mydDrawHits(found);
   }catch(e){ console.warn('my day: the picture was not read:', e && e.message); if(mine()) mydOpenShot('That picture couldn’t be read. Check your connection and try again, or add the cases with +.'); }

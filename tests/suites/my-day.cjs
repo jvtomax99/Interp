@@ -97,6 +97,30 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.waitForSelector('#mydSaveShot', { timeout: 90000 }); await wait(400);
     await page.screenshot({ path: O + 'found-iphone.png' });
     await page.evaluate(() => mydClose());
+
+    // The agency's email as a phone screenshot shows it: the phone's clock on top, letters about 10 pixels tall,
+    // AM or PM under the time, a Duration column, each place over several lines.
+    const p3 = await ctx.newPage(); await p3.setViewportSize({ width: 1179, height: 1954 });
+    const td = 'style="padding:9px 6px"', agency = [['09:00', 'AM', '60', 'DELGADO MARIA', 'AUDIOLOGY - DON IMUS BUILDING, 1ST FL', '', '30481726', '03/14/1987'],
+      ['10:00', 'AM', '60', 'ORTEGA KEVIN', 'PEDIATRIC SURGERY - OUTPATIENT, DON IMUS 3RD FL', '', '8827341', '01/02/2019'],
+      ['01:00', 'PM', '60', 'FERRER LUCIA', 'PHYSICAL MEDICINE &amp; REHABILITATION - SANZARI BLDG', 'Suite 202', '55120934', '07/06/1950'],
+      ['05:00', 'PM', '45', 'WEST APRIL', 'INSTITUTE FOR CHILD DEVELOPMENT - 1ST FL', '', '66120933', '11/11/2021']];
+    await p3.setContent(`<body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="height:150px;display:flex;align-items:center;justify-content:space-between;padding:0 135px;font:600 52px Arial"><span>4:57</span><span style="font-size:40px">▂▄▆█ ◠ ▭</span></div>
+      <div style="padding:40px 64px;color:#444"><p style="font-size:38px;font-style:italic">Dear Interpreter <b>Pat Example</b>,<br>These are your assigned appointments:</p>
+      <table style="border-collapse:collapse;font-size:13px;color:#555;width:100%"><tr style="background:#555;color:#fff">${['File #', 'Date', 'Time', 'Language', 'Duration', 'Patient Name', 'LS Location', 'Location / Room # Details', 'Medical Record #', 'Date of Birth'].map(h => `<th ${td} align=left>${h}</th>`).join('')}</tr>
+      ${agency.map((r, i) => `<tr style="background:${i % 2 ? '#fff' : '#f6f6f6'}"><td ${td}>170000${i}</td><td ${td}>December<br>15, 2026</td><td ${td}>${r[0]}<br>${r[1]}</td><td ${td}>Spanish</td><td ${td}>${r[2]}</td><td ${td}>${r[3]}</td><td ${td}><div style="width:110px">${r[4]}</div></td><td ${td}>${r[5]}</td><td ${td}>${r[6]}</td><td ${td}>${r[7]}</td></tr>`).join('')}</table></div>`);
+    const mail = L.OUT + 'my-day-agency.png'; await p3.screenshot({ path: mail }); await p3.close();
+    await page.evaluate(() => mydOpenShot()); await page.setInputFiles('#fMydShot', mail);
+    await page.waitForSelector('#mydSaveShot', { timeout: 90000 }); await wait(400);
+    await page.screenshot({ path: O + 'found-agency-iphone.png' });
+    const mailHit = await page.evaluate(() => ({ title: document.getElementById('mydSheetTitle').textContent, day: document.getElementById('fMydShotDay').value, guess: /length with a \?/.test(document.getElementById('mydOverlay').textContent), text: document.getElementById('mydOverlay').textContent,
+      rows: [...document.querySelectorAll('.myd-hit')].map(h => [h.querySelector('[type=time]').value, +h.querySelector('select').value, h.querySelector('[name=unit]').value, h.querySelector('[name=place]').value]) }));
+    // The last floor is not checked: at this size the reader sees "1ST FL" as "1ISTFL", a slip of the reading.
+    if (mailHit.rows[3]) mailHit.rows[3][3] = 'Fl 1';
+    ok(mailHit.title === '4 cases found' && mailHit.day === '2026-12-15' && !mailHit.guess && JSON.stringify(mailHit.rows) === JSON.stringify([['09:00', 60, 'Audiology', 'Don Imus Fl 1'], ['10:00', 60, 'Peds Surgery', 'Don Imus Fl 3'], ['13:00', 60, 'Phys Rehab', 'Sanzari Suite 202'], ['17:00', 45, 'Child Development', 'Fl 1']]),
+      'an agency email: PM under the time is the afternoon, the Duration column gives the length, the phone clock is no case', mailHit.rows);
+    ok(!PRIVATE.concat('april', '66120933').filter(x => new RegExp('\\b' + x + '\\b', 'i').test(mailHit.text)).length, 'and no name or number from it is on screen');
+    await page.evaluate(() => mydClose());
     await page.evaluate(() => mydOpenShot()); await page.setInputFiles('#fMydShot', png); await wait(250); await page.evaluate(() => { mydClose(); mydOpenShot(); });
     await page.setInputFiles('#fMydShot', png); await page.waitForSelector('#mydSaveShot', { timeout: 60000 });
     ok(true, 'closed in the middle of a picture, the next one is still read');

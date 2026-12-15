@@ -70,4 +70,24 @@ console.log('== A schedule, from the words in a picture');
   eq(read([[0, 0, '1:00 PM'], [20, 0, '5 West 12']]).cases[0].place, '5 West', 'a bed after a unit is left out');
   eq(read([[0, 0, 'Hello Maria']]).cases, [], 'no times, no cases');
 }
+
+console.log('== An agency email: AM or PM under the time, a Duration column, the phone clock on top');
+{
+  // As the agency's email draws it on a phone: each cell over several lines, a lone dash, a floor read as one word.
+  const row = (y, time, half, mins, name, where, record, more = []) => [[0, y + 2, 'December'], [0, y + 4, '15, 2026'], [12, y + 2, time], [12, y + 4, half], [20, y + 3, mins], [32, y + 2, name], ...where.map((t, k) => [50, y + k * 2, t]), [80, y + 3, record], ...more];
+  const mail = [[0, 0, '4:57'], [80, 0, 'ull'], [0, 8, 'Dear Interpreter Pat Example,'], [0, 18, 'Date'], [12, 18, 'Time'], [20, 18, 'Duration'], [32, 18, 'Patient Name'], [50, 18, 'LS Location'], [80, 18, 'Medical Record #'],
+    ...row(24, '09:00', 'AM', '60', 'DELGADO MARIA', ['AUDIOLOGY', '-', 'DON IMUS', 'BUILDING, 1ST', 'FL'], '30481726'),
+    ...row(36, '01:00', 'PM', '60', 'FERRER LUCIA', ['PHYSICAL', 'MEDICINE &', 'REHABILITATION', '- SANZARI BLDG'], '55120934', [[67, 39, 'Suite 202']]),
+    ...row(48, '05:00', 'PM', '45', 'WEST APRIL', ['INSTITUTE FOR', 'CHILD', 'DEVELOPMENT -', '1STFL'], '66120933', [[92, 51, '11/11/2021']])];
+  const want = [['09:00', 60, 'Audiology', 'Don Imus Fl 1'], ['13:00', 60, 'Phys Rehab', 'Sanzari Suite 202'], ['17:00', 45, 'Child Development', 'Fl 1']];
+  const r = read(mail, { height: 1000 });
+  eq(brief(r), want, 'PM under 01:00 is the afternoon, 60 and 45 under Duration are the lengths, the clock is no case');
+  ok(r.cases.every(c => c.sure), 'and no length is left as a guess'); clean(r, 'no name or number comes out of it');
+  eq(brief(read(mail)), want, 'the clock is left out without the picture\'s height too, since every case has an AM or PM');
+  eq(brief(read([[0, 0, '4:57'], [0, 30, '9:00 Oncology'], [0, 40, '2:00 GI']], { height: 1000 })).map(c => c[0]), ['09:00', '14:00'], 'a clock with no AM or PM anywhere: left out at the very top of the picture');
+  eq(brief(read([[0, 30, '9:00'], [0, 32, 'Oncology'], [0, 40, '2:00'], [0, 42, 'GI']], { height: 1000 })).map(c => c[0]), ['09:00', '14:00'], 'and a first case lower down is kept');
+  eq(brief(read([[0, 0, '9:00 Oncology'], [0, 10, '2:00 GI']], { height: 200 })).map(c => c[0]), ['09:00', '14:00'], 'a first case at the top with a unit beside it is kept');
+  eq(brief(read([[0, 0, 'Time'], [12, 0, 'Duration'], [0, 4, '9:00 AM'], [12, 4, '2'], [24, 4, 'Oncology'], [0, 10, '1:00 PM'], [12, 10, '90'], [24, 10, 'GI']])).map(c => c[1]), [120, 90], '2 under Duration is hours, 90 is minutes');
+  eq([wordsOf('1STFL'), wordsOf('FL3'), wordsOf('Ste202'), wordsOf('Rm402')], [['1st', 'fl'], ['fl', '3'], ['ste', '202'], ['rm402']], 'a floor or suite read as one word is split; a room is not');
+}
 console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);

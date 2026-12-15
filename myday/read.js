@@ -56,21 +56,36 @@ export function dayIn(text, today) {
 }
 
 // words: [{ text, x0, y0, x1, y1 }]. today: the start of today. fallback: the day to use when the picture names none.
-export function readSchedule(words, { today, fallback = today, buildings = [], units = [] }) {
+// height: the picture's height, in the same pixels as the words.
+export function readSchedule(words, { today, fallback = today, buildings = [], units = [], height }) {
   const clean = words.filter((w) => w.text.trim()), tall = middle(clean.map((w) => w.y1 - w.y0)) || 1;
   const lines = linesOf(clean), all = lines.map((l) => piecesOf(l, tall).map((p) => p.text).join("   "));
   const day = dayIn(all.join("\n"), today) ?? fallback;
+
+  // A table cell can put AM or PM on the line under its time ("01:00" over "PM"). Without it, 01:00 reads as 1 at night.
+  const HALF = /^([ap])\.?m\.?$/i;
+  const halfUnder = (p) => clean.find((w) => HALF.test(w.text) && w.y0 >= p.y1 - tall * 0.3 && w.y0 - p.y1 < tall * 1.2 && w.x0 < p.x1 + tall && w.x1 > p.x0 - tall);
 
   // Each line with a start time begins a row. "9:00 AM -" over "10:00 AM" is one range, not two rows.
   const starts = [];
   lines.forEach((l, i) => {
     const pieces = piecesOf(l, tall), joined = pieces.map((p) => p.text).join("   "), times = timesIn(joined);
     if (!times.length) return;
+    let at = 0;
+    for (const p of pieces) {
+      for (const t of times) if (!t.half && t.at >= at && t.at < at + p.text.length) { const w = halfUnder(p); if (w) t.half = HALF.exec(w.text)[1].toLowerCase(); }
+      at += p.text.length + 3;
+    }
     const before = starts[starts.length - 1];
     if (before && before.times.length === 1 && i === before.i + 1 && l.y0 - before.y1 < tall * 1.2 && (before.open || /^\s*(?:-|–|—|to|until)\s*\d/i.test(joined))) { before.times.push(times[0]); before.linked = true; before.y1 = l.y1; before.i = i; return; }
     const between = times[1] ? joined.slice(times[0].to, times[1].at) : "";
-    starts.push({ i, y0: l.y0, y1: l.y1, times: times.slice(0, 2), linked: !!times[1] && /^\s*(?:-|–|—|~|to|until|thru)\s*$/i.test(between), open: pieces.some((p) => timesIn(p.text).length && /(?:-|–|—|\bto)\s*$/i.test(p.text)) });
+    starts.push({ i, y0: l.y0, y1: l.y1, text: joined, times: times.slice(0, 2), linked: !!times[1] && /^\s*(?:-|–|—|~|to|until|thru)\s*$/i.test(between), open: pieces.some((p) => timesIn(p.text).length && /(?:-|–|—|\bto)\s*$/i.test(p.text)) });
   });
+  // The phone's own clock, at the top of a screenshot ("4:57" beside the signal bars), is not a case. Only the top
+  // time, with no AM or PM, no word of 4 letters or more beside it but a day or a month (the signal bars can read as
+  // "ull"), and either every case below has an AM or PM, or it stands in the top 7% of the picture.
+  const first = starts[0], rest = starts.slice(1).flatMap((s) => s.times), pictureTop = !!first && first.y1 < (height ?? Math.max(...clean.map((w) => w.y1))) * 0.07;
+  if (rest.length && (pictureTop || rest.every((t) => t.half)) && first.times.every((t) => !t.half) && !first.text.replace(CLOCK, " ").split(/[^a-z]+/i).some((w) => w.length > 3 && !/^(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.test(w))) starts.shift();
   if (!starts.length) return { day, cases: [], dropped: 0 };
   const every = starts.flatMap((s) => s.times), day24 = every.every((t) => !t.half) && every.some((t) => t.zero || t.h > 12);
   for (const t of every) t.day24 = day24;
@@ -84,8 +99,25 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     cuts.push(best.at); gaps.push(best.size);
   }
   const room = Math.max(tall * 0.9, gaps.length ? Math.min(...gaps) * 0.95 : tall * 1.6);
-  const reach = (from, step) => { let edge = from; for (const l of step < 0 ? [...lines].reverse() : lines) { if (step < 0 ? l.y1 <= edge + 1 : l.y0 >= edge - 1) { if ((step < 0 ? edge - l.y1 : l.y0 - edge) >= room) break; edge = step < 0 ? l.y0 : l.y1; } } return edge; };
+  // A line of nothing but a dash or a symbol (a thin "-" beside "AUDIOLOGY") is not a line of its own here.
+  const real = lines.filter((l) => l.words.some((w) => /[a-z0-9]/i.test(w.text)));
+  const reach = (from, step) => { let edge = from; for (const l of step < 0 ? [...real].reverse() : real) { if (step < 0 ? l.y1 <= edge + 1 : l.y0 >= edge - 1) { if ((step < 0 ? edge - l.y1 : l.y0 - edge) >= room) break; edge = step < 0 ? l.y0 : l.y1; } } return edge; };
   const top = reach(starts[0].y0, -1) - 1, bottom = reach(starts[starts.length - 1].y1, 1) + 1;
+
+  // A table with a "Duration" heading gives the length as a bare number in that column (60, 45). 1 to 8 under
+  // "Duration" are hours; under "Hours", always. Only a number of 1 to 3 digits, under that heading, is used.
+  const heads = clean.filter((w) => /^(?:duration|length|mins?|minutes|hours?|hrs?)\.?:?$/i.test(w.text));
+  const columnLength = (from, to) => {
+    for (const w of clean) {
+      if (mid(w) <= from || mid(w) >= to || !/^\d{1,3}$/.test(w.text)) continue;
+      const head = heads.find((h) => h.y1 <= w.y0 && w.x0 < h.x1 + tall && w.x1 > h.x0 - tall);
+      if (!head) continue;
+      const n = +w.text, hours = /^h/i.test(head.text) || (/^(?:duration|length)/i.test(head.text) && n <= 8);
+      const mins = hours ? n * 60 : /^(?:duration|length)/i.test(head.text) && n < 10 ? 0 : n;
+      if (mins >= 5 && mins <= 720) return { mins, text: w.text };
+    }
+    return null;
+  };
 
   let dropped = 0;
   const cases = starts.map((s, k) => {
@@ -107,15 +139,15 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     // A number beside a known place that could be a room: left out, and said, so that the person can add a suite.
     const number = safe.some((t) => { const w = t.replace(CLOCK, " ").replace(LONG, " "); return placeOf(wordsOf(w), buildings) && hasRoom(w); });
 
-    const [a, b] = s.times, long = safe.map((t) => LONG.exec(t.replace(CLOCK, " "))).find(Boolean);
+    const [a, b] = s.times, long = safe.map((t) => LONG.exec(t.replace(CLOCK, " "))).find(Boolean), column = long ? null : columnLength(from, to);
     let start = toMinutes(a), mins = 60, sure = false;
-    if (long) { mins = minutesOf(long); sure = true; }
+    if (long) { mins = minutesOf(long); sure = true; } else if (column) { mins = column.mins; sure = true; }
     if (b) {
       if (!a.half && b.half) { const same = toMinutes(a, b.half); start = same < toMinutes(b) ? same : toMinutes(a, b.half === "p" ? "a" : "p"); }
       const span = (toMinutes(b) - start + 1440) % 1440;
       if ((s.linked || !sure) && span >= 5 && span <= 600) { mins = span; sure = true; }
     }
-    const kept = new Set([unit, place].flatMap(wordsOf));
+    const kept = new Set([unit, place, column?.text, "am", "pm"].flatMap(wordsOf));
     dropped += inside.map((p) => p.text.replace(CLOCK, " ").replace(LONG, " ")).flatMap(wordsOf).filter((w) => w.length > 1 && !kept.has(w)).length;
     const d = new Date(day);
     return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(start / 60), start % 60).getTime(), mins: Math.min(720, Math.max(5, mins)), sure, unit, place, number };
