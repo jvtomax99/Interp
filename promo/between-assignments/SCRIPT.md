@@ -891,6 +891,33 @@ python3 between-assignments/sheet.py /tmp/look.jpg 5 480 /tmp/look 960 972 984 9
 
 A still shows a frame, not how it moves: watch the piece at speed before calling it right.
 
+### On a new machine
+
+Everything under `out/` and the made folders under `public/between/` are not in the repo. Before
+anything can be drawn, from `promo/`:
+
+1. `npm install` here and in `../tests` (the films use the checks' browser).
+2. `node between-assignments/make-body.cjs`, `node between-assignments/film-campus.cjs` (about
+   12 minutes) and `node between-assignments/film-brain.cjs` (42 seconds).
+3. The music take, `out/music/take7.mp3`: ElevenLabs no longer serves it by its id ("No song
+   found", 2026-12-11). Jose has the file (sent 2026-12-11); ask him to attach it. Without it
+   the video builds with the music written in code. A new take costs his credits (the first
+   was 710) and needs his OK with the price first.
+4. The made sound effects, `out/sfx/raw/*.mp3`: Jose has them as
+   `between-assignments-round12-sound-effects.zip` (sent 2026-12-12). Unzip the mp3s into
+   `out/sfx/raw/` and run `python3 between-assignments/sfx.py out/sfx/raw out/sfx`. Without
+   them the video builds with the coded effects, as round 11.
+5. The ER (round 21): `node between-assignments/film-campus.cjs --shot=er` (about 10 minutes),
+   then download the 1080p swoop from Jose's Higgsfield library (job 77a92ef6, no new spend)
+   into `out/kling/swoop/swoop-1080.mp4` and run
+   `ffmpeg -i out/kling/swoop/swoop-1080.mp4 -frames:v 120 -start_number 0 -vf scale=1920:1080:flags=lanczos -q:v 2 public/between/swoop/s%04d.jpg`.
+   Piece 19 cannot be drawn without both.
+6. Lay the take out and draw the short cut ("The 60-second cut", above): 19 pieces, about 21
+   minutes on 4 cores; with the made effects add `--sfx=out/sfx`.
+
+Do not change the files the video is built from while pieces are drawn: each piece builds its
+own copy of the code when it starts.
+
 ## To settle with Jose
 
 - Whether another take is worth his credits once the month refills (a full-length one, so no
@@ -1128,3 +1155,5 @@ A still shows a frame, not how it moves: watch the piece at speed before calling
    full size. He saw the 480p draft (5 credits) in a preview, then OKed the 1080p finish (12.5):
    30 of his Higgsfield credits left. Only piece 19 drawn, 113 seconds; the sound is round 20's
    to the sample up to the cut. 71.9 seconds, 2,157 frames, -13.3 LUFS, true peak -0.3 dBFS.
+22. Round 21 kept (Jose, 2026-12-15: "Keep it"). The ending is locked; the code and notes go to
+   `main` in one change, nothing in the app changes or deploys (`promo/` is outside both).
