@@ -116,7 +116,10 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   // to a heading only if it stands under that heading's cell and under no other heading's cell, and the run of words it
   // is part of does not start under another heading: a centred heading or a long name from the next column then never
   // hands it a neighbour's value.
-  const headLines = (h) => lines.filter((l) => l.y1 <= starts[0].y0 && Math.abs(mid(l) - mid(h)) < tall * 3);
+  // A heading stands in a row of headings, as a short label: "doctor" in a sentence above the schedule is no heading.
+  const rowStarts = new Set(starts.map((s) => lines[s.i]));
+  const isHeading = (h) => { const ps = piecesOf(lineOf.get(h), tall), mine = ps.find((p) => p.x0 <= h.x0 && p.x1 >= h.x1); return ps.length >= 2 && !!mine && mine.text.trim().split(/\s+/).length <= 4; };
+  const headLines = (h) => lines.filter((l) => l === lineOf.get(h) || (!rowStarts.has(l) && mid(l) < starts[0].y0 && Math.abs(mid(l) - mid(h)) < tall * 3));
   const headCells = (h) => {
     const cells = [];
     for (const p of headLines(h).flatMap((l) => piecesOf(l, tall))) {
@@ -128,6 +131,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   };
   const under = (h) => {
     const { cells, own } = headCells(h), skip = new Set(headLines(h));
+    if (!own) return () => [];
     const hits = (w) => cells.filter((c) => w.x0 < c.x1 && w.x1 > c.x0);
     return (from, to) => lines.filter((l) => !skip.has(l) && mid(l) > from && mid(l) < to).flatMap((l) => {
       const runs = [];
@@ -138,7 +142,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
 
   // A "Duration" heading gives the length as a bare number in its column (60, 45). 1 to 8 under "Duration" are hours;
   // under "Hours", always. Only a number of 1 to 3 digits, alone in that column, is used.
-  const lengthHead = clean.find((w) => w.y1 <= starts[0].y0 && /^(?:duration|length|mins?|minutes|hours?|hrs?)\.?:?$/i.test(w.text));
+  const lengthHead = clean.find((w) => mid(w) < starts[0].y0 && !rowStarts.has(lineOf.get(w)) && isHeading(w) && /^(?:duration|length|mins?|minutes|hours?|hrs?)\.?:?$/i.test(w.text));
   const lengthCells = lengthHead ? under(lengthHead) : null;
   const columnLength = (from, to) => {
     const p = lengthCells?.(from, to).find((w) => /^\d{1,3}$/.test(w.text.trim()) && w.x0 < lengthHead.x1 + tall * 0.5 && w.x1 > lengthHead.x0 - tall * 0.5);
@@ -153,11 +157,11 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   // never if that heading's cell is also the Patient heading. Letters only, at most 4 words. Everything else in the
   // picture still never comes out.
   const PROVIDER = /^(?:provider|apn|physician|doctor|attending|clinician)s?$/i, bare = (w) => w.text.replace(/[^a-z]/gi, "");
-  const providerHead = clean.find((w) => w.y1 <= starts[0].y0 && PROVIDER.test(bare(w)));
+  const providerHead = clean.find((w) => mid(w) < starts[0].y0 && !rowStarts.has(lineOf.get(w)) && isHeading(w) && PROVIDER.test(bare(w)));
   let providerCells = providerHead ? under(providerHead) : null;
   if (providerHead) {
     const { own } = headCells(providerHead);
-    if (clean.some((w) => w.y1 <= starts[0].y0 && /^patients?$/i.test(bare(w)) && w.x0 < own.x1 && w.x1 > own.x0 && Math.abs(mid(w) - mid(providerHead)) < tall * 3)) providerCells = null;
+    if (!own || clean.some((w) => mid(w) < starts[0].y0 && /^patients?$/i.test(bare(w)) && w.x0 < own.x1 && w.x1 > own.x0 && Math.abs(mid(w) - mid(providerHead)) < tall * 3)) providerCells = null;
   }
   const providerIn = (from, to) => {
     const words = (providerCells?.(from, to) ?? []).sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).map((w) => w.text.replace(/[,;:]+$/, "")).filter(Boolean);

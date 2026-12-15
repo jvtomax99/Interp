@@ -100,6 +100,12 @@ console.log('== An agency email: AM or PM under the time, a Duration column, the
   eq(r2([[0, 0, 'Time'], [10, 0, 'Duration'], [20, 0, 'Room'], [30, 0, 'Unit'], [0, 4, '9:00 AM'], [20, 4, '12'], [30, 4, 'Oncology']]), [['09:00', 60]], 'a room number beside an empty Duration is not a length');
   eq([r2([[0, 0, '9:00'], [0, 2, 'Oncology'], [0, 30, '2:00'], [0, 32, 'GI']], { height: 2000 }), r2([[0, 0, '9:00 -'], [0, 2, '10:00'], [0, 4, 'Oncology'], [0, 30, '14:00 -'], [0, 32, '15:00'], [0, 34, 'GI']], { height: 2000 }),
     r2([[0, 0, '08:00'], [0, 2, 'Oncology'], [0, 30, '14:00'], [0, 32, 'GI']], { height: 2000 }), r2([[0, 20, '9:00 ICU'], [0, 30, '1:00 PM GI'], [0, 40, '2:00 PM ED']])].map(x => x[0][0]), ['09:00', '09:00', '08:00', '09:00'], 'a first case at the top of a cropped picture is not taken for the clock');
+  eq([read([[12, 0, 'Please call the doctor if late'], [0, 6, '9:00 AM'], [12, 6, 'Maria Delgado'], [30, 6, 'Oncology']]).cases[0].provider,
+    read([[0, 0, 'Arrive 15 minutes early'], [0, 4, '9:00 AM'], [8, 4, '20'], [30, 4, 'Oncology'], [0, 8, '1:00 PM'], [30, 8, 'GI']]).cases[0].mins],
+    ['', 60], '"doctor" or "minutes" in a sentence above the schedule is no heading');
+  const tallHead = [{ text: 'Time', x0: 0, x1: 40, y0: 0, y1: 30 }, { text: 'Patient', x0: 60, x1: 110, y0: 5, y1: 20 }, { text: 'Provider', x0: 120, x1: 200, y0: 5, y1: 20 }, { text: '9:00', x0: 0, x1: 40, y0: 22, y1: 42 }, { text: 'AM', x0: 48, x1: 68, y0: 22, y1: 42 }, { text: 'Rivers', x0: 120, x1: 180, y0: 22, y1: 42 }];
+  let threw = null; try { readSchedule(tallHead, { today }); } catch (e) { threw = e.message; }
+  eq(threw, null, 'a heading line that runs into the first time does not stop the picture being read');
   ok(r.cases.every(c => c.sure), 'and no length is left as a guess');
   const said = JSON.stringify(r).toLowerCase(); eq(['delgado', 'maria', 'ferrer', 'lucia', 'april', '30481726', '55120934', '66120933', '2021'].filter(b => said.includes(b)), [], 'no patient\'s name or number comes out of it');
   eq(brief(read([[0, 0, 'Time'], [12, 0, 'Duration'], [0, 4, '9:00 AM'], [12, 4, '180'], [24, 4, 'Oncology'], [0, 10, '1:00 PM'], [12, 10, '120'], [24, 10, 'GI']])).map(c => c[1]), [180, 120], '180 under Duration is 3 hours, 120 is 2');
