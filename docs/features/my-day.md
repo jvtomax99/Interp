@@ -44,7 +44,10 @@ He OK'd both on 2026-12-15, handled this way:
   never be complete. Everything else in the picture is dropped, and the person
   is told only that words were left out, not which.
 - **Typing**: record numbers, birth dates, phone numbers, and room or bed
-  numbers are refused, with no way round. Any word the app does not know asks
+  numbers are refused, with no way round. It works from the numbers that are
+  allowed (a floor, a suite, one small unit number such as West 5); any other
+  number could be a room. Any word the app does not know, and a word that is
+  also a name (Ray, Hall, West on its own), asks
   "Is this a patient's name?"; "It's a unit or building" teaches the phone
   that word. The app cannot know if that answer is true.
 - **The list lives on that phone only** (`ih_myDay`). Never in Firestore, never
@@ -57,14 +60,16 @@ He OK'd both on 2026-12-15, handled this way:
 
 1. The phone seals the notification (`mdSeal`, RFC 8291, the same sealing as
    `api/_webpush.js`) and posts it with the time to `api/my-day.js`.
-2. `api/my-day.js` (members only) signs the sealed message with a key made from
+2. `api/my-day.js` (members only, to the member's own phone only, 120 alerts a
+   day) signs the sealed message with a key made from
    `VAPID_PRIVATE_KEY` and hands it to **QStash** (Upstash), to bring back at
    that time. Vercel's free plan runs a timed job once a day, which can't do
    this.
 3. QStash posts it back. Our own signature must match and the time must be
    right, or it is refused. Then it goes out with the Hub's usual push keys.
-4. The phone keeps each alert's id and ticket (`ih_myDayAlerts`), so a moved,
-   deleted or checked-off case is cancelled, and nobody else can cancel it.
+4. The phone names each alert with a long random label and stores it before it
+   asks (`ih_myDayAlerts`), so a moved, deleted or checked-off case is
+   cancelled even if the answer got lost, and nobody else can cancel it.
 
 QStash's free plan holds a message for 7 days at most, so later cases get
 their alert the next time the Hub is opened within that week.

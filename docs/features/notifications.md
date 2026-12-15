@@ -5,6 +5,9 @@ closed and the phone locked, and the icon shows a count. Built 2026-10-21 on
 Jose's report "notifications aren't being delivered" and his ask for owners to
 be able to send them.
 
+My Day's alerts before a case go through `api/my-day.js` and QStash, sealed on
+the phone: `my-day.md`.
+
 ## Why they weren't arriving
 
 Until this change every notification was made by the open app itself: a

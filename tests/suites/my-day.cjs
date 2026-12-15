@@ -1,0 +1,213 @@
+/* My Day (docs/features/my-day.md): the Home card and More row; a case by
+   hand, with a typed name, a record number and a room number all kept out; a
+   made-up schedule picture read on the phone, its names and numbers nowhere
+   afterwards (screen, storage, requests); the sign, gaps, checks and +15 min;
+   alerts set, moved, cancelled, behind and caught up, with nothing readable in
+   what is sent; Back, tap sizes, 16px inputs. Every name here is invented. */
+process.env.TZ = 'America/New_York';   // the browser takes it from here, so GitHub's clock gives the same hours
+const L = require('../support/harness.cjs');
+const fs = require('fs');
+const ok = (c, m, d) => { console.log((c ? '  PASS ' : '  FAIL ') + m + (c || d === undefined ? '' : ' ' + JSON.stringify(d).slice(0, 700))); if (!c) process.exitCode = 1; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const O = L.SHOTS + 'my-day-';
+const NOW = '2026-12-15T12:32:12-05:00';
+const PRIVATE = ['delgado', 'maria', 'ortega', 'kevin', 'lucia', 'ferrer', '30481726', '8827341', '55120934', '1987'];
+
+const cases = () => {
+  const day = new Date(Date.now()).setHours(0, 0, 0, 0), H = 36e5; let n = 0;
+  const c = (h, mins, unit, place, done = null) => ({ id: 'c' + (++n), at: day + h * H, mins, unit, place, done });
+  localStorage.setItem('ih_myDay', JSON.stringify({ used: true, cases: [c(9, 60, 'Audiology', 'Don Imus Fl 1'), c(13, 60, 'Phys Rehab', 'Sanzari Suite 202'), c(14, 60, 'Oncology', 'John Theurer Fl 4'), c(17, 45, 'GI', 'Fl 1', true), c(18, 60, 'Phys Rehab', 'Sanzari')] }));
+  MYD.s = null; render();
+};
+// A phone with notifications on, and the Hub's server for My Day, kept in memory.
+async function fakeServer(page) {
+  const srv = { down: false, set: [], cancelled: [], bodies: [], n: 0 };
+  await page.route('**/api/my-day', async r => {
+    if (srv.down) return r.abort();
+    if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ready":true}' });
+    const text = r.request().postData(), b = JSON.parse(text); srv.bodies.push(text);
+    const out = b.kind === 'set' ? { set: b.items.map(x => { srv.set.push({ id: x.label, at: x.at, until: x.until }); return x.label; }), failed: [] }
+      : { done: b.labels.map(x => { srv.cancelled.push(x); return x; }) };
+    if (srv.mute) return r.abort();   // it arrived, and the answer got lost
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
+  });
+  await page.evaluate(async () => {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const sub = { endpoint: 'https://web.push.apple.com/abc', keys: { p256dh: b64(await crypto.subtle.exportKey('raw', pair.publicKey)), auth: b64(crypto.getRandomValues(new Uint8Array(16))) } };
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted', configurable: true });
+    window.pushSync = async () => {}; window.pushState = () => 'on';
+    PUSH.sub = sub; PUSH.ready = true; MYD.synced = true; MYD.server = undefined;
+  });
+  return srv;
+}
+const open = srv => srv.set.filter(x => !srv.cancelled.includes(x.id));
+const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000 });
+
+(async () => {
+  const b = await L.chromium.launch();
+
+  console.log('== First use, iPhone');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
+    const sent = []; page.on('request', q => sent.push(q.url() + ' ' + (q.postData() || '')));
+    const slim = await page.evaluate(() => document.querySelector('#mydHome').textContent.trim());
+    ok(/^My Day/.test(slim), 'Home has one line for My Day before it is used', slim);
+    await page.evaluate(() => { document.querySelector('#mydHome').scrollIntoView({ block: 'center' }); }); await wait(200);
+    await page.tap('#mydHome .myd-turn');
+    ok(await page.evaluate(() => document.querySelector('#mydHome').hidden), 'and it can be hidden');
+    await page.evaluate(() => openMoreSheet()); await wait(400);
+    await page.evaluate(() => [...document.querySelectorAll('#moreSheetBody .more-row')].find(x => /^\s*My Day/.test(x.textContent)).click()); await wait(800);
+    const v = await page.evaluate(() => ({ cat: activeCategory, h1: document.querySelector('#content h1').textContent, title: document.title, text: document.querySelector('#myd').textContent }));
+    ok(v.cat === 'myday' && v.h1 === 'My Day' && v.title.startsWith('My Day') && /None yet/.test(v.text) && /Not the official HMH schedule/.test(v.text), 'More opens it, empty, and it says it is not the official schedule', v);
+
+    console.log('== A case by hand');
+    await page.tap('.myd-plus'); await wait(400);
+    const fit = await page.evaluate(() => { const m = document.querySelector('#mydOverlay .modal').getBoundingClientRect();
+      return { small: [...document.querySelectorAll('#mydOverlay input:not([type=file]), #mydOverlay select')].filter(i => parseFloat(getComputedStyle(i).fontSize) < 16).length,
+        out: [...document.querySelectorAll('#mydOverlay .field input')].filter(i => i.getBoundingClientRect().right > m.right - 20).length,
+        low: [...document.querySelectorAll('#mydOverlay button')].filter(x => x.offsetHeight < 44).map(x => x.textContent.trim()) }; });
+    ok(!fit.small && !fit.out && !fit.low.length, 'inputs are 16px or more and inside the sheet, buttons 44px or more', fit);
+    await page.screenshot({ path: O + 'case-iphone.png' });
+    const save = async (unit, place) => { await page.fill('#fMydUnit', unit); await page.fill('#fMydPlace', place); await page.evaluate(() => { document.getElementById('mydSaveCase').click(); }); await wait(350); };
+    const stop = () => page.evaluate(() => ({ text: document.getElementById('mydStop').textContent, unit: document.getElementById('fMydUnit').value, place: document.getElementById('fMydPlace').value, saved: mydState().cases.length, ask: document.getElementById('mydAskOverlay').classList.contains('show') && document.getElementById('mydAskTitle').textContent }));
+    await page.fill('#fMydTime', '15:00');
+    await save('Clinic 30481726', 'Sanzari'); let s = await stop();
+    ok(/Record numbers/.test(s.text) && s.unit === '' && !s.saved, 'a record number is refused and cleared', s);
+    await save('Clinic', 'Sanzari Room 412'); s = await stop();
+    ok(/floor or suite/.test(s.text) && !s.saved, 'a room number is refused', s);
+    await save('Clinic Maria Delgado', 'Sanzari Fl 2'); s = await stop();
+    ok(s.ask === 'Is “Maria Delgado” a patient’s name?' && !s.saved, 'a name is asked about', s);
+    await page.screenshot({ path: O + 'ask-iphone.png' });
+    await page.tap('#mydAskName'); await wait(300); s = await stop();
+    ok(!s.ask && s.unit === 'Clinic' && !s.saved, 'and taken out', s);
+    await save('Clinic', 'Maria Tower Fl 2'); await page.evaluate(() => goBack(true)); await wait(300); s = await stop();
+    ok(!s.ask && s.place === 'Tower Fl 2' && !s.saved, 'Back from the question counts as a name', s);
+    await save('Clinic', 'Hill Tower Fl 2'); await page.evaluate(() => MYD.answer('place')); await wait(400);
+    let st = await page.evaluate(() => ({ s: JSON.parse(localStorage.getItem('ih_myDay')), sheet: document.getElementById('mydOverlay').classList.contains('show') }));
+    ok(!st.sheet && st.s.cases.length === 1 && st.s.cases[0].place === 'Hill Tower Fl 2' && st.s.learned.length === 1 && st.s.learned[0].name === 'Hill Tower', 'a building is saved and remembered', st);
+
+    console.log('== A screenshot, read for real');
+    const p2 = await ctx.newPage(); await p2.setViewportSize({ width: 820, height: 560 });
+    await p2.setContent(`<body style="margin:0;background:#fff;font:17px Arial"><h2 style="margin:18px">Wednesday, December 16, 2026</h2><table cellpadding="13" style="width:100%;text-align:left"><tr><th>Time</th><th>Patient</th><th>Dept</th><th>Location</th></tr>
+      <tr><td>9:00 AM</td><td>Delgado, Maria<br>30481726</td><td>Audiology</td><td>Don Imus Floor 1</td></tr><tr><td>10:30 AM</td><td>Ortega, Kevin<br>8827341</td><td>Oncology</td><td>John Theurer Floor 4</td></tr>
+      <tr><td>1:20 PM</td><td>Ferrer, Lucia DOB 3/14/1987<br>55120934</td><td>Physical Rehab</td><td>Sanzari 202</td></tr></table>`);
+    const png = L.OUT + 'my-day-fake.png'; fs.mkdirSync(L.OUT, { recursive: true }); await p2.screenshot({ path: png }); await p2.close();
+    await page.evaluate(() => mydOpenShot()); await wait(300); await page.screenshot({ path: O + 'shot-iphone.png' });
+    await page.setInputFiles('#fMydShot', png);
+    await page.waitForSelector('#mydSaveShot', { timeout: 90000 }); await wait(400);
+    await page.screenshot({ path: O + 'found-iphone.png' });
+    await page.evaluate(() => mydClose());
+    await page.evaluate(() => mydOpenShot()); await page.setInputFiles('#fMydShot', png); await wait(250); await page.evaluate(() => { mydClose(); mydOpenShot(); });
+    await page.setInputFiles('#fMydShot', png); await page.waitForSelector('#mydSaveShot', { timeout: 60000 });
+    ok(true, 'closed in the middle of a picture, the next one is still read');
+    const hit = await page.evaluate(() => ({ title: document.getElementById('mydSheetTitle').textContent, day: document.getElementById('fMydShotDay').value, btn: document.getElementById('mydSaveShot').textContent,
+      rows: [...document.querySelectorAll('.myd-hit')].map(h => [h.querySelector('[type=time]').value, h.querySelector('[name=unit]').value, h.querySelector('[name=place]').value, /Suite 202/.test(h.textContent)]) }));
+    ok(hit.title === '3 cases found' && hit.day === '2026-12-16' && JSON.stringify(hit.rows) === JSON.stringify([['09:00', 'Audiology', 'Don Imus Fl 1', false], ['10:30', 'Oncology', 'John Theurer Fl 4', false], ['13:20', 'Phys Rehab', 'Sanzari', true]]), 'three cases, their day, and a note that a bare number was left out', hit);
+    await page.evaluate(() => { const c = document.querySelectorAll('.myd-hit [type=checkbox]')[1]; c.click(); });
+    ok(await page.evaluate(() => document.getElementById('mydSaveShot').textContent) === 'Save 2 cases', 'an unticked case is left out');
+    await page.evaluate(() => document.getElementById('mydSaveShot').click()); await wait(600);
+    const left = await page.evaluate(() => ({ all: JSON.stringify(Object.assign({}, localStorage)) + document.documentElement.outerHTML, n: mydState().cases.length, head: document.querySelector('.myd-head h2').textContent }));
+    const seen = t => PRIVATE.filter(x => new RegExp('\\b' + x + '\\b', 'i').test(t));
+    ok(left.n === 3 && /^Tomorrow/.test(left.head), 'saved, and the screen shows that day', [left.n, left.head]);
+    // 1987 and first names stand in the guide and the glossary too, so the page is held to the numbers and last names.
+    ok(!seen(await page.evaluate(() => localStorage.getItem('ih_myDay') + document.getElementById('content').textContent + document.getElementById('mydOverlay').outerHTML)).length && !['30481726', '8827341', '55120934', 'delgado', 'ortega'].some(x => left.all.toLowerCase().includes(x)), 'no name or number is left in storage or on the page');
+    ok(!sent.some(q => seen(q).length) && !page.__external.length && !sent.some(q => /^POST|image\//.test(q)), 'none in any request, and nothing went to another host', page.__external);
+    ok(page.__errors.length === 0, 'no page errors', page.__errors);
+    await ctx.close(); }
+
+  console.log('== A day, iPhone');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
+    await page.evaluate(cases); await wait(500);
+    const home = await page.evaluate(() => document.querySelector('#mydHome').textContent.replace(/\s+/g, ' ').trim());
+    ok(/^My DayStarts in 27:\d\d 1:00 PM Phys Rehab · Sanzari Suite 202 3 left$/.test(home), 'Home: the next case, its countdown, how many are left', home);
+    await page.evaluate(() => document.querySelector('#mydHome').scrollIntoView({ block: 'center' })); await wait(300); await page.screenshot({ path: O + 'home-iphone.png' });
+    await page.tap('#mydHome .myd-open'); await wait(900);
+    const d = await page.evaluate(() => ({ cat: activeCategory, head: document.querySelector('.myd-head h2').textContent, rows: [...document.querySelectorAll('.myd-row')].map(r => r.textContent.replace(/\s+/g, ' ').trim()),
+      low: [...document.querySelectorAll('#myd button')].filter(x => x.offsetHeight < 44 || x.offsetWidth < 44).map(x => x.className), wide: document.documentElement.scrollWidth > innerWidth }));
+    ok(d.cat === 'myday' && d.head === 'Today, 3 of 5 left' && /^2:00 PM.*Oncology.*No gap$/.test(d.rows[0]) && /3h gap$/.test(d.rows[2]), 'the list: a tight move between buildings, a gap', d);
+    ok(!d.low.length && !d.wide, 'every control 44px or more, nothing wider than the phone', d);
+    const taps = await page.evaluate(() => [...document.querySelectorAll('.myd-row .myd-ring, .myd-sign .myd-ring, .myd-turn')].filter(x => { x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !e || !x.contains(e); }).length);
+    ok(taps === 0, 'each check and arrow takes its own tap', taps);
+    await page.evaluate(() => scrollTo(0, 0)); await wait(200); await page.screenshot({ path: O + 'day-iphone.png' });
+    const t = await page.evaluate(() => { const go = iso => { const at = Date.parse(iso); Date.now = () => at; mydRefresh(); }, sign = () => document.querySelector('.myd-sign').textContent.replace(/\s+/g, ' ').trim(), out = {};
+      go('2026-12-15T13:30:00-05:00'); out.live = sign(); out.green = document.querySelector('.myd-sign').classList.contains('is-live'); document.querySelector('.myd-more').click(); out.more = sign(); out.clash = document.querySelector('.myd-row em').textContent;
+      go('2026-12-15T14:20:00-05:00'); const c = mydState().cases[1]; out.auto = mydDone(c, Date.now()); mydToggle(c.id); out.not = [...document.querySelectorAll('.myd-row')].find(r => /Phys Rehab/.test(r.textContent) && /1:00/.test(r.textContent)).textContent; mydToggle(c.id); out.again = mydDone(mydState().cases.find(x => x.id === c.id), Date.now());
+      go('2026-12-15T21:00:00-05:00'); out.end = sign(); return out; });
+    ok(t.green && /Ends 2:00 PM, in 30:00/.test(t.live) && /Ends 2:15 PM/.test(t.more) && t.clash === 'Overlaps', 'running: green, +15 min, and the next one now overlaps', t);
+    ok(t.auto && /Not done/.test(t.not) && t.again, 'a case checks itself off; a tap says it did not happen, another undoes it', t);
+    ok(/All done today 5 cases/.test(t.end), 'the end of the day', t.end);
+    const r = await page.evaluate(() => { const D = new Date(2026, 11, 20).getTime(), H = 36e5, c = (id, h, mins, place) => ({ id, at: D + h * H, mins, unit: 'GI', place, done: null }), now = D;
+      const a = [c('a', 9, 180, 'Sanzari'), c('b', 9.5, 30, 'Sanzari'), c('d', 11, 60, 'Sanzari')], w = [c('a', 9, 60, '5 West'), c('b', 10, 60, '6 West')];
+      const m = mydMerge([Object.assign(c('h', 9, 45, 'Sanzari Suite 202'), { unit: 'Oncology' })], [{ at: D + 9 * H, mins: 60, unit: '', place: 'Lobby' }], D, now);
+      return { long: mydNote(a[2], a, now), west: mydNote(w[1], w, now), m: m.map(x => [x.unit, x.place, x.mins]) }; });
+    ok(r.long.text === 'Overlaps' && r.west === null && JSON.stringify(r.m) === '[["Oncology","Sanzari Suite 202",45]]', 'a long case overlaps a later one; two floors of one wing are not a tight move; a screenshot keeps a case typed by hand', r);
+    ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
+
+  console.log('== Alerts');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
+    const srv = await fakeServer(page);
+    await page.evaluate(cases); await page.evaluate(() => { setCategory('myday'); return mydSyncAlerts(); }); await idle(page);
+    const hm = x => new Date(x.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+    ok(open(srv).map(hm).join() === '12:50 PM,1:50 PM,5:50 PM', 'one alert 10 minutes before each case still to come, none for a checked one', srv.set);
+    ok(!srv.bodies.some(x => /Rehab|Sanzari|Oncology|Theurer|Jose/i.test(x)), 'no unit, place or name in what is sent', srv.bodies[0] && srv.bodies[0].slice(0, 200));
+    await page.evaluate(() => mydSyncAlerts()); await idle(page); ok(srv.set.length === 3, 'nothing changed, nothing sent again', srv.set.length);
+    await page.evaluate(() => mydChange('c5', () => ({ at: mydState().cases.find(c => c.id === 'c5').at + 36e5 }))); await idle(page);
+    ok(open(srv).map(hm).join() === '12:50 PM,1:50 PM,6:50 PM' && srv.cancelled.length === 1, 'a moved case moves its alert', srv);
+    await page.evaluate(() => mydToggle('c2')); await idle(page); ok(open(srv).map(hm).join() === '1:50 PM,6:50 PM', 'a case checked off early has no alert');
+    srv.down = true; await page.evaluate(() => mydToggle('c3')); await idle(page);
+    ok(/Alerts are behind/.test(await page.evaluate(() => document.querySelector('#myd').textContent)) && open(srv).length === 2, 'no signal: the screen says the alerts are behind');
+    srv.down = false; await page.evaluate(() => window.dispatchEvent(new Event('online'))); await wait(100); await idle(page); await wait(100);
+    ok(!/behind/.test(await page.evaluate(() => document.querySelector('#myd').textContent)) && open(srv).map(hm).join() === '6:50 PM', 'back online: caught up by itself', open(srv));
+    await page.evaluate(() => { window.pushRegistration = async () => null; PUSH.sub0 = PUSH.sub; PUSH.sub = null; return mydSyncAlerts(); }); await idle(page); ok(open(srv).length === 1 && !(await page.evaluate(() => mydAlerts().behind)), 'the sign-up not read yet: nothing is cancelled on a guess');
+    await page.evaluate(() => mydToggle('c5')); await idle(page); ok(open(srv).length === 1 && await page.evaluate(() => mydAlerts().behind), 'a change made then is remembered as not sent');
+    await page.evaluate(() => mydToggle('c5')); await page.evaluate(() => { PUSH.sub = PUSH.sub0; return mydSyncAlerts(); }); await idle(page);
+    ok(open(srv).map(hm).join() === '6:50 PM' && !(await page.evaluate(() => mydAlerts().behind)), 'and caught up once it is read', open(srv));
+    srv.mute = true; await page.evaluate(() => mydChange('c5', () => ({ place: 'Sanzari Fl 2' }))); await idle(page); srv.mute = false;
+    await page.evaluate(() => mydSyncAlerts()); await idle(page);
+    ok(open(srv).map(hm).join() === '6:50 PM', 'an answer that got lost leaves no second alert', open(srv));
+    await page.evaluate(() => { PUSH.sub = Object.assign({}, PUSH.sub, { endpoint: 'https://web.push.apple.com/new' }); return mydSyncAlerts(); }); await idle(page);
+    ok(open(srv).map(hm).join() === '6:50 PM' && JSON.parse(srv.bodies.at(-1)).endpoint.endsWith('/new'), 'notifications turned off and on: the alert moves to the new address');
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ih_myDay')); s.cases.push({ id: 'other', at: s.cases[0].at + 20 * 36e5, mins: 30, unit: 'Clinic', place: '', done: null }); localStorage.setItem('ih_myDay', JSON.stringify(s)); mydToggle('c1'); });
+    ok(await page.evaluate(() => JSON.parse(localStorage.getItem('ih_myDay')).cases.some(c => c.id === 'other')), 'a case added in another tab is not lost'); await idle(page);
+    await page.evaluate(() => { const s = mydState(); s.cases = s.cases.filter(c => c.id !== 'other'); mydSave(); }); await idle(page);
+    srv.down = true; await page.evaluate(() => mydSetAlerts(false)); await idle(page);
+    ok(/Alerts are behind/.test(await page.evaluate(() => document.querySelector('#myd').textContent)), 'turned off with no signal: it says one may still ring');
+    srv.down = false; await page.evaluate(() => mydSetAlerts(true)); await idle(page); ok(open(srv).map(hm).join() === '6:50 PM', 'back on', open(srv)); await page.evaluate(() => mydClose());
+    await page.tap('.myd-bell'); await wait(400); await page.screenshot({ path: O + 'alerts-iphone.png' });
+    await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === '30 min').click()); await wait(100); await idle(page);
+    ok(open(srv).map(hm).join() === '6:30 PM', '30 minutes before', open(srv));
+    await page.evaluate(() => mydTest()); await wait(200);
+    ok(/Lock your phone/.test(await page.evaluate(() => document.getElementById('mydSheetBody').textContent)) && open(srv).length === 2, 'the test alert goes the same way');
+    await page.evaluate(() => goBack(true)); await wait(200); ok(await page.evaluate(() => !document.getElementById('mydOverlay').classList.contains('show') && activeCategory === 'myday'), 'Back closes the sheet, not the screen');
+    page.on('dialog', x => x.accept());
+    await page.evaluate(() => mydErase()); await idle(page); ok(open(srv).length === 1 && (await page.evaluate(() => mydState().cases.length)) === 0, 'Delete all my cases cancels what was set (the test is already on its way)', open(srv));
+    ok(await page.evaluate(() => ![...SYNC_SETTINGS, ...SYNC_PROGRESS].some(k => /myDay/.test(k))), 'the list is not among what an account carries');
+    ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
+
+  console.log('== The reader\'s files don\'t arrive');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
+    let cut = true; await page.route('**/myday/ocr7/eng.traineddata.gz', r => cut ? r.abort() : r.fallback());
+    await page.evaluate(() => { setCategory('myday'); mydOpenShot(); }); await wait(300); await page.setInputFiles('#fMydShot', L.OUT + 'my-day-fake.png');
+    await page.waitForFunction(() => /couldn’t be read/.test(document.getElementById('mydSheetBody').textContent), null, { timeout: 30000 }).then(() => ok(true, 'it says so, instead of waiting for ever')).catch(() => ok(false, 'it says so, instead of waiting for ever'));
+    cut = false; await page.setInputFiles('#fMydShot', L.OUT + 'my-day-fake.png');
+    await page.waitForSelector('#mydSaveShot', { timeout: 60000 }).then(() => ok(true, 'and the next try works')).catch(() => ok(false, 'and the next try works')); await ctx.close(); }
+
+  console.log('== The privacy check itself can\'t load');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
+    await page.route('**/myday/guard.js', r => r.abort());
+    await page.evaluate(() => { setCategory('myday'); mydOpenCase(); document.getElementById('fMydUnit').value = 'Clinic'; document.getElementById('mydSaveCase').click(); }); await wait(500);
+    const v = await page.evaluate(() => ({ text: document.getElementById('mydStop').textContent, n: mydState().cases.length }));
+    ok(/nothing was saved/.test(v.text) && v.n === 0, 'nothing is saved, and it says why', v); await ctx.close(); }
+
+  console.log('== Not set up on the server, dark, small, desktop');
+  for (const [device, dark] of [['narrow', true], ['desktop', false]]) {
+    const { ctx, page } = await L.boot(b, { device, dark, clock: NOW });
+    await page.route('**/api/my-day', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ready":false}' }));
+    if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await page.evaluate(cases); await page.evaluate(() => setCategory('myday')); await wait(900);
+    const v = await page.evaluate(() => ({ text: document.querySelector('.myd-notice').textContent, wide: document.documentElement.scrollWidth > innerWidth, w: document.getElementById('myd').offsetWidth }));
+    ok(/aren’t set up yet/.test(v.text) && !v.wide && v.w <= 680, device + ': says the alerts aren’t set up, the list still works', v);
+    await page.screenshot({ path: O + device + '.png' }); ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close();
+  }
+  await b.close();
+})();

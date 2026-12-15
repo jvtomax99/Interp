@@ -914,3 +914,22 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   (`https://interp.test/hero.jpg`).
 - Desktop tool screens hide the sidebar: check a sidebar row from Home.
 - Jose's 6-page CamScanner scan: 1.1 s to 6 JPEGs of 1600 px, 2.4 MB total.
+
+## My Day (2026-12-15)
+
+- Vercel's free plan runs a timed job once a day, so alerts at a set minute
+  come from QStash (free: 1,000 messages a day, held up to 7 days; its docs,
+  read 2026-12-15). `DELETE /v2/messages` with **no filter cancels every
+  message it holds**: `api/my-day.js` refuses an empty list before calling.
+- A label (`Upstash-Label`) can cancel a message, so the phone makes it and
+  stores it first; an id from the answer is lost when the phone sleeps.
+- `push-subs` is readable by the whole team, endpoints and keys included, so
+  any endpoint that sends to an address the caller names has to check that it
+  is the caller's own.
+- Tesseract's `createWorker` never settles when a file fails to load; only its
+  `errorHandler` says so. `myday/scan.js` races it against that and a timeout.
+- `sw.js` used to keep a saved copy of `GET /api/*` and answer with it first;
+  it no longer touches `/api/`.
+- In a cloud session Playwright 1.56 wants browser build 1194 and the machine
+  has 1243: a folder with that name whose `headless_shell` runs the installed
+  one, and `PLAYWRIGHT_BROWSERS_PATH`, is enough.

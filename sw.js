@@ -96,6 +96,12 @@ const PRECACHE = [
   './features/account-sync.js',
   './features/photo-adjust.js',
   './features/link-check.js',
+  './features/my-day.js',
+  // What keeps patient details out of My Day, and the code that reads a
+  // schedule. The reader's own files (myday/ocr7/, 7 MB) are saved on first use.
+  './myday/guard.js',
+  './myday/read.js',
+  './myday/scan.js',
   './features/documents.js',
   './home-polish.css',
   './home-polish.js',
@@ -176,6 +182,7 @@ const PRECACHE = [
 // after a deploy (a re-recorded line gets a new name, features/dichos.js),
 // and the Classes slides and narration seen so far (classes/<id>/slides and
 // audio; a re-recorded clip gets a new name, tests/tools/class-narration.py).
+// So are My Day's reader files (myday/ocr7/): 7 MB, and a new version gets a new folder.
 // A class's text (class.json) is network-first with the app's code below, so
 // it never points at a clip that a newer deploy renamed.
 const carryOpening = async cache => {
@@ -183,7 +190,7 @@ const carryOpening = async cache => {
     if (k === CACHE_VERSION) continue;
     const old = await caches.open(k);
     for (const req of await old.keys()) {
-      if (/^\/(?:opening|dichos\/audio|classes\/[\w-]+\/(?:audio|slides))\//.test(new URL(req.url).pathname) && !(await cache.match(req))) {
+      if (/^\/(?:opening|myday\/ocr\d+|dichos\/audio|classes\/[\w-]+\/(?:audio|slides))\//.test(new URL(req.url).pathname) && !(await cache.match(req))) {
         const hit = await old.match(req); if (hit) await cache.put(req, hit);
       }
     }
@@ -275,6 +282,9 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // let all cross-origin pass through
+  // Answers from the Hub's own server are never a saved copy: the first one
+  // would keep coming back after it changed ("notifications aren't set up yet").
+  if (url.pathname.startsWith('/api/')) return;
   // 3D Body (atlas/) is walled off and caches itself through the browser
   // (vercel.json). Its 33 MB of models must never go through the cache below,
   // which would fetch every one of them again in the background on each visit.
@@ -307,6 +317,16 @@ self.addEventListener('fetch', event => {
         'Content-Type': hit.headers.get('Content-Type') || (url.pathname.endsWith('.webm') ? 'video/webm' : 'video/mp4'),
         'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
     })());
+    return;
+  }
+
+  // My Day's reader (myday/ocr7/, 7 MB): saved the first time it is used, then
+  // never fetched again. A new version gets a new folder name.
+  if (/^\/myday\/ocr\d+\//.test(url.pathname)) {
+    event.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res && res.status === 200) { const copy = res.clone(); event.waitUntil(caches.open(CACHE_VERSION).then(c => c.put(req, copy)).catch(() => {})); }
+      return res;
+    })));
     return;
   }
 
@@ -371,7 +391,7 @@ self.addEventListener('fetch', event => {
    * page, so a deploy's page and its code always arrive together. As stale-while-revalidate these were
    * one open behind: the first open after a deploy ran the new page with the
    * old Home code. Offline, or the network taking over 3 s: the saved copy. */
-  const appCode = /\/(?:app\.css|guide\/topics\.js|practice\/questions\.js|falsefriends\/list\.js|soundalikes\/list\.js|dichos\/list\.js|classes\/(?:list|[\w-]+\/class)\.json|features\/[\w-]+\.js|home-polish\.(?:js|css)|pin-icons\.js)$/.test(url.pathname);
+  const appCode = /\/(?:app\.css|guide\/topics\.js|practice\/questions\.js|falsefriends\/list\.js|soundalikes\/list\.js|dichos\/list\.js|classes\/(?:list|[\w-]+\/class)\.json|features\/[\w-]+\.js|myday\/(?:guard|read|scan)\.js|home-polish\.(?:js|css)|pin-icons\.js)$/.test(url.pathname);
   // A page that opened from the saved copy runs the saved code beside it.
   if (appCode && fromSaved.has(event.clientId)) {
     event.respondWith(caches.match(req).then(hit => hit || fetch(req)));

@@ -241,6 +241,11 @@ with buttons.
 
 ## Waiting on Jose (nothing to build until he does)
 
+- **My Day's alerts (2026-12-15, `docs/features/my-day.md`):** a free
+  Upstash account, then `QSTASH_TOKEN` in Vercel's settings. Until then the
+  list works and says alerts aren't set up yet. Then one test alert on his
+  locked iPhone, and one screenshot of his real schedule's layout (neither
+  tried yet).
 - **Documents (2026-12-10, `docs/features/documents.md`):** after its
   pull request is merged, paste `firestore.rules` into the Firebase console
   (the new `hub-documents` line; until then the screen stays empty), then
@@ -342,6 +347,9 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
 
 ## Later (only when the trigger happens)
 
+- **My Day and the iPhone widget**: the widget can't read cases that stay on
+  the phone, so this needs a readable copy online. Jose decides once the
+  alerts are proven.
 - **Documents extras** (`docs/features/documents.md`, "does not do"):
   offline copy, typed text and search inside a form, English side by side,
   Home's search, teammates suggesting a form. Trigger: Jose asks.

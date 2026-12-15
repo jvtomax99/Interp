@@ -95,23 +95,29 @@ export function encryptPayload(sub, plaintext, { salt = randomBytes(16), serverK
  *   { ok: false, gone: true }         the phone unsubscribed or the app was removed: forget it
  *   { ok: false, status, error }      anything else; keep the subscription
  * Never throws for a refused push, so one bad phone can't stop the rest. */
-export async function sendPush(sub, payload, keys, { ttl = 24 * 3600, urgency = 'high', topic = '', fetchImpl = fetch } = {}) {
+export async function sendPush(sub, payload, keys, opts = {}) {
   let body;
   try {
     body = encryptPayload(sub, typeof payload === 'string' ? payload : JSON.stringify(payload));
   } catch (e) { return { ok: false, gone: true, error: e.message }; }
+  return sendSealed(sub.endpoint, body, keys, opts);
+}
+
+// The same, for a message that is sealed already (My Day: the phone seals its
+// own alerts, so the server never reads them). Same answers as sendPush.
+export async function sendSealed(endpoint, body, keys, { ttl = 24 * 3600, urgency = 'high', topic = '', fetchImpl = fetch } = {}) {
   const headers = {
     'Content-Encoding': 'aes128gcm',
     'Content-Type': 'application/octet-stream',
     TTL: String(ttl),
     Urgency: urgency,
-    Authorization: vapidAuthorization(sub.endpoint, keys)
+    Authorization: vapidAuthorization(endpoint, keys)
   };
   // A topic replaces a not-yet-delivered push with the same one (max 32 base64url chars).
   if (topic) headers.Topic = String(topic).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
   let res;
   try {
-    res = await fetchImpl(sub.endpoint, { method: 'POST', headers, body });
+    res = await fetchImpl(endpoint, { method: 'POST', headers, body });
   } catch (e) { return { ok: false, status: 0, error: e.message || 'network' }; }
   if (res.status >= 200 && res.status < 300) return { ok: true };
   if (res.status === 404 || res.status === 410) return { ok: false, gone: true, status: res.status };

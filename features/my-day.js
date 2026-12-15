@@ -1,0 +1,573 @@
+/* My Day (docs/features/my-day.md): the interpreter's own list of today's
+   cases, with an alert before each one. Screen 'myday', and a card on Home.
+
+   The rules that must hold:
+   - The list lives on this phone only (ih_myDay). Never in Firestore, never
+     in account-sync, never in what Dr. Smiley is sent.
+   - Nothing typed is saved before myday/guard.js has looked at it. If that
+     file can't be loaded, nothing is saved.
+   - A screenshot is read here (myday/scan.js), never sent.
+   - An alert's words are sealed here (mydSeal) before they leave the phone.
+
+   Loaded before index.html's script, so it only declares things. */
+const MYD_MIN = 60000, MYD_HOUR = 60 * MYD_MIN;
+const MYD_KEY = 'ih_myDay', MYD_ALERTS_KEY = 'ih_myDayAlerts';
+const MYD_LENGTHS = [15, 30, 45, 60, 90, 120], MYD_LEADS = [5, 10, 15, 30];
+const MYD_KEEP = 14 * 24 * MYD_HOUR;              // older cases are dropped
+const MYD_AHEAD = 6.9 * 24 * MYD_HOUR;            // how far ahead the server takes an alert (api/my-day.js)
+const MYD = { s: null, view: null, edit: null, mins: 60, run: 0, server: undefined, synced: false, busy: false, again: false, next: 0 };
+
+/* ---------- What is kept on this phone ---------- */
+function mydRead(key, fallback){ try{ return Object.assign({}, fallback, JSON.parse(localStorage.getItem(key) || '{}')); }catch(e){ return Object.assign({}, fallback); } }
+function mydWrite(key, value){ try{ localStorage.setItem(key, JSON.stringify(value)); return true; }catch(e){ return false; } }
+// Read again whenever what is stored changed: another tab of the Hub may have written it.
+function mydState(){
+  let raw = null; try{ raw = localStorage.getItem(MYD_KEY); }catch(e){}
+  if(!MYD.s || raw !== MYD.raw){
+    MYD.raw = raw;
+    // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, alerts: true, used: false, hideCard: false });
+    s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
+    s.learned = Array.isArray(s.learned) ? s.learned : [];
+    MYD.s = s;
+  }
+  return MYD.s;
+}
+function mydSave(){
+  const s = mydState();
+  s.cases = s.cases.filter(c => c.at > Date.now() - MYD_KEEP).sort((a, b) => a.at - b.at);
+  if(s.cases.length) s.used = true;
+  if(!mydKeep()) showToast('This phone won’t save My Day. Its storage may be full.');
+  mydRefresh();
+  mydSyncAlerts();
+}
+function mydKeep(){
+  const good = mydWrite(MYD_KEY, MYD.s);
+  if(good) MYD.raw = JSON.stringify(MYD.s);
+  return good;
+}
+function mydId(){ return [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+function mydLearned(kind){ return mydState().learned.filter(l => !kind || l.kind === kind).map(l => l.name); }
+
+/* ---------- The rules of a day ---------- */
+const mydEnd = c => c.at + c.mins * MYD_MIN;
+// done: true is checked by hand, false is "it did not happen", null leaves it to the clock.
+const mydOver = (c, now) => c.done === true || mydEnd(c) <= now;
+const mydDone = (c, now) => c.done !== false && mydOver(c, now);
+const mydToggled = (c, now) => !mydDone(c, now) ? (mydEnd(c) <= now ? null : true) : mydEnd(c) <= now ? false : null;
+function mydDayOf(ms){ const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+function mydAddDays(day, n){ const d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); }
+const mydOn = (cases, day) => cases.filter(c => mydDayOf(c.at) === day).sort((a, b) => a.at - b.at);
+const mydNext = (cases, now) => cases.filter(c => !mydOver(c, now)).sort((a, b) => a.at - b.at)[0] || null;
+const mydLen = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`;
+function mydCount(ms){
+  const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), two = n => String(n).padStart(2, '0');
+  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+// "Don Imus Fl 3" is the building "don imus". A place with no building ("Fl 1") gives "".
+const mydBuilding = place => String(place || '').replace(/\b(fl|floor|suite|ste|level)\b.*$/i, '').replace(/\s*\b\d\w*\s*$/, '').replace(/^\s*\d\w*\s+/, '').trim().toLowerCase();
+// What stands before a case: free time, a tight move, or a clash.
+function mydNote(c, list, now){
+  if(mydOver(c, now)) return mydDone(c, now) ? null : { text: 'Not done' };
+  // The earlier case that ends last, which is not always the one that started last.
+  const before = list.filter(x => x.id !== c.id && x.done !== true && x.at <= c.at).sort((a, b) => mydEnd(a) - mydEnd(b)).pop();
+  if(!before || c.at <= now) return null;
+  const free = Math.round((c.at - mydEnd(before)) / MYD_MIN), a = mydBuilding(before.place), b = mydBuilding(c.place);
+  if(free < 0) return { text: 'Overlaps', warn: true };
+  if(free >= 15) return { text: `${mydLen(free)} gap` };
+  return a && b && a !== b ? { text: free ? `${free} min gap` : 'No gap', warn: true } : null;
+}
+// A new screenshot replaces what the last one put on that day. Cases added by hand, checked or over stay;
+// one at the same time keeps what was typed, and the picture fills in only what is empty.
+function mydMerge(cases, fresh, day, now){
+  const old = mydOn(cases, day), used = new Set();
+  const next = fresh.map(f => {
+    const was = old.find(c => c.at === f.at && !used.has(c.id));
+    if(was) used.add(was.id);
+    if(was && !was.shot) return Object.assign({}, was, { unit: was.unit || f.unit, place: was.place || f.place });
+    return Object.assign({}, f, { id: was ? was.id : mydId(), done: was ? was.done : null, shot: true });
+  });
+  return [...cases.filter(c => !used.has(c.id) && !(c.shot && mydDayOf(c.at) === day && !mydOver(c, now))), ...next];
+}
+
+/* ---------- Words and dates ---------- */
+const mydClock = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const mydHour = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric' });
+const mydDate = ms => new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+function mydDayName(day){
+  const today = mydDayOf(Date.now());
+  return day === today ? 'Today' : day === mydAddDays(today, 1) ? 'Tomorrow' : day === mydAddDays(today, -1) ? 'Yesterday' : mydDate(day);
+}
+const mydMany = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+function mydDateValue(ms){ const d = new Date(ms), two = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }
+function mydTimeValue(ms){ const d = new Date(ms), two = n => String(n).padStart(2, '0'); return `${two(d.getHours())}:${two(d.getMinutes())}`; }
+function mydFrom(date, time){ const [y, m, d] = date.split('-').map(Number), [h, n] = (time || '0:0').split(':').map(Number); return new Date(y, m - 1, d, h, n).getTime(); }
+
+const MYD_IC = {
+  camera: '<path d="M4 8h3.5L9 5.500h6L16.5 8H20a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.2"/>',
+  bell: '<path d="M7 10.500a5 5 0 0110 0c0 4 1.6 5 1.6 5H5.400S7 14.5 7 10.500zM10.2 18.500h3.600M3.5 8.500a8 8 0 012.6-4M20.5 8.500a8 8 0 00-2.6-4"/>',
+  belloff: '<path d="M7 10.500a5 5 0 0110 0c0 4 1.6 5 1.6 5H5.400S7 14.5 7 10.500zM10.2 18.500h3.600M4.5 4.500l15 15"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M14.5 6l-6 6 6 6"/>', right: '<path d="M9.5 6l6 6-6 6"/>',
+  check: '<path d="M5 12.500l4.5 4.500L19 7.5"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const mydIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MYD_IC[k]}</svg>`;
+
+/* Notifications on this phone, as My Day needs them: a push subscription and
+   the permission. For the first seconds of a launch the subscription isn't
+   read yet (MYD.synced), which is not the same as off. */
+function mydPush(){
+  const st = pushState();
+  return st === 'off' && Notification.permission === 'granted' && (PUSH.sub || !MYD.synced) ? 'on' : st;
+}
+
+/* ---------- The screen ---------- */
+function mydShown(now){
+  const next = mydNext(mydState().cases, now), today = mydDayOf(now);
+  return MYD.view !== null ? MYD.view : next ? Math.max(today, mydDayOf(next.at)) : today;
+}
+function mydRing(c, done){
+  return `<button type="button" class="myd-ring${done ? ' is-on' : ''}" onclick="mydToggle('${escapeAttr(c.id)}')" aria-pressed="${done}" aria-label="Done, ${escapeAttr(c.unit || 'case')} at ${mydClock(c.at)}"><i>${done ? mydIcon('check') : ''}</i></button>`;
+}
+// The next case, on My Day and on Home.
+function mydSign(now, home){
+  const cases = mydState().cases, next = mydNext(cases, now), today = mydDayOf(now);
+  const tag = home ? '<b>My Day</b>' : '';
+  if(!next){
+    const did = mydOn(cases, today).filter(c => mydDone(c, now));
+    const open = home ? `<button type="button" class="myd-open" onclick="setCategory('myday')">` : '<div class="myd-open">', shut = home ? '</button>' : '</div>';
+    return `<div class="myd-sign is-empty">${open}<span class="myd-state">${tag}${did.length ? 'All done today' : 'Next case'}</span>
+      <strong>${did.length ? mydMany(did.length, 'case') : 'None yet'}</strong>${did.length ? `<span class="myd-unit">${mydLen(did.reduce((n, c) => n + c.mins, 0))} of interpreting</span>` : ''}${shut}</div>`;
+  }
+  const live = now >= next.at, soon = !live && next.at - now <= 12 * MYD_HOUR, until = live ? mydEnd(next) : next.at;
+  const state = live ? (home ? 'Ends in ' : `Ends ${mydClock(mydEnd(next))}, in `) : soon ? (mydDayOf(next.at) === today ? 'Starts in ' : 'Tomorrow, in ') : mydDayName(mydDayOf(next.at));
+  const left = mydOn(cases, mydDayOf(next.at)).filter(c => !mydOver(c, now)).length;
+  return `<div class="myd-sign${live ? ' is-live' : ''}">
+    <button type="button" class="myd-open" onclick="${home ? `setCategory('myday')` : `mydOpenCase('${escapeAttr(next.id)}')`}">
+      <span class="myd-state">${tag}${state}${live || soon ? `<span class="myd-until" data-until="${until}">${mydCount(until - now)}</span>` : ''}</span>
+      <strong>${mydClock(next.at)}</strong>
+      <span class="myd-unit">${escapeHtml(next.unit || 'Case')} · ${escapeHtml(next.place || 'No place yet')}</span>
+    </button>
+    <div class="myd-side">${mydRing(next, false)}${live ? `<button type="button" class="myd-more" onclick="mydExtend('${escapeAttr(next.id)}')" aria-label="Add 15 minutes">+15 min</button>` : `<span class="myd-len">${home ? `${left} left` : mydLen(next.mins)}</span>`}</div>
+  </div>`;
+}
+function mydStrip(list, now){
+  if(!list.length) return '';
+  const a = new Date(list[0].at).setMinutes(0, 0, 0), b = new Date(Math.max(...list.map(mydEnd)) + 59 * MYD_MIN).setMinutes(0, 0, 0);
+  const x = ms => (ms - a) / (b - a) * 100;
+  return `<div class="myd-strip"><span>${mydHour(a)}</span><div role="img" aria-label="${mydMany(list.length, 'case')} across the day">${list.map(c => `<i class="${mydOver(c, now) ? 'is-past' : now >= c.at ? 'is-live' : ''}" style="left:${x(c.at).toFixed(2)}%;width:calc(${(x(mydEnd(c)) - x(c.at)).toFixed(2)}% - 2px)"></i>`).join('')}${now > a && now < b ? `<b style="left:${x(now).toFixed(2)}%"></b>` : ''}</div><span>${mydHour(b)}</span></div>`;
+}
+function mydRow(c, list, now){
+  const note = mydNote(c, list, now);
+  return `<li class="myd-row${mydOver(c, now) ? ' is-over' : ''}">
+    <button type="button" class="myd-open" onclick="mydOpenCase('${escapeAttr(c.id)}')"><span class="myd-t">${mydClock(c.at)}<small>${mydLen(c.mins)}</small></span>
+      <span class="myd-u">${escapeHtml(c.unit || 'Case')}<small>${escapeHtml(c.place || 'No place yet')}</small></span>${note ? `<em${note.warn ? ' class="is-warn"' : ''}>${note.text}</em>` : ''}</button>${mydRing(c, mydDone(c, now))}</li>`;
+}
+// Why there may be no alert. Silent when all is well, or when the person switched them off.
+function mydNotice(){
+  const s = mydState(), st = mydPush();
+  const box = (title, text, run) => `<button type="button" class="myd-notice" onclick="${run}"><b>${title}</b><span>${text}</span></button>`;
+  // First, since an alert that should be gone can still ring.
+  if(st === 'on' && MYD.server !== false && mydAlerts().behind && !MYD.busy) return box('Alerts are behind', 'Your last change hasn’t reached the server. Tap to try again.', 'mydSyncAlerts(true)');
+  if(!s.cases.some(c => c.at > Date.now()) || !s.alerts) return '';
+  if(MYD.server === false || st === 'server') return box('Alerts aren’t set up yet', 'Your list works. The Hub’s owner has one setting left to add.', 'mydOpenAlerts()');
+  if(st === 'install') return box('Put the Hub on your Home Screen', 'iPhone only allows alerts from there. Tap for the steps.', 'mydOpenAlerts()');
+  if(st !== 'on') return box('Alerts are off', 'Tap to get one before each case.', 'mydOpenAlerts()');
+  return '';
+}
+function mydBody(){
+  const now = Date.now(), s = mydState(), day = mydShown(now), list = mydOn(s.cases, day), next = mydNext(s.cases, now);
+  const rows = [...list.filter(c => mydEnd(c) > now), ...list.filter(c => mydEnd(c) <= now)].filter(c => !next || c.id !== next.id);
+  const left = list.filter(c => !mydOver(c, now) && c.at > now).length;
+  const title = mydDayName(day) + (!list.length ? '' : left && left < list.length ? `, ${left} of ${list.length} left` : `, ${mydMany(list.length, 'case')}`);
+  const on = s.alerts && MYD.server !== false && mydPush() === 'on';
+  mydBoundary(now);
+  return `${mydNotice()}${mydSign(now, false)}${mydStrip(list, now)}
+    <div class="myd-list"><div class="myd-head"><h2>${title}</h2>
+      <button type="button" class="myd-turn" onclick="mydTurn(-1)" aria-label="Day before">${mydIcon('left')}</button><button type="button" class="myd-turn" onclick="mydTurn(1)" aria-label="Next day">${mydIcon('right')}</button></div>
+      ${rows.length ? `<ul>${rows.map(c => mydRow(c, list, now)).join('')}</ul>` : `<p class="myd-none">${list.length ? 'No other cases' : 'No cases on this day'}</p>`}</div>
+    <div class="myd-bar"><button type="button" class="myd-send" onclick="mydOpenShot()">${mydIcon('camera')}<span>Send screenshot to<br>set up schedule</span></button>
+      <button type="button" class="myd-bell${on ? '' : ' is-off'}" onclick="mydOpenAlerts()" aria-label="${on ? `Alerts are on, ${s.lead} minutes before` : 'Alerts are off'}">${mydIcon(on ? 'bell' : 'belloff')}</button>
+      <button type="button" class="myd-plus" onclick="mydOpenCase()" aria-label="Add case">${mydIcon('plus')}</button></div>
+    <p class="myd-note">Your own reminders, on this phone only. Not the official HMH schedule.</p>`;
+}
+function renderMyDay(){
+  if(MYD.server === undefined) mydServer();
+  return `<div class="section-head"><h1>My Day</h1><span class="sub">${mydDate(Date.now())}</span></div><div class="myd" id="myd">${mydBody()}</div>`;
+}
+// Home: the next case, the end of a day, or (until it is used or closed) one line that says it exists.
+function mydHomeHtml(){
+  const s = mydState(), now = Date.now(), next = mydNext(s.cases, now);
+  mydBoundary(now);
+  if((next && next.at - now < 7 * 24 * MYD_HOUR) || mydOn(s.cases, mydDayOf(now)).some(c => mydDone(c, now))) return `<section class="home-sec myd myd-home" id="mydHome" aria-label="My Day">${mydSign(now, true)}</section>`;
+  if(!s.used && s.hideCard) return '<section id="mydHome" hidden></section>';
+  return `<section class="home-sec myd myd-home" id="mydHome" aria-label="My Day"><div class="myd-slim"><button type="button" class="myd-open" onclick="setCategory('myday')"><b>My Day</b><span>${s.used ? 'No cases yet today' : 'Today’s cases, with an alert before each one'}</span></button>${s.used ? '' : `<button type="button" class="myd-turn" onclick="mydHideCard()" aria-label="Hide this">${mydIcon('close')}</button>`}</div></section>`;
+}
+function mydHideCard(){ mydState().hideCard = true; mydKeep(); mydRefresh(); showToast('Hidden. My Day is under More.'); }
+
+// Drawn again in place: the page keeps its scroll, and the keyboard its spot.
+function mydRefresh(){
+  const el = document.getElementById('myd'), home = document.getElementById('mydHome');
+  if(el){
+    const at = [...el.querySelectorAll('button')].indexOf(document.activeElement);
+    el.innerHTML = mydBody();
+    if(at >= 0){ const b = el.querySelectorAll('button')[at]; if(b) b.focus({ preventScroll: true }); }
+  }
+  if(home) home.outerHTML = mydHomeHtml();
+}
+// The next moment the drawing changes by itself: the minute, or a case starting or ending.
+function mydBoundary(now){
+  MYD.next = Math.min(now + MYD_MIN - now % MYD_MIN, ...mydState().cases.flatMap(c => [c.at, mydEnd(c)]).filter(t => t > now));
+}
+// The countdown moves each second, and only while it is on screen.
+function mydTick(){
+  if(document.hidden || typeof activeCategory === 'undefined' || (activeCategory !== 'myday' && activeCategory !== 'home')) return;
+  const now = Date.now();
+  if(now >= MYD.next) return mydRefresh();
+  const el = document.querySelector('.myd-until');
+  if(el) el.textContent = mydCount(el.dataset.until - now);
+}
+setInterval(mydTick, 1000);
+
+function mydTurn(n){ MYD.view = mydAddDays(mydShown(Date.now()), n); mydRefresh(); }
+function mydChange(id, fn){ const s = mydState(); s.cases = s.cases.map(c => c.id === id ? Object.assign({}, c, fn(c)) : c); mydSave(); }
+function mydToggle(id){ mydChange(id, c => ({ done: mydToggled(c, Date.now()) })); }
+function mydExtend(id){ mydChange(id, c => ({ mins: Math.min(720, c.mins + 15) })); }
+
+/* ---------- The sheet (one, for a case, a screenshot and the alerts) ---------- */
+function mydSheet(kind, title, html){
+  const ov = document.getElementById('mydOverlay');
+  ov.dataset.kind = kind;
+  document.getElementById('mydSheetTitle').textContent = title;
+  document.getElementById('mydSheetBody').innerHTML = html;
+  if(!ov.classList.contains('show')){ ov.classList.add('show'); ov.querySelector('.modal').scrollTop = 0; document.getElementById('mydSheetTitle').focus({ preventScroll: true }); }
+}
+const mydSheetIs = kind => { const ov = document.getElementById('mydOverlay'); return ov.classList.contains('show') && ov.dataset.kind === kind; };
+function mydClose(){
+  document.getElementById('mydOverlay').classList.remove('show');
+  document.getElementById('mydSheetBody').innerHTML = '';   // nothing of a screenshot stays in the page
+  MYD.run++;
+  if(MYD.stop){ MYD.stop.abort(); MYD.stop = null; }
+}
+const mydStopText = text => { const p = document.getElementById('mydStop'); if(p){ p.textContent = text; if(text) p.scrollIntoView({ block: 'nearest' }); } };
+const mydChips = (items, on, run) => items.map(i => `<button type="button" class="myd-chip" aria-pressed="${i.value === on}" data-value="${escapeAttr(String(i.value))}" onclick="${run}">${escapeHtml(i.label)}</button>`).join('');
+
+/* ---- A case, by hand ---- */
+function mydOpenCase(id){
+  const s = mydState(), c = s.cases.find(x => x.id === id) || null, now = Date.now(), day = mydShown(now);
+  const nine = new Date(day).setHours(9, 0, 0, 0);
+  const free = Math.ceil(Math.max(nine, day === mydDayOf(now) ? now : 0, ...mydOn(s.cases, day).map(mydEnd)) / (15 * MYD_MIN)) * 15 * MYD_MIN;
+  const at = c ? c.at : mydDayOf(free) === day ? free : nine;
+  MYD.edit = c ? c.id : null; MYD.mins = c ? c.mins : 60;
+  mydSheet('case', c ? 'Edit case' : 'New case', `
+    <div class="myd-two"><div class="field"><label for="fMydDay">Day</label><input id="fMydDay" type="date" required value="${mydDateValue(at)}"></div>
+      <div class="field"><label for="fMydTime">Starts</label><input id="fMydTime" type="time" required value="${mydTimeValue(at)}"></div></div>
+    <div class="field"><label id="mydLenLabel">Length</label><div class="myd-chips" id="mydLengths" role="group" aria-labelledby="mydLenLabel"></div></div>
+    <div class="field"><label for="fMydUnit">Unit</label><input id="fMydUnit" type="text" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Phys Rehab" value="${escapeAttr(c ? c.unit : '')}"><div class="myd-chips is-row" id="mydUnits"></div></div>
+    <div class="field"><label for="fMydPlace">Where</label><input id="fMydPlace" type="text" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Building, floor or suite" value="${escapeAttr(c ? c.place : '')}"><div class="myd-chips is-row" id="mydPlaces"></div></div>
+    <p class="myd-stop" id="mydStop" role="alert"></p>
+    <div class="modal-actions">${c ? '<button type="button" class="btn btn-ghost myd-delete" onclick="mydRemove()">Delete</button>' : '<button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button>'}
+      <button type="button" class="btn btn-primary" id="mydSaveCase" onclick="mydSaveCase()">Save case</button></div>`);
+  mydDrawLengths();
+  const recent = f => [...new Set(s.cases.slice().reverse().map(x => x[f]).filter(Boolean))];
+  const common = ['Oncology', 'Palliative', 'Pediatrics', 'GI', 'Emergency', 'ICU', 'Cardiology', 'Surgery', 'Maternity', 'Phys Rehab', 'Clinic'];
+  const put = (box, items, field) => { document.getElementById(box).innerHTML = mydChips(items.map(v => ({ value: v, label: v })), document.getElementById(field).value, `mydPick(this,'${field}')`); };
+  put('mydUnits', [...new Set([...recent('unit'), ...common])].slice(0, 14), 'fMydUnit');
+  put('mydPlaces', recent('place').slice(0, 8), 'fMydPlace');
+}
+function mydDrawLengths(){
+  document.getElementById('mydLengths').innerHTML = mydChips([...new Set([...MYD_LENGTHS, MYD.mins])].sort((a, b) => a - b).map(m => ({ value: m, label: mydLen(m) })), MYD.mins, 'MYD.mins=+this.dataset.value;mydDrawLengths()');
+}
+function mydPick(b, field){
+  document.getElementById(field).value = b.dataset.value;
+  for(const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b);
+}
+async function mydSaveCase(){
+  const day = document.getElementById('fMydDay').value, time = document.getElementById('fMydTime').value, unit = document.getElementById('fMydUnit'), place = document.getElementById('fMydPlace');
+  mydStopText('');
+  if(!day || !time) return mydStopText('Pick a day and a start time.');
+  for(const [input, kind] of [[unit, 'unit'], [place, 'place']]){ const stop = await mydCheck(input, kind); if(stop) return mydStopText(stop); }
+  if(!mydSheetIs('case')) return;
+  const s = mydState(), old = s.cases.find(c => c.id === MYD.edit), at = mydFrom(day, time);
+  const item = Object.assign({}, old, { id: old ? old.id : mydId(), at, mins: MYD.mins, unit: unit.value, place: place.value, done: old && old.at === at ? old.done : null });
+  s.cases = [...s.cases.filter(c => c.id !== item.id), item];
+  MYD.view = mydDayOf(at);
+  mydClose(); mydSave();
+}
+function mydRemove(){
+  if(!confirm('Delete this case?')) return;
+  const s = mydState(); s.cases = s.cases.filter(c => c.id !== MYD.edit);
+  mydClose(); mydSave();
+}
+
+/* ---- Patient details stay out ----
+   Gives '' when the field may be saved (its text is tidied in place), or what to tell the person. */
+let mydGuard = null;
+async function mydCheck(input, kind){
+  try{ mydGuard = mydGuard || await import('../myday/guard.js'); }
+  catch(e){ return 'The check for patient details didn’t load, so nothing was saved. Try again with a connection.'; }
+  const g = mydGuard, text = input.value.trim().replace(/\s+/g, ' ');
+  if(g.hasId(text)){ input.value = ''; return 'Record numbers, birth dates and phone numbers can’t be saved here.'; }
+  if(g.hasRoom(text)) return 'Write it as a floor or suite, like Suite 202. Room and bed numbers can’t be saved.';
+  const odd = g.unknownWords(text, mydLearned());
+  if(!odd.length){ input.value = text; return ''; }
+  const shown = text.split(' ').filter(w => g.unknownWords(w, mydLearned()).some(u => odd.includes(u)));
+  if(await mydAsk((shown.length ? shown : odd).join(' ')) === 'place'){
+    const name = g.nameOfPlace(text), s = mydState();
+    if(name && !mydLearned(kind).includes(name)){ s.learned.push({ kind, name }); mydKeep(); }
+    input.value = text;
+    return '';
+  }
+  input.value = g.takeOut(text, odd);
+  return 'The name was taken out. Check the rest, then save.';
+}
+// Closed in any other way than the two buttons (Back, a tap outside), it counts as a name.
+function mydAsk(words){
+  const ov = document.getElementById('mydAskOverlay');
+  document.getElementById('mydAskTitle').textContent = `Is “${words}” a patient’s name?`;
+  ov.classList.add('show');
+  document.getElementById('mydAskName').focus({ preventScroll: true });
+  return new Promise(done => {
+    let answer = 'name';
+    MYD.answer = a => { answer = a; ov.classList.remove('show'); };
+    const watch = new MutationObserver(() => { if(!ov.classList.contains('show')){ watch.disconnect(); done(answer); } });
+    watch.observe(ov, { attributes: true, attributeFilter: ['class'] });
+  });
+}
+
+/* ---- A day from a screenshot ---- */
+function mydOpenShot(message){
+  MYD.run++;
+  mydSheet('shot', 'Set up schedule', `${message ? `<p class="myd-stop" role="alert">${escapeHtml(message)}</p>` : ''}
+    <p class="myd-soft">Your phone reads the picture by itself. It is never sent anywhere, and names and record numbers are left out.</p>
+    <button type="button" class="btn btn-primary myd-wide" onclick="document.getElementById('fMydShot').click()">Choose the screenshot</button>
+    <button type="button" class="btn btn-ghost myd-wide" onclick="mydPaste()">Paste a copied one</button>
+    <p class="myd-soft">To keep the picture out of your Photos: after the screenshot, tap it, then Done, then Copy and Delete. Then paste it here.</p>`);
+}
+async function mydPaste(){
+  try{
+    for(const item of await navigator.clipboard.read()){ const type = item.types.find(t => t.startsWith('image/')); if(type) return mydReadShot(await item.getType(type)); }
+    mydOpenShot('There is no picture to paste. Copy your screenshot first.');
+  }catch(e){ mydOpenShot('Nothing was pasted. Copy your screenshot, then tap Paste again.'); }
+}
+function mydShotPicked(e){ const file = e.target.files[0]; e.target.value = ''; if(file) mydReadShot(file); }
+async function mydReadShot(file){
+  if(MYD.stop) MYD.stop.abort();
+  const stop = MYD.stop = new AbortController();
+  const run = ++MYD.run, mine = () => run === MYD.run && mydSheetIs('shot');
+  mydSheet('shot', 'Set up schedule', '<p class="myd-soft" role="status">Reading your schedule on this phone. The first time takes a little longer.</p><progress class="myd-progress" max="1" aria-label="Reading"></progress>');
+  let scan, read;
+  try{ [scan, read] = await Promise.all([import('../myday/scan.js'), import('../myday/read.js')]); }
+  catch(e){ if(mine()) mydOpenShot('The reader didn’t load. Try again with a connection, or add the cases with +.'); return; }
+  try{
+    const words = await scan.wordsIn(file, p => { const bar = document.querySelector('.myd-progress'); if(bar && mine()) bar.value = p; }, stop.signal);
+    if(!mine()) return;
+    const now = Date.now(), found = read.readSchedule(words, { today: mydDayOf(now), fallback: mydShown(now), buildings: mydLearned('place'), units: mydLearned('unit') });
+    if(!found.cases.length) return mydOpenShot('No times found in that picture. Make sure the whole schedule shows, then try again.');
+    mydDrawHits(found);
+  }catch(e){ console.warn('my day: the picture was not read:', e && e.message); if(mine()) mydOpenShot('That picture couldn’t be read. Check your connection and try again, or add the cases with +.'); }
+}
+function mydDrawHits(found){
+  const lengths = h => [...new Set([...MYD_LENGTHS, h.mins])].sort((a, b) => a - b).map(m => `<option value="${m}"${m === h.mins ? ' selected' : ''}>${mydLen(m)}${m === h.mins && !h.sure ? '?' : ''}</option>`).join('');
+  mydSheet('shot', `${mydMany(found.cases.length, 'case')} found`, `
+    <p class="myd-safe">${mydIcon('check')}<span>Read on your phone.${found.dropped ? ' Names, record numbers and other words were left out.' : ''} Check each case before you save.</span></p>
+    ${found.cases.some(h => !h.sure) ? '<p class="myd-soft">A length with a ? was not in the picture, so it is set to 1 hour.</p>' : ''}
+    <div class="field"><label for="fMydShotDay">Day</label><input id="fMydShotDay" type="date" required value="${mydDateValue(found.day)}"></div>
+    ${found.cases.map((h, i) => `<fieldset class="myd-hit"><legend>Case ${i + 1}</legend>
+      <div class="myd-line"><input type="checkbox" checked aria-label="Add this case" onchange="mydCountHits()"><input type="time" required value="${mydTimeValue(h.at)}" aria-label="Starts"><select aria-label="Length">${lengths(h)}</select></div>
+      <div class="myd-line"><input type="text" name="unit" maxlength="40" value="${escapeAttr(h.unit)}" placeholder="Unit?" aria-label="Unit" autocomplete="off" autocapitalize="words"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}" placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
+      ${h.number ? '<p class="myd-soft">A number was left out, since it could be a patient’s room. If it’s a suite, add it as Suite 202.</p>' : ''}</fieldset>`).join('')}
+    <p class="myd-stop" id="mydStop" role="alert"></p>
+    <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button><button type="button" class="btn btn-primary" id="mydSaveShot" onclick="mydSaveShot()"></button></div>`);
+  document.getElementById('mydOverlay').querySelector('.modal').scrollTop = 0;
+  mydCountHits();
+}
+const mydPicked = () => [...document.querySelectorAll('.myd-hit')].filter(h => h.querySelector('[type=checkbox]').checked);
+function mydCountHits(){ const b = document.getElementById('mydSaveShot'), n = mydPicked().length; b.textContent = n ? `Save ${mydMany(n, 'case')}` : 'Save'; b.disabled = !n; }
+async function mydSaveShot(){
+  const rows = mydPicked(), date = document.getElementById('fMydShotDay').value;
+  mydStopText('');
+  if(!date || rows.some(r => !r.querySelector('[type=time]').value)) return mydStopText('Each case needs a day and a start time.');
+  for(const r of rows) for(const kind of ['unit', 'place']){
+    const input = r.querySelector(`[name=${kind}]`), stop = await mydCheck(input, kind);
+    if(stop){ mydStopText(stop); input.focus(); return; }
+  }
+  if(!mydSheetIs('shot')) return;
+  const day = mydFrom(date), s = mydState();
+  const fresh = rows.map(r => ({ at: mydFrom(date, r.querySelector('[type=time]').value), mins: +r.querySelector('select').value, unit: r.querySelector('[name=unit]').value, place: r.querySelector('[name=place]').value }));
+  s.cases = mydMerge(s.cases, fresh, day, Date.now());
+  MYD.view = day;
+  mydClose(); mydSave();
+  showToast(`${mydMany(fresh.length, 'case')} saved.`);
+}
+
+/* ---------- Alerts ----------
+   The phone asks the server to bring back a sealed message before each case
+   (api/my-day.js). What was asked for is kept in ih_myDayAlerts:
+     set:    { caseId: { sig, phone, at, label, sent } }  at: when the case starts
+     cancel: [{ label, at }]                              not cancelled yet
+     behind: the last change hasn't reached the server
+   The label is a long random name the phone makes and stores BEFORE it asks,
+   so an alert whose answer never came back can still be cancelled. Only who
+   knows a label can cancel it. */
+function mydAlerts(){ return mydRead(MYD_ALERTS_KEY, { set: {}, cancel: [], behind: false }); }
+async function mydServer(){
+  if(MYD.asking) return MYD.asking;
+  return MYD.asking = (async () => {
+    try{
+      const r = await fetch('./api/my-day', { cache: 'no-store' }), j = r.ok ? await r.json() : null;
+      if(j && typeof j.ready === 'boolean'){ const was = MYD.server; MYD.server = j.ready; if(was !== j.ready) mydRefresh(); }
+    }catch(e){ /* offline: asked again next time */ }
+    MYD.asking = null;
+    return MYD.server;
+  })();
+}
+async function mydPost(body){
+  await hubAuthReady;
+  const r = await fetch('./api/my-day', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, await hubAuthHeaders()), body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw Object.assign(new Error(j.error || r.status), { code: j.error });
+  return j;
+}
+/* The message, sealed to this phone's own push key (RFC 8291 over RFC 8188,
+   one record), so the servers that carry it can't read the unit or the place.
+   The same as encryptPayload in api/_webpush.js, padded to one size so that
+   its length says nothing either. */
+async function mydSeal(sub, message){
+  const te = new TextEncoder(), S = crypto.subtle, join = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for(const x of a){ out.set(x, i); i += x.length; } return out; };
+  const phone = pushKeyBytes(sub.keys.p256dh), auth = pushKeyBytes(sub.keys.auth), salt = crypto.getRandomValues(new Uint8Array(16));
+  const pair = await S.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const mine = new Uint8Array(await S.exportKey('raw', pair.publicKey));
+  const shared = await S.deriveBits({ name: 'ECDH', public: await S.importKey('raw', phone, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, pair.privateKey, 256);
+  const hkdf = async (key, salty, info, bits) => new Uint8Array(await S.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salty, info }, await S.importKey('raw', key, 'HKDF', false, ['deriveBits']), bits));
+  const ikm = await hkdf(shared, auth, join(te.encode('WebPush: info\0'), phone, mine), 256);
+  const key = await hkdf(ikm, salt, te.encode('Content-Encoding: aes128gcm\0'), 128), nonce = await hkdf(ikm, salt, te.encode('Content-Encoding: nonce\0'), 96);
+  const plain = te.encode(JSON.stringify(message)), padded = new Uint8Array(Math.max(400, plain.length + 1));
+  padded.set(plain); padded[plain.length] = 2;
+  const sealed = new Uint8Array(await S.encrypt({ name: 'AES-GCM', iv: nonce }, await S.importKey('raw', key, 'AES-GCM', false, ['encrypt']), padded));
+  const out = join(salt, new Uint8Array([0, 0, 16, 0, mine.length]), mine, sealed);
+  return btoa(String.fromCharCode(...out)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+// When to alert: the chosen minutes before, or for a case added later than that, the next shorter one that still fits.
+function mydAlertAt(c, lead, now){
+  const m = [lead, ...MYD_LEADS.slice().reverse().filter(x => x < lead)].find(x => c.at - x * MYD_MIN > now + 30000);
+  return m ? { at: c.at - m * MYD_MIN, lead: m } : null;
+}
+function mydMessage(c, lead){
+  return { title: `${mydClock(c.at)} ${c.unit || 'Case'}`, body: `${c.place ? c.place + ', ' : ''}${mydLen(c.mins)}. Starts in ${lead} min`, section: 'myday', tag: 'case-' + c.id };
+}
+// Brings the server in line with the list. One at a time; a change during one runs it again.
+async function mydSyncAlerts(asked){
+  if(MYD.busy){ MYD.again = true; return; }
+  const s = mydState(), kept = mydAlerts();
+  if(!s.cases.length && !Object.keys(kept.set).length && !kept.cancel.length) return;
+  MYD.busy = true;
+  // One tab at a time, where the browser can say so.
+  const alone = fn => navigator.locks ? navigator.locks.request('ih-my-day', fn) : fn();
+  try{
+    do{ MYD.again = false; await alone(mydSyncOnce); } while(MYD.again);
+    if(asked && !mydAlerts().behind) showToast('Alerts are up to date.');
+  }catch(e){
+    if(e && e.code === 'not_set_up') MYD.server = false;
+    else{ const a = mydAlerts(); a.behind = true; mydWrite(MYD_ALERTS_KEY, a); if(asked) showToast(navigator.onLine === false ? 'You’re offline. Alerts catch up once you’re connected.' : 'The alerts didn’t go through. Try again in a minute.'); }
+  }finally{ MYD.busy = false; mydRefresh(); if(mydSheetIs('alerts')) mydOpenAlerts(); }
+}
+async function mydSub(){
+  if(Notification.permission !== 'granted') return null;
+  let sub = PUSH.sub;
+  if(!sub){ const reg = await pushRegistration(); try{ sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null; }catch(e){} }
+  return sub ? (sub.toJSON ? sub.toJSON() : sub) : null;
+}
+async function mydSyncOnce(){
+  const sub = pushSupported() ? await mydSub() : null;
+  const s = mydState(), now = Date.now(), a = mydAlerts(), phone = sub ? await pushDocId(sub.endpoint) : '';
+  const want = new Map();
+  if(s.alerts) for(const c of s.cases) if(c.done !== true && c.at > now && c.at < now + MYD_AHEAD) want.set(c.id, JSON.stringify([c.at, c.mins, c.unit, c.place, s.lead]));
+  // With no subscription nothing can be set, and it may only be unread yet:
+  // note that there is a difference, and never cancel on a guess.
+  if(!sub && s.alerts){
+    const differs = [...want].some(([id, sig]) => !a.set[id] || a.set[id].sig !== sig) || Object.entries(a.set).some(([id, x]) => x.at > now && x.label && !want.has(id));
+    if(differs && !a.behind){ a.behind = true; mydWrite(MYD_ALERTS_KEY, a); }
+    return;
+  }
+  for(const [id, x] of Object.entries(a.set)){
+    // Kept: the same case, on this phone's address, and the server said yes (or it starts too soon for one).
+    if(want.get(id) === x.sig && x.phone === phone && (x.sent || !x.label)) continue;
+    if(x.label && x.at > now) a.cancel.push({ label: x.label, at: x.at });
+    delete a.set[id];
+  }
+  a.cancel = a.cancel.filter(x => x.at > now);
+  const items = [];
+  for(const [id, sig] of want){
+    if(a.set[id]) continue;
+    const c = s.cases.find(x => x.id === id), when = mydAlertAt(c, s.lead, now);
+    a.set[id] = { sig, phone, at: c.at };
+    if(!when) continue;                          // starts too soon for an alert
+    const label = mydId() + mydId();             // all the server ever gets to know a case by
+    a.set[id].label = label;
+    items.push({ label, at: when.at, until: c.at, sealed: await mydSeal(sub, mydMessage(c, when.lead)) });
+  }
+  a.behind = !!(a.cancel.length || items.length);
+  mydWrite(MYD_ALERTS_KEY, a);                   // before the calls: the next launch knows what was asked
+  if(!a.behind) return;
+  if(MYD.server !== true) await mydServer();
+  if(MYD.server === false) throw Object.assign(new Error('not set up'), { code: 'not_set_up' });
+  while(a.cancel.length){
+    const part = a.cancel.slice(0, 40).map(x => x.label);
+    await mydPost({ kind: 'cancel', labels: part });
+    a.cancel = a.cancel.filter(x => !part.includes(x.label)); mydWrite(MYD_ALERTS_KEY, a);
+  }
+  let failed = 0;
+  for(let i = 0; i < items.length; i += 40){
+    const r = await mydPost({ kind: 'set', endpoint: sub.endpoint, items: items.slice(i, i + 40) });
+    for(const x of Object.values(a.set)) if(r.set.includes(x.label)) x.sent = true;
+    failed += r.failed.length;
+    mydWrite(MYD_ALERTS_KEY, a);
+  }
+  a.behind = failed > 0; mydWrite(MYD_ALERTS_KEY, a);
+}
+// On launch (after this phone's push sign-up), when the signal is back, and when the Hub is opened again.
+function mydWake(){
+  if(MYD.server !== true && activeCategory === 'myday') mydServer();   // it may have been set up since
+  if(MYD.view !== null && MYD.view < mydDayOf(Date.now())) MYD.view = null; mydRefresh(); mydSyncAlerts();
+}
+window.addEventListener('online', () => { if(typeof hubAuthReady !== 'undefined') mydSyncAlerts(); });
+// Another tab changed the list.
+window.addEventListener('storage', e => { if(e.key === MYD_KEY && typeof hubAuthReady !== 'undefined') mydRefresh(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden && typeof hubAuthReady !== 'undefined') mydWake(); });
+
+function mydOpenAlerts(note){
+  const s = mydState(), st = mydPush();
+  if(MYD.server !== true) mydServer().then(r => { if(r !== undefined && mydSheetIs('alerts') && r !== MYD.drawn) mydOpenAlerts(); });
+  MYD.drawn = MYD.server;
+  const leads = `<div class="field"><label id="mydLeadLabel">Before each case</label><div class="myd-chips" role="group" aria-labelledby="mydLeadLabel">${mydChips(MYD_LEADS.map(m => ({ value: m, label: `${m} min` })), s.lead, 'mydSetLead(+this.dataset.value)')}</div></div>`;
+  const p = text => `<p class="myd-soft">${text}</p>`;
+  let body;
+  if(MYD.server === false || st === 'server') body = p('Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
+  else if(st === 'install') body = p('iPhone only lets the Hub send alerts once it’s on your Home Screen.') + '<ol class="myd-steps"><li>In Safari, tap Share</li><li>Tap Add to Home Screen, then Add</li><li>Open the Hub from your Home Screen, then My Day, and tap the bell</li></ol>';
+  else if(st === 'unsupported') body = p('This browser can’t show alerts with the Hub closed. Try Chrome, Edge or Safari, or the Home Screen app.');
+  else if(st === 'blocked') body = p(pushIsIos() ? 'The Hub’s notifications are blocked. In iPhone Settings, open Notifications, then Interpreter Hub, and turn on Allow Notifications.' : 'The Hub’s notifications are blocked in this browser’s site settings. Allow them there.');
+  else if(st === 'off') body = p('You’ll get an alert on your Lock Screen before each case. This turns on the Hub’s notifications for this phone, so Team Chat and training come too. You can switch those off under More, Notifications.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydTurnOn()">Turn on alerts</button>';
+  else if(!s.alerts) body = p('Alerts for your cases are off on this phone.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydSetAlerts(true)">Turn on alerts</button>';
+  else body = p('You’ll get an alert on your Lock Screen before each case, with the Hub closed.') + leads + '<button type="button" class="btn btn-primary myd-wide" id="mydTestBtn" onclick="mydTest()">Send a test alert</button><button type="button" class="btn btn-ghost myd-wide" onclick="mydSetAlerts(false)">Turn off alerts for my cases</button>';
+  mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}<button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
+}
+function mydSetLead(m){ mydState().lead = m; mydSave(); mydOpenAlerts(); }
+function mydSetAlerts(on){ mydState().alerts = on; mydSave(); mydOpenAlerts(); }
+async function mydTurnOn(){ mydState().alerts = true; await pushTurnOn(); mydSave(); if(mydSheetIs('alerts')) mydOpenAlerts(); }
+// The whole way: sealed here, held by the timer, sent back to this phone.
+async function mydTest(){
+  const b = document.getElementById('mydTestBtn'); if(b) b.disabled = true;
+  let note = 'The test didn’t go out. Try again in a minute.';
+  try{
+    const sub = PUSH.sub.toJSON ? PUSH.sub.toJSON() : PUSH.sub, at = Date.now() + 15000;
+    const r = await mydPost({ kind: 'set', endpoint: sub.endpoint, items: [{ label: mydId() + mydId(), at, until: at + 5 * MYD_MIN, sealed: await mydSeal(sub, { title: 'My Day test', body: 'This is how your alerts will look.', section: 'myday', tag: 'case-test' }) }] });
+    if(r.set.length) note = 'Sent. Lock your phone now: it arrives in about 15 seconds.';
+  }catch(e){ if(navigator.onLine === false) note = 'You’re offline. Try again with a connection.'; }
+  if(mydSheetIs('alerts')) mydOpenAlerts(note);
+}
+function mydErase(){
+  if(!confirm('Delete all your cases from this phone and cancel their alerts?')) return;
+  const s = mydState(); s.cases = []; s.learned = []; MYD.view = null;
+  mydClose(); mydSave();
+  showToast('Your cases were deleted.');
+}

@@ -1,0 +1,73 @@
+// My Day's privacy check and its schedule reader (myday/guard.js, myday/read.js;
+// docs/features/my-day.md). No browser. Every name and number here is made up.
+process.env.TZ = 'America/New_York';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+import fs from 'node:fs';
+const ROOT = process.argv[2] || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+// The app has no package.json, so its browser modules are read as text.
+const load = async f => fs.readFileSync(path.join(ROOT, 'myday', f), 'utf8');
+const url = s => 'data:text/javascript;base64,' + Buffer.from(s).toString('base64');
+const guardUrl = url(await load('guard.js'));
+const { hasId, hasRoom, mend, nameOfPlace, placeOf, takeOut, unknownWords, wordsOf } = await import(guardUrl);
+const { dayIn, readSchedule } = await import(url((await load('read.js')).replace('"./guard.js"', JSON.stringify(guardUrl))));
+let fails = 0; const ok = (c, m, d) => { console.log((c ? '  PASS ' : '  FAIL ') + m + (!c && d !== undefined ? ' ' + JSON.stringify(d).slice(0, 600) : '')); if (!c) fails++; };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, a);
+
+console.log('== Typed names are asked about, units and places are not');
+const fine = ['Phys Rehab', 'Don Imus Fl 3', 'Med Plaza Suite 200', '1st floor', 'Sanzari Suite 202', 'West 4B', '4 West', 'Building B', 'Labor and Delivery', 'L&D', 'X-Ray', 'Women’s Health', 'John Theurer Fl 4', ''];
+eq(fine.filter(s => unknownWords(s).length), [], 'units, buildings and floors pass');
+eq(unknownWords('Maria Delgado'), ['maria', 'delgado'], 'a first and a last name');
+eq(unknownWords('Clinic, Mr. Ortega'), ['mr', 'ortega'], 'a name after a unit');
+eq(unknownWords('José Núñez'), ['josé', 'núñez'], 'a name with accents');
+eq(unknownWords('John'), ['john'], 'John alone, though John Theurer is a building');
+ok(unknownWords('J. S.').length > 0 && unknownWords('GI, K').length > 0, 'initials');
+eq(nameOfPlace('Hill Tower Fl 3'), 'Hill Tower', 'a building is learned without its floor');
+ok(!unknownWords('Hill Tower Fl 5', ['Hill Tower']).length && unknownWords('Hill', ['Hill Tower']).length === 1, 'and then known, only as a whole');
+
+ok(['Ed Ray Hall', 'Ray West', 'Baby West', 'April West', 'West', 'Clinic, Ray'].every(s => unknownWords(s).length), 'a name made of words that are also places or units');
+eq(['ED', 'X-Ray', 'Mother Baby', 'Heart and Vascular', 'West Wing', 'North Tower'].filter(s => unknownWords(s).length), [], 'and those units and places still pass');
+eq(takeOut('Clinic Maria West 5', unknownWords('Clinic Maria West 5')), 'Clinic West 5', 'taking the name out leaves the place');
+
+console.log('== Never allowed, with no way round');
+const ids = ['30481726', 'MRN', 'mrn: 88', '3/14/1987', 'Date of Birth', 'DOB', 'MRN1234', 'mrn88', '304 81 726', 'A1234567', '555-201-4433', '201 555 0143'];
+eq(ids.filter(s => !hasId(s)), [], 'record numbers, birth dates, phone numbers');
+const rooms = ['Room 412', 'Rm 4', 'room 12B', 'Bed 2', 'Bed A', 'Tower 4402', 'Sanzari 202', '412', 'ICU 1204', 'Pavilion 512',
+  '5 West 12', '4 Main 12', 'West 5 12', 'ICU 12', 'Fl 4402', 'Fl 3 12', 'Rm402', 'Bed12', 'W4402', 'T402', '5PE12', 'Room B12', 'Sanzari 3B14', '12 Bed'];
+eq(rooms.filter(s => !hasRoom(s)), [], 'room and bed numbers, and a bare number that could be one');
+eq(fine.concat('5 West', 'West 5', 'Tower 2', 'Fl3', 'Ste202', 'Bldg 2 Fl 3', 'Emergency Room', 'Operating Room', 'Recovery Room').filter(s => hasId(s) || hasRoom(s)), [], 'floors, suites and unit names are not stopped');
+
+console.log('== Reading letters that are a little wrong');
+eq(['audiology', 'cardiology', 'neurology', 'urology', 'nephrology', 'radiology', 'oncology'].filter(w => mend([w])[0] !== w), [], 'one unit never turns into another');
+eq(mend(['pediatrlcs']), ['pediatrics'], 'one wrong letter is mended');
+eq(placeOf(wordsOf('Garcia Don Imus Floor 3 Maria')), 'Don Imus Fl 3', 'a place is built from known pieces alone');
+eq([placeOf(wordsOf('April West')), placeOf(wordsOf('West 5')), placeOf(wordsOf('4 West')), placeOf(wordsOf('1:30 West')), placeOf(wordsOf('Sanzari 202'))], ['', 'West 5', '4 West', '', 'Sanzari'], 'West as a name, a unit, beside a time; a bare number is left out');
+
+// Text on a page: each entry is [column, line, text]; a letter is 10 wide and 20 tall.
+const today = new Date(2026, 11, 15).getTime();
+const page = entries => entries.flatMap(([x, y, text]) => { let at = x * 10; return text.split(' ').map(w => { const b = { text: w, x0: at, x1: at + w.length * 10, y0: y * 10, y1: y * 10 + 20 }; at = b.x1 + 8; return b; }); });
+const read = (entries, more) => readSchedule(page(entries), { today, ...more });
+const brief = r => r.cases.map(c => [new Date(c.at).toTimeString().slice(0, 5), c.mins, c.unit, c.place]);
+const rows = [['9:00 AM', 'Delgado, Maria', '30481726', 'Audiology', 'Don Imus Floor 1'], ['10:30 AM', 'West, April', '8827341', 'Urology', 'Suite 200'], ['1:00 PM', 'Ortega Kevin', '55120934', 'Purple Team', 'Hill Tower 5']];
+const want = [['09:00', 60, 'Audiology', 'Don Imus Fl 1'], ['10:30', 60, 'Urology', 'Suite 200'], ['13:00', 60, '', '']];
+const clean = (r, m) => { const said = JSON.stringify(r).toLowerCase(); eq(['delgado', 'maria', 'april', 'ortega', 'kevin', '30481726', '8827341', '55120934', 'purple'].filter(b => said.includes(b)), [], m); };
+
+console.log('== A schedule, from the words in a picture');
+{
+  const r = read([[0, 0, 'Wednesday, December 16, 2026'], ...rows.flatMap(([t, n, k, u, p], i) => [[0, 6 + i * 8, t], [14, 6 + i * 8, n], [14, 9 + i * 8, k], [40, 6 + i * 8, u], [60, 6 + i * 8, p]])]);
+  eq(brief(r), want, 'a table'); ok(r.day === new Date(2026, 11, 16).getTime() && r.dropped > 0, 'its day, and that words were left out'); clean(r, 'no name or number comes out of it');
+  const c = read(rows.flatMap(([t, n, k, u, p], i) => [[0, i * 18, `${n} ${k}`], [0, 3 + i * 18, t], [0, 6 + i * 18, u], [0, 9 + i * 18, p]]));
+  eq(brief(c), want, 'cards, the time under the patient'); clean(c, 'no name or number comes out of them');
+  eq(brief(read([[0, 0, '9:00 AM -'], [0, 3, '10:30 AM'], [20, 0, 'Clinic'], [0, 12, '2:00 PM'], [20, 12, 'Oncology 45 min']])), [['09:00', 90, 'Clinic', ''], ['14:00', 45, 'Oncology', '']], 'start over end, and a length');
+  eq(brief(read([[0, 0, '11:00 - 12:30 PM Surgery']])), [['11:00', 90, 'Surgery', '']], 'a range over noon');
+  eq(read([[0, 0, '1:00 PM'], [20, 0, 'Hill Tower Fl 5']], { buildings: ['Hill Tower'] }).cases[0].place, 'Hill Tower Fl 5', 'a building the person taught the Hub');
+  const n = read([[0, 0, '1:00 PM'], [20, 0, 'Sanzari 202'], [0, 12, '3:00 PM'], [20, 12, 'Sanzari Suite 202']]).cases;
+  eq(n.map(x => [x.place, x.number]), [['Sanzari', true], ['Sanzari Suite 202', false]], 'a bare number is left out, and said');
+  eq([dayIn('DOB 12/16/1990', today), dayIn('Wed, Dec 16   DOB 12/18/1990', today), dayIn('Jan 2', today)], [null, new Date(2026, 11, 16).getTime(), new Date(2027, 0, 2).getTime()], 'a birth date is never taken for the day');
+  eq(brief(read([[0, 0, '06:30 - 07:30 Surgery'], [0, 12, '14:00 - 15:00 Oncology']])), [['06:30', 60, 'Surgery', ''], ['14:00', 60, 'Oncology', '']], 'a 24-hour clock keeps its mornings');
+  eq(brief(read([[0, 0, '2:00 - 3:00 Oncology']]))[0][0], '14:00', 'and 2:00 with nothing beside it is the afternoon');
+  eq([['9:00 AM Ed Ramirez Oncology', 'Oncology'], ['9:00 AM ED RAMIREZ ONCOLOGY', 'Oncology'], ['9:00 AM phone or video Pediatrics', 'Pediatrics'], ['9:00 AM ED', 'Emergency']].filter(([t, u]) => read([[0, 0, t]]).cases[0].unit !== u), [], 'Ed the name and or the word are not units; ED alone is');
+  eq(read([[0, 0, '1:00 PM'], [20, 0, '5 West 12']]).cases[0].place, '5 West', 'a bed after a unit is left out');
+  eq(read([[0, 0, 'Hello Maria']]).cases, [], 'no times, no cases');
+}
+console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);
