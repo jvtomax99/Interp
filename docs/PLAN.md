@@ -241,8 +241,8 @@ with buttons.
 
 ## Waiting on Jose (nothing to build until he does)
 
-- **My Day's alerts (2026-12-15, `docs/features/my-day.md`):** a free
-  Upstash account, then `QSTASH_TOKEN` in Vercel's settings. Until then the
+- **My Day's alerts (2026-12-15, `docs/features/my-day.md`):** two
+  switches in the Google console (the note, "Setting it up"). Until then the
   list works and says alerts aren't set up yet. Then one test alert on his
   locked iPhone, and one screenshot of his real schedule's layout (neither
   tried yet).

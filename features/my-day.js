@@ -14,7 +14,7 @@ const MYD_MIN = 60000, MYD_HOUR = 60 * MYD_MIN;
 const MYD_KEY = 'ih_myDay', MYD_ALERTS_KEY = 'ih_myDayAlerts';
 const MYD_LENGTHS = [15, 30, 45, 60, 90, 120], MYD_LEADS = [5, 10, 15, 30];
 const MYD_KEEP = 14 * 24 * MYD_HOUR;              // older cases are dropped
-const MYD_AHEAD = 6.9 * 24 * MYD_HOUR;            // how far ahead the server takes an alert (api/my-day.js)
+const MYD_AHEAD = 29 * 24 * MYD_HOUR;             // how far ahead the server takes an alert (api/my-day.js)
 const MYD = { s: null, view: null, edit: null, mins: 60, run: 0, server: undefined, synced: false, busy: false, again: false, next: 0 };
 
 /* ---------- What is kept on this phone ---------- */
@@ -415,7 +415,7 @@ async function mydServer(){
   return MYD.asking = (async () => {
     try{
       const r = await fetch('./api/my-day', { cache: 'no-store' }), j = r.ok ? await r.json() : null;
-      if(j && typeof j.ready === 'boolean'){ const was = MYD.server; MYD.server = j.ready; if(was !== j.ready) mydRefresh(); }
+      if(j && typeof j.ready === 'boolean'){ const was = MYD.server; MYD.server = j.ready; MYD.step = j.step || ''; if(was !== j.ready) mydRefresh(); }
     }catch(e){ /* offline: asked again next time */ }
     MYD.asking = null;
     return MYD.server;
@@ -535,6 +535,13 @@ window.addEventListener('online', () => { if(typeof hubAuthReady !== 'undefined'
 window.addEventListener('storage', e => { if(e.key === MYD_KEY && typeof hubAuthReady !== 'undefined') mydRefresh(); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden && typeof hubAuthReady !== 'undefined') mydWake(); });
 
+// What the owner still has to do, by what the server found missing (api/_timer.js).
+const MYD_STEPS = {
+  api: 'Step 1 of 2 is left: in the Google console, turn on the Cloud Tasks API. Then close this and tap the bell again. It can take a few minutes.',
+  role: 'Step 1 is done. Step 2 of 2: in the Google console, under IAM, give the Hub’s service account the role Cloud Tasks Admin. Then close this and tap the bell again. It can take a few minutes.',
+  login: 'The Hub’s server has no Google service account key (FIREBASE_SERVICE_ACCOUNT in Vercel), so it can’t use the timer.',
+  push: 'The Hub’s server is missing its notification keys (VAPID in Vercel).'
+};
 function mydOpenAlerts(note){
   const s = mydState(), st = mydPush();
   if(MYD.server !== true) mydServer().then(r => { if(r !== undefined && mydSheetIs('alerts') && r !== MYD.drawn) mydOpenAlerts(); });
@@ -542,7 +549,7 @@ function mydOpenAlerts(note){
   const leads = `<div class="field"><label id="mydLeadLabel">Before each case</label><div class="myd-chips" role="group" aria-labelledby="mydLeadLabel">${mydChips(MYD_LEADS.map(m => ({ value: m, label: `${m} min` })), s.lead, 'mydSetLead(+this.dataset.value)')}</div></div>`;
   const p = text => `<p class="myd-soft">${text}</p>`;
   let body;
-  if(MYD.server === false || st === 'server') body = p('Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
+  if(MYD.server === false || st === 'server') body = p(isHubOwner() && MYD_STEPS[MYD.step] || 'Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
   else if(st === 'install') body = p('iPhone only lets the Hub send alerts once it’s on your Home Screen.') + '<ol class="myd-steps"><li>In Safari, tap Share</li><li>Tap Add to Home Screen, then Add</li><li>Open the Hub from your Home Screen, then My Day, and tap the bell</li></ol>';
   else if(st === 'unsupported') body = p('This browser can’t show alerts with the Hub closed. Try Chrome, Edge or Safari, or the Home Screen app.');
   else if(st === 'blocked') body = p(pushIsIos() ? 'The Hub’s notifications are blocked. In iPhone Settings, open Notifications, then Interpreter Hub, and turn on Allow Notifications.' : 'The Hub’s notifications are blocked in this browser’s site settings. Allow them there.');

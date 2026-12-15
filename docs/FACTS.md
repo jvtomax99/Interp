@@ -918,11 +918,15 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
 ## My Day (2026-12-15)
 
 - Vercel's free plan runs a timed job once a day, so alerts at a set minute
-  come from QStash (free: 1,000 messages a day, held up to 7 days; its docs,
-  read 2026-12-15). `DELETE /v2/messages` with **no filter cancels every
-  message it holds**: `api/my-day.js` refuses an empty list before calling.
-- A label (`Upstash-Label`) can cancel a message, so the phone makes it and
-  stores it first; an id from the answer is lost when the phone sleeps.
+  come from Google Cloud Tasks, in the Firebase project (already on Blaze, so
+  no new account): a million operations a month free, 30 days ahead at most
+  (its docs, read 2026-12-15). Check what the Hub already has before
+  proposing a new service.
+- The phone makes a task's name and stores it first, so it can cancel even
+  when the answer is lost while the phone sleeps. Google answers 409 to a name
+  it has, or had within 24 hours: never reuse one.
+- `serviceToken(env, fetch, scope)` gives a token for one Google service; the
+  default is Firestore.
 - `push-subs` is readable by the whole team, endpoints and keys included, so
   any endpoint that sends to an address the caller names has to check that it
   is the caller's own.

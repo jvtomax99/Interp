@@ -26,7 +26,7 @@ const SUITES = [
   ['link-check.mjs',      'Check link, the server (no browser, no real internet): opens, moved, not found, couldn\'t tell; private addresses refused, also through a redirect; team only, counted in the daily ceiling'],
   ['push.mjs',            'Notifications (no browser): sealed and signed pushes, who hears about a chat message, owner sends, gone phones'],
   ['my-day-privacy.mjs',  'My Day, the privacy check and the schedule reader (no browser): names asked about, record numbers and rooms refused, only known units and places come out'],
-  ['my-day-server.mjs',   'My Day, the alerts\' server half (no browser): sealed on the phone, held, sent at its time, only to your own phone, cancelled only by its label, a locked Hub'],
+  ['my-day-server.mjs',   'My Day, the alerts\' server half (no browser): sealed on the phone, held by Google Cloud Tasks, sent at its time, which set-up step is missing, only to your own phone, cancelled only by its label, a locked Hub'],
   ['more-sheet.cjs',      'More, grouped: Study, Doctors, Reference, You; no tabs or domain list; every tool placed; numbers that need you; the settings sheet'],
   ['notifications-screen.cjs', 'More → Notifications: install first on iPhone, off/blocked/on, switches, owners\' Send to the team, ?open= from a notification'],
   ['api-helper.mjs',      'Claude helper (no browser): Term lookup end to end, the retry without a schema, refusals, the routine backup'],

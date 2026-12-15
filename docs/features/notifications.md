@@ -10,7 +10,7 @@ address by itself (`pushRenewIfTaken`, 2026-12-15): the rules tie its old line
 to the sign-in it had before. Found in the code, not reported; tried only with
 a stand-in browser address.
 
-My Day's alerts before a case go through `api/my-day.js` and QStash, sealed on
+My Day's alerts before a case go through `api/my-day.js` and Google Cloud Tasks, sealed on
 the phone: `my-day.md`.
 
 ## Why they weren't arriving

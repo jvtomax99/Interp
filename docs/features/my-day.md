@@ -53,7 +53,7 @@ He OK'd both on 2026-12-15, handled this way:
 - **The list lives on that phone only** (`ih_myDay`). Never in Firestore, never
   in `account-sync`, never sent with a question to Dr. Smiley.
 - **Alerts are sealed on the phone.** The phone encrypts each notification to
-  its own push key, so Vercel and QStash carry the time but cannot read the
+  its own push key, so Vercel and Google carry the time but cannot read the
   unit or the place.
 
 ## How the alerts work
@@ -62,21 +62,35 @@ He OK'd both on 2026-12-15, handled this way:
    `api/_webpush.js`) and posts it with the time to `api/my-day.js`.
 2. `api/my-day.js` (members only, to the member's own phone only, 120 alerts a
    day) signs the sealed message with a key made from
-   `VAPID_PRIVATE_KEY` and hands it to **QStash** (Upstash), to bring back at
-   that time. Vercel's free plan runs a timed job once a day, which can't do
-   this.
-3. QStash posts it back. Our own signature must match and the time must be
+   `VAPID_PRIVATE_KEY` and hands it to **Google Cloud Tasks** (`api/_timer.js`), in the
+   Hub's own Firebase project, to bring back at that time. Vercel's free plan
+   runs a timed job once a day, which can't do this.
+3. Google posts it back. Our own signature must match and the time must be
    right, or it is refused. Then it goes out with the Hub's usual push keys.
 4. The phone names each alert with a long random label and stores it before it
    asks (`ih_myDayAlerts`), so a moved, deleted or checked-off case is
    cancelled even if the answer got lost, and nobody else can cancel it.
 
-QStash's free plan holds a message for 7 days at most, so later cases get
-their alert the next time the Hub is opened within that week.
+Google holds a task for 30 days at most, so later cases get their alert the
+next time the Hub is opened closer to the day. The first million operations a
+month are free; 41 phones with 7 cases every day would use about 26,000.
 
-**Setting it up (once, Jose):** an Upstash account, then `QSTASH_TOKEN` (and
-`QSTASH_URL`, if its page shows one other than `https://qstash.upstash.io`) in
-Vercel's settings. Until then My Day works and says alerts aren't set up yet.
+Version 1 went live with QStash (Upstash) as the timer, never switched on. Jose
+asked the same day for a way without another service, and picked this one
+(2026-12-15). Vercel Queues was looked at too: in beta, and no clear way to
+cancel one message.
+
+**Setting it up (once, Jose), in the Google console, project
+`language-specialist`:**
+
+1. Turn on the **Cloud Tasks API**.
+2. IAM: give the Hub's service account (the row with the role Cloud Datastore
+   User) the role **Cloud Tasks Admin**.
+
+No new key: the server signs in with `FIREBASE_SERVICE_ACCOUNT`, asking only
+for Cloud Tasks. The queue (`hub-my-day`, us-central1) makes itself. Until
+both are done My Day works and says alerts aren't set up yet, and an owner's
+bell says which of the two is missing.
 
 ## Others we looked at (2026-12-15)
 
