@@ -7228,6 +7228,38 @@ html[data-theme="dark"] .ta-switch.is-calm[aria-checked="true"]{ background:var(
   .smiley-rider .ask-face{ transition:none; }
 }
 
+/* ---------- Documents (features/documents.js) ----------
+   Blank hospital forms, a card each: page 1 as a portrait thumbnail, the
+   title, language and page count. The card is the .card system (lift,
+   press glow from LIFTS); the owner's Remove sits under it as a quiet row.
+   Pages open in the photo viewer. docs/features/documents.md. */
+.dcm-intro{ margin:0 0 var(--sp-4); font-size:var(--fs-sub); line-height:1.5; letter-spacing:var(--tr-body); color:var(--ink-soft); }
+.dcm-grid{ display:grid; gap:var(--sp-3); grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); }
+.card.dcm-card{ padding:0; display:flex; flex-direction:column; }
+.dcm-open{ display:flex; align-items:center; gap:var(--sp-3); width:100%; min-height:96px; padding:var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-3);
+  border:0; background:none; font:inherit; color:var(--ink); text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.dcm-open:focus-visible{ outline:2px solid var(--accent-2); outline-offset:-2px; border-radius:var(--r-md); }
+.dcm-thumb{ flex:none; width:58px; aspect-ratio:8.5 / 11; border-radius:var(--r-xs); overflow:hidden; background:var(--bg-hi);
+  box-shadow:inset 0 0 0 1px var(--line), 0 2px 6px -2px rgba(21,28,44,.18); }
+.dcm-thumb img{ display:block; width:100%; height:100%; object-fit:cover; object-position:top; }
+.dcm-text{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.dcm-text b{ font-size:var(--fs-head); font-weight:650; letter-spacing:var(--tr-head); line-height:1.3; overflow-wrap:anywhere; }
+.dcm-text small{ font-size:var(--fs-foot); letter-spacing:var(--tr-sm); color:var(--ink-soft); }
+.dcm-chev{ flex:none; font-size:var(--fs-t2); line-height:1; color:var(--ink-faint); }
+.dcm-remove{ align-self:stretch; min-height:44px; padding:0 var(--sp-4); border:0; border-top:1px solid var(--line-soft); background:none;
+  font:inherit; font-size:var(--fs-foot); font-weight:550; letter-spacing:var(--tr-sm); color:var(--danger); text-align:left; cursor:pointer; }
+.dcm-remove:active, .dcm-remove.is-pressed{ background:var(--danger-soft); }
+.dcm-remove:focus-visible{ outline:2px solid var(--accent-2); outline-offset:-2px; }
+.dcm-retry{ margin-top:var(--sp-3); }
+/* The owner's add sheet. */
+.dcm-file-name{ min-width:0; font-size:var(--fs-foot); letter-spacing:var(--tr-sm); color:var(--ink-soft); overflow-wrap:anywhere; }
+.dcm-blank{ display:flex; align-items:flex-start; gap:var(--sp-2); margin:var(--sp-1) 0 var(--sp-2); cursor:pointer;
+  font-size:var(--fs-sub); line-height:1.45; letter-spacing:var(--tr-body); color:var(--ink); }
+.dcm-blank input{ flex:none; width:22px; height:22px; margin:1px 0 0; accent-color:var(--navy); }
+.dcm-progress{ min-height:1.4em; margin:0 0 var(--sp-2); font-size:var(--fs-foot); letter-spacing:var(--tr-sm); color:var(--ink-soft); }
+.dcm-progress.is-error{ color:var(--danger); }
+.dcm-sheet .btn:disabled{ opacity:.55; cursor:default; }
+
 /* ==========================================================================
    Visual refinement (iOS-inspired pass)
    One type scale, one spacing scale, three icon sizes, and the same press /

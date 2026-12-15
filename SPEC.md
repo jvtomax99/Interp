@@ -154,6 +154,14 @@ planned).
 **3D Body.** Human Atlas in a walled-off frame, 30 bilingual cards.
 - Done when: a user taps a body part and reads its card in both languages.
 
+**Documents.** A reference library of blank hospital forms, read page by
+page in the photo viewer (zoom, swipe). Only the owner adds (a PDF or
+photos, ticked as blank) or removes one. First one: HMH's Spanish advance
+directive. `docs/features/documents.md`.
+- Done when: a teammate's phone opens More, Documents, taps the advance
+  directive and reads all 6 pages with pinch zoom inside the app; only the
+  owner sees Add and Remove; a stranger's phone gets nothing.
+
 **User Guide and Code of Ethics.** Questions in plain words, search,
 Show me, New lately, the 1-minute video; the Code of Ethics for reference.
 - Done when: every visible feature has an answer a user can find by
@@ -214,6 +222,10 @@ From `docs/PLAN.md` "Later" (each waits on its trigger) and open ideas:
 - Opening extras offered, not picked; tool banner extras in
   `docs/features/tool-banners.md`.
 - Dichos: teammates add the dichos they hear on the floor (needs Firestore).
+- Documents: an offline copy of a form; typed text and search inside it;
+  the English version side by side for sight translation practice; Home's
+  search finding a form by title; teammates suggesting a form for the
+  owner to approve.
 - TO FILL: Jose's own saved ideas.
 
 ## Phases

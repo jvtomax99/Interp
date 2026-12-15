@@ -36,7 +36,7 @@ const PAGE_WAIT = 1000;
 // Pages that opened from the saved copy (their client ids), so their code
 // comes from the same saved version, never newer code under an older page.
 const fromSaved = new Set();
-const CACHE_VERSION = 'interpreter-hub-v409-b1202.1454';
+const CACHE_VERSION = 'interpreter-hub-v410-b1210.2012';
 const PRECACHE = [
   './',
   './index.html',
@@ -96,6 +96,7 @@ const PRECACHE = [
   './features/account-sync.js',
   './features/photo-adjust.js',
   './features/link-check.js',
+  './features/documents.js',
   './home-polish.css',
   './home-polish.js',
   // Icon artwork, pre-cut (see pin-icons.js). About 0.9 MB in all; the

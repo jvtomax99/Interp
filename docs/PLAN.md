@@ -241,6 +241,11 @@ with buttons.
 
 ## Waiting on Jose (nothing to build until he does)
 
+- **Documents (2026-12-10, `docs/features/documents.md`):** after its
+  pull request is merged, paste `firestore.rules` into the Firebase console
+  (the new `hub-documents` line; until then the screen stays empty), then
+  add the advance directive from his iPhone with + Add document. That first
+  add is also the only test of the PDF step in Safari.
 - **Three open questions, carried from the 2026-12-01 handoff:** (1) ask
   the team before saves step 3: a chat message deleted with no signal is
   hidden on that phone, but teammates still see it until the phone
@@ -336,6 +341,10 @@ the page, or something on top of it like Dr. Smiley's lean or the tab bar.
 The S-steps and their numbers are in `docs/PLAN-done.md`.
 
 ## Later (only when the trigger happens)
+
+- **Documents extras** (`docs/features/documents.md`, "does not do"):
+  offline copy, typed text and search inside a form, English side by side,
+  Home's search, teammates suggesting a form. Trigger: Jose asks.
 
 - **Classes, two cache leftovers** (review of step 2, 2026-12-01). Slide
   pictures carry no hash in their names, so after a deck is re-exported the

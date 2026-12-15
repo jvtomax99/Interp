@@ -136,6 +136,20 @@ await t('delete the domain list as a teammate', () => db('m1').doc('terminology-
 await t('team points go up (smiley, merge)', () => db('m1').doc('terminology-meta/smiley').set({ points: 5, names: { ana: 'Ana' } }, { merge: true }), true);
 await t('a place is saved (places, merge)', () => db('m1').doc('terminology-meta/places').set({ places: { p1: { name: 'Cath lab' } } }, { merge: true }), true);
 
+console.log('== Documents (hub-documents): the owner adds and removes, the team reads');
+const docRec = (uid, extra = {}) => ({ title: 'Advance directive', lang: 'es', pages: [{ url: 'https://x/p01.jpg', path: 'attachments/documents/d1/p01.jpg', w: 1600, h: 2070 }], addedAt: now, uid, ...extra });
+await t('the owner adds a document', () => db('owner').doc('hub-documents/d1').set(docRec('owner')), true);
+await t('a teammate reads the documents', () => db('m1').collection('hub-documents').get(), true);
+await t('a teammate adds a document', () => db('m1').doc('hub-documents/d2').set(docRec('m1')), false);
+await t('a teammate renames the owner\'s document', () => db('m1').doc('hub-documents/d1').update({ title: 'x' }), false);
+await t('a teammate removes a document', () => db('m1').doc('hub-documents/d1').delete(), false);
+await t('the owner adds one with no pages', () => db('owner').doc('hub-documents/d3').set(docRec('owner', { pages: [] })), false);
+await t('the owner adds one with an unknown language', () => db('owner').doc('hub-documents/d3').set(docRec('owner', { lang: 'fr' })), false);
+await t('the owner adds one carrying an extra field (a patient\'s name)', () => db('owner').doc('hub-documents/d3').set(docRec('owner', { patient: 'x' })), false);
+await t('the owner adds one under another phone\'s name', () => db('owner').doc('hub-documents/d3').set(docRec('m1')), false);
+await t('a phone that never joined reads the documents', () => db('stranger').collection('hub-documents').get(), false);
+await t('the owner removes a document', () => db('owner').doc('hub-documents/d1').delete(), true);
+
 console.log('== outsiders');
 await t('a signed-in phone that never joined reads the glossary', () => db('stranger').collection('terms').get(), false);
 await t('nobody signed in reads the glossary', () => env.unauthenticatedContext().firestore().collection('terms').get(), false);
