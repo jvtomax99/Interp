@@ -176,6 +176,12 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.tap('.myd-bell'); await wait(400); await page.screenshot({ path: O + 'alerts-iphone.png' });
     await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === '30 min').click()); await wait(100); await idle(page);
     ok(open(srv).map(hm).join() === '6:30 PM', '30 minutes before', open(srv));
+    const sealedWith = () => page.evaluate(async () => { const c = mydState().cases.find(x => x.id === 'c5'); return mydMessage(c, 10); });
+    const once = await sealedWith(), n4 = srv.set.length;
+    await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === '4').click()); await wait(100); await idle(page);
+    const four = await sealedWith(), chip = await page.evaluate(() => { const x = [...document.querySelectorAll('.myd-chip')].find(y => y.textContent === '4'); return [x.getAttribute('aria-pressed'), Math.min(x.offsetHeight, x.offsetWidth)]; });
+    ok(!('buzz' in once) && four.buzz === 4 && chip[0] === 'true' && chip[1] >= 44 && srv.set.length === n4 + 1 && open(srv).map(hm).join() === '6:30 PM', '4 buzzes picked: the alert already set is replaced by one that buzzes 4 times', [once, four, chip, open(srv)]);
+    await page.screenshot({ path: O + 'buzz-iphone.png' });
     await page.evaluate(() => mydTest()); await wait(200);
     ok(/Lock your phone/.test(await page.evaluate(() => document.getElementById('mydSheetBody').textContent)) && open(srv).length === 2, 'the test alert goes the same way');
     await page.evaluate(() => goBack(true)); await wait(200); ok(await page.evaluate(() => !document.getElementById('mydOverlay').classList.contains('show') && activeCategory === 'myday'), 'Back closes the sheet, not the screen');

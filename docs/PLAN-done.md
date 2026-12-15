@@ -5,6 +5,8 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-15 My Day: 1 to 4 buzzes per alert, picked under the bell, for My Day's alerts only (`sw.js`, 'push';
+  `my-day-buzz.mjs`). iPhone takes no vibration pattern, so there the alert is shown that many times, 2 s apart.
 - 2026-12-15 My Day's timer moved from QStash to Google Cloud Tasks (Jose: "another way without subscribing to
   another service?"). `api/_timer.js`, the Hub's own Firebase project and service account, no new key. Two switches in
   the Google console are left to Jose.

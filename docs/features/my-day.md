@@ -92,6 +92,16 @@ for Cloud Tasks. The queue (`hub-my-day`, us-central1) makes itself. Until
 both are done My Day works and says alerts aren't set up yet, and an owner's
 bell says which of the two is missing.
 
+**1 to 4 buzzes (Jose, 2026-12-15: "Can we do 4 buzz?", then "Give the
+options of 1-4").** Buzzes per alert, under the bell: 1 unless changed, on that
+phone and for My Day's alerts only. It travels inside the sealed message (`buzz`), and `sw.js` does
+it: Chrome takes a vibration pattern; iPhone takes none (caniuse, read that
+day), so the alert is shown that many times, 2 seconds apart, closing the one before.
+It stops when the alert is tapped or the Hub is open. Not proven until he tries
+it: that iPhone buzzes for each, and that the extra ones go away.
+
+The first alert to a locked iPhone arrived on 2026-12-15 (Jose: "It works").
+
 ## Others we looked at (2026-12-15)
 
 Interpreter apps in the App Store (AMN Interpreter Scheduler, FluentWorks)
