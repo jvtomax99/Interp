@@ -1,0 +1,93 @@
+# My Day
+
+Status: **version 1, in its pull request (2026-12-15).** Jose's ask: the
+look and the job of his own iPhone widget ("Next Assignment"), inside the Hub,
+with a notification before each case. Plan OK'd the same day ("Yes"), the look
+picked from two previews (B, "Hub look", not A, the dark widget card), and
+"The whole team" from day one.
+
+## What it does
+
+A personal list of today's cases: when, how long, which unit, where.
+
+- **The sign**: the next case with a live countdown, its time, unit and place.
+  Green while a case runs, with **+15 min** for one that runs over.
+- **The day as a strip**, then the list: free time between cases, **No gap**
+  when two back-to-back cases are in different buildings, **Overlaps**.
+- **A case checks itself off** when its time is up. A tap on that check says it
+  did not happen ("Not done").
+- **Send screenshot to set up schedule**: the phone reads the picture itself
+  and fills in the day; the person checks each case before saving.
+- **An alert before each case** (5, 10, 15 or 30 minutes), with the Hub closed.
+- **Home**: a card with the next case. Tapping it opens My Day.
+
+## Who it's for
+
+Any interpreter on the team. Each phone has its own list; nobody sees
+another's, the owner included.
+
+## Two of the Hub's "Not building" lines, and Jose's answer
+
+He OK'd both on 2026-12-15, handled this way:
+
+- **Not a replacement for the hospital's scheduling.** The screen says so at
+  the bottom: "Your own reminders. Not the official HMH schedule."
+- **No patient information, ever.** See the next part.
+
+## Patient details: how they stay out
+
+- **The screenshot is read on the phone** (`myday/scan.js`, Tesseract, served
+  from `myday/ocr/`). The picture and its text go to no server and no AI, and
+  are not kept.
+- **It works from words that ARE allowed** (`myday/guard.js`: units, buildings,
+  floors, suites), never from a list of names to block: such a list could
+  never be complete. Everything else in the picture is dropped, and the person
+  is told only that words were left out, not which.
+- **Typing**: record numbers, birth dates, phone numbers, and room or bed
+  numbers are refused, with no way round. It works from the numbers that are
+  allowed (a floor, a suite, one small unit number such as West 5); any other
+  number could be a room. Any word the app does not know, and a word that is
+  also a name (Ray, Hall, West on its own), asks
+  "Is this a patient's name?"; "It's a unit or building" teaches the phone
+  that word. The app cannot know if that answer is true.
+- **The list lives on that phone only** (`ih_myDay`). Never in Firestore, never
+  in `account-sync`, never sent with a question to Dr. Smiley.
+- **Alerts are sealed on the phone.** The phone encrypts each notification to
+  its own push key, so Vercel and QStash carry the time but cannot read the
+  unit or the place.
+
+## How the alerts work
+
+1. The phone seals the notification (`mdSeal`, RFC 8291, the same sealing as
+   `api/_webpush.js`) and posts it with the time to `api/my-day.js`.
+2. `api/my-day.js` (members only, to the member's own phone only, 120 alerts a
+   day) signs the sealed message with a key made from
+   `VAPID_PRIVATE_KEY` and hands it to **QStash** (Upstash), to bring back at
+   that time. Vercel's free plan runs a timed job once a day, which can't do
+   this.
+3. QStash posts it back. Our own signature must match and the time must be
+   right, or it is refused. Then it goes out with the Hub's usual push keys.
+4. The phone names each alert with a long random label and stores it before it
+   asks (`ih_myDayAlerts`), so a moved, deleted or checked-off case is
+   cancelled even if the answer got lost, and nobody else can cancel it.
+
+QStash's free plan holds a message for 7 days at most, so later cases get
+their alert the next time the Hub is opened within that week.
+
+**Setting it up (once, Jose):** an Upstash account, then `QSTASH_TOKEN` (and
+`QSTASH_URL`, if its page shows one other than `https://qstash.upstash.io`) in
+Vercel's settings. Until then My Day works and says alerts aren't set up yet.
+
+## Others we looked at (2026-12-15)
+
+Interpreter apps in the App Store (AMN Interpreter Scheduler, FluentWorks)
+show only the jobs their own agency sends. Structured, a day planner, has the
+timeline this borrows, and lists customised notifications under its paid plan.
+None knows units, buildings or a tight move between two of them.
+
+## Not in this version
+
+The iPhone widget reading My Day (it would need a readable copy online; Jose
+decides after the alerts are proven), cases on more than one phone, repeating
+cases, walking times, a link to the hospital's scheduling system, and patient
+or room details, which will never be added.

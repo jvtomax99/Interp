@@ -5,6 +5,14 @@ closed and the phone locked, and the icon shows a count. Built 2026-10-21 on
 Jose's report "notifications aren't being delivered" and his ask for owners to
 be able to send them.
 
+A phone that signed in by email after turning notifications on gets a new
+address by itself (`pushRenewIfTaken`, 2026-12-15): the rules tie its old line
+to the sign-in it had before. Found in the code, not reported; tried only with
+a stand-in browser address.
+
+My Day's alerts before a case go through `api/my-day.js` and QStash, sealed on
+the phone: `my-day.md`.
+
 ## Why they weren't arriving
 
 Until this change every notification was made by the open app itself: a

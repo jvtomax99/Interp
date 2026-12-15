@@ -290,6 +290,23 @@
   </div>
 </div>
 
+<!-- My Day: one sheet for a case, a screenshot and the alerts, and the question over it (features/my-day.js) -->
+<div class="overlay" id="mydOverlay" onclick="if(event.target===this) mydClose()">
+  <div class="modal myd-sheet" role="dialog" aria-modal="true" aria-labelledby="mydSheetTitle">
+    <div class="myd-sheet-head"><h3 id="mydSheetTitle" tabindex="-1"></h3><button type="button" class="myd-x" onclick="mydClose()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="mydSheetBody"></div>
+    <input class="file-input-hidden" id="fMydShot" type="file" accept="image/*" onchange="mydShotPicked(event)" tabindex="-1" aria-label="Screenshot of your schedule">
+  </div>
+</div>
+<div class="overlay" id="mydAskOverlay" onclick="if(event.target===this) this.classList.remove('show')">
+  <div class="modal myd-sheet" role="alertdialog" aria-modal="true" aria-labelledby="mydAskTitle" aria-describedby="mydAskText">
+    <h3 id="mydAskTitle"></h3>
+    <p class="myd-soft" id="mydAskText">Patient names can&rsquo;t be saved in the Hub.</p>
+    <button type="button" class="btn btn-primary myd-wide" id="mydAskName" onclick="MYD.answer('name')">It&rsquo;s a name, take it out</button>
+    <button type="button" class="btn btn-ghost myd-wide" onclick="MYD.answer('place')">It&rsquo;s a unit or building</button>
+  </div>
+</div>
+
 <!-- Documents: the owner adds a blank form (features/documents.js) -->
 <div class="overlay" id="docAddOverlay" onclick="if(event.target===this) closeAddDocument()">
   <div class="modal dcm-sheet" role="dialog" aria-modal="true" aria-labelledby="dcmAddTitle">
@@ -733,6 +750,7 @@
 <script src="./features/photo-adjust.js"></script>
 <script src="./features/link-check.js"></script>
 <script src="./features/documents.js"></script>
+<script src="./features/my-day.js"></script>
 <script>
 /* The opening (features/opening.js), decided before the first paint (the first script). */
 if(window.__opPlay){ try{ openingStart(); }catch(e){ document.documentElement.classList.remove('op-cover', 'op-on'); } }
@@ -4754,6 +4772,25 @@ async function pushSave(sub){
   }
 }
 
+// A phone that turned notifications on and signed in by email afterwards: its
+// line still belongs to the sign-in it had before, the rules refuse every
+// change to it, and the Notifications screen says off. A new address from the
+// browser gets a line of its own (no prompt: the permission is there); the old
+// one is cleared away by the server the first time it fails.
+async function pushRenewIfTaken(reg, sub){
+  const user = hubAuth && hubAuth.currentUser;
+  if(!db || !user || !sub) return null;
+  try{
+    const old = await db.collection('push-subs').doc(await pushDocId(sub.endpoint)).get();
+    const uid = old.exists ? (old.data().uid || '') : '';
+    if(!uid || uid === user.uid) return null;
+    const key = await pushPublicKey();
+    if(!key) return null;
+    await sub.unsubscribe();
+    return await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes(key) });
+  }catch(e){ return null; }
+}
+
 // On launch and whenever name, region or a switch changes: keep the line true.
 async function pushSync(){
   if(!pushSupported() || Notification.permission !== 'granted') { PUSH.ready = false; return; }
@@ -4770,6 +4807,8 @@ async function pushSync(){
   }
   PUSH.sub = sub;
   PUSH.ready = await pushSave(sub);
+  if(!PUSH.ready){ const renewed = await pushRenewIfTaken(reg, sub); if(renewed){ PUSH.sub = renewed; PUSH.ready = await pushSave(renewed); } }
+  mydSyncAlerts();   // My Day's alerts go to this address (features/my-day.js)
 }
 
 // The tap that turns notifications on. Must stay a direct tap handler: iPhone
@@ -4794,6 +4833,7 @@ async function pushTurnOn(){
     if(!notifyEnabled){ notifyEnabled = true; saveNotifyPref(true); }
     if(!notifyCeEnabled){ notifyCeEnabled = true; saveNotifyCePref(true); }
     PUSH.ready = await pushSave(sub);
+    mydSyncAlerts();
     showToast(PUSH.ready ? 'Notifications on. They’ll arrive with the app closed.' : 'Couldn’t save. Check your connection and try again.');
   }catch(err){
     console.warn('push sign-up failed:', err);
@@ -5700,6 +5740,8 @@ function getToolTiles(){
   return [
     // The team's assistant. The greeting smiley on Home opens it too.
     { id:'ask',       name:'Ask the Hub',          color:'#252E6D', icon: '<img class="tool-logo" src="./hmh-mark-square.png" alt="">', count: null, label: '' },
+    // Your own cases and their alerts (features/my-day.js). No count: the list stays on this phone.
+    { id:'myday',     name:'My Day',               color:'#2E8BD0', icon: DOMAIN_ICONS.compass, count: null, label: '' },
     { id:'userguide', name:'User Guide',           color:'#5B7FBF', icon: DOMAIN_ICONS.compass, count: GUIDE_TOPICS.length, label:'answers' },
     { id:'anatomy',   name:'3D Body',              color:'#C8655A', icon: DOMAIN_ICONS.anatomy || DOMAIN_ICONS.heart, count: null, label: '' },
     { id:'events',    name:'Training & Events',    color:'#35A97A', icon: DOMAIN_ICONS.calendar, count: CE_EVENTS.length, label: CE_EVENTS.length===1?'item':'items' },
@@ -6281,9 +6323,9 @@ function closeGuideSection(){ guideSection = null; refreshGuideList(); }
 const GUIDE_POPULAR = ['name', 'notfound', 'offline', 'edit'];
 // Newest first. A new feature gets a card here; the oldest drops off (its answer stays).
 const GUIDE_NEWS = [
-  { id:'documents',   tone:'gd-n1', pin:'pins/notes.webp',            eyebrow:'Sight translating a form?', title:'Documents: read the hospital\'s blank forms page by page, zoom in on the wording. First one: the Spanish advance directive' },
-  { id:'classes',     tone:'gd-n2', pin:'pins/education.webp',        eyebrow:'An LVAD teaching tomorrow?', title:'Classes: watch and hear a short class slide by slide, English then Spanish, with the text written out under each slide. First one: LVAD teaching' },
-  { id:'dichos',      tone:'gd-n3', pin:'pins/chat.webp',             eyebrow:'A dicho, or a doctor\'s idiom?', title:'Dichos: what 20 Spanish sayings really mean, and now 23 idioms doctors say, like out of the woods, with the Spanish to use and the word-for-word trap. Then drill them' },
+  { id:'myday',       tone:'gd-n1', pin:'pins/locations.webp',        eyebrow:'Seven cases today?', title:'My Day: your own list of today\'s cases, filled in from a screenshot your phone reads itself, with an alert before each one' },
+  { id:'documents',   tone:'gd-n2', pin:'pins/notes.webp',            eyebrow:'Sight translating a form?', title:'Documents: read the hospital\'s blank forms page by page, zoom in on the wording. First one: the Spanish advance directive' },
+  { id:'classes',     tone:'gd-n3', pin:'pins/education.webp',        eyebrow:'An LVAD teaching tomorrow?', title:'Classes: watch and hear a short class slide by slide, English then Spanish, with the text written out under each slide. First one: LVAD teaching' },
 ];
 // The "Asking Dr. Smiley" tile shows the Hub's mark, not his face: one Dr.
 // Smiley at a time, and the one on this page is in the search box.
@@ -6420,7 +6462,7 @@ const GUIDE_STEPS = {
 // Which "Show me" each answer offers (keys of GUIDE_COACH).
 const GUIDE_SHOW = { name:'name', noname:'name', askmoves:'name', edit:'dots', history:'dots', attach:'dots', askexplain:'dots',
   askwhat:'dock', askquick:'dock', askcards:'dock', askremember:'dock', askcorrect:'dock', briefing:'brief', around:'tabs', search:'search', notfound:'search', accents:'search',
-  chat:'chat', mention:'chat', pin:'chat', updates:'bell', docprep:'docprep', doctors:'doctors', directory:'directory', providers:'providers', classes:'classes' };
+  chat:'chat', mention:'chat', pin:'chat', updates:'bell', docprep:'docprep', doctors:'doctors', directory:'directory', providers:'providers', classes:'classes', myday:'myday' };
 
 const ICON_GD_SHOW = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" opacity=".55"/></svg>';
 
@@ -6614,6 +6656,8 @@ const GUIDE_COACH = {
             text:'Open More, then Open beside Doctors on a phone, or Doctors in the sidebar on a computer.' },
   directory: { page:'doctors', scroll:true, sel:[`.qa-card[onclick="setCategory('doctor-directory')"]`],
             text:'Doctor Directory opens the research your team has saved, together with their tips about each doctor.' },
+  myday: { page:'myday', sel:['.myd-send'],
+            text:'Send a screenshot of your schedule and your phone fills in the day. The bell sets the alerts, and + adds one case.' },
   classes: { page:'home', scroll:true, sel:[`.qa-card[onclick="setCategory('classes')"]`],
             text:'Classes: tap one, then Listen on each slide. Its text is written out underneath.' },
   providers: { page:'home', scroll:true, sel:[`.qa-card[onclick="setCategory('providers')"]`],
@@ -7753,7 +7797,7 @@ const HOME_DOC_TITLE = document.title;
 const SCREEN_TITLES = { ask: 'Ask the Hub', doctors: 'Doctors', 'doctor-research': 'Doctor Prep', providers: 'Provider Pictures',
   directory: 'Link Directory', updates: 'Recent Updates', events: 'Training & Events', resources: 'Professional Resources',
   ethics: 'Code of Ethics', soundalikes: 'Sound-Alikes', dichos: 'Dichos', classes: 'Classes', class: 'Classes', memory: 'Memory trainer', 'team-access': 'Team access',
-  notifications: 'Notifications', trash: 'Recently deleted', documents: 'Documents' };
+  notifications: 'Notifications', trash: 'Recently deleted', documents: 'Documents', myday: 'My Day' };
 function syncDocTitle(){
   const id = activeCategory, cat = DATA && DATA.categories.find(c => c.id === id);
   const name = id === 'home' ? '' : cat ? cat.name : (SCREEN_TITLES[id] || (typeof ASK_SCREEN_NAMES !== 'undefined' && ASK_SCREEN_NAMES[id]) || '');
@@ -7800,6 +7844,8 @@ function render(opts){
   } else if(activeCategory === 'events'){
     showTopbar = false;
   } else if(activeCategory === 'trash'){
+    showTopbar = false;
+  } else if(activeCategory === 'myday'){
     showTopbar = false;
   } else if(activeCategory === 'doctors'){
     showTopbar = false;
@@ -8900,6 +8946,11 @@ function renderContent(){
 
   if(activeCategory === 'soundalikes'){
     content.innerHTML = renderSoundAlikes();   // features/sound-alikes.js
+    return;
+  }
+
+  if(activeCategory === 'myday'){
+    content.innerHTML = renderMyDay();   // features/my-day.js
     return;
   }
 
@@ -11446,7 +11497,7 @@ const MOTIVATIONAL_QUOTES = [
 // simple touch, without needing to press and hold. Pointer events cover touch
 // and stylus; mouse still uses :hover.
 (function(){
-  const LIFTS = '.dcm-remove, .cls-card, .cls-nav, .cls-listen, .cls-wordlink, .cls-w-open, .cls-w-speak, .cls-btn, .lc-btn, .lc-use, .more-sub-back, .acct-pick-opt, .tg-back, .tg-brand, .tg-icon-btn, .tg-avatar, .link-pill, .ff-mode, .ff-chip, .sa-all, .ethics-filter-pill, .cp-tag, .activity-delete, .icon-btn, .dl-prep, .dd-detail-close, .home-sec-more, .home-sec-add, .gd-tour, .gd-face-btn, .gd-week-hide, .gd-show, .ask-mem-link, .ask-chip, .chat-reaction, .tc-attach, .sa-pair-say, .group-mark, .card-more, .domain-banner-more, .domain-add, .tr-swap, .home-feed-row, .tc-pinned-bar, .chat-quote, .head-action, .group-toggle, summary, .chat-link, ' + /* the small controls given press feedback 2026-11-04 (feel audit, phase 5; the rule is beside .tg-sync:active in app.css) */
+  const LIFTS = '.myd-open, .myd-ring, .myd-turn, .myd-send, .myd-bell, .myd-plus, .myd-more, .myd-notice, .myd-chip, .myd-x, .dcm-remove, .cls-card, .cls-nav, .cls-listen, .cls-wordlink, .cls-w-open, .cls-w-speak, .cls-btn, .lc-btn, .lc-use, .more-sub-back, .acct-pick-opt, .tg-back, .tg-brand, .tg-icon-btn, .tg-avatar, .link-pill, .ff-mode, .ff-chip, .sa-all, .ethics-filter-pill, .cp-tag, .activity-delete, .icon-btn, .dl-prep, .dd-detail-close, .home-sec-more, .home-sec-add, .gd-tour, .gd-face-btn, .gd-week-hide, .gd-show, .ask-mem-link, .ask-chip, .chat-reaction, .tc-attach, .sa-pair-say, .group-mark, .card-more, .domain-banner-more, .domain-add, .tr-swap, .home-feed-row, .tc-pinned-bar, .chat-quote, .head-action, .group-toggle, summary, .chat-link, ' + /* the small controls given press feedback 2026-11-04 (feel audit, phase 5; the rule is beside .tg-sync:active in app.css) */
     '.cp-play, .cp-3d, .cp-exam, .cp-key, .cp-folk, .cp-folk-no, .mastery-go, .study-mode, .quiz-option, .conf-btn, .mem-chunk, .mem-seg button, .mem-flag-chip, .home-tile, .qa-tile, .qa-card, .card, .domain-family, .folder-tile, .domain-chip, .home-search, .subgroup-pill, .subgroup-pill-all, .crumb-up, .smw, .sec-fold-toggle, .sec-fold-open, .dt-tile, .tg-sync, .tc-icon-btn, .tc-send, .tc-photo, .ask-do-btn, .ask-stop, .ds-mode-seg button, .mem-opts button, .tc-chan, .place-row, .place-row-edit, .place-field, .group-icon-pick, .dp-ib, .dp-go, .dp-rb, .dp-say, .dp-wide, .dp-navy-btn, .dp-tip, .home-promo-btn, .dt-act, .dl-card, .dl-add, .dl-tidy, .dl-need, .dl-sortmenu, .dl-recent-btn, .dl-mine button, .dp-gl, .kb-mini, .credit-tag, .credit-btn';
   const HOLD_MS = 260;
   document.addEventListener('pointerdown', (e) => {
@@ -12884,7 +12935,7 @@ function renderTabBar(){
   </nav>`;
 }
 
-/* More, grouped (docs/features/more-sheet.md, 2026-11-06). Ask the Hub, then
+/* More, grouped (docs/features/more-sheet.md, 2026-11-06). Ask the Hub and My Day, then
    Study, Doctors, Reference and You, the first three named as on Home. Not
    rows here: Translate and Team Chat (they are tabs) and the Doctors page
    (the Doctors heading's Open). The domains are one row, Terminology
@@ -12892,7 +12943,7 @@ function renderTabBar(){
    exactly one place below or a tab; tests/suites/more-sheet.cjs holds it,
    so a new tool that is in none of them fails the tests. */
 const MORE_GROUPS = [
-  { key:'ask',       ids:['ask'] },
+  { key:'ask',       ids:['ask', 'myday'] },
   { key:'study',     title:'Study',     ids:['practice', 'review', 'classes', 'falsefriends', 'soundalikes', 'dichos', 'ethics', 'events'] },
   { key:'doctors',   title:'Doctors',   open:'doctors', ids:['doctor-research', 'doctor-directory', 'providers', 'find-doctor', 'medifind'] },
   { key:'reference', title:'Reference', ids:['__domains', '__resources', 'anatomy', 'directory', 'documents', 'userguide', 'updates'] },
@@ -13202,6 +13253,7 @@ function renderHome(){
     <section class="home-sec home-quick-section">
       <div class="qa-grid">${quickActions}</div>
     </section>
+    ${mydHomeHtml()}
     ${smileyWidgetsHtml()}
     ${/* Creating a domain was only reachable from inside the glossary or the
          desktop sidebar -- nothing on Home, which is where a phone opens.
@@ -16189,7 +16241,7 @@ async function saveDomain(){
     return;
   }
 
-  const reserved = ['home','all','directory','documents','providers','chat','notes','updates','practice','translate','events','review','userguide','anatomy'];
+  const reserved = ['home','all','directory','documents','providers','chat','notes','updates','practice','translate','events','review','userguide','anatomy','myday'];
   const existingIds = DATA.categories.map(c=>c.id).concat(reserved);
   const base = slugify(name);
   let id = base, n = 2;
@@ -18812,7 +18864,7 @@ try{
   const opened = new URLSearchParams(location.search).get('open');
   if(opened){
     history.replaceState(history.state, '', location.pathname + location.hash);
-    if(/^(chat|events|notifications|updates)$/.test(opened)) setTimeout(() => setCategory(opened), 0);
+    if(/^(chat|events|notifications|updates|myday)$/.test(opened)) setTimeout(() => setCategory(opened), 0);
   }
 }catch(e){}
 // Your own face from the local cache, before any round trip.
@@ -18827,7 +18879,8 @@ hubAuthReady.then(()=>{
   // Changes made offline in an earlier session are still sitting in localStorage.
   flushOutbox();
   // This phone's push sign-up kept current, after the first paint has settled.
-  setTimeout(() => { pushSync().catch(() => {}); }, 4000);
+  // Then My Day's alerts are brought in line with it (features/my-day.js).
+  setTimeout(() => { pushSync().catch(() => {}).then(() => { MYD.synced = true; mydWake(); }); }, 4000);
   loadProviders();
   loadDoctorDirectory();
   loadTrash();

@@ -32,7 +32,8 @@ Who: interpreters on a phone, one hand, between assignments.
    from More again. (Home's sections and the sidebar still keep their own
    lists; making them read `MORE_GROUPS` too is the next step if they
    drift again.)
-2. More, top to bottom: Ask the Hub alone; **Study** (CoreCHI Practice,
+2. More, top to bottom: Ask the Hub (with My Day under it since
+   2026-12-15); **Study** (CoreCHI Practice,
    Term Review, False Friends, Sound-Alikes, Code of Ethics, Training and
    Events); **Doctors** (Doctor Prep, Doctor Directory, Provider Pictures,
    Find a Doctor, MediFind); **Reference** (Terminology domains, 3D Body,

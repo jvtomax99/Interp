@@ -31,7 +31,8 @@ import { serviceToken } from './_service-login.js';
  * ahead: the limit must never be what breaks the tools. */
 export const DAILY_LIMIT = 400;
 
-export async function underDailyLimit(uid, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
+// `limit` and `by` are for other things worth counting (My Day's alerts).
+export async function underDailyLimit(uid, { env = process.env, fetchImpl = fetch, now = Date.now(), limit = DAILY_LIMIT, by = 1 } = {}) {
   try {
     const token = await serviceToken(env, fetchImpl);
     if (!token) return true;
@@ -43,12 +44,12 @@ export async function underDailyLimit(uid, { env = process.env, fetchImpl = fetc
       // An update with an empty mask makes the document if it isn't there
       // yet (a phone's first request of the day) and changes nothing else.
       body: JSON.stringify({ writes: [{ update: { name, fields: {} }, updateMask: { fieldPaths: [] },
-        updateTransforms: [{ fieldPath: 'n', increment: { integerValue: '1' } }] }] })
+        updateTransforms: [{ fieldPath: 'n', increment: { integerValue: String(by) } }] }] })
     });
     if (!r.ok) return true;
     const d = await r.json();
     const n = Number(d?.writeResults?.[0]?.transformResults?.[0]?.integerValue);
-    return !(n > DAILY_LIMIT);
+    return !(n > limit);
   } catch (e) { return true; }
 }
 

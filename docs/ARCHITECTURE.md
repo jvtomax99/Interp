@@ -19,9 +19,10 @@ API, called only from `api/`, never from the phone.
 | `app.css` | Styles for every screen but Home |
 | `home-polish.css`, `home-polish.js` | Home's look and behaviour, loaded after `app.css` so they win |
 | `pin-icons.js`, `pins/` | Which pin each domain and tool gets; one pre-cut `.webp` per pin |
-| `features/` | 26 feature files, 22 of them moved out of `index.html` (Ask the Hub, Translate, campus, account, opening and more) |
+| `features/` | 27 feature files, 22 of them moved out of `index.html` (Ask the Hub, Translate, campus, account, opening and more) |
 | `guide/`, `practice/`, `falsefriends/`, `soundalikes/`, `dichos/`, `memory/` | Plain data: User Guide answers, CoreCHI questions, word lists, memory lines |
-| `api/` | 15 files: the endpoints (`translate`, `term-lookup`, `term-check`, `link-check`, `doctor-research`, `ask`, `push`, `sign-in`, `check-events`) and shared helpers (names starting with `_`) |
+| `myday/` | My Day: the patient-details check (`guard.js`), the schedule reader (`read.js`, `scan.js`) and Tesseract (`ocr7/`, Apache 2.0, 7 MB), loaded only when My Day needs them |
+| `api/` | 16 files: the endpoints (`translate`, `term-lookup`, `term-check`, `link-check`, `doctor-research`, `ask`, `push`, `my-day`, `sign-in`, `check-events`) and shared helpers (names starting with `_`) |
 | `sw.js` | Service worker: offline copy, update rules, push notifications |
 | `atlas/`, `brain/`, `campus3d/` | Separate pages run in frames: 3D Body, the two brains, the 3D campus |
 | `city/`, `drsmiley/`, `opening/`, `figures/`, `media/` | Pictures, clips and the promo video |
@@ -34,7 +35,7 @@ API, called only from `api/`, never from the phone.
 ## Load order
 
 `index.html` links `app.css` then `home-polish.css`, loads `home-polish.js`
-in `<head>`, then the data files and the 24 `features/*.js` files with plain
+in `<head>`, then the data files and the 25 `features/*.js` files with plain
 `<script src>` tags, then its own inline script, then `pin-icons.js` just
 before `</body>`. The Firebase SDK (compat 10.12.2 from gstatic) loads in
 the background (`firebaseReady`); `db`, `storage` and `hubAuth` are `null`
@@ -151,6 +152,7 @@ Moved here from CLAUDE.md on 2026-11-10. `index.html` measured 18,407 lines that
 | `features/account-sync.js` | 257 | What follows your account (phase E2): practice, streak, badges, memory trainer, Daily Drill, campus, knowledge count and settings (never Dr. Smiley's memory of you, `AGENTS.md`), kept in `account-sync/{uid}` and joined between phones (`accountSync`, `syncDecide`, `ACCT_SYNC_MERGE`, fingerprints in `ih_syncBase`). When the app opens, at sign-in, when you leave it, every 2 min while changed. 2026-11-06; `docs/features/email-sign-in.md` |
 | `features/photo-adjust.js` | 190 | Adjust your photo: after you pick one in the name sheet, drag and zoom it in a square frame with Team Chat's ring, live previews round (chat) and tall (the badge), Save draws the 320 px square for `uploadAvatar` (`photoAdjust`, `paSave`, `paClamp`). 2026-11-06; `docs/features/photo-adjust.md` |
 | `features/documents.js` | 316 | Documents: the owner's library of blank hospital forms. The list (`renderDocuments`, read once a visit by `loadDocuments`), a form's pages in the photo viewer (`openDocument`), the owner's add sheet (`openAddDocument`, `saveDocument`: a PDF through pdf.js or photos, each page a 1600 px JPEG under `attachments/documents/<id>/`) and `removeDocument`. 2026-12-10; `docs/features/documents.md` |
+| `features/my-day.js` | 573 | My Day: your own cases on this phone (`ih_myDay`). The screen (`renderMyDay`, `mydBody`), Home's card (`mydHomeHtml`), the sheet (`mydSheet`: a case, a screenshot, the alerts), the check before any save (`mydCheck`), the alerts (`mydSyncAlerts`, `mydSeal`, `ih_myDayAlerts`) |
 | `features/link-check.js` | 155 | Check link: the Check button under a term's Source link and on Link Directory rows, the four answers (Opens, Moved, Not found, Couldn't tell), `linkCheckRun`, `linkCheckField`, `linkCheckUse`, `linkCheckRow`. `docs/features/link-check.md` |
 | `opening/` | — | The opening's pavilion in three lights by the clock (`openingLook`): `pavilion-1` midday, `pavilion-morning-1`, `pavilion-evening-1`, each an 8 s seamless loop (`.mp4` ~0.7 MB, `.webm`) and its still (`.webp`); rendered once from `docs/mockups/opening/`. `music-1.m4a` (0.34 MB), the opening's music, an original 28 s loop from `docs/mockups/opening/music/compose.py`. A new clip gets a new name (`sw.js` carries this one over between versions) |
 | `figures/*.webp` | 3 files | The doctor, nurse and visitor beside the memory trainer's ring (practice scenes), cut out of Jose's drawing. `docs/features/practice-scenes.md` |
@@ -166,6 +168,7 @@ Moved here from CLAUDE.md on 2026-11-10. `index.html` measured 18,407 lines that
 | `api/check-events.js` | 276 | Cron job watching CE/training events (CHIA feed; CCHI, NCIHC pages; CCC off, its site answers 403) |
 | `api/term-lookup.js` | 307 | Term reference lookup — Claude API + web search |
 | `api/term-check.js` | 185 | Checks a glossary entry before it is saved — Haiku 5.5 first (`_routine.js`), then its backup model |
+| `api/my-day.js` | 159 | My Day's alerts: takes a notification the phone sealed, has QStash bring it back at its time, sends it; cancels with a ticket. Members only, no AI, reads nothing in it |
 | `api/link-check.js` | 253 | Check link: visits an address for a team member and says opens, moved, not found or couldn't tell. No AI; refuses private and internal addresses at every redirect |
 | `api/_hub-access.js` | — | Members-only check shared by the AI endpoints (not an endpoint itself) |
 | `api/_service-login.js` | — | The events watcher's own Firestore login: a service account key from Vercel's settings, no SDK (not an endpoint itself) |
@@ -225,6 +228,7 @@ touch before changing it; update it in the same commit when the behaviour change
 - The opening, Badge in: when it plays, the loop, More's card (`openingStart`, `ih_opening`, `opening/`): `opening.md`
 - Adjust your photo, the frame before it's saved (`photoAdjust`, `uploadAvatar`'s `ready`): `photo-adjust.md`
 - Check link, does a term's source still open (`linkCheckRun`, `api/link-check.js`): `link-check.md`
+- My Day, your own cases with an alert before each (`renderMyDay`, `mydSyncAlerts`, `api/my-day.js`, `myday/`): `my-day.md`
 - Documents, blank forms read page by page (`renderDocuments`, `saveDocument`, `hub-documents`): `documents.md`
 - Email sign-in, one account on every phone: the code, the ticket, the owner carried over, what syncs and what doesn't yet (`api/sign-in.js`, `features/account.js`, `accounts/`): `email-sign-in.md`
 - Your knowledge brain, its small live copy atop Term Review (`kbMiniHtml`), the CoreCHI Practice tile, your record and the daily count (`knowledgeBrainData`, `ih_knowledgeLog`, `brain/you.html`): `knowledge-brain.md`

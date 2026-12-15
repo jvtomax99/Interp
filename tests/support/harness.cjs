@@ -78,6 +78,9 @@ async function route(page, opts = {}) {
   // The features moved out of index.html (features/*.js, docs/split-index.md phase 3).
   await page.route(/^https:\/\/interp\.test\/features\/[\w-]+\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'application/javascript',
     body: fs.readFileSync(R + new URL(r.request().url()).pathname.slice(1)) }));
+  // My Day (features/my-day.js): the privacy check and the screenshot reader, loaded when needed.
+  await page.route(/^https:\/\/interp\.test\/myday\/(?:ocr7\/)?[\w.-]+(\?.*)?$/, r => { const f = new URL(r.request().url()).pathname.slice(1);
+    return r.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'application/javascript' : 'application/octet-stream', body: fs.readFileSync(R + f) }); });
   // Documents (features/documents.js): the PDF reader, loaded only when the owner adds a PDF.
   await page.route(/^https:\/\/interp\.test\/vendor\/pdfjs\/[\w.-]+\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'application/javascript',
     body: fs.readFileSync(R + new URL(r.request().url()).pathname.slice(1)) }));

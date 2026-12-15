@@ -36,11 +36,11 @@ const read = page => page.evaluate(() => {
       'groups in order: Ask the Hub, Study, Doctors, Reference, You', r.groups.map(g => [g.key, g.head]));
     const all = r.groups.flatMap(g => g.rows);
     ok(!all.includes('Translate') && !all.includes('Team Chat') && !all.includes('Doctors'), 'no Translate or Team Chat (tabs) and no Doctors row (the heading\'s Open)', all);
-    // 28 tool rows since Documents joined Reference (2026-12-10); a domain list would add 20 or more.
-    ok(r.chips === all.length && all.length <= 28 && all.includes('Terminology domains'), 'no domain list: one Terminology domains row', { rows: all.length, chips: r.chips });
+    // 29 tool rows since My Day joined Ask the Hub (2026-12-15); a domain list would add 20 or more.
+    ok(r.chips === all.length && all.length <= 29 && all.includes('Terminology domains'), 'no domain list: one Terminology domains row', { rows: all.length, chips: r.chips });
     ok(r.groups[4].rows.join() === 'Your account,Notifications,Opening,Voice and mic check,Smoothness meter,Recently deleted,Team access', 'You: the settings, Recently deleted and Team access', r.groups[4].rows);
     ok(r.taps.every(t => t.h >= 44 && t.mine), 'every row 44px or more and takes its own tap', r.taps.filter(t => t.h < 44 || !t.mine));
-    ok(!r.wide && r.scrollH < r.vh * 2.4, 'nothing wider than the screen; under two and a half screens long', { scrollH: r.scrollH, vh: r.vh });
+    ok(!r.wide && r.scrollH < r.vh * 2.5, 'nothing wider than the screen; under two and a half screens long', { scrollH: r.scrollH, vh: r.vh });
     ok(Object.keys(r.pills).length === 0, 'a fresh phone: no numbers (nothing reviewed yet, no events since the first look)', r.pills);
     ok(r.ext.length === 2 && r.ext.every(l => /opens a website$/.test(l)), 'Find a Doctor and MediFind marked ↗, said as opening a website', r.ext);
 

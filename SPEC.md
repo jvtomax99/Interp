@@ -111,6 +111,14 @@ the bell and Notifications screen.
 - Done when: a user turns them on and a chat message reaches their locked
   phone.
 
+**My Day** (`docs/features/my-day.md`). A personal list of today's cases, on
+that phone only: the next one counting down, the gaps between them, a day
+filled in from a screenshot the phone reads itself, and an alert before each
+case. Not the official HMH schedule, and no patient details.
+- Done when: an interpreter turns a screenshot of their schedule into today's
+  cases without any patient detail being kept or sent, and a notification
+  reaches their locked phone 10 minutes before a case.
+
 **Training and Events.** A daily check of CE feeds (`api/check-events.js`).
 - Done when: a new CE event shows in the app within a day of being posted.
 
