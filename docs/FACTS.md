@@ -937,3 +937,10 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
 - In a cloud session Playwright 1.56 wants browser build 1194 and the machine
   has 1243: a folder with that name whose `headless_shell` runs the installed
   one, and `PLAYWRIGHT_BROWSERS_PATH`, is enough.
+- My Day's screenshot reader (2026-12-15, Jose's agency email at 1179 px
+  wide): the table's letters are about 10 px tall. At that size Tesseract
+  drops or misreads short words ("FL" as "EB", "IMUS" missing, "1ST FL" as
+  "1STFL" or "1ISTFL"). Doubling the picture with high-quality smoothing alone
+  did not fix it; doubling plus darkening grey ((v - 90) * 1.6) read 7 of 7
+  places. It costs about 1.6x the reading time. A screenshot's text never
+  goes in the repo: the checks use a made-up copy of the email.

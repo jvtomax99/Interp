@@ -5,6 +5,10 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-15 My Day reads the agency's email screenshot, with providers (#315). Jose's screenshot gave 1, 3, 5
+  and 6 AM for afternoon cases, the phone's clock as a case and "1h?" everywhere. Now AM/PM under the time, the
+  Duration column, the clock left out, a sharper picture, and the provider from its column (his choice, the one name
+  that is kept): all 7 of his cases right. Checks in `my-day-privacy.mjs` and `my-day.cjs`.
 - 2026-12-15 My Day's timer moved from QStash to Google Cloud Tasks (Jose: "another way without subscribing to
   another service?"). `api/_timer.js`, the Hub's own Firebase project and service account, no new key. Two switches in
   the Google console are left to Jose.

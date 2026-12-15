@@ -118,6 +118,10 @@ case. Not the official HMH schedule, and no patient details.
 - Done when: an interpreter turns a screenshot of their schedule into today's
   cases without any patient detail being kept or sent, and a notification
   reaches their locked phone 10 minutes before a case.
+- Done when (2026-12-15, Jose's agency email): a phone screenshot of the
+  agency's assignment email gives every case its right time (AM or PM under
+  the time), its length from the Duration column, its unit, place and
+  provider, and no case for the phone's own clock.
 
 **Training and Events.** A daily check of CE feeds (`api/check-events.js`).
 - Done when: a new CE event shows in the app within a day of being posted.

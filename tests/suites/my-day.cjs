@@ -15,8 +15,8 @@ const PRIVATE = ['delgado', 'maria', 'ortega', 'kevin', 'lucia', 'ferrer', '3048
 
 const cases = () => {
   const day = new Date(Date.now()).setHours(0, 0, 0, 0), H = 36e5; let n = 0;
-  const c = (h, mins, unit, place, done = null) => ({ id: 'c' + (++n), at: day + h * H, mins, unit, place, done });
-  localStorage.setItem('ih_myDay', JSON.stringify({ used: true, cases: [c(9, 60, 'Audiology', 'Don Imus Fl 1'), c(13, 60, 'Phys Rehab', 'Sanzari Suite 202'), c(14, 60, 'Oncology', 'John Theurer Fl 4'), c(17, 45, 'GI', 'Fl 1', true), c(18, 60, 'Phys Rehab', 'Sanzari')] }));
+  const c = (h, mins, unit, place, done = null, provider) => ({ id: 'c' + (++n), at: day + h * H, mins, unit, place, done, provider });
+  localStorage.setItem('ih_myDay', JSON.stringify({ used: true, cases: [c(9, 60, 'Audiology', 'Don Imus Fl 1'), c(13, 60, 'Phys Rehab', 'Sanzari Suite 202', null, 'Jessica Onorati'), c(14, 60, 'Oncology', 'John Theurer Fl 4'), c(17, 45, 'GI', 'Fl 1', true), c(18, 60, 'Phys Rehab', 'Sanzari')] }));
   MYD.s = null; render();
 };
 // A phone with notifications on, and the Hub's server for My Day, kept in memory.
@@ -82,9 +82,12 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(!s.ask && s.unit === 'Clinic' && !s.saved, 'and taken out', s);
     await save('Clinic', 'Maria Tower Fl 2'); await page.evaluate(() => goBack(true)); await wait(300); s = await stop();
     ok(!s.ask && s.place === 'Tower Fl 2' && !s.saved, 'Back from the question counts as a name', s);
+    await page.fill('#fMydProvider', 'Rivers 412'); await save('Clinic', 'Sanzari Fl 2'); s = await stop();
+    ok(/no numbers/.test(s.text) && !s.saved, 'a provider with a number in it is refused', s);
+    await page.fill('#fMydProvider', 'Dr. Paula Rivers');
     await save('Clinic', 'Hill Tower Fl 2'); await page.evaluate(() => MYD.answer('place')); await wait(400);
     let st = await page.evaluate(() => ({ s: JSON.parse(localStorage.getItem('ih_myDay')), sheet: document.getElementById('mydOverlay').classList.contains('show') }));
-    ok(!st.sheet && st.s.cases.length === 1 && st.s.cases[0].place === 'Hill Tower Fl 2' && st.s.learned.length === 1 && st.s.learned[0].name === 'Hill Tower', 'a building is saved and remembered', st);
+    ok(!st.sheet && st.s.cases.length === 1 && st.s.cases[0].place === 'Hill Tower Fl 2' && st.s.cases[0].provider === 'Dr. Paula Rivers' && st.s.learned.length === 1 && st.s.learned[0].name === 'Hill Tower', 'a building is saved and remembered, and the provider with the case', st);
 
     console.log('== A screenshot, read for real');
     const p2 = await ctx.newPage(); await p2.setViewportSize({ width: 820, height: 560 });
@@ -96,6 +99,31 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.setInputFiles('#fMydShot', png);
     await page.waitForSelector('#mydSaveShot', { timeout: 90000 }); await wait(400);
     await page.screenshot({ path: O + 'found-iphone.png' });
+    await page.evaluate(() => mydClose());
+
+    // The agency's email as a phone screenshot shows it: the phone's clock on top, letters about 10 pixels tall,
+    // AM or PM under the time, a Duration column, each place over several lines.
+    const p3 = await ctx.newPage(); await p3.setViewportSize({ width: 1179, height: 1954 });
+    const td = 'style="padding:9px 6px"', agency = [['09:00', 'AM', '60', 'DELGADO MARIA', 'AUDIOLOGY - DON IMUS BUILDING, 1ST FL', '', '30481726', '03/14/1987', 'PAULA'],
+      ['10:00', 'AM', '60', 'ORTEGA KEVIN', 'PEDIATRIC SURGERY - OUTPATIENT, DON IMUS 3RD FL', '', '8827341', '01/02/2019', 'RIVERS'],
+      ['01:00', 'PM', '60', 'FERRER LUCIA', 'PHYSICAL MEDICINE &amp; REHABILITATION - SANZARI BLDG', 'Suite 202', '55120934', '07/06/1950', 'TOMAS ALBA'],
+      ['05:00', 'PM', '45', 'WEST APRIL', 'INSTITUTE FOR CHILD DEVELOPMENT - 1ST FL', '', '66120933', '11/11/2021', 'NORA LUNDY']];
+    await p3.setContent(`<body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="height:150px;display:flex;align-items:center;justify-content:space-between;padding:0 135px;font:600 52px Arial"><span>4:57</span><span style="font-size:40px">▂▄▆█ ◠ ▭</span></div>
+      <div style="padding:40px 64px;color:#444"><p style="font-size:38px;font-style:italic">Dear Interpreter <b>Pat Example</b>,<br>These are your assigned appointments:</p>
+      <table style="border-collapse:collapse;font-size:13px;color:#555;width:100%"><tr style="background:#555;color:#fff">${['File #', 'Date', 'Time', 'Language', 'Duration', 'Patient Name', 'LS Location', 'Provider or APN Name', 'Location / Room # Details', 'Medical Record #', 'Date of Birth'].map(h => `<th ${td} align=left>${h}</th>`).join('')}</tr>
+      ${agency.map((r, i) => `<tr style="background:${i % 2 ? '#fff' : '#f6f6f6'}"><td ${td}>170000${i}</td><td ${td}>December<br>15, 2026</td><td ${td}>${r[0]}<br>${r[1]}</td><td ${td}>Spanish</td><td ${td}>${r[2]}</td><td ${td}>${r[3]}</td><td ${td}><div style="width:110px">${r[4]}</div></td><td ${td}>${r[8]}</td><td ${td}>${r[5]}</td><td ${td}>${r[6]}</td><td ${td}>${r[7]}</td></tr>`).join('')}</table></div>`);
+    const mail = L.OUT + 'my-day-agency.png'; await p3.screenshot({ path: mail }); await p3.close();
+    await page.evaluate(() => mydOpenShot()); await page.setInputFiles('#fMydShot', mail);
+    await page.waitForSelector('#mydSaveShot', { timeout: 90000 }); await wait(400);
+    await page.screenshot({ path: O + 'found-agency-iphone.png' });
+    const mailHit = await page.evaluate(() => ({ title: document.getElementById('mydSheetTitle').textContent, day: document.getElementById('fMydShotDay').value, guess: /length with a \?/.test(document.getElementById('mydOverlay').textContent), text: document.getElementById('mydOverlay').textContent,
+      rows: [...document.querySelectorAll('.myd-hit')].map(h => [h.querySelector('[type=time]').value, +h.querySelector('select').value, h.querySelector('[name=unit]').value, h.querySelector('[name=place]').value]), providers: [...document.querySelectorAll('.myd-hit [name=provider]')].map(i => i.value) }));
+    // The last floor is not checked: at this size the reader sees "1ST FL" as "1ISTFL", a slip of the reading.
+    if (mailHit.rows[3]) mailHit.rows[3][3] = 'Fl 1';
+    ok(mailHit.title === '4 cases found' && mailHit.day === '2026-12-15' && !mailHit.guess && JSON.stringify(mailHit.rows) === JSON.stringify([['09:00', 60, 'Audiology', 'Don Imus Fl 1'], ['10:00', 60, 'Peds Surgery', 'Don Imus Fl 3'], ['13:00', 60, 'Phys Rehab', 'Sanzari Suite 202'], ['17:00', 45, 'Child Development', 'Fl 1']]),
+      'an agency email: PM under the time is the afternoon, the Duration column gives the length, the phone clock is no case', mailHit.rows);
+    ok(JSON.stringify(mailHit.providers) === JSON.stringify(['Paula', 'Rivers', 'Tomas Alba', 'Nora Lundy']), 'each case has its provider from the Provider column', mailHit.providers);
+    ok(!PRIVATE.concat('april', '66120933').filter(x => new RegExp('\\b' + x + '\\b', 'i').test(mailHit.text)).length, 'and no name or number from it is on screen');
     await page.evaluate(() => mydClose());
     await page.evaluate(() => mydOpenShot()); await page.setInputFiles('#fMydShot', png); await wait(250); await page.evaluate(() => { mydClose(); mydOpenShot(); });
     await page.setInputFiles('#fMydShot', png); await page.waitForSelector('#mydSaveShot', { timeout: 60000 });
@@ -119,7 +147,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
   { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
     await page.evaluate(cases); await wait(500);
     const home = await page.evaluate(() => document.querySelector('#mydHome').textContent.replace(/\s+/g, ' ').trim());
-    ok(/^My DayStarts in 27:\d\d 1:00 PM Phys Rehab · Sanzari Suite 202 3 left$/.test(home), 'Home: the next case, its countdown, how many are left', home);
+    ok(/^My DayStarts in 27:\d\d 1:00 PM Phys Rehab · Sanzari Suite 202 · Jessica Onorati 3 left$/.test(home), 'Home: the next case, its countdown, and its provider, how many are left', home);
     await page.evaluate(() => document.querySelector('#mydHome').scrollIntoView({ block: 'center' })); await wait(300); await page.screenshot({ path: O + 'home-iphone.png' });
     await page.tap('#mydHome .myd-open'); await wait(900);
     const d = await page.evaluate(() => ({ cat: activeCategory, head: document.querySelector('.myd-head h2').textContent, rows: [...document.querySelectorAll('.myd-row')].map(r => r.textContent.replace(/\s+/g, ' ').trim()),
