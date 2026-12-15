@@ -4772,6 +4772,25 @@ async function pushSave(sub){
   }
 }
 
+// A phone that turned notifications on and signed in by email afterwards: its
+// line still belongs to the sign-in it had before, the rules refuse every
+// change to it, and the Notifications screen says off. A new address from the
+// browser gets a line of its own (no prompt: the permission is there); the old
+// one is cleared away by the server the first time it fails.
+async function pushRenewIfTaken(reg, sub){
+  const user = hubAuth && hubAuth.currentUser;
+  if(!db || !user || !sub) return null;
+  try{
+    const old = await db.collection('push-subs').doc(await pushDocId(sub.endpoint)).get();
+    const uid = old.exists ? (old.data().uid || '') : '';
+    if(!uid || uid === user.uid) return null;
+    const key = await pushPublicKey();
+    if(!key) return null;
+    await sub.unsubscribe();
+    return await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes(key) });
+  }catch(e){ return null; }
+}
+
 // On launch and whenever name, region or a switch changes: keep the line true.
 async function pushSync(){
   if(!pushSupported() || Notification.permission !== 'granted') { PUSH.ready = false; return; }
@@ -4788,6 +4807,7 @@ async function pushSync(){
   }
   PUSH.sub = sub;
   PUSH.ready = await pushSave(sub);
+  if(!PUSH.ready){ const renewed = await pushRenewIfTaken(reg, sub); if(renewed){ PUSH.sub = renewed; PUSH.ready = await pushSave(renewed); } }
   mydSyncAlerts();   // My Day's alerts go to this address (features/my-day.js)
 }
 

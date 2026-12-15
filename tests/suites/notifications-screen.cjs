@@ -40,6 +40,23 @@ const read = page => page.evaluate(() => ({
     ok(r.tile && r.log[0] === 'Staff meeting moved' && !r.send, 'everyone has the screen and sees From the team; a member has no Send', r);
     ok(!page.__errors.length, 'no page errors', page.__errors); await page.context().close(); }
 
+  console.log('== On, then signed in by email: the old line belongs to the earlier sign-in');
+  { const { page } = await open(b, { perm: 'granted' });
+    const r = await page.evaluate(async () => {
+      const sub = n => ({ endpoint: 'https://web.push.apple.com/' + n, gone: false, toJSON(){ return { endpoint: this.endpoint, keys: { p256dh: 'p', auth: 'a' } }; }, async unsubscribe(){ this.gone = true; return true; } });
+      const first = sub('old'), made = []; let held = first;
+      const reg = { pushManager: { getSubscription: async () => held, subscribe: async () => { held = sub('new' + made.length); made.push(held.endpoint); return held; } } };
+      window.pushRegistration = async () => reg; PUSH.key = 'BAAA'; localStorage.removeItem('ih_pushSig');
+      const me = 'me'; Object.defineProperty(hubAuth, 'currentUser', { configurable: true, get: () => ({ uid: me, getIdToken: async () => '' }) }); const rows = { [await pushDocId(first.endpoint)]: { uid: 'before-sign-in' } };
+      // The rules: a line of another sign-in can't be changed (firestore.rules, push-subs).
+      const real = db.collection.bind(db);
+      db.collection = n => n !== 'push-subs' ? real(n) : { doc: id => ({ get: async () => ({ exists: !!rows[id], data: () => rows[id] }), set: async d => { if(rows[id] && !['', me].includes(rows[id].uid)) throw Object.assign(new Error('denied'), { code: 'permission-denied' }); rows[id] = d; } }) };
+      await pushSync(); const one = { ready: PUSH.ready, gone: first.gone, made: made.slice(), mine: rows[await pushDocId(held.endpoint)].uid === me };
+      await pushSync(); return { ...one, again: made.length };
+    });
+    ok(r.ready && r.gone && r.made.length === 1 && r.mine && r.again === 1, 'it gets a new address with a line of its own, once', r);
+    ok(!page.__errors.length, 'no page errors', page.__errors); await page.context().close(); }
+
   console.log('== Off, an owner');
   { const { page, posts } = await open(b, { owner: true }); const r = await read(page);
     ok(r.state === 'off' && r.turnOn && r.switches.length === 3, 'off: Turn on notifications, three switches', r);
