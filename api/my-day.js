@@ -1,50 +1,42 @@
 /* My Day's alerts (docs/features/my-day.md): one notification to the phone
  * that asked for it, at the time it named.
  *
- *   GET                        { ready } whether alerts are set up here
+ *   GET                        { ready, step } whether alerts are set up here, and
+ *                              if not, what is missing (api/_timer.js)
  *   POST { kind:'set', endpoint, items:[{ label, at, until, sealed }] }
  *                              label: a long random name the phone made, the
  *                              only thing that can cancel it later.
  *                              at and until in ms: when to alert, when the
  *                              case starts. sealed: the notification, already
  *                              encrypted by the phone to its own push key
- *                              (RFC 8291, base64url). This server and QStash
+ *                              (RFC 8291, base64url). This server and Google
  *                              carry it and cannot read it. Answers
  *                              { set:[label], failed:[label] }.
  *   POST { kind:'cancel', labels:[label] }
- *   POST { kind:'due', ... }   QStash bringing one back at its time. Our own
+ *   POST { kind:'due', ... }   Google bringing one back at its time. Our own
  *                              signature says that we wrote it, so nothing
  *                              else can make the Hub send a push.
  *
- * Why QStash: Vercel's free plan runs a timed job once a day. Its free plan
- * holds a message for up to 7 days, and 1,000 messages a day for the whole team.
+ * The timer is Google Cloud Tasks (api/_timer.js), in the Hub's own Firebase
+ * project: Vercel's free plan runs a timed job only once a day.
  *
  * Only to your own phone: the endpoint has to be the one this member signed up
  * with (push-subs/{id}.uid), or one teammate could write to another's lock
  * screen in the Hub's name.
- *
- *   QSTASH_TOKEN   from the Upstash console. Lives only in Vercel.
- *   QSTASH_URL     optional: the address shown beside the token, if not the
- *                  usual one
  */
 
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { allowTeam, claimsOf, readToken, underDailyLimit } from './_hub-access.js';
+import { timerState, timerSet, timerCancel } from './_timer.js';
 import { vapidKeys, sendSealed, isPushEndpoint } from './_webpush.js';
 
 const MAX_ITEMS = 40;
 const PER_DAY = 120;                      // alerts one phone may set in a day; a full day is about 7
 const LABEL = /^[0-9a-f]{32}$/;
 const PHONES = `https://firestore.googleapis.com/v1/projects/${process.env.FIREBASE_PROJECT_ID || 'language-specialist'}/databases/(default)/documents/push-subs/`;
-const MAX_AHEAD = 7 * 24 * 3600 * 1000;
+const MAX_AHEAD = 29.5 * 24 * 3600 * 1000;   // Google holds a task for 30 days at most
 const LATE = 5 * 60 * 1000;              // after the start plus this, an alert is no use
 const SITE = () => String(process.env.HUB_URL || 'https://interp-six.vercel.app').replace(/\/+$/, '');
-
-function qstash() {
-  const token = String(process.env.QSTASH_TOKEN || '').trim();
-  const url = String(process.env.QSTASH_URL || 'https://qstash.upstash.io').trim().replace(/\/+$/, '');
-  return token ? { token, url } : null;
-}
 
 // The signature's key is made from the push key, so there is no second secret to set up.
 function sign(keys, ...parts) {
@@ -84,11 +76,14 @@ async function each(list, n, fn) {
 export default async function handler(req, res) {
   let keys = null;
   try { keys = vapidKeys(); } catch (e) { console.error('my-day:', e.message); }
-  const q = qstash();
 
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ ready: !!(keys && q) });
+    if (!keys) return res.status(200).json({ ready: false, step: 'push' });
+    const t = await timerState();
+    // Google didn't answer: not the same as not set up, so the app asks again.
+    if (!t) return res.status(503).json({ error: 'timer' });
+    return res.status(200).json(t.ready ? { ready: true } : { ready: false, step: t.step });
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!keys) return res.status(503).json({ error: 'not_set_up' });
@@ -104,12 +99,13 @@ export default async function handler(req, res) {
     const r = await sendSealed(endpoint, Buffer.from(sealed, 'base64url'), keys, { ttl: Math.max(60, Math.round((until - now) / 1000)) });
     if (r.ok || r.gone) return res.status(200).json({ ok: r.ok, gone: !!r.gone });
     console.warn(`my-day: push refused (${new URL(endpoint).hostname}): ${r.status} ${r.error || ''}`);
-    return res.status(502).json({ error: 'push', status: r.status });     // QStash tries again
+    return res.status(502).json({ error: 'push', status: r.status });     // Google tries again
   }
 
   if (!await allowTeam(req, res, { free: true })) return;
-  if (!q) return res.status(503).json({ error: 'not_set_up', message: 'Alerts are not set up on the server yet.' });
-  const auth = { Authorization: `Bearer ${q.token}` };
+  const timer = await timerState();
+  if (!timer) return res.status(502).json({ error: 'timer' });
+  if (!timer.ready) return res.status(503).json({ error: 'not_set_up', step: timer.step, message: 'Alerts are not set up on the server yet.' });
 
   if (body.kind === 'set') {
     const endpoint = String(body.endpoint || '');
@@ -127,32 +123,19 @@ export default async function handler(req, res) {
       const good = typeof label === 'string' && LABEL.test(label) && Number.isFinite(at) && Number.isFinite(until) && at > now - 60 * 1000 && at < now + MAX_AHEAD && until >= at && until < at + 3600 * 1000
         && typeof sealed === 'string' && /^[A-Za-z0-9_-]{120,4000}$/.test(sealed);
       if (!good) { failed.push(label); return; }
-      try {
-        const r = await fetch(`${q.url}/v2/publish/${SITE()}/api/my-day`, {
-          method: 'POST',
-          headers: { ...auth, 'Content-Type': 'application/json', 'Upstash-Not-Before': String(Math.floor(at / 1000)), 'Upstash-Retries': '3',
-            // The label cancels it; the same one twice (an answer that got lost) is one alert.
-            'Upstash-Label': label, 'Upstash-Deduplication-Id': label },
-          body: JSON.stringify({ kind: 'due', endpoint, sealed, at, until, sig: sign(keys, 'due', endpoint, sealed, at, until) })
-        });
-        if (!r.ok) { console.warn('my-day: QStash answered', r.status); failed.push(label); return; }
-        set.push(label);
-      } catch (e) { console.warn('my-day: QStash:', e.message); failed.push(label); }
+      const body = JSON.stringify({ kind: 'due', endpoint, sealed, at, until, sig: sign(keys, 'due', endpoint, sealed, at, until) });
+      (await timerSet(label, at, `${SITE()}/api/my-day`, body) ? set : failed).push(label);
     });
     return res.status(200).json({ set, failed });
   }
 
   if (body.kind === 'cancel') {
-    // Never an empty list: with no filter QStash cancels everything it holds.
     const labels = (Array.isArray(body.labels) ? body.labels.slice(0, MAX_ITEMS) : []).filter(l => typeof l === 'string' && LABEL.test(l));
     if (!labels.length) return res.status(400).json({ error: 'labels' });
-    try {
-      const r = await fetch(`${q.url}/v2/messages?label=${labels.join(',')}`, { method: 'DELETE', headers: auth });
-      // Nothing left to cancel is as good as cancelled. Anything else: the phone asks again.
-      if (r.ok || r.status === 404) return res.status(200).json({ done: labels });
-      console.warn('my-day: QStash answered a cancel', r.status);
-    } catch (e) { console.warn('my-day: QStash:', e.message); }
-    return res.status(502).json({ error: 'cancel' });
+    let left = 0;
+    await each(labels, 6, async (label) => { if (!await timerCancel(label)) left++; });
+    // All or nothing: the phone asks for the same ones again, and one that is gone already counts as done.
+    return left ? res.status(502).json({ error: 'cancel' }) : res.status(200).json({ done: labels });
   }
 
   return res.status(400).json({ error: 'kind' });

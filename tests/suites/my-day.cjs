@@ -202,11 +202,14 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
   console.log('== Not set up on the server, dark, small, desktop');
   for (const [device, dark] of [['narrow', true], ['desktop', false]]) {
     const { ctx, page } = await L.boot(b, { device, dark, clock: NOW });
-    await page.route('**/api/my-day', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ready":false}' }));
+    await page.route('**/api/my-day', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ready":false,"step":"role"}' }));
     if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
     await page.evaluate(cases); await page.evaluate(() => setCategory('myday')); await wait(900);
     const v = await page.evaluate(() => ({ text: document.querySelector('.myd-notice').textContent, wide: document.documentElement.scrollWidth > innerWidth, w: document.getElementById('myd').offsetWidth }));
     ok(/aren’t set up yet/.test(v.text) && !v.wide && v.w <= 680, device + ': says the alerts aren’t set up, the list still works', v);
+    const bell = async owner => { await page.evaluate(o => { window.isHubOwner = () => o; mydClose(); mydOpenAlerts(); }, owner); await wait(200); return page.evaluate(() => document.getElementById('mydSheetBody').textContent); };
+    const mate = await bell(false), boss = await bell(true); await page.evaluate(() => mydClose());
+    ok(/Until the owner adds it/.test(mate) && !/IAM/.test(mate) && /Step 2 of 2/.test(boss) && /Cloud Tasks Admin/.test(boss), device + ': the bell tells the owner which step is left, and a teammate only to wait', [mate, boss]);
     await page.screenshot({ path: O + device + '.png' }); ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close();
   }
   await b.close();
