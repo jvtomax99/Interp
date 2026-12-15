@@ -131,14 +131,16 @@ Jose's other tools edit `home-polish.css`, `home-polish.js` and
 | Your knowledge brain | `brain/you.html`; the Hub's side in `features/knowledge-brain.js` |
 | Everything else | `index.html` |
 
-**Features with their own file** in `features/` (26): `3d-body` (the Hub's
+**Features with their own file** in `features/` (27): `3d-body` (the Hub's
 side, the frame bridge), `account` (email sign-in; the server is
 `api/sign-in.js` with `api/_mail.js`), `account-sync`, `ask-hub` (Ask the
 Hub: Dr. Smiley's conversation, actions and memory), `backfill`, `campus`
 (its motion, `campusLife` and `campusDepth`, stays in `index.html`),
 `classes` (the library and the player; the classes themselves are files in `classes/`), `credits`, `csv`,
 `documents` (blank forms read page by page; the PDF reader is `vendor/pdfjs/`), `dichos`, `doctor-sheets`, `duplicate-doctors`, `false-friends`,
-`sound-alikes`, `guide-front`, `knowledge-brain`, `link-check`, `opening`,
+`sound-alikes`, `guide-front`, `knowledge-brain`, `link-check`, `my-day` (your own cases and
+their alerts; its patient-details check and screenshot reader are in `myday/`,
+the server is `api/my-day.js`), `opening`,
 `photo-adjust` (with the name sheet's `handleMyPhotoSelected`),
 `smiley-engine`, `smiley-performances`, `term-lookup`,
 `tool-banners`, `translate` (`renderTranslate`, `runTranslate`),

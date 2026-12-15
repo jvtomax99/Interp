@@ -5,7 +5,7 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
-- 2026-12-15 My Day, version 1 (pull request for branch `my-day`). Each interpreter's own list of cases, on that phone
+- 2026-12-15 My Day, version 1 (#313). Each interpreter's own list of cases, on that phone
   only: Home card, screen `myday`, a day filled in from a screenshot the phone reads itself, names, record numbers
   and rooms kept out (`myday/guard.js`), and an alert before each case through `api/my-day.js` and QStash, sealed on
   the phone. Needs `QSTASH_TOKEN` in Vercel. Checks: `my-day.cjs`, `my-day-privacy.mjs`, `my-day-server.mjs`.
