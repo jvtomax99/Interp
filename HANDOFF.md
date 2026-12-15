@@ -85,7 +85,7 @@ measured, the open questions ("To settle with Jose") and all twenty-one rounds.
 
 ## Next step
 
-Waiting on Jose's word on round 21 (the Kling swoop into the sim city's ER, in widescreen). Ask what he wants before doing anything
+Round 21 is kept (Jose, 2026-12-15: "Keep it"), so the ending is locked. No open request on the video. Ask what he wants before doing anything
 else; the open questions are in `SCRIPT.md`, "To settle with Jose". Anything that spends credits
 needs his OK with the price first.
 

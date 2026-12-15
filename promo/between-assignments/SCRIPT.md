@@ -91,6 +91,7 @@ Interpreter Hub". This file is the plan and the words; a fresh chat can work fro
   film look in code over both (widescreen bars, a miniature's focus, glowing lights). A 5-credit
   draft he saw in a preview first, then 12.5 to finish it at 1080p (30 of his Higgsfield
   credits left). Round 21.
+- **After round 21 (2026-12-15):** "Keep it", on a button: this ending is locked.
 - **After round 14 (2026-12-12):** "I don't like the start and the ending. It feels unfinished."
   Both stopped dead into black and silence (the flash into an almost black terminal, the gag
   mid-beep), which reads as a file that broke. Asked how to finish them, he picked "Title in,
