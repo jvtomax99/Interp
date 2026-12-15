@@ -119,6 +119,36 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     return null;
   };
 
+  // The provider: the one kind of name that comes out (Jose, 2026-12-15, told that it can't be checked like a unit).
+  // Only from under a heading that says Provider, APN, Physician, Doctor or Attending, inside that column's edges:
+  // from the heading's left edge to the next heading on its right, and never if that touches the Patient column.
+  // Letters only, at most 4 words. Everything else in the picture still never comes out.
+  const PROVIDER = /^(?:provider|apn|physician|doctor|attending|clinician)s?$/i;
+  const headBand = (h) => clean.filter((w) => w.y1 <= starts[0].y0 && Math.abs(mid(w) - mid(h)) < tall * 3);
+  // A heading's cell is its words joined as in a row ("Provider or APN" over "Name"); the next heading starts the next column.
+  const columnOf = (h) => {
+    const pieces = lines.filter((l) => l.y1 <= starts[0].y0 && Math.abs(mid(l) - mid(h)) < tall * 3).flatMap((l) => piecesOf(l, tall));
+    const cell = { x0: h.x0, x1: h.x1 };
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const p of pieces) if (p.x0 < cell.x1 && p.x1 > cell.x0 && (p.x0 < cell.x0 || p.x1 > cell.x1)) { cell.x0 = Math.min(cell.x0, p.x0); cell.x1 = Math.max(cell.x1, p.x1); grew = true; }
+    }
+    const right = Math.min(Infinity, ...pieces.filter((p) => p.x0 >= cell.x1).map((p) => p.x0));
+    return { x0: cell.x0 - tall * 0.6, x1: right - tall * 0.3 };
+  };
+  const providerHead = clean.find((w) => w.y1 <= starts[0].y0 && PROVIDER.test(w.text.replace(/[^a-z]/gi, "")));
+  const patients = clean.filter((w) => w.y1 <= starts[0].y0 && /^patients?$/i.test(w.text.replace(/[^a-z]/gi, ""))).map(columnOf);
+  let providerColumn = providerHead ? columnOf(providerHead) : null;
+  if (providerColumn && (!Number.isFinite(providerColumn.x1) || patients.some((c) => Math.min(c.x1, providerColumn.x1) - Math.max(c.x0, providerColumn.x0) > tall))) providerColumn = null;
+  const providerIn = (from, to) => {
+    if (!providerColumn) return "";
+    const heading = new Set(headBand(providerHead));
+    const words = clean.filter((w) => !heading.has(w) && mid(w) > from && mid(w) < to && w.x0 >= providerColumn.x0 && w.x1 <= providerColumn.x1 + tall * 0.3)
+      .sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).map((w) => w.text.replace(/[,;:]+$/, ""));
+    if (!words.length || words.length > 4 || words.some((w) => !/^[a-záéíóúüñ][a-záéíóúüñ.'-]*$/i.test(w) || hasId(w))) return "";
+    return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ").slice(0, 40);
+  };
+
   let dropped = 0;
   const cases = starts.map((s, k) => {
     const from = k ? cuts[k - 1] : top, to = k < cuts.length ? cuts[k] : bottom;
@@ -147,10 +177,11 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
       const span = (toMinutes(b) - start + 1440) % 1440;
       if ((s.linked || !sure) && span >= 5 && span <= 600) { mins = span; sure = true; }
     }
-    const kept = new Set([unit, place, column?.text, "am", "pm"].flatMap(wordsOf));
+    const provider = providerIn(from, to);
+    const kept = new Set([unit, place, provider, column?.text, "am", "pm"].flatMap(wordsOf));
     dropped += inside.map((p) => p.text.replace(CLOCK, " ").replace(LONG, " ")).flatMap(wordsOf).filter((w) => w.length > 1 && !kept.has(w)).length;
     const d = new Date(day);
-    return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(start / 60), start % 60).getTime(), mins: Math.min(720, Math.max(5, mins)), sure, unit, place, number };
+    return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(start / 60), start % 60).getTime(), mins: Math.min(720, Math.max(5, mins)), sure, unit, place, provider, number };
   });
   const seen = new Set();
   return { day, dropped, cases: cases.filter((c) => { const key = c.at + c.unit + c.place; return !seen.has(key) && seen.add(key); }).sort((a, b) => a.at - b.at) };

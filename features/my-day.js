@@ -84,7 +84,7 @@ function mydMerge(cases, fresh, day, now){
   const next = fresh.map(f => {
     const was = old.find(c => c.at === f.at && !used.has(c.id));
     if(was) used.add(was.id);
-    if(was && !was.shot) return Object.assign({}, was, { unit: was.unit || f.unit, place: was.place || f.place });
+    if(was && !was.shot) return Object.assign({}, was, { unit: was.unit || f.unit, place: was.place || f.place, provider: was.provider || f.provider || '' });
     return Object.assign({}, f, { id: was ? was.id : mydId(), done: was ? was.done : null, shot: true });
   });
   return [...cases.filter(c => !used.has(c.id) && !(c.shot && mydDayOf(c.at) === day && !mydOver(c, now))), ...next];
@@ -145,7 +145,7 @@ function mydSign(now, home){
     <button type="button" class="myd-open" onclick="${home ? `setCategory('myday')` : `mydOpenCase('${escapeAttr(next.id)}')`}">
       <span class="myd-state">${tag}${state}${live || soon ? `<span class="myd-until" data-until="${until}">${mydCount(until - now)}</span>` : ''}</span>
       <strong>${mydClock(next.at)}</strong>
-      <span class="myd-unit">${escapeHtml(next.unit || 'Case')} · ${escapeHtml(next.place || 'No place yet')}</span>
+      <span class="myd-unit">${escapeHtml(next.unit || 'Case')} · ${escapeHtml(next.place || 'No place yet')}${next.provider ? ` · ${escapeHtml(next.provider)}` : ''}</span>
     </button>
     <div class="myd-side">${mydRing(next, false)}${live ? `<button type="button" class="myd-more" onclick="mydExtend('${escapeAttr(next.id)}')" aria-label="Add 15 minutes">+15 min</button>` : `<span class="myd-len">${home ? `${left} left` : mydLen(next.mins)}</span>`}</div>
   </div>`;
@@ -160,7 +160,7 @@ function mydRow(c, list, now){
   const note = mydNote(c, list, now);
   return `<li class="myd-row${mydOver(c, now) ? ' is-over' : ''}">
     <button type="button" class="myd-open" onclick="mydOpenCase('${escapeAttr(c.id)}')"><span class="myd-t">${mydClock(c.at)}<small>${mydLen(c.mins)}</small></span>
-      <span class="myd-u">${escapeHtml(c.unit || 'Case')}<small>${escapeHtml(c.place || 'No place yet')}</small></span>${note ? `<em${note.warn ? ' class="is-warn"' : ''}>${note.text}</em>` : ''}</button>${mydRing(c, mydDone(c, now))}</li>`;
+      <span class="myd-u">${escapeHtml(c.unit || 'Case')}<small>${escapeHtml(c.place || 'No place yet')}${c.provider ? ` · ${escapeHtml(c.provider)}` : ''}</small></span>${note ? `<em${note.warn ? ' class="is-warn"' : ''}>${note.text}</em>` : ''}</button>${mydRing(c, mydDone(c, now))}</li>`;
 }
 // Why there may be no alert. Silent when all is well, or when the person switched them off.
 function mydNotice(){
@@ -264,6 +264,7 @@ function mydOpenCase(id){
     <div class="field"><label id="mydLenLabel">Length</label><div class="myd-chips" id="mydLengths" role="group" aria-labelledby="mydLenLabel"></div></div>
     <div class="field"><label for="fMydUnit">Unit</label><input id="fMydUnit" type="text" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Phys Rehab" value="${escapeAttr(c ? c.unit : '')}"><div class="myd-chips is-row" id="mydUnits"></div></div>
     <div class="field"><label for="fMydPlace">Where</label><input id="fMydPlace" type="text" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Building, floor or suite" value="${escapeAttr(c ? c.place : '')}"><div class="myd-chips is-row" id="mydPlaces"></div></div>
+    <div class="field"><label for="fMydProvider">Provider</label><input id="fMydProvider" type="text" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Doctor or APN" value="${escapeAttr(c ? c.provider || '' : '')}"></div>
     <p class="myd-stop" id="mydStop" role="alert"></p>
     <div class="modal-actions">${c ? '<button type="button" class="btn btn-ghost myd-delete" onclick="mydRemove()">Delete</button>' : '<button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button>'}
       <button type="button" class="btn btn-primary" id="mydSaveCase" onclick="mydSaveCase()">Save case</button></div>`);
@@ -286,9 +287,11 @@ async function mydSaveCase(){
   mydStopText('');
   if(!day || !time) return mydStopText('Pick a day and a start time.');
   for(const [input, kind] of [[unit, 'unit'], [place, 'place']]){ const stop = await mydCheck(input, kind); if(stop) return mydStopText(stop); }
+  const provider = document.getElementById('fMydProvider'), noProvider = mydProviderCheck(provider);
+  if(noProvider){ provider.focus(); return mydStopText(noProvider); }
   if(!mydSheetIs('case')) return;
   const s = mydState(), old = s.cases.find(c => c.id === MYD.edit), at = mydFrom(day, time);
-  const item = Object.assign({}, old, { id: old ? old.id : mydId(), at, mins: MYD.mins, unit: unit.value, place: place.value, done: old && old.at === at ? old.done : null });
+  const item = Object.assign({}, old, { id: old ? old.id : mydId(), at, mins: MYD.mins, unit: unit.value, place: place.value, provider: provider.value, done: old && old.at === at ? old.done : null });
   s.cases = [...s.cases.filter(c => c.id !== item.id), item];
   MYD.view = mydDayOf(at);
   mydClose(); mydSave();
@@ -302,6 +305,13 @@ function mydRemove(){
 /* ---- Patient details stay out ----
    Gives '' when the field may be saved (its text is tidied in place), or what to tell the person. */
 let mydGuard = null;
+/* The provider is a name, so it can't be checked against known words the way a unit or a place is (Jose chose to
+   have it, 2026-12-15). Only what could never be a provider's name is refused: a number of any kind. */
+function mydProviderCheck(input){
+  const text = input.value.trim().replace(/\s+/g, ' ');
+  input.value = text;
+  return /\d/.test(text) ? 'A provider’s name has no numbers in it. Leave record numbers and rooms out.' : '';
+}
 async function mydCheck(input, kind){
   try{ mydGuard = mydGuard || await import('../myday/guard.js'); }
   catch(e){ return 'The check for patient details didn’t load, so nothing was saved. Try again with a connection.'; }
@@ -338,7 +348,7 @@ function mydAsk(words){
 function mydOpenShot(message){
   MYD.run++;
   mydSheet('shot', 'Set up schedule', `${message ? `<p class="myd-stop" role="alert">${escapeHtml(message)}</p>` : ''}
-    <p class="myd-soft">Your phone reads the picture by itself. It is never sent anywhere, and names and record numbers are left out.</p>
+    <p class="myd-soft">Your phone reads the picture by itself. It is never sent anywhere, and record numbers and every name but the provider’s are left out.</p>
     <button type="button" class="btn btn-primary myd-wide" onclick="document.getElementById('fMydShot').click()">Choose the screenshot</button>
     <button type="button" class="btn btn-ghost myd-wide" onclick="mydPaste()">Paste a copied one</button>
     <p class="myd-soft">To keep the picture out of your Photos: after the screenshot, tap it, then Done, then Copy and Delete. Then paste it here.</p>`);
@@ -369,12 +379,13 @@ async function mydReadShot(file){
 function mydDrawHits(found){
   const lengths = h => [...new Set([...MYD_LENGTHS, h.mins])].sort((a, b) => a - b).map(m => `<option value="${m}"${m === h.mins ? ' selected' : ''}>${mydLen(m)}${m === h.mins && !h.sure ? '?' : ''}</option>`).join('');
   mydSheet('shot', `${mydMany(found.cases.length, 'case')} found`, `
-    <p class="myd-safe">${mydIcon('check')}<span>Read on your phone.${found.dropped ? ' Names, record numbers and other words were left out.' : ''} Check each case before you save.</span></p>
+    <p class="myd-safe">${mydIcon('check')}<span>Read on your phone.${found.dropped ? ' Record numbers, patient names and other words were left out.' : ''}${found.cases.some(h => h.provider) ? ' The provider is taken from its column: make sure it isn’t a patient’s name.' : ''} Check each case before you save.</span></p>
     ${found.cases.some(h => !h.sure) ? '<p class="myd-soft">A length with a ? was not in the picture, so it is set to 1 hour.</p>' : ''}
     <div class="field"><label for="fMydShotDay">Day</label><input id="fMydShotDay" type="date" required value="${mydDateValue(found.day)}"></div>
     ${found.cases.map((h, i) => `<fieldset class="myd-hit"><legend>Case ${i + 1}</legend>
       <div class="myd-line"><input type="checkbox" checked aria-label="Add this case" onchange="mydCountHits()"><input type="time" required value="${mydTimeValue(h.at)}" aria-label="Starts"><select aria-label="Length">${lengths(h)}</select></div>
       <div class="myd-line"><input type="text" name="unit" maxlength="40" value="${escapeAttr(h.unit)}" placeholder="Unit?" aria-label="Unit" autocomplete="off" autocapitalize="words"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}" placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
+      <div class="myd-line"><input type="text" name="provider" maxlength="40" value="${escapeAttr(h.provider || '')}" placeholder="Provider?" aria-label="Provider" autocomplete="off" autocapitalize="words"></div>
       ${h.number ? '<p class="myd-soft">A number was left out, since it could be a patient’s room. If it’s a suite, add it as Suite 202.</p>' : ''}</fieldset>`).join('')}
     <p class="myd-stop" id="mydStop" role="alert"></p>
     <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button><button type="button" class="btn btn-primary" id="mydSaveShot" onclick="mydSaveShot()"></button></div>`);
@@ -391,9 +402,10 @@ async function mydSaveShot(){
     const input = r.querySelector(`[name=${kind}]`), stop = await mydCheck(input, kind);
     if(stop){ mydStopText(stop); input.focus(); return; }
   }
+  for(const r of rows){ const input = r.querySelector('[name=provider]'), stop = mydProviderCheck(input); if(stop){ mydStopText(stop); input.focus(); return; } }
   if(!mydSheetIs('shot')) return;
   const day = mydFrom(date), s = mydState();
-  const fresh = rows.map(r => ({ at: mydFrom(date, r.querySelector('[type=time]').value), mins: +r.querySelector('select').value, unit: r.querySelector('[name=unit]').value, place: r.querySelector('[name=place]').value }));
+  const fresh = rows.map(r => ({ at: mydFrom(date, r.querySelector('[type=time]').value), mins: +r.querySelector('select').value, unit: r.querySelector('[name=unit]').value, provider: r.querySelector('[name=provider]').value, place: r.querySelector('[name=place]').value }));
   s.cases = mydMerge(s.cases, fresh, day, Date.now());
   MYD.view = day;
   mydClose(); mydSave();

@@ -17,7 +17,13 @@ A personal list of today's cases: when, how long, which unit, where.
 - **A case checks itself off** when its time is up. A tap on that check says it
   did not happen ("Not done").
 - **Send screenshot to set up schedule**: the phone reads the picture itself
-  and fills in the day; the person checks each case before saving.
+  and fills in the day; the person checks each case before saving. It reads
+  the agency's assignment email as a phone shows it (2026-12-15, from Jose's
+  screenshot): AM or PM on the line under the time, the length from the
+  **Duration** column, a place spread over several lines, and it leaves out
+  the phone's own clock at the top of the screenshot (`myday/read.js`). A
+  phone screenshot is doubled and its grey text darkened before it is read
+  (`myday/scan.js`), since that email's letters are about 10 pixels tall.
 - **An alert before each case** (5, 10, 15 or 30 minutes), with the Hub closed.
 - **Home**: a card with the next case. Tapping it opens My Day.
 
@@ -43,6 +49,16 @@ He OK'd both on 2026-12-15, handled this way:
   floors, suites), never from a list of names to block: such a list could
   never be complete. Everything else in the picture is dropped, and the person
   is told only that words were left out, not which.
+- **The one exception: the provider** (Jose, 2026-12-15, after being told the
+  risk). A provider is a person's name, so it can't be checked against known
+  words. It is taken only from under a heading that says Provider, APN,
+  Physician, Doctor or Attending, inside that column's edges (the heading's
+  cell to the next heading), never if that column overlaps the Patient
+  column, letters only, at most 4 words (`myday/read.js`). The sheet tells
+  the person to check it isn't a patient's name. Typed, only a number is
+  refused (`mydProviderCheck`). It stays in `ih_myDay` on that phone and is
+  left out of the alerts. The risk that stays: if the agency's table ever
+  moves a patient's name under the Provider heading, it would be kept.
 - **Typing**: record numbers, birth dates, phone numbers, and room or bed
   numbers are refused, with no way round. It works from the numbers that are
   allowed (a floor, a suite, one small unit number such as West 5); any other
