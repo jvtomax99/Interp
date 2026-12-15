@@ -63,8 +63,10 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   const day = dayIn(all.join("\n"), today) ?? fallback;
 
   // A table cell can put AM or PM on the line under its time ("01:00" over "PM"). Without it, 01:00 reads as 1 at night.
-  const HALF = /^([ap])\.?m\.?$/i;
-  const halfUnder = (p) => clean.find((w) => HALF.test(w.text) && w.y0 >= p.y1 - tall * 0.3 && w.y0 - p.y1 < tall * 1.2 && w.x0 < p.x1 + tall && w.x1 > p.x0 - tall);
+  // Only an AM or PM that stands alone, on a line with no time of its own: in "11:00 -" over "1:00 PM" the PM is 1:00's.
+  const HALF = /^([ap])\.?m\.?$/i, lineOf = new Map(lines.flatMap((l) => l.words.map((w) => [w, l])));
+  const alone = (w) => { const l = lineOf.get(w), own = piecesOf(l, tall).find((p) => p.x0 <= w.x0 && p.x1 >= w.x1); return !!own && HALF.test(own.text.trim()) && !timesIn(l.words.map((x) => x.text).join(" ")).length; };
+  const halfUnder = (p) => clean.find((w) => HALF.test(w.text) && w.y0 >= p.y1 - tall * 0.3 && w.y0 - p.y1 < tall * 1.2 && w.x0 < p.x1 + tall && w.x1 > p.x0 - tall && alone(w));
 
   // Each line with a start time begins a row. "9:00 AM -" over "10:00 AM" is one range, not two rows.
   const starts = [];
@@ -81,11 +83,18 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     const between = times[1] ? joined.slice(times[0].to, times[1].at) : "";
     starts.push({ i, y0: l.y0, y1: l.y1, text: joined, times: times.slice(0, 2), linked: !!times[1] && /^\s*(?:-|–|—|~|to|until|thru)\s*$/i.test(between), open: pieces.some((p) => timesIn(p.text).length && /(?:-|–|—|\bto)\s*$/i.test(p.text)) });
   });
-  // The phone's own clock, at the top of a screenshot ("4:57" beside the signal bars), is not a case. Only the top
-  // time, with no AM or PM, no word of 4 letters or more beside it but a day or a month (the signal bars can read as
-  // "ull"), and either every case below has an AM or PM, or it stands in the top 7% of the picture.
-  const first = starts[0], rest = starts.slice(1).flatMap((s) => s.times), pictureTop = !!first && first.y1 < (height ?? Math.max(...clean.map((w) => w.y1))) * 0.07;
-  if (rest.length && (pictureTop || rest.every((t) => t.half)) && first.times.every((t) => !t.half) && !first.text.replace(CLOCK, " ").split(/[^a-z]+/i).some((w) => w.length > 3 && !/^(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.test(w))) starts.shift();
+  // The phone's own clock, at the top of a screenshot ("4:57" beside the signal bars), is not a case. Only when all
+  // of these hold: the top line of the picture, with a wide empty band under it; one time, no AM or PM, no range; no
+  // unit, place or word of 4 letters or more beside it but a day or a month (the signal bars can read as "ull"); and
+  // either every case below has an AM or PM, or it stands in the top 7% of the picture.
+  const first = starts[0], rest = starts.slice(1).flatMap((s) => s.times), real = lines.filter((l) => l.words.some((w) => /[a-z0-9]/i.test(w.text)));
+  if (first && rest.length && first.times.length === 1 && !first.half && !first.linked && !first.open && !first.times[0].half) {
+    const pictureTop = first.y1 < (height ?? Math.max(...clean.map((w) => w.y1))) * 0.07, line = lines[first.i], words = wordsOf(first.text.replace(CLOCK, " "));
+    const above = real.some((l) => l !== line && l.y1 <= first.y0), below = Math.min(Infinity, ...real.filter((l) => l !== line && l.y0 >= first.y1 - 1).map((l) => l.y0 - first.y1));
+    const known = findNames(words, [...units.map((u) => [u]), ...UNIT_NAMES]).length || placeOf(words, buildings);
+    const longWord = first.text.replace(CLOCK, " ").split(/[^a-z]+/i).some((w) => w.length > 3 && !/^(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.test(w));
+    if (!above && below >= tall * 2.5 && !known && !longWord && (pictureTop || rest.every((t) => t.half))) starts.shift();
+  }
   if (!starts.length) return { day, cases: [], dropped: 0 };
   const every = starts.flatMap((s) => s.times), day24 = every.every((t) => !t.half) && every.some((t) => t.zero || t.h > 12);
   for (const t of every) t.day24 = day24;
@@ -99,52 +108,59 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     cuts.push(best.at); gaps.push(best.size);
   }
   const room = Math.max(tall * 0.9, gaps.length ? Math.min(...gaps) * 0.95 : tall * 1.6);
-  // A line of nothing but a dash or a symbol (a thin "-" beside "AUDIOLOGY") is not a line of its own here.
-  const real = lines.filter((l) => l.words.some((w) => /[a-z0-9]/i.test(w.text)));
+  // A line of nothing but a dash or a symbol (a thin "-" beside "AUDIOLOGY") is not a line of its own here (real, above).
   const reach = (from, step) => { let edge = from; for (const l of step < 0 ? [...real].reverse() : real) { if (step < 0 ? l.y1 <= edge + 1 : l.y0 >= edge - 1) { if ((step < 0 ? edge - l.y1 : l.y0 - edge) >= room) break; edge = step < 0 ? l.y0 : l.y1; } } return edge; };
   const top = reach(starts[0].y0, -1) - 1, bottom = reach(starts[starts.length - 1].y1, 1) + 1;
 
-  // A table with a "Duration" heading gives the length as a bare number in that column (60, 45). 1 to 8 under
-  // "Duration" are hours; under "Hours", always. Only a number of 1 to 3 digits, under that heading, is used.
-  const heads = clean.filter((w) => /^(?:duration|length|mins?|minutes|hours?|hrs?)\.?:?$/i.test(w.text));
-  const columnLength = (from, to) => {
-    for (const w of clean) {
-      if (mid(w) <= from || mid(w) >= to || !/^\d{1,3}$/.test(w.text)) continue;
-      const head = heads.find((h) => h.y1 <= w.y0 && w.x0 < h.x1 + tall && w.x1 > h.x0 - tall);
-      if (!head) continue;
-      const n = +w.text, hours = /^h/i.test(head.text) || (/^(?:duration|length)/i.test(head.text) && n <= 8);
-      const mins = hours ? n * 60 : /^(?:duration|length)/i.test(head.text) && n < 10 ? 0 : n;
-      if (mins >= 5 && mins <= 720) return { mins, text: w.text };
+  // Table headings. Each heading's cell is its words joined as in a row ("Provider or APN" over "Name"). A word belongs
+  // to a heading only if it stands under that heading's cell and under no other heading's cell, and the run of words it
+  // is part of does not start under another heading: a centred heading or a long name from the next column then never
+  // hands it a neighbour's value.
+  const headLines = (h) => lines.filter((l) => l.y1 <= starts[0].y0 && Math.abs(mid(l) - mid(h)) < tall * 3);
+  const headCells = (h) => {
+    const cells = [];
+    for (const p of headLines(h).flatMap((l) => piecesOf(l, tall))) {
+      const touching = cells.filter((c) => p.x0 < c.x1 && p.x1 > c.x0), cell = { x0: Math.min(p.x0, ...touching.map((c) => c.x0)), x1: Math.max(p.x1, ...touching.map((c) => c.x1)) };
+      for (const c of touching) cells.splice(cells.indexOf(c), 1);
+      cells.push(cell);
     }
-    return null;
+    return { cells, own: cells.find((c) => h.x0 >= c.x0 && h.x1 <= c.x1) };
+  };
+  const under = (h) => {
+    const { cells, own } = headCells(h), skip = new Set(headLines(h));
+    const hits = (w) => cells.filter((c) => w.x0 < c.x1 && w.x1 > c.x0);
+    return (from, to) => lines.filter((l) => !skip.has(l) && mid(l) > from && mid(l) < to).flatMap((l) => {
+      const runs = [];
+      for (const w of l.words) { const r = runs[runs.length - 1]; if (r && w.x0 - r[r.length - 1].x1 < tall * 1.1) r.push(w); else runs.push([w]); }
+      return runs.filter((r) => hits(r[0]).every((c) => c === own)).flat().filter((w) => { const h = hits(w); return h.length === 1 && h[0] === own; });
+    });
+  };
+
+  // A "Duration" heading gives the length as a bare number in its column (60, 45). 1 to 8 under "Duration" are hours;
+  // under "Hours", always. Only a number of 1 to 3 digits, alone in that column, is used.
+  const lengthHead = clean.find((w) => w.y1 <= starts[0].y0 && /^(?:duration|length|mins?|minutes|hours?|hrs?)\.?:?$/i.test(w.text));
+  const lengthCells = lengthHead ? under(lengthHead) : null;
+  const columnLength = (from, to) => {
+    const p = lengthCells?.(from, to).find((w) => /^\d{1,3}$/.test(w.text.trim()) && w.x0 < lengthHead.x1 + tall * 0.5 && w.x1 > lengthHead.x0 - tall * 0.5);
+    if (!p) return null;
+    const n = +p.text.trim(), hours = /^h/i.test(lengthHead.text) || (/^(?:duration|length)/i.test(lengthHead.text) && n <= 8);
+    const mins = hours ? n * 60 : /^(?:duration|length)/i.test(lengthHead.text) && n < 10 ? 0 : n;
+    return mins >= 5 && mins <= 720 ? { mins, text: p.text.trim() } : null;
   };
 
   // The provider: the one kind of name that comes out (Jose, 2026-12-15, told that it can't be checked like a unit).
-  // Only from under a heading that says Provider, APN, Physician, Doctor or Attending, inside that column's edges:
-  // from the heading's left edge to the next heading on its right, and never if that touches the Patient column.
-  // Letters only, at most 4 words. Everything else in the picture still never comes out.
-  const PROVIDER = /^(?:provider|apn|physician|doctor|attending|clinician)s?$/i;
-  const headBand = (h) => clean.filter((w) => w.y1 <= starts[0].y0 && Math.abs(mid(w) - mid(h)) < tall * 3);
-  // A heading's cell is its words joined as in a row ("Provider or APN" over "Name"); the next heading starts the next column.
-  const columnOf = (h) => {
-    const pieces = lines.filter((l) => l.y1 <= starts[0].y0 && Math.abs(mid(l) - mid(h)) < tall * 3).flatMap((l) => piecesOf(l, tall));
-    const cell = { x0: h.x0, x1: h.x1 };
-    for (let grew = true; grew; ) {
-      grew = false;
-      for (const p of pieces) if (p.x0 < cell.x1 && p.x1 > cell.x0 && (p.x0 < cell.x0 || p.x1 > cell.x1)) { cell.x0 = Math.min(cell.x0, p.x0); cell.x1 = Math.max(cell.x1, p.x1); grew = true; }
-    }
-    const right = Math.min(Infinity, ...pieces.filter((p) => p.x0 >= cell.x1).map((p) => p.x0));
-    return { x0: cell.x0 - tall * 0.6, x1: right - tall * 0.3 };
-  };
-  const providerHead = clean.find((w) => w.y1 <= starts[0].y0 && PROVIDER.test(w.text.replace(/[^a-z]/gi, "")));
-  const patients = clean.filter((w) => w.y1 <= starts[0].y0 && /^patients?$/i.test(w.text.replace(/[^a-z]/gi, ""))).map(columnOf);
-  let providerColumn = providerHead ? columnOf(providerHead) : null;
-  if (providerColumn && (!Number.isFinite(providerColumn.x1) || patients.some((c) => Math.min(c.x1, providerColumn.x1) - Math.max(c.x0, providerColumn.x0) > tall))) providerColumn = null;
+  // Only from under a heading that says Provider, APN, Physician, Doctor or Attending, under that heading alone, and
+  // never if that heading's cell is also the Patient heading. Letters only, at most 4 words. Everything else in the
+  // picture still never comes out.
+  const PROVIDER = /^(?:provider|apn|physician|doctor|attending|clinician)s?$/i, bare = (w) => w.text.replace(/[^a-z]/gi, "");
+  const providerHead = clean.find((w) => w.y1 <= starts[0].y0 && PROVIDER.test(bare(w)));
+  let providerCells = providerHead ? under(providerHead) : null;
+  if (providerHead) {
+    const { own } = headCells(providerHead);
+    if (clean.some((w) => w.y1 <= starts[0].y0 && /^patients?$/i.test(bare(w)) && w.x0 < own.x1 && w.x1 > own.x0 && Math.abs(mid(w) - mid(providerHead)) < tall * 3)) providerCells = null;
+  }
   const providerIn = (from, to) => {
-    if (!providerColumn) return "";
-    const heading = new Set(headBand(providerHead));
-    const words = clean.filter((w) => !heading.has(w) && mid(w) > from && mid(w) < to && w.x0 >= providerColumn.x0 && w.x1 <= providerColumn.x1 + tall * 0.3)
-      .sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).map((w) => w.text.replace(/[,;:]+$/, ""));
+    const words = (providerCells?.(from, to) ?? []).sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).map((w) => w.text.replace(/[,;:]+$/, "")).filter(Boolean);
     if (!words.length || words.length > 4 || words.some((w) => !/^[a-záéíóúüñ][a-záéíóúüñ.'-]*$/i.test(w) || hasId(w))) return "";
     return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ").slice(0, 40);
   };

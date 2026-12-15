@@ -75,11 +75,11 @@ console.log('== An agency email: AM or PM under the time, a Duration column, the
 {
   // As the agency's email draws it on a phone: each cell over several lines, a lone dash, a floor read as one word.
   // The Provider column stands right beside the Patient column, the hardest case for keeping them apart.
-  const row = (y, time, half, mins, name, provider, where, record, more = []) => [[0, y + 2, 'December'], [0, y + 4, '15, 2026'], [12, y + 2, time], [12, y + 4, half], [20, y + 3, mins], [32, y + 2, name], ...provider.map((t, k) => [46, y + 2 + k * 2, t]), ...where.map((t, k) => [60, y + k * 2, t]), [90, y + 3, record], ...more];
-  const head = [[0, 18, 'Date'], [12, 18, 'Time'], [20, 18, 'Duration'], [32, 18, 'Patient'], [32, 20, 'Name'], [46, 18, 'Provider or'], [46, 20, 'APN Name'], [60, 18, 'LS Location'], [78, 18, 'Room'], [90, 18, 'Medical Record #']];
+  const row = (y, time, half, mins, name, provider, where, record, more = []) => [[0, y + 2, 'December'], [0, y + 4, '15, 2026'], [12, y + 2, time], [12, y + 4, half], [20, y + 3, mins], [32, y + 2, name], ...provider.map((t, k) => [48, y + 2 + k * 2, t]), ...where.map((t, k) => [62, y + k * 2, t]), [94, y + 3, record], ...more];
+  const head = [[0, 18, 'Date'], [12, 18, 'Time'], [20, 18, 'Duration'], [32, 18, 'Patient'], [32, 20, 'Name'], [48, 18, 'Provider or'], [48, 20, 'APN Name'], [62, 18, 'LS Location'], [80, 18, 'Room'], [94, 18, 'Medical Record #']];
   const body = [...row(24, '09:00', 'AM', '60', 'DELGADO MARIA', ['PAULA RIVERS'], ['AUDIOLOGY', '-', 'DON IMUS', 'BUILDING, 1ST', 'FL'], '30481726'),
-    ...row(36, '01:00', 'PM', '60', 'FERRER LUCIA', ['TOMAS', 'ALBA'], ['PHYSICAL', 'MEDICINE &', 'REHABILITATION', '- SANZARI BLDG'], '55120934', [[78, 39, 'Suite 202']]),
-    ...row(48, '05:00', 'PM', '45', 'WEST APRIL', ['NORA LUNDY'], ['INSTITUTE FOR', 'CHILD', 'DEVELOPMENT -', '1STFL'], '66120933', [[102, 51, '11/11/2021']])];
+    ...row(36, '01:00', 'PM', '60', 'FERRER LUCIA', ['TOMAS', 'ALBA'], ['PHYSICAL', 'MEDICINE &', 'REHABILITATION', '- SANZARI BLDG'], '55120934', [[80, 39, 'Suite 202']]),
+    ...row(48, '05:00', 'PM', '45', 'WEST APRIL', ['NORA LUNDY'], ['INSTITUTE FOR', 'CHILD', 'DEVELOPMENT -', '1STFL'], '66120933', [[110, 51, '11/11/2021']])];
   const mail = [[0, 0, '4:57'], [80, 0, 'ull'], [0, 8, 'Dear Interpreter Pat Example,'], ...head, ...body];
   const want = [['09:00', 60, 'Audiology', 'Don Imus Fl 1'], ['13:00', 60, 'Phys Rehab', 'Sanzari Suite 202'], ['17:00', 45, 'Child Development', 'Fl 1']];
   const r = read(mail, { height: 1000 });
@@ -89,7 +89,17 @@ console.log('== An agency email: AM or PM under the time, a Duration column, the
   eq([read([[0, 0, 'Time'], [12, 0, 'Patient'], [12, 2, 'Provider'], [30, 0, 'Unit'], [0, 4, '9:00 AM'], [12, 4, 'Maria Delgado'], [30, 4, 'Oncology']]).cases[0].provider,
     read([[0, 0, 'Time'], [12, 0, 'Name'], [30, 0, 'Unit'], [0, 4, '9:00 AM'], [12, 4, 'Maria Delgado'], [30, 4, 'Oncology']]).cases[0].provider,
     read([[0, 0, 'Time'], [12, 0, 'Provider'], [30, 0, 'Unit'], [0, 4, '9:00 AM'], [12, 4, 'Delgado 30481726'], [30, 4, 'Oncology']]).cases[0].provider,
-    read([[0, 4, '9:00 AM Dr. Ortega Oncology']]).cases[0].provider], ['', '', '', ''], 'no provider when its heading is also Patient, when there is no Provider heading, with a number in it, or with no column at all');
+    read([[0, 4, '9:00 AM Dr. Ortega Oncology']]).cases[0].provider,
+    read([[0, 0, 'Time'], [12, 0, 'Patient'], [26, 0, 'Provider'], [44, 0, 'Unit'], [0, 4, '9:00 AM'], [12, 4, 'Maria Delgado Ferrer'], [44, 4, 'Oncology']]).cases[0].provider],
+    ['', '', '', '', ''], 'no provider when its heading is also Patient, with no Provider heading, with a number in it, with no column, or when a name runs on from the Patient column');
+  // Found in review: centred headings over left-aligned cells, a range across noon, a room beside an empty Duration,
+  // and real first cases near the top that are not the phone's clock.
+  const r2 = (e, more) => brief(read(e, more)).map(c => c.slice(0, 2));
+  eq(read([[0, 0, 'Time'], [12, 0, 'Provider'], [42, 0, 'Patient'], [70, 0, 'Unit'], [0, 4, '9:00 AM'], [10, 4, 'Paula Rivers'], [31, 4, 'Ana Li'], [62, 4, 'Oncology']]).cases[0].provider, 'Paula Rivers', 'centred headings: the provider, and not the patient beside it');
+  eq(r2([[0, 0, '11:00 -'], [0, 2, '1:00 PM'], [0, 4, 'Oncology']]), [['11:00', 120]], 'in "11:00 -" over "1:00 PM" the PM is 1:00\'s, not 11:00\'s');
+  eq(r2([[0, 0, 'Time'], [10, 0, 'Duration'], [20, 0, 'Room'], [30, 0, 'Unit'], [0, 4, '9:00 AM'], [20, 4, '12'], [30, 4, 'Oncology']]), [['09:00', 60]], 'a room number beside an empty Duration is not a length');
+  eq([r2([[0, 0, '9:00'], [0, 2, 'Oncology'], [0, 30, '2:00'], [0, 32, 'GI']], { height: 2000 }), r2([[0, 0, '9:00 -'], [0, 2, '10:00'], [0, 4, 'Oncology'], [0, 30, '14:00 -'], [0, 32, '15:00'], [0, 34, 'GI']], { height: 2000 }),
+    r2([[0, 0, '08:00'], [0, 2, 'Oncology'], [0, 30, '14:00'], [0, 32, 'GI']], { height: 2000 }), r2([[0, 20, '9:00 ICU'], [0, 30, '1:00 PM GI'], [0, 40, '2:00 PM ED']])].map(x => x[0][0]), ['09:00', '09:00', '08:00', '09:00'], 'a first case at the top of a cropped picture is not taken for the clock');
   ok(r.cases.every(c => c.sure), 'and no length is left as a guess');
   const said = JSON.stringify(r).toLowerCase(); eq(['delgado', 'maria', 'ferrer', 'lucia', 'april', '30481726', '55120934', '66120933', '2021'].filter(b => said.includes(b)), [], 'no patient\'s name or number comes out of it');
   eq(brief(read([[0, 0, 'Time'], [12, 0, 'Duration'], [0, 4, '9:00 AM'], [12, 4, '180'], [24, 4, 'Oncology'], [0, 10, '1:00 PM'], [12, 10, '120'], [24, 10, 'GI']])).map(c => c[1]), [180, 120], '180 under Duration is 3 hours, 120 is 2');
