@@ -170,16 +170,18 @@ const B = T0 + 20 * MIN; at(B); locked = true;
 const TOK = crypto.randomBytes(32).toString('base64url'), M = { authorization: 'Bearer ' + member };
 const feedGet = (t, method = 'GET') => call(method, undefined, {}, { url: '/api/my-day?feed=' + t, query: { feed: t } });
 const cases = [
-  { id: 'a1b2c3d4e5f60718', at: T0 + 60 * MIN, mins: 60, unit: 'Phys Rehab', place: 'Sanzari Suite 202', provider: 'Dr. Onorati', name: 'x' },
+  { id: 'a1b2c3d4e5f60718', at: T0 + 60 * MIN, mins: 60, unit: 'Phys Rehab', place: 'Sanzari Suite 202', provider: 'Dr. Onorati', name: 'x', note: '  Bring the tablet;  family meeting, 2nd floor\r\n\r\n\r\n\n Check in at desk\u0007 \\ok  ' },
   { id: '0011223344556677', at: T0 + 26 * 60 * MIN, mins: 90, unit: 'Pediatría', place: 'Clínica de Hematología y Oncología Pediátrica, Edificio Sanzari, Piso 2, Suite 202' },
   { id: 'not an id!', at: T0, mins: 30, unit: 'bad' }, { id: 'ffffffffffffffff', at: T0 + 500 * 24 * 60 * MIN, mins: 30, unit: 'too far' },
-  { id: 'eeeeeeeeeeeeeeee', at: T0 + 2 * MIN, mins: 30, unit: 'Line\r\nBREAK:x', place: 'a;b,c\\d' }];
+  { id: 'eeeeeeeeeeeeeeee', at: T0 + 2 * MIN, mins: 30, unit: 'Line\r\nBREAK:x', place: 'a;b,c\\d', note: 'x'.repeat(900) }];
 ok((await call('POST', { kind: 'feed', token: TOK, cases })).code === 401 && F.docs.size === 0, 'a stranger can’t keep a list');
 const kept = await call('POST', { kind: 'feed', token: TOK, cases }, M);
 const doc = [...F.docs.entries()][0], stored = doc && JSON.parse(doc[1].cases.stringValue);
 ok(kept.code === 200 && kept.body.kept === 3 && F.docs.size === 1, 'a teammate keeps their list; bad ids and cases over 400 days ahead are dropped', kept);
 ok(doc && /^[0-9a-f]{64}$/.test(doc[0]) && !doc[0].includes(TOK) && !JSON.stringify(doc).includes(TOK), 'the server keeps only a hash of the private link, never the link', doc && doc[0]);
-ok(stored && stored.every(c => Object.keys(c).join() === 'id,at,mins,unit,place') && !JSON.stringify(stored).includes('Onorati'), 'only id, time, length, unit and place are kept: nothing else a phone sends', stored);
+ok(stored && stored.every(c => Object.keys(c).join() === 'id,at,mins,unit,place,note') && !JSON.stringify(stored).includes('Onorati'), 'only id, time, length, unit, place and the note are kept: nothing else a phone sends', stored);
+const noteOf = id => (stored.find(c => c.id === id) || {}).note;
+ok(stored && noteOf('a1b2c3d4e5f60718') === 'Bring the tablet; family meeting, 2nd floor\n\nCheck in at desk \\ok' && noteOf('0011223344556677') === '' && noteOf('eeeeeeeeeeeeeeee').length === 500, 'the note keeps its line breaks (two at most), loses stray spaces and control characters, and stops at 500', stored && stored.map(c => c.note.slice(0, 80)));
 ok((await call('POST', { kind: 'feed', token: 'short', cases }, M)).code === 400 && (await call('POST', { kind: 'feed', token: TOK, cases: 'x' }, M)).code === 400, 'a malformed link or list is refused');
 const cal = await feedGet(TOK), text = cal.text || '', te = new TextEncoder();
 ok(cal.code === 200 && /^text\/calendar/.test(cal.headers['content-type']) && /no-store/.test(cal.headers['cache-control']) && /^BEGIN:VCALENDAR\r\n/.test(text) && /END:VCALENDAR\r\n$/.test(text), 'the link, with no sign-in, answers a calendar that isn’t cached', cal.headers);
@@ -188,6 +190,10 @@ ok(/UID:myday-a1b2c3d4e5f60718@interp-six\.vercel\.app\r\nDTSTAMP:20261215T17200
 ok(!/Onorati|VALARM/.test(text) && /Not the official HMH schedule/.test(text.replace(/\r\n /g, '')), 'no provider, no alarm of its own, says it is not the official schedule');
 ok(text.split('\r\n').every(l => te.encode(l).length <= 75) && text.replace(/\r\n /g, '').includes('LOCATION:Clínica de Hematología y Oncología Pediátrica\\, Edificio Sanzari\\, Piso 2\\, Suite 202'), 'accented letters: every line 75 bytes or less, and it unfolds to the place as written');
 ok(/SUMMARY:Line BREAK:x\r\n/.test(text) && text.includes('LOCATION:a\\;b\\,c\\\\d') && /SUMMARY:ICU\\; 4th\r\n/.test(feedCalendar([{ id: 'x', at: T0, mins: 30, unit: 'ICU; 4th', place: '' }], T0)) && !/\r\nBREAK:x/.test(text), 'a line break typed in a field can’t start a line of its own; ; , and \\ are escaped');
+{ const flat = text.replace(/\r\n /g, '');
+  ok(flat.includes('DESCRIPTION:Bring the tablet\\; family meeting\\, 2nd floor\\n\\nCheck in at desk \\\\ok\\n\\nYour own reminder from the Interpreter Hub. Not the official HMH schedule.\r\n'), 'the note is the event’s Details, line breaks as \\n, ; , and \\ escaped, the reminder line after it', flat.slice(0, 1200));
+  ok(flat.includes('SUMMARY:Pediatría\r\nLOCATION:Clínica de Hematología y Oncología Pediátrica\\, Edificio Sanzari\\, Piso 2\\, Suite 202\r\nDESCRIPTION:Your own reminder from the Interpreter Hub. Not the official HMH schedule.\r\n'), 'a case with no note keeps the Details it had');
+  ok(flat.includes('DESCRIPTION:' + 'x'.repeat(500) + '\\n\\nYour own') && !flat.includes('x'.repeat(501)), 'a long note stops at 500 letters'); }
 const empty = await feedGet(crypto.randomBytes(32).toString('base64url')), junk = await feedGet('../../etc');
 ok(empty.code === 200 && !/VEVENT/.test(empty.text) && junk.code === 200 && !/VEVENT/.test(junk.text), 'an unknown or made-up link gives an empty calendar: no hint whether it ever existed');
 ok((await feedGet(TOK, 'HEAD')).text === '', 'a HEAD gets the headers only');
@@ -197,7 +203,7 @@ F.down = true; const dn = await feedGet(TOK); F.down = false;
 ok(dn.code === 503, 'the database not answering is an error, not an empty calendar (Calendar keeps what it had)', dn.code);
 await call('POST', { kind: 'feed', token: TOK, alert: 10, cases }, M); const rung = (await feedGet(TOK)).text;
 const unf = rung.replace(/\r\n /g, '');
-ok((unf.match(/BEGIN:VALARM\r\nACTION:DISPLAY\r\n/g) || []).length === 3 && (unf.match(/TRIGGER:-PT10M\r\nEND:VALARM\r\nEND:VEVENT/g) || []).length === 3 && unf.includes('DESCRIPTION:Phys Rehab\\, Sanzari Suite 202\r\nTRIGGER'), 'a Calendar alert the person picked: one per case, 10 minutes before, naming unit and place', unf.slice(0, 1400));
+ok((unf.match(/BEGIN:VALARM\r\nACTION:DISPLAY\r\n/g) || []).length === 3 && (unf.match(/TRIGGER:-PT10M\r\nEND:VALARM\r\nEND:VEVENT/g) || []).length === 3 && unf.includes('DESCRIPTION:Phys Rehab\\, Sanzari Suite 202\r\nTRIGGER') && (unf.match(/BEGIN:VALARM[^]*?END:VALARM/g) || []).every(a => !/Bring the tablet|xxxx/.test(a)), 'a Calendar alert the person picked: one per case, 10 minutes before, naming unit and place, never the note', unf.slice(0, 1400));
 await call('POST', { kind: 'feed', token: TOK, alert: 7, cases }, M);
 ok(!/VALARM/.test((await feedGet(TOK)).text), 'any other number means no alert');
 used = 400; ok((await call('POST', { kind: 'feed', token: TOK, cases }, M)).code === 429, 'one person can’t send more than 400 lists in a day'); used = 0;

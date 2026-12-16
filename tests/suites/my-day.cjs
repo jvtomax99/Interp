@@ -65,7 +65,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     console.log('== A case by hand');
     await page.tap('.myd-plus'); await wait(400);
     const fit = await page.evaluate(() => { const m = document.querySelector('#mydOverlay .modal').getBoundingClientRect();
-      return { small: [...document.querySelectorAll('#mydOverlay input:not([type=file]), #mydOverlay select')].filter(i => parseFloat(getComputedStyle(i).fontSize) < 16).length,
+      return { small: [...document.querySelectorAll('#mydOverlay input:not([type=file]), #mydOverlay select, #mydOverlay textarea')].filter(i => parseFloat(getComputedStyle(i).fontSize) < 16).length,
         out: [...document.querySelectorAll('#mydOverlay .field input')].filter(i => i.getBoundingClientRect().right > m.right - 20).length,
         low: [...document.querySelectorAll('#mydOverlay button')].filter(x => x.offsetHeight < 44).map(x => x.textContent.trim()) }; });
     ok(!fit.small && !fit.out && !fit.low.length, 'inputs are 16px or more and inside the sheet, buttons 44px or more', fit);
@@ -90,6 +90,19 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await save('Clinic', 'Hill Tower Fl 2'); await page.evaluate(() => MYD.answer('place')); await wait(400);
     let st = await page.evaluate(() => ({ s: JSON.parse(localStorage.getItem('ih_myDay')), sheet: document.getElementById('mydOverlay').classList.contains('show') }));
     ok(!st.sheet && st.s.cases.length === 1 && st.s.cases[0].place === 'Hill Tower Fl 2' && st.s.cases[0].provider === 'Dr. Paula Rivers' && st.s.learned.length === 1 && st.s.learned[0].name === 'Hill Tower', 'a building is saved and remembered, and the provider with the case', st);
+    await page.evaluate(id => mydOpenCase(id), st.s.cases[0].id); await wait(300);
+    const nb = await page.evaluate(() => { const t = document.getElementById('fMydNote'), r = t.getBoundingClientRect(); return { fs: parseFloat(getComputedStyle(t).fontSize), w: r.width, empty: t.value === '', hint: t.parentNode.textContent }; });
+    ok(nb.fs >= 16 && nb.w > 200 && nb.empty && /Shows in your calendar too\. Leave patient details out\./.test(nb.hint), 'a Notes box on the case: 16px or more (no iPhone zoom), full width, with its reminder', nb);
+    await page.fill('#fMydNote', '  Bring the tablet  \n\n\n\nFamily meeting first, then consent. ' + 'Long note. '.repeat(60)); await save('Clinic', 'Hill Tower Fl 2');
+    const nr = await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('ih_myDay')).cases[0], n = document.querySelector('.myd-sign .myd-casenote'), ring = document.querySelector('.myd-sign .myd-ring'), rr = ring && ring.getBoundingClientRect(), nr = n && n.getBoundingClientRect(), row = document.querySelector('.myd-sign .myd-open').getBoundingClientRect();
+      return { note: c.note, sheet: mydSheetIs('case'), shown: n && n.textContent.slice(0, 40), one: n && nr.height < 24, inside: n && nr.right <= row.right, ring: !!ring && document.elementFromPoint(rr.left + rr.width / 2, rr.top + rr.height / 2)?.closest('button') === ring.closest('button'), feed: mydFeedCases({ cases: [c] })[0].note === c.note }; });
+    ok(!nr.sheet && nr.note.startsWith('Bring the tablet\n\nFamily meeting first, then consent.') && nr.note.length <= 500 && nr.note.length > 450 && !/ {2}|\n{3}/.test(nr.note), 'the note is saved as typed: line breaks (two at most), stray spaces gone, 500 letters at most', nr);
+    ok(/^Bring the tablet Family meeting first/.test(nr.shown) && nr.one && nr.inside && nr.ring, 'the next case’s sign shows the note on one line, inside the sign; the check still gets its tap', nr);
+    ok(nr.feed, 'the note goes up with the case to a subscribed calendar', nr);
+    await page.evaluate(id => mydOpenCase(id), st.s.cases[0].id); await wait(300);
+    ok(await page.evaluate(() => document.getElementById('fMydNote').value.startsWith('Bring the tablet\n\nFamily')), 'opening the case again shows the note');
+    await page.fill('#fMydNote', ''); await save('Clinic', 'Hill Tower Fl 2');
+    ok(await page.evaluate(() => JSON.parse(localStorage.getItem('ih_myDay')).cases[0].note === '' && !document.querySelector('.myd-casenote')), 'emptied, the note is gone from the case and the sign');
 
     console.log('== A screenshot, read for real');
     const p2 = await ctx.newPage(); await p2.setViewportSize({ width: 820, height: 560 });
@@ -179,8 +192,10 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     const r = await page.evaluate(() => { const D = new Date(2026, 11, 20).getTime(), H = 36e5, c = (id, h, mins, place) => ({ id, at: D + h * H, mins, unit: 'GI', place, done: null }), now = D;
       const a = [c('a', 9, 180, 'Sanzari'), c('b', 9.5, 30, 'Sanzari'), c('d', 11, 60, 'Sanzari')], w = [c('a', 9, 60, '5 West'), c('b', 10, 60, '6 West')];
       const m = mydMerge([Object.assign(c('h', 9, 45, 'Sanzari Suite 202'), { unit: 'Oncology' })], [{ at: D + 9 * H, mins: 60, unit: '', place: 'Lobby' }], D, now);
-      return { long: mydNote(a[2], a, now), west: mydNote(w[1], w, now), m: m.map(x => [x.unit, x.place, x.mins]) }; });
+      const k = mydMerge([Object.assign(c('s', 9, 60, 'Lobby'), { shot: true, note: 'Keep me' })], [{ at: D + 9 * H, mins: 60, unit: 'GI', place: 'Lobby' }], D, now);
+      return { long: mydNote(a[2], a, now), west: mydNote(w[1], w, now), m: m.map(x => [x.unit, x.place, x.mins]), kept: k.length === 1 && k[0].note === 'Keep me' && k[0].id === 's' }; });
     ok(r.long.text === 'Overlaps' && r.west === null && JSON.stringify(r.m) === '[["Oncology","Sanzari Suite 202",45]]', 'a long case overlaps a later one; two floors of one wing are not a tight move; a screenshot keeps a case typed by hand', r);
+    ok(r.kept, 'a case read again from a new screenshot keeps its note', r);
     ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
 
   console.log('== Alerts');
@@ -350,7 +365,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].find(x => x.textContent === 'Subscribe').click()); await wait(600);
     const s1 = await calSheet(), u1 = s1.went[0] || '', tok = (u1.match(/feed=([A-Za-z0-9_-]+)$/) || [])[1], up = (srv.feeds || [])[0];
     ok(/^webcal:\/\/[^/]+\/api\/my-day\?feed=[A-Za-z0-9_-]{43}$/.test(u1) && tok === s1.state.feedToken, 'Subscribe hands iPhone a webcal link with this phone’s own 43-letter private key', u1);
-    ok(up && up.token === tok && up.cases.length === s1.n && up.cases.every(c => Object.keys(c).join() === 'id,at,mins,unit,place') && !JSON.stringify(up).includes('Onorati'), 'the list went up first: id, time, length, unit and place, no provider', up);
+    ok(up && up.token === tok && up.cases.length === s1.n && up.cases.every(c => Object.keys(c).join() === 'id,at,mins,unit,place,note') && !JSON.stringify(up).includes('Onorati'), 'the list went up first: id, time, length, unit, place and note, no provider', up);
     ok(s1.open && s1.again && s1.stop && s1.fresh && /Last sent/.test(s1.text) && !s1.shortcut, 'then the sheet says it’s on, with Subscribe again, a new link and Stop', s1.text);
     ok(sent.length === nReq, 'nothing went to any other server', sent.slice(nReq));
     await page.evaluate(() => mydClose());

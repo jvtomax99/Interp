@@ -15,6 +15,11 @@
 const MYD_MIN = 60000, MYD_HOUR = 60 * MYD_MIN;
 const MYD_KEY = 'ih_myDay', MYD_ALERTS_KEY = 'ih_myDayAlerts';
 const MYD_LENGTHS = [15, 30, 45, 60, 90, 120], MYD_LEADS = [5, 10, 15, 30];
+/* A case's own note (Jose, 2026-12-16): free text, shown on its row and in the subscribed calendar's Details.
+   Unchecked by his choice, after being told it is where a patient's details would be typed; never in an alert,
+   the Lock Screen or Calendar's alarm. Line breaks kept, at most two in a row; api/my-day.js caps it the same. */
+const MYD_NOTE = 500;
+const mydNoteText = v => String(v || '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, MYD_NOTE).trim();
 // "Your day on the Lock Screen" (first "Your day each morning"): minutes after midnight, any time the person picks; 6:30 AM until then.
 const mydMorningMin = s => Number.isInteger(s.morningAt) && s.morningAt >= 0 && s.morningAt < 1440 ? s.morningAt : 390;
 const MYD_KEEP = 14 * 24 * MYD_HOUR;              // older cases are dropped
@@ -90,7 +95,7 @@ function mydMerge(cases, fresh, day, now){
     const was = old.find(c => c.at === f.at && !used.has(c.id));
     if(was) used.add(was.id);
     if(was && !was.shot) return Object.assign({}, was, { unit: was.unit || f.unit, place: was.place || f.place, provider: was.provider || f.provider || '' });
-    return Object.assign({}, f, { id: was ? was.id : mydId(), done: was ? was.done : null, shot: true });
+    return Object.assign({}, f, { id: was ? was.id : mydId(), done: was ? was.done : null, shot: true }, was && was.note ? { note: was.note } : {});
   });
   return [...cases.filter(c => !used.has(c.id) && !(c.shot && mydDayOf(c.at) === day && !mydOver(c, now))), ...next];
 }
@@ -151,7 +156,7 @@ function mydSign(now, home){
     <button type="button" class="myd-open" onclick="${home ? `setCategory('myday')` : `mydOpenCase('${escapeAttr(next.id)}')`}">
       <span class="myd-state">${tag}${state}${live || soon ? `<span class="myd-until" data-until="${until}">${mydCount(until - now)}</span>` : ''}</span>
       <strong>${mydClock(next.at)}</strong>
-      <span class="myd-unit">${escapeHtml(next.unit || 'Case')} · ${escapeHtml(next.place || 'No place yet')}${next.provider ? ` · ${escapeHtml(next.provider)}` : ''}</span>
+      <span class="myd-unit">${escapeHtml(next.unit || 'Case')} · ${escapeHtml(next.place || 'No place yet')}${next.provider ? ` · ${escapeHtml(next.provider)}` : ''}</span>${!home && next.note ? `<span class="myd-casenote">${escapeHtml(next.note.replace(/\s+/g, ' '))}</span>` : ''}
     </button>
     <div class="myd-side">${mydRing(next, false)}${live ? `<button type="button" class="myd-more" onclick="mydExtend('${escapeAttr(next.id)}')" aria-label="Add 15 minutes">+15 min</button>` : `<span class="myd-len">${home ? `${left} left` : mydLen(next.mins)}</span>`}</div>
   </div>`;
@@ -166,7 +171,7 @@ function mydRow(c, list, now){
   const note = mydNote(c, list, now);
   return `<li class="myd-row${mydOver(c, now) ? ' is-over' : ''}">
     <button type="button" class="myd-open" onclick="mydOpenCase('${escapeAttr(c.id)}')"><span class="myd-t">${mydClock(c.at)}<small>${mydLen(c.mins)}</small></span>
-      <span class="myd-u">${escapeHtml(c.unit || 'Case')}<small>${escapeHtml(c.place || 'No place yet')}${c.provider ? ` · ${escapeHtml(c.provider)}` : ''}</small></span>${note ? `<em${note.warn ? ' class="is-warn"' : ''}>${note.text}</em>` : ''}</button>${mydRing(c, mydDone(c, now))}</li>`;
+      <span class="myd-u">${escapeHtml(c.unit || 'Case')}<small>${escapeHtml(c.place || 'No place yet')}${c.provider ? ` · ${escapeHtml(c.provider)}` : ''}</small>${c.note ? `<small class="myd-casenote">${escapeHtml(c.note.replace(/\s+/g, ' '))}</small>` : ''}</span>${note ? `<em${note.warn ? ' class="is-warn"' : ''}>${note.text}</em>` : ''}</button>${mydRing(c, mydDone(c, now))}</li>`;
 }
 // Why there may be no alert. Silent when all is well, or when the person switched them off.
 function mydNotice(){
@@ -282,6 +287,7 @@ function mydOpenCase(id){
     <div class="field"><label for="fMydUnit">Unit</label><input id="fMydUnit" type="text" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Phys Rehab" value="${escapeAttr(c ? c.unit : '')}"><div class="myd-chips is-row" id="mydUnits"></div></div>
     <div class="field"><label for="fMydPlace">Where</label><input id="fMydPlace" type="text" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Building, floor or suite" value="${escapeAttr(c ? c.place : '')}"><div class="myd-chips is-row" id="mydPlaces"></div></div>
     <div class="field"><label for="fMydProvider">Provider</label><input id="fMydProvider" type="text" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Doctor or APN" value="${escapeAttr(c ? c.provider || '' : '')}"></div>
+    <div class="field"><label for="fMydNote">Notes</label><textarea id="fMydNote" class="myd-note-box" rows="3" maxlength="${MYD_NOTE}" autocapitalize="sentences" placeholder="Anything you want to remember">${escapeHtml(c ? c.note || '' : '')}</textarea><p class="myd-soft myd-note-hint">Shows in your calendar too. Leave patient details out.</p></div>
     <p class="myd-stop" id="mydStop" role="alert"></p>
     <div class="modal-actions">${c ? '<button type="button" class="btn btn-ghost myd-delete" onclick="mydRemove()">Delete</button>' : '<button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button>'}
       <button type="button" class="btn btn-primary" id="mydSaveCase" onclick="mydSaveCase()">Save case</button></div>`);
@@ -307,8 +313,8 @@ async function mydSaveCase(){
   const provider = document.getElementById('fMydProvider'), noProvider = mydProviderCheck(provider);
   if(noProvider){ provider.focus(); return mydStopText(noProvider); }
   if(!mydSheetIs('case')) return;
-  const s = mydState(), old = s.cases.find(c => c.id === MYD.edit), at = mydFrom(day, time);
-  const item = Object.assign({}, old, { id: old ? old.id : mydId(), at, mins: MYD.mins, unit: unit.value, place: place.value, provider: provider.value, done: old && old.at === at ? old.done : null });
+  const s = mydState(), old = s.cases.find(c => c.id === MYD.edit), at = mydFrom(day, time), note = mydNoteText(document.getElementById('fMydNote').value);
+  const item = Object.assign({}, old, { id: old ? old.id : mydId(), at, mins: MYD.mins, unit: unit.value, place: place.value, provider: provider.value, note, done: old && old.at === at ? old.done : null });
   s.cases = [...s.cases.filter(c => c.id !== item.id), item];
   MYD.view = mydDayOf(at);
   mydClose(); mydSave();
@@ -734,7 +740,7 @@ const MYD_FEED_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const mydFeedOn = s => MYD_FEED_TOKEN.test(s.feedToken || '');
 function mydFeedNewToken(){ return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function mydFeedLink(s, scheme){ return `${scheme || location.protocol}//${location.host}/api/my-day?feed=${s.feedToken}`; }
-const mydFeedCases = s => s.cases.filter(c => c.done !== false).map(c => ({ id: c.id, at: c.at, mins: c.mins, unit: c.unit || '', place: c.place || '' }));
+const mydFeedCases = s => s.cases.filter(c => c.done !== false).map(c => ({ id: c.id, at: c.at, mins: c.mins, unit: c.unit || '', place: c.place || '', note: c.note || '' }));
 function mydFeedSoon(){
   clearTimeout(MYD.feedWait);
   const s = mydState();

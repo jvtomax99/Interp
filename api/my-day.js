@@ -18,7 +18,7 @@
  *                              else can make the Hub send a push.
  *
  * The calendar that updates itself (2026-12-16, docs/features/my-day.md):
- *   POST { kind:'feed', token, alert, cases:[{ id, at, mins, unit, place }] }
+ *   POST { kind:'feed', token, alert, cases:[{ id, at, mins, unit, place, note }] }
  *                              alert: 0, 5, 10, 15 or 30 minutes before each case
  *                              that Calendar itself alerts (0: never).
  *                              keeps this person's list for their calendar.
@@ -29,7 +29,9 @@
  *                              token is the key: the server keeps only its
  *                              SHA-256, in my-day-feeds/{hash}, which the
  *                              database refuses to every phone (firestore.rules).
- *                              Unit, place and times only; no provider.
+ *                              Unit, place, times and the person's own note
+ *                              (free text, unchecked: Jose's choice of
+ *                              2026-12-16); no provider.
  *
  * The timer is Google Cloud Tasks (api/_timer.js), in the Hub's own Firebase
  * project: Vercel's free plan runs a timed job only once a day.
@@ -65,6 +67,10 @@ const FEED_PER_DAY = 400;                       // uploads one person may make i
 const FEEDS = () => `https://firestore.googleapis.com/v1/projects/${process.env.FIREBASE_PROJECT_ID || 'language-specialist'}/databases/(default)/documents/my-day-feeds/`;
 const feedDoc = token => FEEDS() + createHash('sha256').update('interpreter-hub my-day feed v1 ' + token).digest('hex');
 const feedText = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+// A note keeps its line breaks (at most two in a row); every other control character becomes a space.
+const FEED_NOTE = 500;
+const feedNote = v => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ')
+  .replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, FEED_NOTE).trim();
 
 // Only what the calendar needs, checked: a phone can't store anything else here.
 function feedCases(list, now) {
@@ -73,7 +79,7 @@ function feedCases(list, now) {
   for (const c of list.slice(0, FEED_MAX)) {
     if (!c || typeof c !== 'object' || !FEED_ID.test(c.id) || !Number.isFinite(c.at) || !Number.isInteger(c.mins)) continue;
     if (c.at < now - FEED_BACK || c.at > now + FEED_AHEAD || c.mins < 5 || c.mins > 720) continue;
-    out.push({ id: c.id, at: Math.round(c.at), mins: c.mins, unit: feedText(c.unit, 80), place: feedText(c.place, 160) });
+    out.push({ id: c.id, at: Math.round(c.at), mins: c.mins, unit: feedText(c.unit, 80), place: feedText(c.place, 160), note: feedNote(c.note) });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -81,7 +87,7 @@ function feedCases(list, now) {
 // iCalendar (RFC 5545): UTC times, lines folded at 75 bytes, never inside a letter.
 export function feedCalendar(cases, updated, alert = 0) {
   const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const esc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
+  const esc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   const fold = line => {
     const out = []; let cur = '', size = 0;
     for (const ch of line) {
@@ -97,7 +103,7 @@ export function feedCalendar(cases, updated, alert = 0) {
     'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M'];
   for (const c of cases) lines.push('BEGIN:VEVENT', `UID:myday-${c.id}@interp-six.vercel.app`, `DTSTAMP:${z(updated)}`,
     `DTSTART:${z(c.at)}`, `DTEND:${z(c.at + c.mins * 60000)}`, `SUMMARY:${esc(c.unit || 'Case')}`,
-    ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), 'DESCRIPTION:Your own reminder from the Interpreter Hub. Not the official HMH schedule.',
+    ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), `DESCRIPTION:${c.note ? esc(c.note) + '\\n\\n' : ''}Your own reminder from the Interpreter Hub. Not the official HMH schedule.`,
     // The person's own choice (Your calendar): Calendar rings, or buzzes, with the phone's own Calendar sound.
     ...(alert ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(c.unit || 'Case')}${c.place ? '\\, ' + esc(c.place) : ''}`, `TRIGGER:-PT${alert}M`, 'END:VALARM'] : []), 'END:VEVENT');
   lines.push('END:VCALENDAR');
