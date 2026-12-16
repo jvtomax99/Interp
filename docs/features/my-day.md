@@ -213,29 +213,37 @@ A tap opens My Day. No day, no notification.
   entries in `mydSyncOnce`; the switch and the picker in `mydOpenAlerts`, `mydSetMorningAt` (a cleared
   picker keeps the old time).
 
-**2. Add to Calendar.** A button on My Day's day view, "Add to Calendar",
-shown on a day with cases. It makes a calendar file (.ics) on the phone, one
-event per case: the unit as the title, the place as the location, the case's
-start and length, the note "Your own reminder. Not the official HMH
-schedule." No provider and no alert of its own (the Hub already alerts).
-The iPhone's Calendar then shows it in its own Lock Screen, StandBy and Home
-Screen widgets.
+**2. Add to Calendar.** A button under My Day's day list, on a day with cases.
 
-- Nothing goes to the Hub's server: the file is made in the browser and
-  handed to the phone. The calendar the person picks (iCloud, Google, a work
-  account) then holds the unit, place and time; the guide says so.
-- In a Home Screen app on iPhone that can't share the file, it says so
-  (a download does nothing there).
-- It is a copy. An edit or a deleted case afterwards is not followed (no
-  `SEQUENCE`, no cancel); the guide says to delete the old event first.
-  Adding the day again may give two of a case (each event carries the case's id, but whether
-  Calendar treats that as the same event is not known yet).
-- Code: `mydIcs` (UTC times, lines folded, no `VALARM`), `mydCalendar`. On
-  iPhone it opens the share sheet with the file; elsewhere it downloads it.
-- **Not proven, Jose tries it first:** that a Hub installed on the Home Screen can
-  hand a calendar file to the iPhone's Calendar through the share sheet. If it can't, stop and ask
-  Jose before any other way (the only other one sends the cases through the
-  Hub's server for a moment, which this feature has never done).
+- **iPhone (2026-12-16, after Jose's first try):** the share sheet offers no
+  Calendar for a calendar file (his screenshot: AirDrop, Messages, Mail,
+  Save to Files), and guides disagree on whether Files shows "Add All". He
+  asked for "a better and easier way" and picked, from four, a one-tap Apple
+  Shortcut. The Hub opens `shortcuts://run-shortcut?name=Hub%20to%20Calendar&input=text&text=...`
+  (Apple's documented form, support.apple.com/guide/shortcuts/apd624386f42/ios)
+  with one JSON line per case still to come, on every day: `title` (unit),
+  `start`, `end` ("December 16, 2026 3:00 PM"), `place`. No provider, nothing
+  checked off. The Shortcut, built once by hand (the steps are in the sheet,
+  `mydOpenCalendarSetup`), finds the future events whose notes say "Added by
+  the Interpreter Hub", removes them, then adds one event per line with that
+  note. So a tap is a full resend: edits and deleted cases are followed.
+  The text goes from the Hub to the Shortcuts app on the phone; no server.
+- The first tap shows the steps; "It's set up. Send my cases" remembers that
+  (`calendarReady` in `ih_myDay`) and sends. The steps stay under the bell
+  ("Set up Add to Calendar"). `MYD_SHORTCUT_LINK`: once Jose shares his
+  finished Shortcut's iCloud link, teammates get a "Get the Shortcut" button
+  in place of the steps.
+- Other phones and computers: the shown day as a calendar file (.ics),
+  downloaded (`mydIcs`: UTC times, 75-byte lines, no `VALARM`, the note
+  "Not the official HMH schedule"; a copy, not followed).
+- **Not proven, Jose tries it first:** that the Home Screen Hub can open the
+  Shortcuts app by its link; that the steps build a working Shortcut on his
+  iOS (inserting the Dictionary variable and typing its key); that Shortcuts
+  reads "December 16, 2026 3:00 PM" as a date; whether Remove Events asks
+  each time. The Shortcuts app stays open after; there is no way back to a
+  Home Screen app, so the person swipes back.
+- The calendar the person picks (iCloud, Google, a work account) holds the
+  unit, place and time; the guide says so.
 
 **3. Kept up to date, the whole day or the next case (2026-12-16).** Jose: "the option ... to see the whole schedule or the next case.
 Again, I want the user to have the option to do this." He picked "Silent update
