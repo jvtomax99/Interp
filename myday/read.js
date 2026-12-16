@@ -1,7 +1,7 @@
 // My Day (docs/features/my-day.md).
 // Turns the words that were found in a screenshot into cases. It knows where each word stood, so a table keeps its rows.
 // Only a time, a length, a known unit and a known place come out of here. All other words are counted and dropped.
-import { UNIT_NAMES, findNames, hasId, hasRoom, mend, placeOf, wordsOf } from "./guard.js";
+import { UNIT_NAMES, findNames, hasId, hasRoom, mend, placeOf, unknownWords, wordsOf } from "./guard.js";
 
 const DAY = 24 * 60 * 60000;
 const mid = (w) => (w.y0 + w.y1) / 2;
@@ -51,7 +51,7 @@ export function dayIn(text, today) {
       if (day.getMonth() === m && day.getTime() >= today - 2 * DAY && day.getTime() <= today + 45 * DAY) found.add(day.getTime());
     }
   };
-  for (const m of text.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/g)) add(+(m[3] ?? 0), m[1] - 1, +m[2]);
+  for (const m of text.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b(?!\s*(?:h|hrs?|hours?)\b)/g)) add(+(m[3] ?? 0), m[1] - 1, +m[2]);
   for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) add(+m[1], m[2] - 1, +m[3]);
   // A whole month name and its day, one or two spaces apart: "JANETH" over "5 West", or "KOWALSKI, JAN" in the cell
   // beside "5 West" (cells are three spaces apart), is no January 5th.
@@ -140,15 +140,19 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     }
     return { cells, own: cells.find((c) => h.x0 >= c.x0 && h.x1 <= c.x1) };
   };
-  const under = (h) => {
-    const { cells, own } = headCells(h), skip = new Set(headLines(h));
+  // goOn: false for a name (the provider), which never runs on past its own heading.
+  const under = (h, goOn = true) => {
+    const { cells, own } = headCells(h), skip = new Set(headLines(h)), below = Math.max(...headLines(h).map((l) => l.y1));
     if (!own) return () => [];
     // A run of words starts under the heading itself; the rest of the run may go on into the empty space before the
     // next heading ("REHABILITATION" under a narrow "LS Location"), never under another heading.
     const hits = (w) => cells.filter((c) => w.x0 < c.x1 && w.x1 > c.x0), next = Math.min(Infinity, ...cells.filter((c) => c.x0 >= own.x1).map((c) => c.x0));
     const starts = (w) => { const h = hits(w); return h.length === 1 && h[0] === own; };
-    const goesOn = (w) => starts(w) || (!hits(w).length && w.x0 >= own.x1 && w.x1 <= next);
-    return (from, to) => lines.filter((l) => !skip.has(l) && mid(l) > from && mid(l) < to).flatMap((l) => {
+    // ...and only with words the Hub knows ("Floor 1", "& Rehabilitation", "Bldg"), so a name that starts just past a
+    // short place ("AUDIOLOGY CLINIC" then "MARIA DELGADO" under centred headings) is not taken in.
+    const goesOn = (w) => starts(w) || (goOn && !hits(w).length && w.x0 >= own.x1 && w.x1 <= next && !unknownWords(w.text, [...buildings, ...units]).length);
+    // Only below the heading row: a "Patient: ..." line above it is never in a column.
+    return (from, to) => lines.filter((l) => !skip.has(l) && mid(l) > Math.max(from, below) && mid(l) < to).flatMap((l) => {
       const runs = [];
       for (const w of l.words) { const r = runs[runs.length - 1]; if (r && w.x0 - r[r.length - 1].x1 < tall * 1.1) r.push(w); else runs.push([w]); }
       return runs.filter((r) => starts(r[0])).flatMap((r) => { const out = []; for (const w of r) { if (!goesOn(w)) break; out.push(w); } return out; });
@@ -194,7 +198,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   const TIME_HEAD = /^(?:time|times|start|starts)$/i;
   const inTable = (h) => headCells(h).cells.length >= 3 && headLines(h).some((l) => l.words.some((w) => w !== h && TIME_HEAD.test(bare(w))));
   const providerHead = clean.find((w) => mid(w) < starts[0].y0 && !rowStarts.has(lineOf.get(w)) && isHeading(w) && PROVIDER.test(bare(w)));
-  let providerCells = providerHead ? under(providerHead) : null;
+  let providerCells = providerHead ? under(providerHead, false) : null;
   if (providerHead) {
     const { own } = headCells(providerHead);
     if (!own || !inTable(providerHead) || !onlyWords(providerHead, PROVIDER_CELL) || !goesOnFrom(providerHead) || clean.some((w) => mid(w) < starts[0].y0 && /^patients?$/i.test(bare(w)) && w.x0 < own.x1 && w.x1 > own.x0 && Math.abs(mid(w) - mid(providerHead)) < tall * 3)) providerCells = null;
@@ -208,7 +212,20 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     const { own } = headCells(w);
     if (own && !locationHeads.some((h) => headCells(h).own?.x0 === own.x0)) locationHeads.push(w);
   }
-  const locationCells = locationHeads.sort((a, b) => a.x0 - b.x0).map(under);
+  const locationCells = locationHeads.sort((a, b) => a.x0 - b.x0).map((h) => under(h));
+  // A case's columns end at a second heading row (a table further down, with its own Patient column) and at a line
+  // with words under the first or the Time column that are no part of a date or time ("Comments: ..." under the
+  // last row). Cases under a second heading row get nothing from these columns.
+  const anyHead = locationHeads[0] ?? providerHead, HEADWORD = /^(?:time|patients?|names?|locations?|providers?|duration|date|units?|dept)$/i;
+  const secondHead = anyHead && lines.find((l) => mid(l) > starts[0].y1 && !rowStarts.has(l) && piecesOf(l, tall).some((p) => HEADWORD.test(p.text.replace(/[^a-z]/gi, ""))));
+  const edgeCells = anyHead ? (() => { const { cells } = headCells(anyHead), t = headLines(anyHead).flatMap((l) => l.words).find((w) => TIME_HEAD.test(bare(w)));
+    return [cells.reduce((a, c) => (c.x0 < a.x0 ? c : a), cells[0]), t && cells.find((c) => t.x0 >= c.x0 && t.x1 <= c.x1)].filter(Boolean); })() : [];
+  const MONTH_WORD = /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?$/i, ONE_CLOCK = new RegExp(CLOCK.source);
+  const columnsOf = (k, from, to) => {
+    if (secondHead && mid(secondHead) < starts[k].y0) return null;
+    const startLine = lines[starts[k].i], end = lines.find((l) => mid(l) > startLine.y1 && mid(l) < to && (l === secondHead || l.words.some((w) => edgeCells.some((c) => w.x0 < c.x1 && w.x1 > c.x0) && /[a-z]/i.test(w.text) && !HALF.test(w.text) && !MONTH_WORD.test(w.text) && !ONE_CLOCK.test(" " + w.text))));
+    return [from, end ? end.y0 : to];
+  };
   const lineNo = new Map(lines.map((l, i) => [l, i])), reading = (a, b) => lineNo.get(lineOf.get(a)) - lineNo.get(lineOf.get(b)) || a.x0 - b.x0;
   const titled = (t) => t.replace(/\b(\d{1,2}(?:st|nd|rd|th))(fl|flr|floor)\b/gi, "$1 $2").split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
   const locationIn = (from, to) => {
@@ -240,7 +257,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     // ID numbers are gone before anything else looks at the text.
     const safe = cells.map((c) => c.text.split(/\s+/).filter((w) => !hasId(w)).join(" "));
     const row = safe.map((t) => mend(wordsOf(codes(t)), [...buildings, ...units]));
-    const location = locationIn(from, to), unitIn = (list) => unitOf(list.flatMap((w) => findNames(w, [...units.map((u) => [u]), ...UNIT_NAMES]).map((h) => ({ ...h, long: w.slice(h.from, h.to).join("").length > 3 }))));
+    const cols = columnsOf(k, from, to), location = cols ? locationIn(...cols) : { text: "", room: false }, unitIn = (list) => unitOf(list.flatMap((w) => findNames(w, [...units.map((u) => [u]), ...UNIT_NAMES]).map((h) => ({ ...h, long: w.slice(h.from, h.to).join("").length > 3 }))));
     // The unit comes from the location first, so "Physical Therapy" in a note beside it doesn't win over "Audiology".
     const unit = (location.text ? unitIn([mend(wordsOf(codes(location.text)), [...buildings, ...units])]) : undefined) ?? unitIn(row) ?? "";
     const place = location.text || row.map((w) => placeOf(w, buildings)).filter(Boolean).filter((p, i, list) => list.indexOf(p) === i).join(" ").slice(0, 60);
@@ -256,7 +273,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
       const span = (toMinutes(b) - start + 1440) % 1440;
       if ((s.linked || !sure) && span >= 5 && span <= 600) { mins = span; sure = true; }
     }
-    const provider = providerIn(from, to);
+    const provider = cols ? providerIn(...cols) : "";
     const kept = new Set([unit, place, provider, column?.text, "am", "pm"].flatMap(wordsOf));
     dropped += inside.map((p) => p.text.replace(CLOCK, " ").replace(LONG, " ")).flatMap(wordsOf).filter((w) => w.length > 1 && !kept.has(w)).length;
     const d = new Date(day);

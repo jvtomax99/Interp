@@ -126,10 +126,12 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
       'an agency email: PM under the time is the afternoon, the Duration column gives the length, the place as written, the phone clock is no case', mailHit.rows);
     const wide = await page.evaluate(() => { const i = document.querySelector('.myd-hit [name=place]'), line = i.parentElement.getBoundingClientRect(); return Math.round(i.getBoundingClientRect().width / line.width * 100); });
     ok(wide >= 98, 'the place has a line of its own, so more of a clinic’s name shows', wide);
-    // A place read from the Location column, left as it is, saves without "Is it a patient's name?"; changed, it is asked about again.
-    const asked = await page.evaluate(async () => { const i = document.querySelector('.myd-hit [name=place]'), read = !!i.dataset.read; i.value = i.dataset.read = 'Reuten Clinic Outpatient';
-      const stop = await mydCheck(i, 'place', i.dataset.read); return [read, stop, document.getElementById('mydAskOverlay').classList.contains('show')]; });
-    ok(JSON.stringify(asked) === JSON.stringify([true, '', false]), 'a place from the Location column is not asked about word by word', asked);
+    // A place read from the Location column is still asked about when a word in it is new ("Reuten"), and "It's a unit
+    // or building" keeps it, so the next email's Reuten cases go through.
+    const asked = await page.evaluate(async () => { const i = document.querySelector('.myd-hit [name=place]'); i.value = 'Reuten Clinic Outpatient';
+      const stop = mydCheck(i, 'place'); await new Promise(r => setTimeout(r, 200)); const shown = document.getElementById('mydAskOverlay').classList.contains('show');
+      MYD.answer('place'); const said = await stop; const again = await mydCheck(i, 'place'); return [shown, said, again]; });
+    ok(JSON.stringify(asked) === JSON.stringify([true, '', '']), 'a new word in a read place is asked about once, then known', asked);
     ok(JSON.stringify(mailHit.providers) === JSON.stringify(['Paula', 'Rivers', 'Tomas Alba', 'Nora Lundy']), 'each case has its provider from the Provider column', mailHit.providers);
     ok(!PRIVATE.concat('april', '66120933').filter(x => new RegExp('\\b' + x + '\\b', 'i').test(mailHit.text)).length, 'and no name or number from it is on screen');
     await page.evaluate(() => mydClose());

@@ -78,11 +78,19 @@ He OK'd both on 2026-12-15, handled this way:
   lone dashes dropped, at most 60 characters. A column with a record number,
   date or room number is dropped whole and the sheet says a number was left
   out. The unit is taken from that place first, the most specific name
-  winning (Pediatric Nephrology over Nephrology). Left unchanged, such a place
-  is saved without "Is it a patient's name?" (`mydCheck`'s `trusted`, the
-  place input's `data-read`); changed by hand, it is checked like any typed
-  place. The risk that stays is the provider's: a name the agency puts in a
-  Location column would be kept.
+  winning (Pediatric Nephrology over Nephrology). A column's words end at a
+  second heading row (a table further down) and at a line with words under
+  the first or Time column ("Comments: ..."); only lines below the heading
+  row count; a word runs on past the heading's edge only if the Hub knows it
+  ("Floor 1", "& Rehabilitation"), and the provider never runs on.
+- **A place read this way is still checked like a typed one** (2026-12-16).
+  At first it skipped "Is it a patient's name?"; three reviews then found
+  layouts that put a patient's name in the column, each one fixed and kept
+  as a check in `my-day-privacy.mjs`, but guards on the layout can't be
+  proven complete. So a word the Hub doesn't know yet ("Reuten") is asked
+  about once; "It's a unit or building" learns it, and the next email's
+  Reuten cases go straight through. The provider has no such question (his
+  2026-12-15 choice): the same layout guards apply to it.
 - **A date over two lines** ("December" over "16, 2026") is read as one,
   only with a whole month name over a day and a year. A month and its day
   must be one or two spaces apart otherwise, so "JANETH" over "5 West", or

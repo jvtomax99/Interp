@@ -115,7 +115,7 @@ console.log('== An agency email: AM or PM under the time, a Duration column, the
   ok(!/105716904|100094199|412/.test(JSON.stringify(r3)), 'no record or room number comes out');
   // The reviewer's ways for a patient's name to pass as a place or a provider (2026-12-16): none may.
   const tabled = (head, cells) => read([[0, 0, 'Time'], [34, 0, 'Unit'], ...head, [0, 6, '9:00 AM'], [34, 6, 'GI'], ...cells]);
-  const leaks = [
+  let leaks = [
     read([[14, 0, 'Location'], [0, 3, 'Time'], [14, 3, 'Patient'], [34, 3, 'Unit'], [0, 8, '9:00 AM'], [14, 8, 'Maria Delgado'], [34, 8, 'GI']]),
     read([[10, 0, 'Assignment Location'], [0, 3, 'Time'], [14, 3, 'Patient'], [34, 3, 'Unit'], [0, 8, '9:00 AM'], [14, 8, 'Maria Delgado'], [34, 8, 'GI']]),
     read([[10, 0, 'Your location'], [0, 3, 'Time'], [14, 3, 'Name'], [34, 3, 'Unit'], [0, 8, '9:00 AM'], [14, 8, 'Maria Delgado'], [34, 8, 'GI']]),
@@ -132,10 +132,19 @@ console.log('== An agency email: AM or PM under the time, a Duration column, the
     tabled([[14, 0, 'Recipient Location']], [[14, 6, 'MARIA DELGADO']]),
     read([[0, 0, 'Date'], [16, 0, 'December 16, 2026'], [50, 0, 'Spanish'], [0, 2, 'Location'], [16, 2, 'Hackensack Meridian'], [0, 8, 'DELGADO MARIA'], [60, 8, '9:00 AM'], [0, 14, 'ORTEGA KEVIN'], [60, 14, '1:00 PM']]),
     read([[0, 0, 'Provider'], [16, 0, 'Paula Rivers'], [0, 6, 'DELGADO MARIA'], [60, 6, '9:00 AM'], [0, 12, 'ORTEGA KEVIN'], [60, 12, '1:00 PM']])];
-  eq(leaks.map(r => r.cases.filter(c => /maria|delgado|kevin|ortega/i.test(c.place + ' ' + c.provider + ' ' + c.unit) || c.placeRead).length), leaks.map(() => 0),
+  // Third round: a second table lower down with its own Patient column, a comments line under the last row, a
+  // "Patient:" line above the headings, a long place running on into the Patient cell beside it.
+  for (const t of ['Location', 'Provider']) leaks.push(
+    read([[0, 0, 'Time'], [14, 0, t], [40, 0, 'Unit'], [0, 4, '9:00 AM'], [14, 4, 'AUDIOLOGY'], [40, 4, 'GI'], [0, 10, 'Cancelled'], [0, 14, 'Time'], [14, 14, 'Patient'], [40, 14, 'Unit'], [0, 18, '1:00 PM'], [14, 18, 'MARIA DELGADO'], [40, 18, 'GI']]),
+    read([[0, 0, 'Time'], [14, 0, t], [40, 0, 'Unit'], [0, 4, '9:00 AM'], [14, 4, 'AUDIOLOGY'], [40, 4, 'GI'], [0, 6, 'Comments:'], [14, 6, 'pt MARIA DELGADO uses']]),
+    read([[0, 0, 'Patient:'], [14, 0, 'MARIA DELGADO'], [0, 4, 'Spanish'], [0, 8, 'Time'], [14, 8, t], [40, 8, 'Unit'], [0, 12, '9:00 AM'], [14, 12, 'AUDIOLOGY'], [40, 12, 'GI']]),
+    read([[0, 0, 'Time'], [14, 0, t], [44, 0, 'Patient'], [70, 0, 'Unit'], [0, 4, '9:00 AM'], [10, 4, t === 'Location' ? 'AUDIOLOGY CLINIC' : 'PAULA RIVERS'], [27.5, 4, 'MARIA DELGADO'], [70, 4, 'GI']]));
+  leaks.push(read([...mail, [0, 58, 'Comments:'], [62, 58, 'pt MARIA DELGADO wheelchair'], [48, 60, 'MARIA DELGADO']]));
+  eq(leaks.map(r => r.cases.filter(c => /maria|delgado|kevin|ortega/i.test(c.place + ' ' + c.provider + ' ' + c.unit)).length), leaks.map(() => 0),
     'a title, a Patient heading or a label over cards never makes a name the place or the provider');
   eq(read([[0, 0, 'December 16, 2026'], [0, 4, '9:00 AM'], [12, 4, 'JANETH'], [12, 6, '5 West']]).day, new Date(2026, 11, 16).getTime(), 'a first name over "5 West" is no date');
   eq(read([[0, 0, 'December 16, 2026'], [0, 4, '9:00 AM'], [12, 4, 'KOWALSKI, JAN'], [30, 4, '5 West']]).day, new Date(2026, 11, 16).getTime(), '"JAN" in the cell beside "5 West" is no date either');
+  eq(read([[0, 0, '9:00 AM'], [12, 0, 'GI 1/2 hr']]).day, today, '"1/2 hr" is half an hour, not January 2nd');
   const tallHead = [{ text: 'Time', x0: 0, x1: 40, y0: 0, y1: 30 }, { text: 'Patient', x0: 60, x1: 110, y0: 5, y1: 20 }, { text: 'Provider', x0: 120, x1: 200, y0: 5, y1: 20 }, { text: '9:00', x0: 0, x1: 40, y0: 22, y1: 42 }, { text: 'AM', x0: 48, x1: 68, y0: 22, y1: 42 }, { text: 'Rivers', x0: 120, x1: 180, y0: 22, y1: 42 }];
   let threw = null; try { readSchedule(tallHead, { today }); } catch (e) { threw = e.message; }
   eq(threw, null, 'a heading line that runs into the first time does not stop the picture being read');

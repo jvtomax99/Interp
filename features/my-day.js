@@ -322,15 +322,15 @@ function mydProviderCheck(input){
   input.value = text;
   return /\d/.test(text) ? 'A provider’s name has no numbers in it. Leave record numbers and rooms out.' : '';
 }
-// trusted: the place as the reader took it from the email's Location column, unchanged. It still can't hold a
-// number or a room, but it isn't asked about word by word (Jose, 2026-12-16: "just extract the locations").
-async function mydCheck(input, kind, trusted){
+// A place read from the email's Location column is asked about like a typed one: three reviews found layouts that
+// put a patient's name in that column, so a word the Hub doesn't know yet is the person's call, once (then learned).
+async function mydCheck(input, kind){
   try{ mydGuard = mydGuard || await import('../myday/guard.js'); }
   catch(e){ return 'The check for patient details didn’t load, so nothing was saved. Try again with a connection.'; }
   const g = mydGuard, text = input.value.trim().replace(/\s+/g, ' ');
   if(g.hasId(text)){ input.value = ''; return 'Record numbers, birth dates and phone numbers can’t be saved here.'; }
   if(g.hasRoom(text)) return 'Write it as a floor or suite, like Suite 202. Room and bed numbers can’t be saved.';
-  const odd = trusted && text === trusted ? [] : g.unknownWords(text, mydLearned());
+  const odd = g.unknownWords(text, mydLearned());
   if(!odd.length){ input.value = text; return ''; }
   const shown = text.split(' ').filter(w => g.unknownWords(w, mydLearned()).some(u => odd.includes(u)));
   if(await mydAsk((shown.length ? shown : odd).join(' ')) === 'place'){
@@ -397,7 +397,7 @@ function mydDrawHits(found){
     ${found.cases.map((h, i) => `<fieldset class="myd-hit"><legend>Case ${i + 1}</legend>
       <div class="myd-line"><input type="checkbox" checked aria-label="Add this case" onchange="mydCountHits()"><input type="time" required value="${mydTimeValue(h.at)}" aria-label="Starts"><select aria-label="Length">${lengths(h)}</select></div>
       <div class="myd-line"><input type="text" name="unit" maxlength="40" value="${escapeAttr(h.unit)}" placeholder="Unit?" aria-label="Unit" autocomplete="off" autocapitalize="words"><input type="text" name="provider" maxlength="40" value="${escapeAttr(h.provider || '')}" placeholder="Provider?" aria-label="Provider" autocomplete="off" autocapitalize="words"></div>
-      <div class="myd-line"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}"${h.placeRead && h.place ? ` data-read="${escapeAttr(h.place)}"` : ''} placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
+      <div class="myd-line"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}" placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
       ${h.number ? '<p class="myd-soft">A number was left out, since it could be a patient’s room. If it’s a suite, add it as Suite 202.</p>' : ''}</fieldset>`).join('')}
     <p class="myd-stop" id="mydStop" role="alert"></p>
     <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button><button type="button" class="btn btn-primary" id="mydSaveShot" onclick="mydSaveShot()"></button></div>`);
@@ -417,7 +417,7 @@ async function mydSaveShot(){
   mydStopText('');
   if(!date || rows.some(r => !r.querySelector('[type=time]').value)) return mydStopText('Each case needs a day and a start time.');
   for(const r of rows) for(const kind of ['unit', 'place']){
-    const input = r.querySelector(`[name=${kind}]`), stop = await mydCheck(input, kind, input.dataset.read);
+    const input = r.querySelector(`[name=${kind}]`), stop = await mydCheck(input, kind);
     if(stop){ mydStopText(stop); input.focus(); return; }
   }
   for(const r of rows){ const input = r.querySelector('[name=provider]'), stop = mydProviderCheck(input); if(stop){ mydStopText(stop); input.focus(); return; } }
