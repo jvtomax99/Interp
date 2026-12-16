@@ -10,8 +10,18 @@ picked from two previews (B, "Hub look", not A, the dark widget card), and
 
 A personal list of today's cases: when, how long, which unit, where.
 
-- **The sign**: the next case with a live countdown, its time, unit and place.
-  Green while a case runs, with **+15 min** for one that runs over.
+- **The sign**: the next case, on a white panel made like the hospital's own
+  sign in the Home banner (Jose's pick, 2026-12-16, from mockups: layout
+  "Countdown first", then "The sign" over green, navy, a logo-blue sweep and
+  the banner photo). Navy lettering, the mosaic mark faint in the corner.
+  The big number is the countdown: time left while a case runs (**In
+  session**, a pulsing green dot, a bar in the logo's blues from start to
+  end), time to start for a case within 12 hours (**Up next**, **Tomorrow**),
+  or the start time for one further off. Unit, place and provider each get a
+  line. **Done** and, while it runs, **+15** sit beside the number; under
+  390px Done is its circle alone, under 360px the times at the top right
+  give way to the bar's two ends. Green is only the dot now: the panel does
+  not change colour, so waiting and running differ by label, dot and bar.
 - **The day as a strip**, then the list: free time between cases, **No gap**
   when two back-to-back cases are in different buildings, **Overlaps**.
 - **A case checks itself off** when its time is up. A tap on that check says it
@@ -25,7 +35,9 @@ A personal list of today's cases: when, how long, which unit, where.
   phone screenshot is doubled and its grey text darkened before it is read
   (`myday/scan.js`), since that email's letters are about 10 pixels tall.
 - **An alert before each case** (5, 10, 15 or 30 minutes), with the Hub closed.
-- **Home**: a card with the next case. Tapping it opens My Day.
+- **Home**: a card with the next case. Tapping it opens My Day. Its bottom
+  row, written like a row of the sign, names the case after it (**Next**, or
+  "Last case of the day") and how many are left that day.
 
 ## Who it's for
 

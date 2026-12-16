@@ -172,7 +172,20 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
   { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
     await page.evaluate(cases); await wait(500);
     const home = await page.evaluate(() => document.querySelector('#mydHome').textContent.replace(/\s+/g, ' ').trim());
-    ok(/^My DayStarts in 27:\d\d 1:00 PM Phys Rehab · Sanzari Suite 202 · Jessica Onorati 3 left$/.test(home), 'Home: the next case, its countdown, and its provider, how many are left', home);
+    ok(/^My DayUp next 1:00 – 2:00 PM 27:\d\d to start Phys Rehab Sanzari Suite 202 Jessica Onorati Next 2:00 PM · Oncology 3 left Done$/.test(home), 'Home: the next case, its countdown, its place and provider, the case after it, how many are left', home);
+    // The sign's buttons sit beside the big number: neither may cover it, at this phone's width or a small one's.
+    const fit = async () => page.evaluate(() => { const box = s => { const R = document.createRange(); R.selectNodeContents(document.querySelector('#mydHome ' + s)); return R.getBoundingClientRect(); };
+      return { hero: Math.round(document.querySelector('#mydHome .myd-side').getBoundingClientRect().left - box('strong').right), top: document.querySelector('#mydHome .myd-span').offsetWidth ? Math.round(document.querySelector('#mydHome .myd-span').getBoundingClientRect().left - box('.myd-state').right) : 9, wide: document.documentElement.scrollWidth > innerWidth }; });
+    // The clock stays moved until every measurement is taken: the sign's own ticker would write the real time back.
+    const live = iso => page.evaluate(iso => { window.__now = window.__now || Date.now; const at = Date.parse(iso); Date.now = () => at; mydRefresh(); }, iso);
+    const fits = [await fit()];
+    await live('2026-12-15T13:30:00-05:00'); fits.push(await fit());
+    const shown = [await page.evaluate(() => document.querySelector('#mydHome strong').textContent.trim())];
+    await page.setViewportSize({ width: 320, height: 759 }); await wait(200); fits.push(await fit());
+    await page.evaluate(() => { mydState().cases.find(c => c.id === 'c2').mins = 180; }); await live('2026-12-15T13:30:00-05:00'); await wait(200); fits.push(await fit());   // the same case as a 3-hour one, in memory only: the number shows hours
+    shown.push(await page.evaluate(() => document.querySelector('#mydHome strong').textContent.trim()));
+    await page.evaluate(() => { mydState().cases.find(c => c.id === 'c2').mins = 60; Date.now = window.__now; delete window.__now; }); await page.setViewportSize({ width: 393, height: 759 }); await page.evaluate(() => mydRefresh()); await wait(200);
+    ok(shown[0] === '30:00 left' && /^\d:\d\d:00 left$/.test(shown[1]) && fits.every(f => f.hero >= 8 && f.top >= 8 && !f.wide), 'the sign: the number clears its buttons and the label clears the times, waiting, running, on a 320px phone, and there with hours showing', [shown, fits]);
     await page.evaluate(() => document.querySelector('#mydHome').scrollIntoView({ block: 'center' })); await wait(300); await page.screenshot({ path: O + 'home-iphone.png' });
     await page.tap('#mydHome .myd-open'); await wait(900);
     const d = await page.evaluate(() => ({ cat: activeCategory, head: document.querySelector('.myd-head h2').textContent, rows: [...document.querySelectorAll('.myd-row')].map(r => r.textContent.replace(/\s+/g, ' ').trim()),
@@ -183,10 +196,10 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(taps === 0, 'each check and arrow takes its own tap', taps);
     await page.evaluate(() => scrollTo(0, 0)); await wait(200); await page.screenshot({ path: O + 'day-iphone.png' });
     const t = await page.evaluate(() => { const go = iso => { const at = Date.parse(iso); Date.now = () => at; mydRefresh(); }, sign = () => document.querySelector('.myd-sign').textContent.replace(/\s+/g, ' ').trim(), out = {};
-      go('2026-12-15T13:30:00-05:00'); out.live = sign(); out.green = document.querySelector('.myd-sign').classList.contains('is-live'); document.querySelector('.myd-more').click(); out.more = sign(); out.clash = document.querySelector('.myd-row em').textContent;
+      go('2026-12-15T13:30:00-05:00'); out.live = sign(); out.green = document.querySelector('.myd-sign').classList.contains('is-live') && !!document.querySelector('.myd-sign .myd-dot'); out.bar = document.querySelector('.myd-prog i').style.width; document.querySelector('.myd-more').click(); out.more = sign(); out.bar2 = document.querySelector('.myd-prog i').style.width; out.clash = document.querySelector('.myd-row em').textContent;
       go('2026-12-15T14:20:00-05:00'); const c = mydState().cases[1]; out.auto = mydDone(c, Date.now()); mydToggle(c.id); out.not = [...document.querySelectorAll('.myd-row')].find(r => /Phys Rehab/.test(r.textContent) && /1:00/.test(r.textContent)).textContent; mydToggle(c.id); out.again = mydDone(mydState().cases.find(x => x.id === c.id), Date.now());
       go('2026-12-15T21:00:00-05:00'); out.end = sign(); return out; });
-    ok(t.green && /Ends 2:00 PM, in 30:00/.test(t.live) && /Ends 2:15 PM/.test(t.more) && t.clash === 'Overlaps', 'running: green, +15 min, and the next one now overlaps', t);
+    ok(t.green && /^In session 1:00 – 2:00 PM 30:00 left/.test(t.live) && parseFloat(t.bar) === 50 && /1:00 – 2:15 PM 45:00 left/.test(t.more) && parseFloat(t.bar2) === 40 && t.clash === 'Overlaps', 'running: the live dot, the time left over a bar half way along, +15, and the next one now overlaps', t);
     ok(t.auto && /Not done/.test(t.not) && t.again, 'a case checks itself off; a tap says it did not happen, another undoes it', t);
     ok(/All done today 5 cases/.test(t.end), 'the end of the day', t.end);
     const r = await page.evaluate(() => { const D = new Date(2026, 11, 20).getTime(), H = 36e5, c = (id, h, mins, place) => ({ id, at: D + h * H, mins, unit: 'GI', place, done: null }), now = D;
