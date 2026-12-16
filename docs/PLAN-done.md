@@ -5,6 +5,12 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day: your day on the Lock Screen, kept up to date (#322). "Your day each morning" renamed; after
+  each case ends the notification is replaced quietly with what's left, "Your day is done" after the last; Show:
+  Whole day or Next case only (Jose: "I want the user to have the option"; picked "Silent update after each case").
+  iPhone has no tags or buttons on web notifications (MDN data), so the worker closes the old one by its day.
+  Updates set for today and tomorrow only (the server's 120 a day). Cold review: a case ticked early dropped out
+  of the updates, fixed. Not proven until Jose's iPhone shows it: the old one goes away, updates make no sound.
 - 2026-12-16 The 1-minute film on the opening (#318). The logo (a light crosses it every 6 s; no circle, Jose's call) and
   the line "Tap the logo: what the Hub is about · 1 min" open a player for the promo film over the opening
   (anywhere else still enters); Enter the Hub, the X, Sound, Full screen (the phone's own player), Watch again;
