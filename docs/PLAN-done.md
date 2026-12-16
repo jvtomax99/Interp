@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day: the Alerts screen in three cards (Jose: "chaotic ... a clear distinction between the app
+  notification and the calendar notification"). Hub alert, Calendar alert and Your day on the Lock Screen each get
+  a card with its icon, who sends it, its choices and its own action; the Hub card's switch replaces "Turn off
+  alerts"; Delete all my cases is a quiet line under the cards; the Calendar card warns when both ring at the same
+  minute. Picked from two mockups (cards over tabs). PR #330.
 - 2026-12-16 My Day: a calendar that updates itself, and the Shortcut fixed. On Jose's iPhone the "Hub to Calendar"
   Shortcut doubled every case (its Find matched nothing by notes or "after now"); "in the next 365 days" in an
   Interpreter Hub calendar fixed it, and the sheet links his shared copy. Then, for "automatic and easy" for the

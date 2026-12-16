@@ -122,7 +122,8 @@ const MYD_IC = {
   belloff: '<path d="M7 10.500a5 5 0 0110 0c0 4 1.6 5 1.6 5H5.400S7 14.5 7 10.500zM10.2 18.500h3.600M4.5 4.500l15 15"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M14.5 6l-6 6 6 6"/>', right: '<path d="M9.5 6l6 6-6 6"/>',
   check: '<path d="M5 12.500l4.5 4.500L19 7.5"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>'
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>',
+  phone: '<rect x="6.5" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.5 5.500h3M9.500 11h5M9.500 14h3.500"/>'
 };
 const mydIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MYD_IC[k]}</svg>`;
 
@@ -660,25 +661,36 @@ function mydOpenAlerts(note){
   const s = mydState(), st = mydPush();
   if(MYD.server !== true) mydServer().then(r => { if(r !== undefined && mydSheetIs('alerts') && r !== MYD.drawn) mydOpenAlerts(); });
   MYD.drawn = MYD.server;
-  const leads = `<div class="field"><label id="mydLeadLabel">Before each case</label><div class="myd-chips" role="group" aria-labelledby="mydLeadLabel">${mydChips(MYD_LEADS.map(m => ({ value: m, label: `${m} min` })), s.lead, 'mydSetLead(+this.dataset.value)')}</div></div>`;
-  const buzz = `<div class="field"><label id="mydBuzzLabel">Buzzes per alert</label><div class="myd-chips" role="group" aria-labelledby="mydBuzzLabel">${mydChips([1, 2, 3, 4].map(n => ({ value: n, label: String(n) })), mydBuzzes(), 'mydSetBuzz(+this.dataset.value)')}</div></div>`;
+  const leads = `<div class="field"><label id="mydLeadLabel">Before each case</label><div class="myd-chips myd-fit" role="group" aria-labelledby="mydLeadLabel">${mydChips(MYD_LEADS.map(m => ({ value: m, label: `${m} min` })), s.lead, 'mydSetLead(+this.dataset.value)')}</div></div>`;
+  const buzz = `<div class="field"><label id="mydBuzzLabel">Buzzes per alert</label><div class="myd-chips myd-fit" role="group" aria-labelledby="mydBuzzLabel">${mydChips([1, 2, 3, 4].map(n => ({ value: n, label: String(n) })), mydBuzzes(), 'mydSetBuzz(+this.dataset.value)')}</div></div>`;
   const p = text => `<p class="myd-soft">${text}</p>`;
+  // Three cards, one for each thing that can remind you, each saying who sends it (Jose, 2026-12-16:
+  // "a clear distinction between the app notification and the calendar notification").
+  const head = (icon, title, line, sw) => `<span class="myd-ac-ico is-${icon}">${mydIcon(icon)}</span><span class="myd-ac-t"><b>${title}</b><small>${line}</small></span>${sw === undefined ? '' : `<span class="ta-switch is-calm" aria-checked="${sw ? 'true' : 'false'}" aria-hidden="true"></span>`}`;
+  const row = (label, run, id, go) => `<button type="button" class="myd-ac-row${go ? ' is-go' : ''}"${id ? ` id="${id}"` : ''} onclick="${run}">${label}</button>`;
+  const card = (cls, top, inner) => `<section class="myd-ac ${cls}">${top}${inner}</section>`;
+  const hubLine = 'A notification from the Hub itself, with the case details';
+  const hubHead = on => on === undefined ? `<div class="myd-ac-head">${head('bell', 'Hub alert', hubLine)}</div>`
+    : `<button type="button" class="myd-ac-head myd-hub-switch" role="switch" aria-checked="${on}" onclick="mydSetAlerts(this.getAttribute('aria-checked') !== 'true')">${head('bell', 'Hub alert', hubLine, on)}</button>`;
+  const hubOn = st === 'on' && MYD.server !== false && s.alerts;
+  let hub, lock = false;
+  if(MYD.server === false || st === 'server') hub = hubHead() + p(isHubOwner() && MYD_STEPS[MYD.step] || 'Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
+  else if(st === 'install') hub = hubHead() + p('iPhone only lets the Hub send alerts once it’s on your Home Screen.') + '<ol class="myd-steps"><li>In Safari, tap Share</li><li>Tap Add to Home Screen, then Add</li><li>Open the Hub from your Home Screen, then My Day, and tap the bell</li></ol>';
+  else if(st === 'unsupported') hub = hubHead() + p('This browser can’t show alerts with the Hub closed. Try Chrome, Edge or Safari, or the Home Screen app.');
+  else if(st === 'blocked') hub = hubHead() + p(pushIsIos() ? 'The Hub’s notifications are blocked. In iPhone Settings, open Notifications, then Interpreter Hub, and turn on Allow Notifications.' : 'The Hub’s notifications are blocked in this browser’s site settings. Allow them there.');
+  else if(st === 'off') hub = hubHead() + p('An alert on your Lock Screen before each case, with the Hub closed. This turns on the Hub’s notifications for this phone, so Team Chat and training come too. You can switch those off under More, Notifications.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydTurnOn()">Turn on alerts</button>';
+  else if(!s.alerts){ hub = hubHead(false) + p('Off on this phone.'); lock = true; }
+  else { hub = hubHead(true) + leads + buzz + row('Send a test alert', 'mydTest()', 'mydTestBtn'); lock = true; }
   // The calendar's own alert is chosen here too: this is where people look for it.
-  const cal = `<div class="field myd-cal-alert myd-bell-cal"><label id="mydBellCalLabel">Calendar alert</label>${mydFeedOn(s) ? `<div class="myd-chips" role="group" aria-labelledby="mydBellCalLabel">${mydCalAlertChips(s)}</div>
-    <p class="field-hint">Your phone’s Calendar rings this one, so it can come through a Focus or be a buzz only. How: ${mydB('Your calendar')}, below.</p>` : `<p class="field-hint">Your phone’s Calendar can ring before each case too, through a Focus or as a buzz only. Tap ${mydB('Add to Calendar')} below to turn it on.</p>`}</div>`;
-  const show = `<div class="field myd-lock-show"><label id="mydShowLabel">Show</label><div class="myd-chips" role="group" aria-labelledby="mydShowLabel">${mydChips([{ value: 'day', label: 'Whole day' }, { value: 'next', label: 'Next case only' }], mydLockShow(s), 'mydSetLockShow(this.dataset.value)')}</div></div>`;
-  const morning = `<button type="button" class="ta-switchrow myd-morning" role="switch" aria-checked="${s.morning ? 'true' : 'false'}" onclick="mydSetMorning(this.getAttribute('aria-checked') !== 'true')"><span><b>Your day on the Lock Screen</b><br><small>One notification with your cases, kept up to date quietly after each one</small></span>
-      <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field myd-lock-when"><label id="mydWhenLabel">When</label><div class="myd-chips" role="group" aria-labelledby="mydWhenLabel">${mydChips([{ value: 'auto', label: 'Each morning' }, { value: 'tap', label: 'Only when I tap' }], mydLockAuto(s) ? 'auto' : 'tap', 'mydSetLockWhen(this.dataset.value)')}</div>${mydLockAuto(s) ? '' : `<p class="field-hint">${escapeHtml(mydMorningNext(s, Date.now()))}</p>`}</div>${mydLockAuto(s) ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"><p class="field-hint" id="mydMorningNext">${escapeHtml(mydMorningNext(s, Date.now()))}</p></div>` : ''}${show}<button type="button" class="btn btn-ghost myd-wide" id="mydLockNowBtn" onclick="mydLockNow()">Show it now</button>` : ''}`;
-  let body;
-  if(MYD.server === false || st === 'server') body = p(isHubOwner() && MYD_STEPS[MYD.step] || 'Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
-  else if(st === 'install') body = p('iPhone only lets the Hub send alerts once it’s on your Home Screen.') + '<ol class="myd-steps"><li>In Safari, tap Share</li><li>Tap Add to Home Screen, then Add</li><li>Open the Hub from your Home Screen, then My Day, and tap the bell</li></ol>';
-  else if(st === 'unsupported') body = p('This browser can’t show alerts with the Hub closed. Try Chrome, Edge or Safari, or the Home Screen app.');
-  else if(st === 'blocked') body = p(pushIsIos() ? 'The Hub’s notifications are blocked. In iPhone Settings, open Notifications, then Interpreter Hub, and turn on Allow Notifications.' : 'The Hub’s notifications are blocked in this browser’s site settings. Allow them there.');
-  else if(st === 'off') body = p('You’ll get an alert on your Lock Screen before each case. This turns on the Hub’s notifications for this phone, so Team Chat and training come too. You can switch those off under More, Notifications.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydTurnOn()">Turn on alerts</button>';
-  else if(!s.alerts) body = p('Alerts for your cases are off on this phone.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydSetAlerts(true)">Turn on alerts</button>' + morning;
-  else body = p('You’ll get an alert on your Lock Screen before each case, with the Hub closed.') + leads + buzz + cal + morning + '<button type="button" class="btn btn-primary myd-wide" id="mydTestBtn" onclick="mydTest()">Send a test alert</button><button type="button" class="btn btn-ghost myd-wide" onclick="mydSetAlerts(false)">Turn off alerts for my cases</button>';
-  if(!body.includes(cal)) body += cal;
-  mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}<button type="button" class="btn btn-ghost myd-wide" onclick="mydOpenCalendar()">${mydFeedOn(s) ? 'Your calendar' : 'Add to Calendar'}</button><button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
+  const clash = hubOn && mydFeedOn(s) && s.calAlert === s.lead;
+  const cal = card('myd-bell-cal', `<div class="myd-ac-head">${head('cal', 'Calendar alert', 'Rung by your phone’s Calendar app, so it can come through a Focus')}</div>`,
+    mydFeedOn(s) ? `<div class="field"><label id="mydBellCalLabel">Minutes before each case</label><div class="myd-chips myd-fit" role="group" aria-labelledby="mydBellCalLabel">${mydCalAlertChips(s, true)}</div></div>
+    ${clash ? `<p class="myd-clash" role="status">Both ring ${s.lead} min before, so you get two alerts at once. Pick Off, or another time.</p>` : ''}${row('Your calendar', 'mydOpenCalendar()', '', true)}`
+    : `<p class="myd-soft">Off until your cases are in your phone’s Calendar.</p>${row('Add to Calendar', 'mydOpenCalendar()', '', true)}`);
+  const show = `<div class="field myd-lock-show"><label id="mydShowLabel">Show</label><div class="myd-chips myd-fit" role="group" aria-labelledby="mydShowLabel">${mydChips([{ value: 'day', label: 'Whole day' }, { value: 'next', label: 'Next case only' }], mydLockShow(s), 'mydSetLockShow(this.dataset.value)')}</div></div>`;
+  const morning = card('myd-lock', `<button type="button" class="myd-ac-head myd-morning" role="switch" aria-checked="${s.morning ? 'true' : 'false'}" onclick="mydSetMorning(this.getAttribute('aria-checked') !== 'true')">${head('phone', 'Your day on the Lock Screen', 'One list of your cases, updated quietly after each one', !!s.morning)}</button>`,
+    s.morning ? `<div class="field myd-lock-when"><label id="mydWhenLabel">When</label><div class="myd-chips myd-fit" role="group" aria-labelledby="mydWhenLabel">${mydChips([{ value: 'auto', label: 'Each morning' }, { value: 'tap', label: 'Only when I tap' }], mydLockAuto(s) ? 'auto' : 'tap', 'mydSetLockWhen(this.dataset.value)')}</div>${mydLockAuto(s) ? '' : `<p class="field-hint">${escapeHtml(mydMorningNext(s, Date.now()))}</p>`}</div>${mydLockAuto(s) ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"><p class="field-hint" id="mydMorningNext">${escapeHtml(mydMorningNext(s, Date.now()))}</p></div>` : ''}${show}${row('Show it now', 'mydLockNow()', 'mydLockNowBtn')}` : '');
+  mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${card('myd-hub', '', hub)}${cal}${lock ? morning : ''}<button type="button" class="myd-erase" onclick="mydErase()">Delete all my cases</button>`);
 }
 function mydSetMorning(on){ mydState().morning = on; mydSave(); mydOpenAlerts(); }
 // A picker can report several times while it is turned: the time is kept once it settles,
@@ -842,8 +854,9 @@ async function mydFeedForget(btn){
   mydRefresh(); mydOpenCalendar();
   return good;
 }
-function mydCalAlertChips(s){
-  return mydChips([0, 5, 10, 15, 30].map(m => ({ value: m, label: m ? `${m} min` : 'Off' })), [5, 10, 15, 30].includes(s.calAlert) ? s.calAlert : 0, 'mydSetCalAlert(+this.dataset.value)');
+// Short labels on the Alerts screen, where the field says "Minutes", so all five fit on one line.
+function mydCalAlertChips(s, short){
+  return mydChips([0, 5, 10, 15, 30].map(m => ({ value: m, label: m ? (short ? String(m) : `${m} min`) : 'Off' })), [5, 10, 15, 30].includes(s.calAlert) ? s.calAlert : 0, 'mydSetCalAlert(+this.dataset.value)');
 }
 function mydB(t){ return `<b>${t}</b>`; }
 function mydSetCalAlert(m){
