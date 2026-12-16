@@ -288,6 +288,25 @@ morning-only style (where "next case" would always be the first).
   **Later** (`docs/PLAN.md`).
 - **Not proven until Jose's iPhone shows it**: that the old one goes away, and
   that an update makes no sound.
+- **After Jose's first try (2026-12-16):** he picked the minute he was in
+  (6:46 at 6:46) and nothing came: a time under 30 seconds away is booked for
+  the next day, and the toast said only "will come at 6:46 AM". Now the line
+  under the picker and the toast say when the next one really comes
+  (`mydMorningNext`: "Next one: tomorrow at 6:46 AM (today's 6:46 AM has
+  passed)."). **Show it now** (`mydLockNow`) sends today's notification as it
+  stands, with its sound, in about 15 seconds, the same sealed way as "Send a
+  test alert"; it carries `due` = now, so the next update replaces it. And the
+  picker ran past the sheet's right edge on his iPhone: My Day's date and time
+  boxes now take the plain look at the field's width (`app.css`, measured in
+  Chrome; iPhone not proven).
+- **When: Each morning or Only when I tap** (Jose, 2026-12-16: "I want the
+  ability to just send it to the lock screen without a timer"; he picked a
+  choice over dropping the time). `s.morningAuto` (true until changed). Only
+  when I tap: no morning one is set and the picker is hidden; **Show it now**
+  (now right away, not after 15 seconds) puts today's on the Lock Screen and
+  stores the day (`s.lockDay`), which starts that day's quiet updates; another
+  day stays quiet until tapped (`mydLockToday`). The tap's answer is a toast:
+  the sync that follows redraws the sheet.
 - **Not in this version**: a button on the notification to switch between the
   two (iPhone allows none on a web app's notifications), a notification that
   can't be swiped away, and Apple's Live Activities (App Store apps only).

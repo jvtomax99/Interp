@@ -28,7 +28,7 @@ function mydState(){
   if(!MYD.s || raw !== MYD.raw){
     MYD.raw = raw;
     // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
-    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, lockShow: 'day' });
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, lockShow: 'day', morningAuto: true, lockDay: '' });
     s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
     s.learned = Array.isArray(s.learned) ? s.learned : [];
     MYD.s = s;
@@ -503,6 +503,10 @@ const MYD_UPDATE_DAYS = 2;
 function mydMorningAt(day, s){ const d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, mydMorningMin(s)).getTime(); }
 const mydMorningList = (cases, day) => mydOn(cases.filter(c => c.done !== true), day);
 const mydLockShow = s => s.lockShow === 'next' ? 'next' : 'day';
+// When: each morning at the chosen time, or only when the person taps "Show it now". Tapped, that day's
+// updates follow (lockDay); another day stays quiet until it is tapped too.
+const mydLockAuto = s => s.morningAuto !== false;
+const mydLockToday = (s, day) => mydLockAuto(s) || s.lockDay === mydDateValue(day);
 // When the notification is brought up to date: as each case ends, after the morning time. Every case of the
 // day counts, a case checked off early by hand too, or the notification would keep showing it as next.
 const mydUpdateTimes = (cases, day, s) => [...new Set(cases.map(mydEnd))].filter(t => t > mydMorningAt(day, s)).sort((a, b) => a - b);
@@ -518,6 +522,17 @@ function mydLockMessage(cases, day, at, show, update){
     return { ...base, title: `Next: ${mydClock(c.at)} ${c.unit || 'Case'}`, body: `${c.place ? c.place + ', ' : ''}${mydLen(c.mins)}. ${more ? `Then ${more} more today.` : 'Last case today.'}` };
   }
   return { ...base, title: `Today: ${mydMany(left.length, 'case')}${update ? ' left' : ''}`, body: left.map(c => `${mydClock(c.at)} ${c.unit || 'Case'}${c.place ? ', ' + c.place : ''}`).join('\n') };
+}
+// When the next Lock Screen list comes: the first day with cases whose time is still over 30 seconds away,
+// the same rule mydSyncOnce sets it by. Words for the sheet and the toast.
+function mydMorningNext(s, now){
+  if(!mydLockAuto(s)) return 'It comes when you tap Show it now, then updates quietly after each case that day.';
+  const days = [...new Set(s.cases.filter(c => c.done !== true).map(c => mydDayOf(c.at)))].sort((a, b) => a - b);
+  const day = days.find(d => mydMorningAt(d, s) > now + 30000), today = mydDayOf(now), clock = mydClock(mydMorningAt(today, s));
+  if(day === undefined) return `It comes at ${clock} on days you have cases.`;
+  const when = day === today ? 'today' : day === mydAddDays(today, 1) ? 'tomorrow' : new Date(day).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  const passed = day !== today && days.includes(today) ? ` (today’s ${clock} has passed)` : '';
+  return `Next one: ${when} at ${clock}${passed}.`;
 }
 function mydMorningMessage(list, day, s = mydState()){ return mydLockMessage(list, day, mydMorningAt(day, s), mydLockShow(s), false); }
 const mydUpdateMessage = (list, day, at, s = mydState()) => mydLockMessage(list, day, at, mydLockShow(s), true);
@@ -553,8 +568,8 @@ async function mydSyncOnce(){
     const at = mydMorningAt(day, s), all = mydOn(s.cases, day);
     // due: when it was meant to come, so the phone keeps the latest if two arrive out of order (sw.js).
     const put = (id, from, until, msg) => { msg = { ...msg, due: from }; want.set(id, JSON.stringify([from, msg])); lock.set(id, { at: from, until, msg }); };
-    if(mydMorningList(s.cases, day).length && at > now + 30000 && at < now + MYD_AHEAD) put('day-' + day, at, at + MYD_MORNING_LATE, mydMorningMessage(all, day, s));
-    if(day < mydAddDays(mydDayOf(now), MYD_UPDATE_DAYS)) for(const t of mydUpdateTimes(all, day, s))
+    if(mydLockAuto(s) && mydMorningList(s.cases, day).length && at > now + 30000 && at < now + MYD_AHEAD) put('day-' + day, at, at + MYD_MORNING_LATE, mydMorningMessage(all, day, s));
+    if(mydLockToday(s, day) && day < mydAddDays(mydDayOf(now), MYD_UPDATE_DAYS)) for(const t of mydUpdateTimes(all, day, s))
       if(t > now + 30000) put(`upd-${day}-${t}`, t, t + MYD_UPDATE_LATE, mydUpdateMessage(all, day, t, s));
   }
   // With no subscription nothing can be set, and it may only be unread yet:
@@ -634,7 +649,7 @@ function mydOpenAlerts(note){
   const p = text => `<p class="myd-soft">${text}</p>`;
   const show = `<div class="field myd-lock-show"><label id="mydShowLabel">Show</label><div class="myd-chips" role="group" aria-labelledby="mydShowLabel">${mydChips([{ value: 'day', label: 'Whole day' }, { value: 'next', label: 'Next case only' }], mydLockShow(s), 'mydSetLockShow(this.dataset.value)')}</div></div>`;
   const morning = `<button type="button" class="ta-switchrow myd-morning" role="switch" aria-checked="${s.morning ? 'true' : 'false'}" onclick="mydSetMorning(this.getAttribute('aria-checked') !== 'true')"><span><b>Your day on the Lock Screen</b><br><small>One notification with your cases, kept up to date quietly after each one</small></span>
-      <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"></div>${show}` : ''}`;
+      <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field myd-lock-when"><label id="mydWhenLabel">When</label><div class="myd-chips" role="group" aria-labelledby="mydWhenLabel">${mydChips([{ value: 'auto', label: 'Each morning' }, { value: 'tap', label: 'Only when I tap' }], mydLockAuto(s) ? 'auto' : 'tap', 'mydSetLockWhen(this.dataset.value)')}</div>${mydLockAuto(s) ? '' : `<p class="field-hint">${escapeHtml(mydMorningNext(s, Date.now()))}</p>`}</div>${mydLockAuto(s) ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"><p class="field-hint" id="mydMorningNext">${escapeHtml(mydMorningNext(s, Date.now()))}</p></div>` : ''}${show}<button type="button" class="btn btn-ghost myd-wide" id="mydLockNowBtn" onclick="mydLockNow()">Show it now</button>` : ''}`;
   let body;
   if(MYD.server === false || st === 'server') body = p(isHubOwner() && MYD_STEPS[MYD.step] || 'Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
   else if(st === 'install') body = p('iPhone only lets the Hub send alerts once it’s on your Home Screen.') + '<ol class="myd-steps"><li>In Safari, tap Share</li><li>Tap Add to Home Screen, then Add</li><li>Open the Hub from your Home Screen, then My Day, and tap the bell</li></ol>';
@@ -655,9 +670,12 @@ function mydSetMorningAt(value){
   MYD.morningWait = setTimeout(() => {
     if(mydState().morningAt === h * 60 + m) return;
     mydState().morningAt = h * 60 + m; mydSave();
-    showToast(`Your day’s list will come at ${mydClock(new Date(2026, 0, 1, h, m).getTime())}.`);
+    const next = mydMorningNext(mydState(), Date.now()), hint = document.getElementById('mydMorningNext');
+    if(hint) hint.textContent = next;
+    showToast(next);
   }, 800);
 }
+function mydSetLockWhen(v){ mydState().morningAuto = v !== 'tap'; mydSave(); mydOpenAlerts(); }
 function mydSetLockShow(v){ mydState().lockShow = v === 'next' ? 'next' : 'day'; mydSave(); mydOpenAlerts(); }
 function mydSetBuzz(n){ mydState().buzz = n; mydSave(); mydOpenAlerts(); }
 function mydSetLead(m){ mydState().lead = m; mydSave(); mydOpenAlerts(); }
@@ -673,6 +691,26 @@ async function mydTest(){
     if(r.set.length) note = 'Sent. Lock your phone now: it arrives in about 15 seconds.';
   }catch(e){ if(navigator.onLine === false) note = 'You’re offline. Try again with a connection.'; }
   if(mydSheetIs('alerts')) mydOpenAlerts(note);
+}
+// "Show it now": today's Lock Screen notification as it stands, through the same sealed way, right away and
+// with its sound (Jose: "send it to the lock screen without a timer"). Later updates replace it; with
+// "Only when I tap", the tap is what starts that day's updates (lockDay).
+async function mydLockNow(){
+  const s = mydState(), now = Date.now(), day = mydDayOf(now), b = document.getElementById('mydLockNowBtn');
+  if(!mydMorningList(s.cases, day).length){ showToast('No cases today, so there’s nothing to show. Add a case for today first.'); return; }
+  if(b) b.disabled = true;
+  let note = 'It didn’t go out. Try again in a minute.';
+  try{
+    const sub = await mydSub(), at = now + 1000;
+    const { quiet, ...msg } = mydLockMessage(mydOn(s.cases, day), day, now, mydLockShow(s), now >= mydMorningAt(day, s));
+    if(sub){
+      const r = await mydPost({ kind: 'set', endpoint: sub.endpoint, items: [{ label: mydId() + mydId(), at, until: at + 5 * MYD_MIN, sealed: await mydSeal(sub, { ...msg, due: now }) }] });
+      if(r.set.length){ note = 'Sent. It’s on your Lock Screen in a few seconds, and stays up to date after each case.'; s.lockDay = mydDateValue(day); mydSave(); }
+    }
+  }catch(e){ if(navigator.onLine === false) note = 'You’re offline. Try again with a connection.'; }
+  // A toast, not the sheet's note: the sync that follows redraws the sheet.
+  if(b) b.disabled = false;
+  showToast(note);
 }
 // Add to Calendar: the shown day's cases as a calendar file, made here and handed to the phone. Never through a server.
 // No provider, no alarm of its own (the Hub alerts). Times in UTC, so no time zone table is needed.
