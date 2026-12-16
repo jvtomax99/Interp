@@ -122,6 +122,10 @@ is the one field nothing checks: Jose's choice, 2026-12-16).
   that case, and after Subscribe in that event's Details in Calendar above the
   "Not the official HMH schedule" line, with its line breaks; it is in no alert,
   Lock Screen notification or Calendar alarm.
+- Done when (the sign, 2026-12-16): during a case the card on Home shows a
+  green dot, "In session", the time left as its big number, a bar half way
+  along at the half-way point, Done and +15 beside the number without
+  covering it on a 320px phone, and a bottom row naming the next case.
 - Done when (Open the Hub here, 2026-12-15): with the switch on, the Hub
   starts on My Day on a day with cases and on Home on a day without, and a
   notification or guide link still opens its own screen.

@@ -8506,7 +8506,7 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 
 /* ---------- My Day (features/my-day.js, docs/features/my-day.md) ----------
    Jose's pick, "B. Hub look", 2026-12-15. On the screen and, with the sign
-   alone, on Home. The sign is the Hub's own blue; green while a case runs. */
+   alone, on Home. The sign is a white panel; a green dot and a bar while a case runs. */
 .myd{ max-width:680px; color:var(--ink); }
 #content .myd.myd-home{ max-width:none; }
 .myd button{ font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -8515,24 +8515,64 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 .myd-open:active, .myd-open.is-pressed{ opacity:.62; }
 .myd button:focus-visible, .myd-sheet button:focus-visible{ outline:3px solid var(--accent-2); outline-offset:2px; border-radius:var(--r-sm); }
 .myd-sign{
-  display:flex; align-items:center; gap:var(--sp-2); min-height:106px; padding:9px 9px 9px 17px; box-sizing:border-box;
-  border-radius:var(--r-lg); color:#fff; background:linear-gradient(135deg, #2778B8, #0F5FA6 75%); box-shadow:var(--sh-2);
+  position:relative; overflow:hidden; border-radius:var(--r-lg); color:var(--navy);
+  background:radial-gradient(90% 80% at 100% 0%, rgba(1,184,230,.14), transparent 60%), linear-gradient(180deg, var(--paper), var(--bg-hi));
+  box-shadow:inset 0 1px 0 var(--finish-edge), var(--finish-shadow), inset 0 0 0 1px var(--line);
 }
-.myd-sign.is-live{ background:linear-gradient(135deg, #24805A, #14613F 75%); }
-.myd-sign .myd-open{ flex:1; min-width:0; }   /* lets a note's one line end in ... */
-.myd-sign button:focus-visible{ outline-color:#fff; outline-offset:-2px; }
-.myd-state, .myd-unit{ display:block; font-size:var(--fs-sub); font-weight:650; letter-spacing:var(--tr-body); line-height:1.3; }
-.myd-state b{ margin-right:9px; font-size:var(--fs-cap); font-weight:650; letter-spacing:var(--tr-caps); text-transform:uppercase; }
+/* The sign (Jose's pick, 2026-12-16): a white panel like the hospital's own sign
+   in the Home banner, navy lettering, the mosaic mark faint in the corner. */
+.myd-mark{ position:absolute; right:-26px; bottom:-18px; width:170px; height:150px; background:url('./hmh-mark.png') center / contain no-repeat; opacity:.07; pointer-events:none; }
+.myd-home .myd-mark{ bottom:26px; }
+html[data-theme="dark"] .myd-mark{ opacity:.05; filter:brightness(0) invert(1); }
+.myd-sign .myd-open{ position:relative; width:100%; padding:13px 17px; box-sizing:border-box; }
+/* The panel clips, so the card's own focus ring is drawn inside it. */
+.myd-sign .myd-open:focus-visible{ outline-offset:-3px; border-radius:var(--r-lg); }
+.myd-top{ display:flex; align-items:center; gap:var(--sp-2); }
+.myd-state{ flex:1; min-width:0; display:flex; align-items:center; gap:7px; font-size:var(--fs-cap); font-weight:650; letter-spacing:var(--tr-caps); line-height:1.3; text-transform:uppercase; white-space:nowrap; color:var(--accent); }
+.myd-state b{ font-weight:650; }
+.myd-state b::after{ content:"\00B7"; margin-left:7px; }
+.myd-dot{ position:relative; flex:none; width:8px; height:8px; margin:0 2px; border-radius:50%; background:var(--good); }
+.myd-dot::after{ content:""; position:absolute; inset:-4px; border-radius:50%; background:var(--good); opacity:.22; animation:mydPulse 2s var(--ease) infinite; }
+@keyframes mydPulse{ 0%{ transform:scale(.55); opacity:.5; } 75%, 100%{ transform:scale(1.5); opacity:0; } }
+.myd-span{ flex:none; font-size:var(--fs-foot); font-weight:550; white-space:nowrap; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+.myd-sign strong{ display:block; font-size:46px; font-weight:650; letter-spacing:var(--tr-big); line-height:1.12; white-space:nowrap; }
+.myd-sign strong small{ margin-left:2px; font-size:var(--fs-sub); font-weight:550; letter-spacing:var(--tr-body); color:var(--ink-soft); }
+.myd-sign.is-empty strong{ font-size:var(--fs-large); line-height:1.22; }
 .myd-until{ font-variant-numeric:tabular-nums; }
-.myd-sign strong{ display:block; font-size:var(--fs-large); font-weight:650; letter-spacing:var(--tr-big); line-height:1.22; }
-.myd-unit{ font-size:var(--fs-call); overflow-wrap:anywhere; text-wrap:balance; }
-.myd-side{ flex:none; width:78px; display:grid; justify-items:center; }
-.myd-len{ font-size:var(--fs-call); font-weight:650; line-height:1.3; white-space:nowrap; }
-.myd button.myd-more{ min-height:44px; padding:0 11px; border-radius:999px; background:#fff; color:#14613F; font-size:var(--fs-sub); font-weight:650; white-space:nowrap; transition:transform .15s var(--ease); }
+.myd-until.is-long{ font-size:var(--fs-large); }
+.myd-unit{ display:block; margin-top:3px; font-size:var(--fs-head); font-weight:650; letter-spacing:var(--tr-head); line-height:1.25; overflow-wrap:anywhere; }
+.myd-sign.is-empty .myd-unit{ font-size:var(--fs-sub); font-weight:500; letter-spacing:var(--tr-body); color:var(--ink-soft); }
+.myd-meta{ display:flex; align-items:flex-start; gap:7px; margin-top:3px; font-size:var(--fs-sub); font-weight:500; letter-spacing:var(--tr-body); line-height:1.3; color:var(--ink-soft); overflow-wrap:anywhere; }
+.myd .myd-meta svg{ width:15px; height:15px; margin-top:2px; }
+.myd-prog{ display:block; position:relative; height:3px; margin-top:13px; border-radius:999px; background:var(--line); }
+.myd-prog i{ position:absolute; left:0; top:0; bottom:0; min-width:3px; border-radius:999px; background:linear-gradient(90deg, var(--cyan), var(--accent-2) 55%, var(--navy)); transition:width 1s linear; }
+.myd-prog i::after{ content:""; position:absolute; right:-4px; top:-3px; width:9px; height:9px; border-radius:50%; background:var(--navy); box-shadow:0 0 0 4px var(--accent-soft); }
+.myd-ends{ display:flex; justify-content:space-between; margin-top:7px; font-size:var(--fs-cap); font-weight:550; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+/* "Next", written like a row of the sign, with its arrow. Home only. */
+.myd-after{ display:flex; align-items:center; gap:var(--sp-2); margin:13px -17px -13px; padding:10px 17px; border-top:1px solid var(--line); font-size:var(--fs-sub); font-weight:650; letter-spacing:var(--tr-body); line-height:1.3; }
+.myd-after i{ flex:none; width:22px; height:22px; display:grid; place-items:center; border-radius:var(--r-xs); box-shadow:inset 0 0 0 1.5px currentColor; }
+.myd .myd-after svg{ width:13px; height:13px; stroke-width:2.8; }
+.myd-after b{ font-size:var(--fs-cap2); font-weight:650; letter-spacing:var(--tr-caps); text-transform:uppercase; color:var(--ink-soft); }
+.myd-after span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.myd-after em{ flex:none; font-style:normal; font-size:var(--fs-foot); font-weight:550; letter-spacing:var(--tr-sm); color:var(--ink-soft); }
+.myd-side{ position:absolute; top:36px; right:12px; display:flex; align-items:center; gap:8px; }
+.myd button.myd-done{ width:auto; padding:0 13px 0 9px; display:flex; align-items:center; gap:7px; border-radius:999px; box-shadow:inset 0 0 0 1.5px var(--line); font-size:var(--fs-sub); font-weight:650; letter-spacing:var(--tr-body); }
+.myd button.myd-more{ height:44px; min-width:52px; padding:0 11px; border-radius:999px; background:linear-gradient(135deg, #313C8C, #252E6D); color:#fff; font-size:var(--fs-sub); font-weight:650; white-space:nowrap; transition:transform .15s var(--ease); }
+html[data-theme="dark"] .myd button.myd-more{ background:linear-gradient(135deg, #4A58B8, #313C8C); }
 .myd-more:active, .myd-more.is-pressed{ transform:scale(.95); }
+@media (max-width:389px){
+  .myd-done span{ display:none; }
+  .myd button.myd-done{ width:44px; padding:0; justify-content:center; }
+}
+@media (max-width:359px){
+  .myd-sign.is-live .myd-span{ display:none; }   /* the bar's two ends say it */
+  .myd-sign strong{ font-size:40px; }
+  .myd-side{ top:30px; }   /* the number's row is shorter: keep Done off the unit's line */
+  .myd-until.is-long{ font-size:var(--fs-t1); }
+}
 .myd-ring{ flex:none; width:44px; height:44px; display:grid; place-items:center; }
 .myd-ring i{ width:24px; height:24px; box-sizing:border-box; display:grid; place-items:center; border:2px solid var(--ink-faint); border-radius:50%; transition:transform .15s var(--ease); }
-.myd-sign .myd-ring i{ width:30px; height:30px; border-color:#fff; }
+.myd-sign .myd-ring i{ width:22px; height:22px; border-color:currentColor; }
 .myd-ring:active i, .myd-ring.is-pressed i{ transform:scale(.86); }
 .myd-ring.is-on i{ background:var(--good); border-color:var(--good); color:var(--paper); }
 .myd-ring i svg{ width:15px; height:15px; stroke-width:3.2; }
@@ -8663,4 +8703,4 @@ a.btn.myd-wide{ text-align:center; text-decoration:none; }
 .myd-line input[name=place]{ flex-grow:1.45; }
 .myd-line input[type=checkbox]{ flex:none; width:24px; height:24px; margin:10px 4px; accent-color:var(--good); }
 .myd-hit .myd-soft{ margin:9px 2px 0; font-size:var(--fs-foot); }
-@media (prefers-reduced-motion:reduce){ .myd *, .myd-sheet *{ transition:none !important; } }
+@media (prefers-reduced-motion:reduce){ .myd *, .myd-sheet *{ transition:none !important; } .myd-dot::after{ animation:none; } }
