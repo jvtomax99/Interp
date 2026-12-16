@@ -144,8 +144,10 @@ is the one field nothing checks: Jose's choice, 2026-12-16).
   on, a locked iPhone shows that day's cases in one notification at the
   time they pick, matching the list after any change; and on iPhone, after a
   one-time Shortcut, one tap of "Add to Calendar" puts every case to come in
-  Calendar, replacing what it sent before, with no provider and nothing sent
-  to a server.
+  Calendar, replacing what it sent before, with nothing sent to a server.
+- Done when (2026-12-16, provider in the calendar): a case with a provider
+  shows in Calendar as "Unit · Provider", by Subscribe and by the Shortcut;
+  the Hub's own alerts and Lock Screen list still leave the provider out.
 - Done when (2026-12-16, calendar that updates itself): on iPhone, one tap of
   "Subscribe" puts a "My Day" calendar in Calendar, and a case added,
   changed or deleted in the Hub shows there without opening the Hub again

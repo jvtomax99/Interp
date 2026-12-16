@@ -800,7 +800,7 @@ const MYD_FEED_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const mydFeedOn = s => MYD_FEED_TOKEN.test(s.feedToken || '');
 function mydFeedNewToken(){ return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function mydFeedLink(s, scheme){ return `${scheme || location.protocol}//${location.host}/api/my-day?feed=${s.feedToken}`; }
-const mydFeedCases = s => s.cases.filter(c => c.done !== false).map(c => ({ id: c.id, at: c.at, mins: c.mins, unit: c.unit || '', place: c.place || '', note: c.note || '' }));
+const mydFeedCases = s => s.cases.filter(c => c.done !== false).map(c => ({ id: c.id, at: c.at, mins: c.mins, unit: c.unit || '', place: c.place || '', provider: c.provider || '', note: c.note || '' }));
 function mydFeedSoon(){
   clearTimeout(MYD.feedWait);
   const s = mydState();
@@ -852,7 +852,7 @@ function mydOpenCalendar(){
   const copy = `<button type="button" class="btn btn-ghost myd-wide" onclick="mydFeedCopy(this)">Copy the link</button>`;
   const steps = `<p class="myd-soft">If nothing opens: tap ${b('Copy the link')}. ${ios ? `In the ${b('Calendar')} app, tap ${b('Calendars')}, then ${b('Add Calendar')}, then ${b('Add Subscription Calendar')}. Paste the link and tap ${b('Subscribe')}.`
     : `In your calendar, add a calendar from a link (in Google Calendar on a computer: ${b('Other calendars')}, ${b('+')}, ${b('From URL')}) and paste it.`}</p>`;
-  const privacy = `<p class="field-hint">The link is private: anyone who has it can see the unit, place, time and note of your cases, never more. The Hub’s server keeps that list for your calendar; ${b('Stop the calendar')} deletes it.</p>`;
+  const privacy = `<p class="field-hint">The link is private: anyone who has it can see the unit, place, provider, time and note of your cases, never more. The Hub’s server keeps that list for your calendar; ${b('Stop the calendar')} deletes it.</p>`;
   if(!mydFeedOn(s)){
     const shortcut = !ios ? '' : s.calendarReady
       ? `<button type="button" class="btn btn-ghost myd-wide" onclick="mydShortcutSend()">Send with my Shortcut instead</button>`
@@ -930,7 +930,7 @@ function mydCalendarLines(cases, now){
   const when = ms => `${new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} ${mydClock(ms)}`;
   const clean = t => String(t || '').replace(/\s+/g, ' ').trim();
   return cases.filter(c => c.at > now && c.done !== true).sort((a, b) => a.at - b.at)
-    .map(c => JSON.stringify({ title: clean(c.unit) || 'Case', start: when(c.at), end: when(mydEnd(c)), place: clean(c.place) }));
+    .map(c => JSON.stringify({ title: (clean(c.unit) || 'Case') + (clean(c.provider) ? ' · ' + clean(c.provider) : ''), start: when(c.at), end: when(mydEnd(c)), place: clean(c.place) }));
 }
 function mydShortcutSend(){
   const s = mydState();

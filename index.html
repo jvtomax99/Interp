@@ -143,6 +143,7 @@
 <div class="overlay" id="overlay">
   <div class="modal">
     <h3 id="modalTitle">Add term</h3>
+    <div class="field"><label>Domain</label><select id="fCategory"></select></div>
     <div class="field"><label>English term</label><input id="fEn" type="text" placeholder="e.g. Hypertrophic cardiomyopathy"></div>
     <div class="field"><label>Spanish term (optional)</label><input id="fEs" type="text" placeholder="e.g. Cardiopatía hipertrófica"></div>
     <div class="field"><label>Definition / context</label><textarea id="fDef" placeholder="Plain-language definition or clinical context"></textarea></div>
@@ -153,7 +154,6 @@
       <button type="button" class="lc-btn" id="lcFieldBtn" onclick="linkCheckField(this)">Check link</button>
       <div class="lc-out" id="lcFieldOut" role="status" aria-live="polite" hidden></div>
     </div>
-    <div class="field"><label>Domain</label><select id="fCategory"></select></div>
     <div id="historyLinkSlot"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
@@ -6409,7 +6409,7 @@ const GUIDE_STEPS = {
   noname: () => ({ steps: [`Tap your initial ${GUIDE_UI.av()} in the top-right corner.`, 'Type your name.', `Tap ${GUIDE_UI.pill('Save')}.`],
     note: 'Edits from now on will carry it.' }),
   add: () => ({ steps: [`Open the domain and tap ${GUIDE_UI.pill('+ Add')} in its colored banner. Or tap <b>Add Term</b> on Home.`,
-    'Fill in the English, the Spanish and a short definition.', `Check the domain is right, then tap ${GUIDE_UI.pill('Save')}.`],
+    'Check the domain at the top. It starts on the one you were in.', `Fill in the English, the Spanish and a short definition, then tap ${GUIDE_UI.pill('Save term')}.`],
     note: 'Everyone on the team sees it within a few seconds.' }),
   edit: () => ({ steps: [`Tap ${GUIDE_UI.dots} on the term’s card.`, `Tap ${GUIDE_UI.menu('Edit term')}.`, `Make your change and tap ${GUIDE_UI.pill('Save')}.`],
     note: 'On a computer, the pencil on the card does the same. Anyone can fix anything, and every change is kept in the history.' }),
@@ -11528,8 +11528,8 @@ const MOTIVATIONAL_QUOTES = [
 // problems and "did that upload actually land?" are otherwise guesswork.
 // Both lines are set by .github/workflows/bump-version.yml after each push
 // to main; never edit them by hand (every open PR conflicted when we did).
-const BUILD_ID = 'b1216.1828';
-const BUILD_TIME = '2026-12-16 18:28 UTC';
+const BUILD_ID = 'b1216.1947';
+const BUILD_TIME = '2026-12-16 19:47 UTC';
 console.log('Interpreter Hub build', BUILD_ID, BUILD_TIME);
 /* Installed on an iPhone, the app is sometimes handed a viewport shorter than
    the screen: everything fixed to the bottom (the tab bar) then floats high

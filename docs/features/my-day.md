@@ -196,6 +196,24 @@ two mockups, three cards over one tab per source.
   would hide behind them, and a teammate moving fast would never find the
   double buzz.
 
+## The provider in the calendar (2026-12-16)
+
+Jose: "On the calendar, it doesn't show the name of the providers." It was
+left out on purpose: a name can't be checked against known words, so a
+patient's name misread under the Provider heading would reach the server and
+Calendar. Told that, he picked "Add it to the calendar" over "everywhere"
+and "leave it out" (the same risk he took for notes).
+
+- An event's title is "Unit · Provider" when the case has one, by Subscribe
+  (`SUMMARY`, `api/my-day.js`) and by the Shortcut (`mydCalendarLines`).
+- The server drops a provider with a number in it (`feedWho`), as the phone's
+  sheet refuses one, and keeps 60 letters at most.
+- The Hub's own alerts and the Lock Screen list still leave it out. Calendar's
+  own alert (the "Your calendar" choice) shows the event's title, so with
+  that on, the provider can show on a locked phone: his calendar, his choice.
+- The private-link text on the Subscribe sheet and the guide name the
+  provider among what the server keeps.
+
 ## Open the Hub here (2026-12-15)
 
 Jose asked for My Day as a Home Screen widget, like his own "Next Assignment"
@@ -264,8 +282,9 @@ A tap opens My Day. No day, no notification.
   Shortcut. The Hub opens `shortcuts://run-shortcut?name=Hub%20to%20Calendar&input=text&text=...`
   (Apple's documented form, support.apple.com/guide/shortcuts/apd624386f42/ios)
   with one JSON line per case still to come, on every day: `title` (unit),
-  `start`, `end` ("December 16, 2026 3:00 PM"), `place`. No provider, nothing
-  checked off. The Shortcut finds the events in the next 365 days in the
+  `start`, `end` ("December 16, 2026 3:00 PM"), `place`. The title carries the
+  provider when there is one ("Peds Oncology · Robles", see "The provider in
+  the calendar"). Nothing checked off. The Shortcut finds the events in the next 365 days in the
   Interpreter Hub calendar, removes them, then adds one event per line there
   (see below for why a calendar of its own). So a tap is a full resend: edits and deleted cases are followed.
   The text goes from the Hub to the Shortcuts app on the phone; no server.
@@ -333,11 +352,11 @@ readable (unit, place, times), where My Day had kept it sealed.
   cases}` behind the team lock (and 400 a day); `GET ?feed=` with no
   sign-in, since Calendar apps can't sign in. Kept in
   `my-day-feeds/{sha256 of the token}` with the service login; the rules
-  refuse every phone. Only id, time, length, unit, place and the note are stored, 300
+  refuse every phone. Only id, time, length, unit, place, provider and the note are stored, 300
   cases, two days back to 400 ahead. The feed is iCalendar: UTC times,
   75-byte lines, the calendar named "My Day", REFRESH-INTERVAL and
   X-PUBLISHED-TTL of 15 minutes (a hint; whether iPhone honours it is not
-  known), the "Not the official HMH schedule" note, no alarm, no provider.
+  known), the "Not the official HMH schedule" note, no alarm.
   An unknown token gets an empty calendar; a database error gets a 503, so
   Calendar keeps what it had. The push keys and the timer aren't needed.
 - **The Shortcut stays** as "Use a Shortcut instead" (iPhone) for anyone who
@@ -474,7 +493,8 @@ table ever puts a patient's name under the Provider heading and the reader
 keeps it, or a patient detail is typed in a note, it sits in his account's
 record in Firestore
 (`account-sync/{account}`, readable only by that account), not only on one
-phone. The calendar feed still leaves the provider out.
+phone. (The calendar feed has carried the provider too since the same day,
+his pick, #332.)
 
 - **For:** anyone signed in with their email (Your account) on two devices,
   or moving to a new phone. A phone not signed in works as before.

@@ -378,11 +378,11 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
         wide: document.querySelector('.myd-sheet').scrollWidth > document.querySelector('.myd-sheet').clientWidth + 1, went: window.__went.slice(), n: mydState().cases.filter(c => c.done !== false).length, state: { ...mydState(), cases: undefined, learned: undefined } }; });
     const s0 = await calSheet();
     await page.screenshot({ path: O + 'calendar-subscribe.png' });
-    ok(s0.open && s0.sub && s0.sub.h >= 44 && s0.sub.hit && s0.copy && s0.shortcut && /My Day/.test(s0.text) && /private/.test(s0.text) && /place, time and note of your cases/.test(s0.text) && !s0.wide && !s0.went.length && !(srv.feeds || []).length, 'first tap: Subscribe, Copy the link, the private-link note and the Shortcut as a choice; nothing sent yet', s0);
+    ok(s0.open && s0.sub && s0.sub.h >= 44 && s0.sub.hit && s0.copy && s0.shortcut && /My Day/.test(s0.text) && /private/.test(s0.text) && /unit, place, provider, time and note of your cases/.test(s0.text) && !s0.wide && !s0.went.length && !(srv.feeds || []).length, 'first tap: Subscribe, Copy the link, the private-link note and the Shortcut as a choice; nothing sent yet', s0);
     await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].find(x => x.textContent === 'Subscribe').click()); await wait(600);
     const s1 = await calSheet(), u1 = s1.went[0] || '', tok = (u1.match(/feed=([A-Za-z0-9_-]+)$/) || [])[1], up = (srv.feeds || [])[0];
     ok(/^webcal:\/\/[^/]+\/api\/my-day\?feed=[A-Za-z0-9_-]{43}$/.test(u1) && tok === s1.state.feedToken, 'Subscribe hands iPhone a webcal link with this phone’s own 43-letter private key', u1);
-    ok(up && up.token === tok && up.cases.length === s1.n && up.cases.every(c => Object.keys(c).join() === 'id,at,mins,unit,place,note') && !JSON.stringify(up).includes('Onorati'), 'the list went up first: id, time, length, unit, place and note, no provider', up);
+    ok(up && up.token === tok && up.cases.length === s1.n && up.cases.every(c => Object.keys(c).join() === 'id,at,mins,unit,place,provider,note') && up.cases.filter(c => c.provider === 'Jessica Onorati').length === 1, 'the list went up first: id, time, length, unit, place, provider and note', up);
     ok(s1.open && s1.again && s1.stop && s1.fresh && /Last sent/.test(s1.text) && !s1.shortcut, 'then the sheet says it’s on, with Subscribe again, a new link and Stop', s1.text);
     ok(sent.length === nReq, 'nothing went to any other server', sent.slice(nReq));
     await page.evaluate(() => mydClose());
@@ -451,7 +451,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     const u = went[0] && new URL(went[0]), lines = u ? u.searchParams.get('text').split('\n').map(x => JSON.parse(x)) : [];
     ok(u && u.protocol === 'shortcuts:' && u.searchParams.get('name') === 'Hub to Calendar' && u.searchParams.get('input') === 'text', 'then it opens the Shortcut by name, with the cases as its text', went);
     ok(lines.length >= 3 && lines.every(l => Object.keys(l).join() === 'title,start,end,place') && /^December \d+, 2026 \d+:\d\d [AP]M$/.test(lines[0].start), 'every case still to come, as title, start, end and place', lines);
-    ok(!/Onorati|Jessica/.test(went[0] || 'x') && sent.length === nReq, 'no provider, and nothing sent to any server', sent.slice(nReq));
+    ok(lines.filter(l => / · Jessica Onorati$/.test(l.title)).length <= 1 && lines.every(l => !l.title.includes(' · ') || / · Jessica Onorati$/.test(l.title)) && sent.length === nReq, 'a provider only in its own case\'s title, and nothing sent to any server', [lines.map(l => l.title), sent.slice(nReq)]);
     await page.tap('.myd-cal'); await wait(300);
     ok((await calSheet()).mine, 'after that, the sheet offers Send with my Shortcut instead');
     await page.evaluate(() => mydClose());
