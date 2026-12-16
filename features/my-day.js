@@ -166,7 +166,7 @@ function mydSign(now, home){
       <span class="myd-meta">${mydIcon('pin')}${escapeHtml(next.place || 'No place yet')}</span>${next.provider ? `
       <span class="myd-meta">${mydIcon('person')}${escapeHtml(next.provider)}</span>` : ''}${live ? `
       <span class="myd-bar" data-from="${next.at}" data-until="${until}"><i style="width:${mydPart(next, now)}%"></i></span>
-      <span class="myd-ends"><span>${mydClock(next.at).slice(0, -3)}</span><span>${mydClock(until).slice(0, -3)}</span></span>` : ''}${home ? `
+      <span class="myd-ends"><span>${mydClock(next.at).slice(0, -3)}</span><span>${mydClock(until)}</span></span>` : ''}${home ? `
       <span class="myd-after"><i>${mydIcon('go')}</i>${after ? `<b>Next</b> <span>${mydClock(after.at)} · ${escapeHtml(after.unit || 'Case')}</span>` : '<span>Last case of the day</span>'} <em>${day.length} left</em></span>` : ''}
     </button>
     <div class="myd-side"><button type="button" class="myd-ring myd-done" onclick="mydToggle('${escapeAttr(next.id)}')" aria-pressed="false" aria-label="Done, ${escapeAttr(next.unit || 'case')} at ${mydClock(next.at)}"><i></i><span>Done</span></button>${live ? `<button type="button" class="myd-more" onclick="mydExtend('${escapeAttr(next.id)}')" aria-label="Add 15 minutes">+15</button>` : ''}</div>

@@ -163,12 +163,16 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     // The sign's buttons sit beside the big number: neither may cover it, at this phone's width or a small one's.
     const fit = async () => page.evaluate(() => { const box = s => { const R = document.createRange(); R.selectNodeContents(document.querySelector('#mydHome ' + s)); return R.getBoundingClientRect(); };
       return { hero: Math.round(document.querySelector('#mydHome .myd-side').getBoundingClientRect().left - box('strong').right), top: document.querySelector('#mydHome .myd-span').offsetWidth ? Math.round(document.querySelector('#mydHome .myd-span').getBoundingClientRect().left - box('.myd-state').right) : 9, wide: document.documentElement.scrollWidth > innerWidth }; });
-    const live = iso => page.evaluate(iso => { const real = Date.now, at = Date.parse(iso); Date.now = () => at; mydRefresh(); Date.now = real; }, iso);
+    // The clock stays moved until every measurement is taken: the sign's own ticker would write the real time back.
+    const live = iso => page.evaluate(iso => { window.__now = window.__now || Date.now; const at = Date.parse(iso); Date.now = () => at; mydRefresh(); }, iso);
     const fits = [await fit()];
     await live('2026-12-15T13:30:00-05:00'); fits.push(await fit());
+    const shown = [await page.evaluate(() => document.querySelector('#mydHome strong').textContent.trim())];
     await page.setViewportSize({ width: 320, height: 759 }); await wait(200); fits.push(await fit());
-    await page.setViewportSize({ width: 393, height: 759 }); await page.evaluate(() => mydRefresh()); await wait(200);
-    ok(fits.every(f => f.hero >= 8 && f.top >= 8 && !f.wide), 'the sign: the number clears its buttons and the label clears the times, waiting, running, and on a 320px phone', fits);
+    await live('2026-12-15T17:02:00-05:00'); await wait(200); fits.push(await fit());   // a 3-hour case: the number shows hours
+    shown.push(await page.evaluate(() => document.querySelector('#mydHome strong').textContent.trim()));
+    await page.evaluate(() => { Date.now = window.__now; delete window.__now; }); await page.setViewportSize({ width: 393, height: 759 }); await page.evaluate(() => mydRefresh()); await wait(200);
+    ok(shown[0] === '30:00 left' && /^\d:\d\d:00 left$/.test(shown[1]) && fits.every(f => f.hero >= 8 && f.top >= 8 && !f.wide), 'the sign: the number clears its buttons and the label clears the times, waiting, running, on a 320px phone, and there with hours showing', [shown, fits]);
     await page.evaluate(() => document.querySelector('#mydHome').scrollIntoView({ block: 'center' })); await wait(300); await page.screenshot({ path: O + 'home-iphone.png' });
     await page.tap('#mydHome .myd-open'); await wait(900);
     const d = await page.evaluate(() => ({ cat: activeCategory, head: document.querySelector('.myd-head h2').textContent, rows: [...document.querySelectorAll('.myd-row')].map(r => r.textContent.replace(/\s+/g, ' ').trim()),

@@ -8523,8 +8523,10 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
    in the Home banner, navy lettering, the mosaic mark faint in the corner. */
 .myd-mark{ position:absolute; right:-26px; bottom:-18px; width:170px; height:150px; background:url('./hmh-mark.png') center / contain no-repeat; opacity:.07; pointer-events:none; }
 .myd-home .myd-mark{ bottom:26px; }
-html[data-theme="dark"] .myd-mark{ opacity:.12; }
+html[data-theme="dark"] .myd-mark{ opacity:.05; filter:brightness(0) invert(1); }
 .myd-sign .myd-open{ position:relative; width:100%; padding:13px 17px; box-sizing:border-box; }
+/* The panel clips, so the card's own focus ring is drawn inside it. */
+.myd-sign .myd-open:focus-visible{ outline-offset:-3px; border-radius:var(--r-lg); }
 .myd-top{ display:flex; align-items:center; gap:var(--sp-2); }
 .myd-state{ flex:1; min-width:0; display:flex; align-items:center; gap:7px; font-size:var(--fs-cap); font-weight:650; letter-spacing:var(--tr-caps); line-height:1.3; text-transform:uppercase; white-space:nowrap; color:var(--accent); }
 .myd-state b{ font-weight:650; }
@@ -8565,6 +8567,7 @@ html[data-theme="dark"] .myd button.myd-more{ background:linear-gradient(135deg,
 @media (max-width:359px){
   .myd-sign.is-live .myd-span{ display:none; }   /* the bar's two ends say it */
   .myd-sign strong{ font-size:40px; }
+  .myd-side{ top:30px; }   /* the number's row is shorter: keep Done off the unit's line */
   .myd-until.is-long{ font-size:var(--fs-t1); }
 }
 .myd-ring{ flex:none; width:44px; height:44px; display:grid; place-items:center; }
