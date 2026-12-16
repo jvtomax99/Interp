@@ -5,6 +5,10 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day Lock Screen, after Jose's first try (#324). He picked the minute he was in and nothing came (a
+  time under 30 s away goes to the next day). Now: "Next one: tomorrow at ..." under the picker and in the toast;
+  When: Each morning or Only when I tap (his "without a timer"); Show it now, right away; My Day's date and time
+  boxes kept inside their sheet (Chrome measured, iPhone not proven).
 - 2026-12-16 My Day: your day on the Lock Screen, kept up to date (#322). "Your day each morning" renamed; after
   each case ends the notification is replaced quietly with what's left, "Your day is done" after the last; Show:
   Whole day or Next case only (Jose: "I want the user to have the option"; picked "Silent update after each case").
