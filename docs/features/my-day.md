@@ -299,6 +299,14 @@ morning-only style (where "next case" would always be the first).
   picker ran past the sheet's right edge on his iPhone: My Day's date and time
   boxes now take the plain look at the field's width (`app.css`, measured in
   Chrome; iPhone not proven).
+- **When: Each morning or Only when I tap** (Jose, 2026-12-16: "I want the
+  ability to just send it to the lock screen without a timer"; he picked a
+  choice over dropping the time). `s.morningAuto` (true until changed). Only
+  when I tap: no morning one is set and the picker is hidden; **Show it now**
+  (now right away, not after 15 seconds) puts today's on the Lock Screen and
+  stores the day (`s.lockDay`), which starts that day's quiet updates; another
+  day stays quiet until tapped (`mydLockToday`). The tap's answer is a toast:
+  the sync that follows redraws the sheet.
 - **Not in this version**: a button on the notification to switch between the
   two (iPhone allows none on a web app's notifications), a notification that
   can't be swiped away, and Apple's Live Activities (App Store apps only).

@@ -263,11 +263,11 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     const box = await page.evaluate(() => { const x = document.getElementById('fMydMorning').getBoundingClientRect(), b = document.getElementById('mydLockNowBtn').getBoundingClientRect(), sh = document.querySelector('.myd-sheet').getBoundingClientRect();
       return { right: Math.round(x.right), btnRight: Math.round(b.right), left: Math.round(x.left), btnLeft: Math.round(b.left), sheet: Math.round(sh.right) }; });
     ok(box.right <= box.btnRight + 1 && box.left === box.btnLeft && box.right < box.sheet, 'the time box keeps to the sheet, as wide as the buttons', box);
-    const today = await page.evaluate(() => { window.__sealed = []; const real = mydSeal; window.mydSeal = (sub, m) => { window.__sealed.push(m); return real(sub, m); }; return Date.now(); });
+    const today = await page.evaluate(() => { window.__sealed = []; window.__toasts = []; const real = mydSeal, toast = showToast; window.mydSeal = (sub, m) => { window.__sealed.push(m); return real(sub, m); }; window.showToast = m => { window.__toasts.push(m); return toast(m); }; return Date.now(); });
     const nNow = srv.set.length;
     await page.tap('#mydLockNowBtn'); await wait(300); await idle(page);
-    const now1 = srv.set.slice(nNow), sealedNow = await page.evaluate(() => window.__sealed.at(-1)), said = await page.evaluate(() => document.getElementById('mydSheetBody').textContent);
-    ok(now1.length === 1 && Math.abs(now1[0].at - today - 15000) < 3000 && now1[0].until - now1[0].at === 5 * 60000 && /Lock your phone now/.test(said), 'Show it now: one sent, in about 15 seconds', [now1, said.slice(0, 120)]);
+    const now1 = srv.set.slice(nNow), sealedNow = await page.evaluate(() => window.__sealed.at(-1)), said = await page.evaluate(() => window.__toasts.join(' | '));
+    ok(now1.length === 1 && Math.abs(now1[0].at - today) < 3000 && now1[0].until - now1[0].at === 5 * 60000 && /on your Lock Screen in a few seconds/.test(said), 'Show it now: one sent, right away, and it says so', [now1, said]);
     ok(sealedNow && sealedNow.title === 'Today: 3 cases left' && sealedNow.day === '2026-12-15' && !sealedNow.quiet && Math.abs(sealedNow.due - today) < 3000, 'today as it stands, with its sound, dated so a later update replaces it', sealedNow);
     srv.cancelled.push(now1[0].id);   // on its way already: kept out of the counts below
     const nextLines = await page.evaluate(() => { const D = mydDayOf(Date.now()), H = 36e5; return [mydMorningNext({ cases: [], morningAt: 390 }, Date.now()), mydMorningNext({ cases: [{ at: D + 15 * H, mins: 60 }], morningAt: 13 * 60 }, Date.now()), mydMorningNext({ cases: [{ at: D + 4 * 24 * H, mins: 60 }], morningAt: 390 }, Date.now())]; });
@@ -306,6 +306,20 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.evaluate(() => { const s = mydState(), D = mydAddDays(mydDayOf(Date.now()), 2); s.cases.push({ id: 't3', at: D + 10 * 36e5, mins: 60, unit: 'GI', place: '', done: null }); s.alerts = false; mydSave(); }); await idle(page);
     ok(morn().map(dayKey).join() === '12/17, 7:00 AM' && open(srv).length === 1 + upd().length, 'case alerts off: the morning list still comes, alone', open(srv).map(dayKey));
     ok(upd().map(dayKey).join() === '12/15, 2:00 PM,12/15, 3:00 PM,12/15, 5:45 PM,12/15, 7:00 PM', 'two days ahead: no updates set yet (the server takes 120 a day), only today\'s', upd().map(dayKey));
+    // When: Only when I tap (Jose, 2026-12-16: "send it to the lock screen without a timer").
+    await page.evaluate(() => { mydState().lockDay = ''; mydKeep(); mydOpenAlerts(); }); await wait(200);
+    await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === 'Only when I tap').click()); await wait(100); await idle(page);
+    const tapUi = await page.evaluate(() => { const x = [...document.querySelectorAll('.myd-chip')].find(y => y.textContent === 'Only when I tap'), r = x.getBoundingClientRect();
+      return { pressed: x.getAttribute('aria-pressed'), h: r.height, picker: !!document.getElementById('fMydMorning'), hint: document.querySelector('.myd-lock-when .field-hint').textContent, now: !!document.getElementById('mydLockNowBtn'), auto: mydState().morningAuto }; });
+    ok(tapUi.pressed === 'true' && tapUi.h >= 44 && !tapUi.picker && tapUi.now && tapUi.auto === false && /when you tap Show it now/.test(tapUi.hint), 'Only when I tap: no time to pick, Show it now stays, and it says how it works', tapUi);
+    ok(morn().length === 0 && upd().length === 0, 'nothing set until a tap: no morning one, no updates', open(srv).map(dayKey));
+    await page.screenshot({ path: O + 'lock-tap-iphone.png' });
+    await page.tap('#mydLockNowBtn'); await wait(300); await idle(page);
+    const tapped = srv.set.filter(x => x.until - x.at === 5 * 60000).at(-1);
+    srv.cancelled.push(tapped.id);
+    ok(upd().map(dayKey).join() === '12/15, 2:00 PM,12/15, 3:00 PM,12/15, 5:45 PM,12/15, 7:00 PM' && morn().length === 0, 'tapped: it comes now, and today\'s updates follow; no other day', upd().map(dayKey));
+    await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === 'Each morning').click()); await wait(100); await idle(page);
+    ok(morn().map(dayKey).join() === '12/17, 7:00 AM' && !!(await page.evaluate(() => document.getElementById('fMydMorning'))), 'back to Each morning: the picker and the morning one are back', morn().map(dayKey));
     await page.evaluate(() => mydSetMorning(false)); await idle(page); await page.evaluate(() => mydClose());
     ok(open(srv).length === 0, 'turned off: cancelled', open(srv));
     // Add to Calendar on iPhone: set up once, then every case to come goes to the "Hub to Calendar" Shortcut on the phone.
