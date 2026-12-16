@@ -353,6 +353,10 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
 
 ## Later (only when the trigger happens)
 
+- **campus-3d's "Now: back on your own clock" can fail at a minute's turn**
+  (2026-12-16, once in a full run, passed on rerun): it reads the screen's
+  clock, then the real one, and 10:00 vs 10:01 fails. Fix: accept the minute
+  before as well, or read both in one moment. Trigger: it fails again.
 - **My Day: the server's 120 a day** (found 2026-12-16 by the cold review of
   "Your day on the Lock Screen"). Switching Show or the morning time seals
   every morning list again (up to 29 days ahead), and `mydSyncOnce` sends the
