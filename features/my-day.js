@@ -34,7 +34,7 @@ function mydState(){
   if(!MYD.s || raw !== MYD.raw){
     MYD.raw = raw;
     // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
-    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, gone: {}, casesCleared: 0, learnedCleared: 0, feedToken: '', feedSig: '', feedAt: 0, feedBehind: false, feedDrop: '', lockShow: 'day', morningAuto: true, lockDay: '' });
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, gone: {}, casesCleared: 0, learnedCleared: 0, feedToken: '', feedSig: '', feedAt: 0, feedBehind: false, feedDrop: '', calAlert: 0, lockShow: 'day', morningAuto: true, lockDay: '' });
     s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
     s.learned = Array.isArray(s.learned) ? s.learned : [];
     s.gone = s.gone && typeof s.gone === 'object' && !Array.isArray(s.gone) ? s.gone : {};
@@ -680,6 +680,9 @@ function mydOpenAlerts(note){
   const leads = `<div class="field"><label id="mydLeadLabel">Before each case</label><div class="myd-chips" role="group" aria-labelledby="mydLeadLabel">${mydChips(MYD_LEADS.map(m => ({ value: m, label: `${m} min` })), s.lead, 'mydSetLead(+this.dataset.value)')}</div></div>`;
   const buzz = `<div class="field"><label id="mydBuzzLabel">Buzzes per alert</label><div class="myd-chips" role="group" aria-labelledby="mydBuzzLabel">${mydChips([1, 2, 3, 4].map(n => ({ value: n, label: String(n) })), mydBuzzes(), 'mydSetBuzz(+this.dataset.value)')}</div></div>`;
   const p = text => `<p class="myd-soft">${text}</p>`;
+  // The calendar's own alert is chosen here too: this is where people look for it.
+  const cal = `<div class="field myd-cal-alert myd-bell-cal"><label id="mydBellCalLabel">Calendar alert</label>${mydFeedOn(s) ? `<div class="myd-chips" role="group" aria-labelledby="mydBellCalLabel">${mydCalAlertChips(s)}</div>
+    <p class="field-hint">Your phone’s Calendar rings this one, so it can come through a Focus or be a buzz only. How: ${mydB('Your calendar')}, below.</p>` : `<p class="field-hint">Your phone’s Calendar can ring before each case too, through a Focus or as a buzz only. Tap ${mydB('Add to Calendar')} below to turn it on.</p>`}</div>`;
   const show = `<div class="field myd-lock-show"><label id="mydShowLabel">Show</label><div class="myd-chips" role="group" aria-labelledby="mydShowLabel">${mydChips([{ value: 'day', label: 'Whole day' }, { value: 'next', label: 'Next case only' }], mydLockShow(s), 'mydSetLockShow(this.dataset.value)')}</div></div>`;
   const morning = `<button type="button" class="ta-switchrow myd-morning" role="switch" aria-checked="${s.morning ? 'true' : 'false'}" onclick="mydSetMorning(this.getAttribute('aria-checked') !== 'true')"><span><b>Your day on the Lock Screen</b><br><small>One notification with your cases, kept up to date quietly after each one</small></span>
       <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field myd-lock-when"><label id="mydWhenLabel">When</label><div class="myd-chips" role="group" aria-labelledby="mydWhenLabel">${mydChips([{ value: 'auto', label: 'Each morning' }, { value: 'tap', label: 'Only when I tap' }], mydLockAuto(s) ? 'auto' : 'tap', 'mydSetLockWhen(this.dataset.value)')}</div>${mydLockAuto(s) ? '' : `<p class="field-hint">${escapeHtml(mydMorningNext(s, Date.now()))}</p>`}</div>${mydLockAuto(s) ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"><p class="field-hint" id="mydMorningNext">${escapeHtml(mydMorningNext(s, Date.now()))}</p></div>` : ''}${show}<button type="button" class="btn btn-ghost myd-wide" id="mydLockNowBtn" onclick="mydLockNow()">Show it now</button>` : ''}`;
@@ -690,7 +693,8 @@ function mydOpenAlerts(note){
   else if(st === 'blocked') body = p(pushIsIos() ? 'The Hub’s notifications are blocked. In iPhone Settings, open Notifications, then Interpreter Hub, and turn on Allow Notifications.' : 'The Hub’s notifications are blocked in this browser’s site settings. Allow them there.');
   else if(st === 'off') body = p('You’ll get an alert on your Lock Screen before each case. This turns on the Hub’s notifications for this phone, so Team Chat and training come too. You can switch those off under More, Notifications.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydTurnOn()">Turn on alerts</button>';
   else if(!s.alerts) body = p('Alerts for your cases are off on this phone.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydSetAlerts(true)">Turn on alerts</button>' + morning;
-  else body = p('You’ll get an alert on your Lock Screen before each case, with the Hub closed.') + leads + buzz + morning + '<button type="button" class="btn btn-primary myd-wide" id="mydTestBtn" onclick="mydTest()">Send a test alert</button><button type="button" class="btn btn-ghost myd-wide" onclick="mydSetAlerts(false)">Turn off alerts for my cases</button>';
+  else body = p('You’ll get an alert on your Lock Screen before each case, with the Hub closed.') + leads + buzz + cal + morning + '<button type="button" class="btn btn-primary myd-wide" id="mydTestBtn" onclick="mydTest()">Send a test alert</button><button type="button" class="btn btn-ghost myd-wide" onclick="mydSetAlerts(false)">Turn off alerts for my cases</button>';
+  if(!body.includes(cal)) body += cal;
   mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}<button type="button" class="btn btn-ghost myd-wide" onclick="mydOpenCalendar()">${mydFeedOn(s) ? 'Your calendar' : 'Add to Calendar'}</button><button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
 }
 function mydSetMorning(on){ mydState().morning = on; mydSave(); mydOpenAlerts(); }
@@ -768,13 +772,13 @@ async function mydFeedSync(force){
   if(force) await mydFeedIdle();          // a tap waits for the upload under way, rather than failing
   const s = mydState();
   if(!mydFeedOn(s)) return mydFeedDrop();
-  const token = s.feedToken, cases = mydFeedCases(s), sig = JSON.stringify(cases), now = Date.now();
+  const token = s.feedToken, cases = mydFeedCases(s), alert = [5, 10, 15, 30].includes(s.calAlert) ? s.calAlert : 0, sig = JSON.stringify([alert, cases]), now = Date.now();
   if(s.feedDrop) mydFeedDrop();
   if(!force && sig === s.feedSig && !s.feedBehind && now - (s.feedAt || 0) < 7 * 24 * 3600 * 1000) return true;
   if(MYD.feedBusy){ MYD.feedAgain = true; return false; }
   MYD.feedBusy = true;
   let good = false;
-  try{ await mydPost({ kind: 'feed', token, cases }); good = true; }catch(e){}
+  try{ await mydPost({ kind: 'feed', token, alert, cases }); good = true; }catch(e){}
   finally{ MYD.feedBusy = false; }
   const t = mydState();
   if(t.feedToken === token){
@@ -821,7 +825,9 @@ function mydOpenCalendar(){
   const state = s.feedBehind ? `<p class="myd-stop" role="status">Your last change hasn’t reached the server yet. It tries again when you’re online.</p><button type="button" class="btn btn-primary myd-wide" onclick="mydFeedSync(true)">Try again</button>`
     : `<p class="field-hint">${when}</p>`;
   const twice = s.calendarReady ? `<p class="myd-soft">You used the Shortcut before: in Calendar, delete the ${b('Interpreter Hub')} calendar, or each case shows twice.</p>` : '';
-  mydSheet('calendar', 'Your calendar', `<p class="myd-soft">Your cases go to your ${b('My Day')} calendar by themselves. ${app}.</p>${state}${twice}
+  const alerts = `<div class="field myd-cal-alert"><label id="mydCalAlertLabel">Calendar alert</label><div class="myd-chips" role="group" aria-labelledby="mydCalAlertLabel">${mydCalAlertChips(s)}</div>
+    <p class="field-hint">Calendar itself alerts you before each case, with your phone’s own Calendar sound.${ios ? ` For a buzz only: Settings, ${b('Sounds &amp; Haptics')}, ${b('Calendar Alerts')}, ${b('None')}. To get through a Focus: Settings, ${b('Notifications')}, ${b('Calendar')}, turn on ${b('Time Sensitive')}. In Calendar, ${b('My Day')}’s ${b('Event Alerts')} must be on (older iPhones: ${b('Remove Alerts')} off).` : ''}${s.alerts ? ' With the Hub’s alerts on too, you get both.' : ''} A case added at the last minute rings once your phone has picked it up.</p></div>`;
+  mydSheet('calendar', 'Your calendar', `<p class="myd-soft">Your cases go to your ${b('My Day')} calendar by themselves. ${app}.</p>${state}${twice}${alerts}
     <button type="button" class="btn btn-ghost myd-wide" onclick="mydSubscribe(this)">Subscribe again</button>${copy}${privacy}
     <button type="button" class="btn btn-ghost myd-wide" onclick="mydFeedNewLink(this)">Make a new private link</button>
     <button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydFeedStop(this)">Stop the calendar</button>`);
@@ -853,6 +859,15 @@ async function mydFeedForget(btn){
   if(btn) btn.disabled = false;
   mydRefresh(); mydOpenCalendar();
   return good;
+}
+function mydCalAlertChips(s){
+  return mydChips([0, 5, 10, 15, 30].map(m => ({ value: m, label: m ? `${m} min` : 'Off' })), [5, 10, 15, 30].includes(s.calAlert) ? s.calAlert : 0, 'mydSetCalAlert(+this.dataset.value)');
+}
+function mydB(t){ return `<b>${t}</b>`; }
+function mydSetCalAlert(m){
+  const s = mydState(); s.calAlert = [5, 10, 15, 30].includes(m) ? m : 0; mydKeep();
+  mydFeedSync(true);
+  if(mydSheetIs('alerts')) mydOpenAlerts(); else mydOpenCalendar();
 }
 async function mydFeedStop(btn){
   if(!confirm('Stop the calendar? Your list is deleted from the Hub’s server and the My Day calendar empties. Then remove it in Calendar.')) return;

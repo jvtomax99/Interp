@@ -320,6 +320,8 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === 'Only when I tap').click()); await wait(100); await idle(page);
     const tapUi = await page.evaluate(() => { const x = [...document.querySelectorAll('.myd-chip')].find(y => y.textContent === 'Only when I tap'), r = x.getBoundingClientRect();
       return { pressed: x.getAttribute('aria-pressed'), h: r.height, picker: !!document.getElementById('fMydMorning'), hint: document.querySelector('.myd-lock-when .field-hint').textContent, now: !!document.getElementById('mydLockNowBtn'), auto: mydState().morningAuto }; });
+    const bellCal0 = await page.evaluate(() => { const g = document.querySelector('.myd-bell-cal'); return g && { chips: g.querySelectorAll('.myd-chip').length, hint: g.textContent }; });
+    ok(bellCal0 && !bellCal0.chips && /Add to Calendar/.test(bellCal0.hint) && /Focus/.test(bellCal0.hint), 'Alerts, not subscribed yet: a Calendar alert line that says to tap Add to Calendar first', bellCal0);
     ok(tapUi.pressed === 'true' && tapUi.h >= 44 && !tapUi.picker && tapUi.now && tapUi.auto === false && /when you tap Show it now/.test(tapUi.hint), 'Only when I tap: no time to pick, Show it now stays, and it says how it works', tapUi);
     ok(morn().length === 0 && upd().length === 0, 'nothing set until a tap: no morning one, no updates', open(srv).map(dayKey));
     await page.screenshot({ path: O + 'lock-tap-iphone.png' });
@@ -357,6 +359,25 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(sent.length === nReq, 'nothing went to any other server', sent.slice(nReq));
     await page.evaluate(() => mydClose());
     ok(await page.evaluate(() => document.querySelector('.myd-cal').textContent.trim()) === 'Your calendar', 'the button under the day now says Your calendar');
+    // Calendar's own alert, the person's choice.
+    await page.evaluate(() => mydOpenCalendar()); await wait(200);
+    const ca = await page.evaluate(() => { const g = document.querySelector('.myd-cal-alert'); return g && { chips: [...g.querySelectorAll('.myd-chip')].map(x => x.textContent), on: g.querySelector('[aria-pressed="true"], .is-on, [aria-checked="true"]')?.textContent, hint: g.querySelector('.field-hint').textContent }; });
+    await page.evaluate(() => [...document.querySelectorAll('.myd-cal-alert .myd-chip')].find(x => x.textContent === '10 min').click()); await wait(700);
+    const ca2 = srv.feeds.at(-1);
+    await page.screenshot({ path: O + 'calendar-alert.png' });
+    ok(ca && ca.chips.join() === 'Off,5 min,10 min,15 min,30 min' && /Time Sensitive/.test(ca.hint) && /Calendar Alerts/.test(ca.hint) && /Event Alerts/.test(ca.hint), 'Your calendar: a Calendar alert choice, Off to 30 min, with how to make it a buzz and get through a Focus', ca);
+    ok(ca2.alert === 10 && ca2.token === tok && await page.evaluate(() => mydState().calAlert === 10), '10 min goes up at once with the list', { alert: ca2.alert });
+    // The same choice on the bell's Alerts screen, where Jose looked for it first (2026-12-16).
+    await page.evaluate(() => { mydClose(); mydOpenAlerts(); }); await wait(200);
+    const bc = await page.evaluate(() => { const g = document.querySelector('.myd-bell-cal'); if (!g) return null; const x = [...g.querySelectorAll('.myd-chip')].find(y => y.textContent === '15 min'); x.scrollIntoView({ block: 'center' });
+      const r = x.getBoundingClientRect(); return { chips: [...g.querySelectorAll('.myd-chip')].map(y => y.textContent), on: g.querySelector('[aria-pressed="true"]')?.textContent, h: r.height, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === x, hint: g.textContent }; });
+    await page.screenshot({ path: O + 'calendar-alert-bell.png' });
+    await page.evaluate(() => [...document.querySelectorAll('.myd-bell-cal .myd-chip')].find(x => x.textContent === '15 min').click()); await wait(700);
+    const bc2 = { alert: srv.feeds.at(-1).alert, still: await page.evaluate(() => mydSheetIs('alerts')), on: await page.evaluate(() => document.querySelector('.myd-bell-cal [aria-pressed="true"]')?.textContent) };
+    ok(bc && bc.chips.join() === 'Off,5 min,10 min,15 min,30 min' && bc.on === '10 min' && bc.h >= 44 && bc.hit && /Your calendar/.test(bc.hint), 'Alerts screen: the same Calendar alert choice, showing 10 min, each a 44px+ target', bc);
+    ok(bc2.alert === 15 && bc2.still && bc2.on === '15 min', 'picking 15 min there sends it at once and stays on the Alerts screen', bc2);
+    await page.evaluate(() => mydSetCalAlert(10)); await wait(700);
+    await page.evaluate(() => mydClose());
     // Changes follow, a few seconds later, in one go.
     const nF = srv.feeds.length;
     await page.evaluate(() => { const c = mydState().cases.filter(c => c.at > Date.now()); mydExtend(c[0].id); mydExtend(c[0].id); mydChange(c[1].id, () => ({ done: false })); });

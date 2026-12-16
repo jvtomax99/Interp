@@ -8624,6 +8624,7 @@ a.btn.myd-wide{ text-align:center; text-decoration:none; }
 .btn.myd-delete{ color:var(--danger); }
 .myd-progress{ display:block; width:100%; height:8px; margin:4px 0 22px; accent-color:var(--accent); }
 .myd-steps{ margin:0 0 17px; padding-left:22px; font-size:var(--fs-call); line-height:1.6; }
+.myd-cal-alert{ margin-top:var(--sp-4); }
 .myd-hit{ min-width:0; margin:0 0 11px; padding:9px 11px 11px; border:1px solid var(--line); border-radius:var(--r-md); }
 .myd-hit legend{ padding:0 5px; font-size:var(--fs-cap); font-weight:550; color:var(--ink-soft); }
 .myd-line{ display:flex; align-items:center; gap:7px; }

@@ -316,6 +316,19 @@ readable (unit, place, times), where My Day had kept it sealed.
   wrong token reads nothing; a right one is that person's); the token is in
   the address, so Vercel's request logs may hold it; a calendar with no
   cases has no events, which Apple accepts.
+- **Calendar alert (2026-12-16, same evening).** Jose: interpreters miss
+  the Hub's alerts because a Focus silences them, or one short buzz goes
+  unnoticed; he wants "the option of loud alarm or haptic". A web app's
+  notification can't be Time Sensitive; Calendar's can. So "Your calendar"
+  and the bell's Alerts screen (where Jose looked for it first) both have a
+  **Calendar alert** choice (Off, 5, 10, 15, 30 min; `calAlert`, sent
+  as `alert`): each event carries a VALARM that many minutes before. Buzz
+  only is iPhone's own setting (Sounds and Haptics, Calendar Alerts, None);
+  through a Focus, Calendar's Time Sensitive; the subscription's Event
+  Alerts must be on (Jose's iPhone, 2026-12-16; older iPhones call it Remove
+  Alerts, off). Default Off, so nobody gets two alerts unasked. A
+  **loud alarm** needs the Clock app: a web app can't set one; an automatic
+  Shortcut reading the My Day calendar might. Jose tests that first.
 - **Not proven, Jose tries it first:** that the Home Screen Hub hands a
   webcal link to Calendar's "Subscribe" question; how long iPhone takes to
   show a change; whether Google Calendar's `?cid=` page subscribes from a
