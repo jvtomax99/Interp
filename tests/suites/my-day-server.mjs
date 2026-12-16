@@ -195,6 +195,11 @@ const n0 = F.docs.size; await call('POST', { kind: 'feed', token: TOK, cases: ca
 ok(F.docs.size === n0 && ((await feedGet(TOK)).text.match(/BEGIN:VEVENT/g) || []).length === 1, 'a new list replaces the old one');
 F.down = true; const dn = await feedGet(TOK); F.down = false;
 ok(dn.code === 503, 'the database not answering is an error, not an empty calendar (Calendar keeps what it had)', dn.code);
+await call('POST', { kind: 'feed', token: TOK, alert: 10, cases }, M); const rung = (await feedGet(TOK)).text;
+const unf = rung.replace(/\r\n /g, '');
+ok((unf.match(/BEGIN:VALARM\r\nACTION:DISPLAY\r\n/g) || []).length === 3 && (unf.match(/TRIGGER:-PT10M\r\nEND:VALARM\r\nEND:VEVENT/g) || []).length === 3 && unf.includes('DESCRIPTION:Phys Rehab\\, Sanzari Suite 202\r\nTRIGGER'), 'a Calendar alert the person picked: one per case, 10 minutes before, naming unit and place', unf.slice(0, 1400));
+await call('POST', { kind: 'feed', token: TOK, alert: 7, cases }, M);
+ok(!/VALARM/.test((await feedGet(TOK)).text), 'any other number means no alert');
 used = 400; ok((await call('POST', { kind: 'feed', token: TOK, cases }, M)).code === 429, 'one person can’t send more than 400 lists in a day'); used = 0;
 ok((await call('POST', { kind: 'feed-stop', token: TOK }, M)).code === 200 && F.docs.size === 0 && !/VEVENT/.test((await feedGet(TOK)).text), 'Stop deletes the list, and the link gives nothing after');
 ok((await call('POST', { kind: 'feed-stop', token: TOK }, M)).code === 200, 'stopping twice is fine');

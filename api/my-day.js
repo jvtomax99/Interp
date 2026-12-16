@@ -18,7 +18,9 @@
  *                              else can make the Hub send a push.
  *
  * The calendar that updates itself (2026-12-16, docs/features/my-day.md):
- *   POST { kind:'feed', token, cases:[{ id, at, mins, unit, place }] }
+ *   POST { kind:'feed', token, alert, cases:[{ id, at, mins, unit, place }] }
+ *                              alert: 0, 5, 10, 15 or 30 minutes before each case
+ *                              that Calendar itself alerts (0: never).
  *                              keeps this person's list for their calendar.
  *   POST { kind:'feed-stop', token }   deletes it; the address stops working.
  *   GET ?feed=token            the list as a calendar (iCalendar), for
@@ -58,6 +60,7 @@ const FEED_MAX = 300;                           // cases in one list; a busy yea
 const FEED_BACK = 2 * 24 * 3600 * 1000;         // yesterday's cases stay in the calendar
 const FEED_AHEAD = 400 * 24 * 3600 * 1000;
 const FEED_KEEP = 45 * 24 * 3600 * 1000;        // a list not updated for this long is deleted
+const FEED_ALERTS = [0, 5, 10, 15, 30];          // minutes before a case Calendar rings; 0 is none
 const FEED_PER_DAY = 400;                       // uploads one person may make in a day
 const FEEDS = () => `https://firestore.googleapis.com/v1/projects/${process.env.FIREBASE_PROJECT_ID || 'language-specialist'}/databases/(default)/documents/my-day-feeds/`;
 const feedDoc = token => FEEDS() + createHash('sha256').update('interpreter-hub my-day feed v1 ' + token).digest('hex');
@@ -76,7 +79,7 @@ function feedCases(list, now) {
 }
 
 // iCalendar (RFC 5545): UTC times, lines folded at 75 bytes, never inside a letter.
-export function feedCalendar(cases, updated) {
+export function feedCalendar(cases, updated, alert = 0) {
   const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
   const fold = line => {
@@ -94,7 +97,9 @@ export function feedCalendar(cases, updated) {
     'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M'];
   for (const c of cases) lines.push('BEGIN:VEVENT', `UID:myday-${c.id}@interp-six.vercel.app`, `DTSTAMP:${z(updated)}`,
     `DTSTART:${z(c.at)}`, `DTEND:${z(c.at + c.mins * 60000)}`, `SUMMARY:${esc(c.unit || 'Case')}`,
-    ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), 'DESCRIPTION:Your own reminder from the Interpreter Hub. Not the official HMH schedule.', 'END:VEVENT');
+    ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), 'DESCRIPTION:Your own reminder from the Interpreter Hub. Not the official HMH schedule.',
+    // The person's own choice (Your calendar): Calendar rings, or buzzes, with the phone's own Calendar sound.
+    ...(alert ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(c.unit || 'Case')}${c.place ? '\\, ' + esc(c.place) : ''}`, `TRIGGER:-PT${alert}M`, 'END:VALARM'] : []), 'END:VEVENT');
   lines.push('END:VCALENDAR');
   return lines.map(fold).join('\r\n') + '\r\n';
 }
@@ -102,7 +107,7 @@ export function feedCalendar(cases, updated) {
 async function feedServe(req, res) {
   const token = String(req.query?.feed ?? new URL(req.url, 'http://x').searchParams.get('feed') ?? '');
   const now = Date.now();
-  let cases = [], updated = now;
+  let cases = [], updated = now, alert = 0;
   if (FEED_TOKEN.test(token)) {
     const auth = await serviceToken().catch(() => null);
     if (!auth) return res.status(503).send('not set up');
@@ -113,7 +118,10 @@ async function feedServe(req, res) {
       updated = Number(f.updated?.integerValue) || 0;
       // Only if nobody saved it since this read: a phone reopened after 45 days sends it again at once.
       if (now - updated > FEED_KEEP) { await fetch(feedDoc(token) + '?currentDocument.updateTime=' + encodeURIComponent(d.updateTime || ''), { method: 'DELETE', headers: { Authorization: `Bearer ${auth}` } }).catch(() => {}); updated = now; }
-      else { try { cases = feedCases(JSON.parse(f.cases?.stringValue || '[]'), now) || []; } catch (e) { cases = []; } }
+      else {
+        try { cases = feedCases(JSON.parse(f.cases?.stringValue || '[]'), now) || []; } catch (e) { cases = []; }
+        alert = FEED_ALERTS.includes(Number(f.alert?.integerValue)) ? Number(f.alert.integerValue) : 0;
+      }
     }
   }
   // An unknown or stopped address looks like an empty calendar: no hint whether it ever existed.
@@ -121,7 +129,7 @@ async function feedServe(req, res) {
   res.setHeader('Content-Disposition', 'inline; filename="my-day.ics"');
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
-  return res.status(200).send(req.method === 'HEAD' ? '' : feedCalendar(cases, updated));
+  return res.status(200).send(req.method === 'HEAD' ? '' : feedCalendar(cases, updated, alert));
 }
 
 async function feedKeep(req, res, body) {
@@ -138,8 +146,9 @@ async function feedKeep(req, res, body) {
   }
   const now = Date.now(), cases = feedCases(body.cases, now);
   if (!cases) return res.status(400).json({ error: 'cases' });
+  const alert = FEED_ALERTS.includes(body.alert) ? body.alert : 0;
   const r = await fetch(feedDoc(token), { method: 'PATCH', headers,
-    body: JSON.stringify({ fields: { cases: { stringValue: JSON.stringify(cases) }, updated: { integerValue: String(now) } } }) }).catch(() => null);
+    body: JSON.stringify({ fields: { cases: { stringValue: JSON.stringify(cases) }, alert: { integerValue: String(alert) }, updated: { integerValue: String(now) } } }) }).catch(() => null);
   return r && r.ok ? res.status(200).json({ kept: cases.length }) : res.status(502).json({ error: 'feed' });
 }
 
