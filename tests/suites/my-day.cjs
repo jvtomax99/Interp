@@ -227,7 +227,11 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.evaluate(() => goBack(true)); await wait(200); ok(await page.evaluate(() => !document.getElementById('mydOverlay').classList.contains('show') && activeCategory === 'myday'), 'Back closes the sheet, not the screen');
     page.on('dialog', x => x.accept());
     await page.evaluate(() => mydErase()); await idle(page); ok(open(srv).length === 1 && (await page.evaluate(() => mydState().cases.length)) === 0, 'Delete all my cases cancels what was set (the test is already on its way)', open(srv));
-    ok(await page.evaluate(() => ![...SYNC_SETTINGS, ...SYNC_PROGRESS].some(k => /myDay/.test(k))), 'the list is not among what an account carries');
+    // Since 2026-12-16 (Jose) an account carries the cases, through a view of ih_myDay: never the phone's alert settings or calendar link.
+    const view = await page.evaluate(() => { const s = mydState(); s.feedToken = 'k'.repeat(43); s.lead = 30; s.start = true; mydKeep();
+      return { listed: SYNC_KEYS.includes('ih_myDay'), v: JSON.parse(syncLocalGet('ih_myDay')) }; });
+    ok(view.listed && Object.keys(view.v).sort().join() === 'cases,gone,learned,learnedCleared' && !JSON.stringify(view.v).includes('kkkk') && Object.keys(view.v.gone).length > 0 && view.v.learnedCleared > 0,
+      'an account carries only the cases, the deleted ones and the taught words (never the alert settings or the calendar link); Delete all marks every case deleted', view);
     ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
 
   console.log('== Your day on the Lock Screen, and Add to Calendar');

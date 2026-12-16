@@ -90,6 +90,9 @@ it; rules applied by hand in the console, as always):
   knowledge log (`ih_knowledgeLog`)
 - settings: theme (`ih_theme`), region (`ih_region`), the opening
   (`ih_opening`, `ih_openingSound`, `ih_badgeTitle`, `ih_badgePhoto`)
+- My Day's cases and taught words (`ih_myDay`, through a view; 2026-12-16):
+  its alert settings and calendar link stay on each phone
+  (`docs/features/my-day.md`, "On every phone signed in as you")
 
 **Not synced: what Dr. Smiley remembers about you** (`ih_smileyMemory`,
 and the older `ih_smileyMode`). `AGENTS.md` says it never goes to

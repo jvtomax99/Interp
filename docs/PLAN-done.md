@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day on every phone signed in with the same email (Jose: "every phone with the same email can get the
+  same schedule"). Through account sync, one more field, no rules change: a view of `ih_myDay` carries the cases
+  (provider included, his pick after the risk), deleted cases and taught words; alerts, calendar link and the rest stay
+  per phone. Edits carry `ed`, deletes `gone`; the join keeps the later edit and never brings a deleted case back.
+  `docs/features/my-day.md`, "On every phone signed in as you". PR link added once opened.
 - 2026-12-16 My Day: a calendar that updates itself, and the Shortcut fixed. On Jose's iPhone the "Hub to Calendar"
   Shortcut doubled every case (its Find matched nothing by notes or "after now"); "in the next 365 days" in an
   Interpreter Hub calendar fixed it, and the sheet links his shared copy. Then, for "automatic and easy" for the

@@ -112,8 +112,9 @@ the bell and Notifications screen.
   phone.
 
 **My Day** (`docs/features/my-day.md`). A personal list of today's cases, on
-that phone (its unit, place and times go to the server only if the person
-subscribes a calendar to it): the next one counting down, the gaps between them, a day
+that phone, or on every phone signed in with the same email (then the cases
+are kept in that account; its unit, place and times also go to the server if
+the person subscribes a calendar to it): the next one counting down, the gaps between them, a day
 filled in from a screenshot the phone reads itself, and an alert before each
 case. Not the official HMH schedule, and no patient details.
 - Done when (Open the Hub here, 2026-12-15): with the switch on, the Hub
@@ -147,6 +148,10 @@ case. Not the official HMH schedule, and no patient details.
   on, the notification is replaced quietly after each case ends with what's
   left, showing the whole day or only the next case as that person picked, and
   says the day is done after the last case.
+- Done when (2026-12-16, every phone): a case added, changed or deleted on one
+  phone signed in with an email shows the same on a second phone signed in
+  with that email the next time it's opened, a deleted case never comes back,
+  and the second phone's calendar link and alert settings are untouched.
 
 **Training and Events.** A daily check of CE feeds (`api/check-events.js`).
 - Done when: a new CE event shows in the app within a day of being posted.

@@ -357,6 +357,12 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
   (2026-12-16, once in a full run, passed on rerun): it reads the screen's
   clock, then the real one, and 10:00 vs 10:01 fails. Fix: accept the minute
   before as well, or read both in one moment. Trigger: it fails again.
+- **My Day on two phones: instant updates** (2026-12-16). Today a second
+  phone catches up when it's opened, comes back, or every 2 minutes after a
+  change, and a phone not opened since a case was deleted elsewhere still
+  buzzes for it once. A live database link on each phone would fix both, at
+  the cost of battery and reads. Trigger: Jose or a teammate finds the wait
+  or the stray buzz annoying.
 - **My Day: the server's 120 a day** (found 2026-12-16 by the cold review of
   "Your day on the Lock Screen"). Switching Show or the morning time seals
   every morning list again (up to 29 days ahead), and `mydSyncOnce` sends the
