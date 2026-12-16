@@ -107,7 +107,7 @@ He OK'd both on 2026-12-15, handled this way:
   The one exception the person turns on (2026-12-16): Subscribe keeps unit,
   place, times and the note on the server for their calendar until Stop
   (section 2b).
-- **The third exception: a case's note, unchecked** (Jose, 2026-12-16; see
+- **Another exception: a case's note, unchecked** (Jose, 2026-12-16; see
   "Notes on a case").
 - **Alerts are sealed on the phone.** The phone encrypts each notification to
   its own push key, so Vercel and Google carry the time but cannot read the
@@ -445,7 +445,9 @@ the calendar."
   tidied (`mydNoteText`, `MYD_NOTE`). Saved as `note` in `ih_myDay`. On My Day
   the next case's sign shows it on one line, cut with "...", and so does a
   case's row in the list (`.myd-casenote`); not on Home's card. A case read
-  again from a screenshot keeps its note (`mydMerge`). Not read from a
+  again from a screenshot at the same time keeps its note (`mydMerge`); a
+  screenshot case that a new screenshot moves or leaves out is replaced, note
+  and all, as its other details always were (found by the review, left as is). Not read from a
   screenshot.
 - **Calendar** (`api/my-day.js`): `feedCases` keeps `note` (`feedNote`, the same
   tidying, 500); `feedCalendar` puts it first in DESCRIPTION, line breaks as

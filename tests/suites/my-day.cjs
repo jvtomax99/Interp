@@ -361,7 +361,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
         wide: document.querySelector('.myd-sheet').scrollWidth > document.querySelector('.myd-sheet').clientWidth + 1, went: window.__went.slice(), n: mydState().cases.filter(c => c.done !== false).length, state: { ...mydState(), cases: undefined, learned: undefined } }; });
     const s0 = await calSheet();
     await page.screenshot({ path: O + 'calendar-subscribe.png' });
-    ok(s0.open && s0.sub && s0.sub.h >= 44 && s0.sub.hit && s0.copy && s0.shortcut && /My Day/.test(s0.text) && /private/.test(s0.text) && !s0.wide && !s0.went.length && !(srv.feeds || []).length, 'first tap: Subscribe, Copy the link, the private-link note and the Shortcut as a choice; nothing sent yet', s0);
+    ok(s0.open && s0.sub && s0.sub.h >= 44 && s0.sub.hit && s0.copy && s0.shortcut && /My Day/.test(s0.text) && /private/.test(s0.text) && /place, time and note of your cases/.test(s0.text) && !s0.wide && !s0.went.length && !(srv.feeds || []).length, 'first tap: Subscribe, Copy the link, the private-link note and the Shortcut as a choice; nothing sent yet', s0);
     await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].find(x => x.textContent === 'Subscribe').click()); await wait(600);
     const s1 = await calSheet(), u1 = s1.went[0] || '', tok = (u1.match(/feed=([A-Za-z0-9_-]+)$/) || [])[1], up = (srv.feeds || [])[0];
     ok(/^webcal:\/\/[^/]+\/api\/my-day\?feed=[A-Za-z0-9_-]{43}$/.test(u1) && tok === s1.state.feedToken, 'Subscribe hands iPhone a webcal link with this phone’s own 43-letter private key', u1);

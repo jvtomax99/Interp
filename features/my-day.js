@@ -4,10 +4,13 @@
    The rules that must hold:
    - The list lives on this phone (ih_myDay). Never in Firestore from the
      phone, never in account-sync, never in what Dr. Smiley is sent. The one
-     exception the person turns on: Subscribe keeps unit, place and times on
-     the server for their calendar (api/my-day.js, my-day-feeds), until Stop.
-   - Nothing typed is saved before myday/guard.js has looked at it. If that
-     file can't be loaded, nothing is saved.
+     exception the person turns on: Subscribe keeps unit, place, times and
+     each case's note on the server for their calendar (api/my-day.js,
+     my-day-feeds), until Stop.
+   - Nothing typed in the unit or place is saved before myday/guard.js has
+     looked at it; if that file can't be loaded, nothing is saved. The
+     provider is checked for numbers only. The note is not checked at all
+     (Jose's choice, 2026-12-16, after being told the risk).
    - A screenshot is read here (myday/scan.js), never sent.
    - An alert's words are sealed here (mydSeal) before they leave the phone.
 
@@ -730,8 +733,8 @@ async function mydLockNow(){
   showToast(note);
 }
 /* ---------- The calendar that updates itself (2026-12-16) ----------
-   Subscribe once: the Hub keeps this person's list (unit, place, times; done: false
-   left out) on the server under a private link, and Calendar apps fetch it on their
+   Subscribe once: the Hub keeps this person's list (unit, place, times, note; done:
+   false left out) on the server under a private link, and Calendar apps fetch it on their
    own schedule (api/my-day.js, ?feed=). The link is a 32-byte random token made
    here; the server keeps only its hash. After each change the list goes up again,
    a few seconds later, and again on opening if it didn't arrive or is a week old
@@ -792,7 +795,7 @@ function mydOpenCalendar(){
   const copy = `<button type="button" class="btn btn-ghost myd-wide" onclick="mydFeedCopy(this)">Copy the link</button>`;
   const steps = `<p class="myd-soft">If nothing opens: tap ${b('Copy the link')}. ${ios ? `In the ${b('Calendar')} app, tap ${b('Calendars')}, then ${b('Add Calendar')}, then ${b('Add Subscription Calendar')}. Paste the link and tap ${b('Subscribe')}.`
     : `In your calendar, add a calendar from a link (in Google Calendar on a computer: ${b('Other calendars')}, ${b('+')}, ${b('From URL')}) and paste it.`}</p>`;
-  const privacy = `<p class="field-hint">The link is private: anyone who has it can see the unit, place and time of your cases, never more. The Hub’s server keeps that list for your calendar; ${b('Stop the calendar')} deletes it.</p>`;
+  const privacy = `<p class="field-hint">The link is private: anyone who has it can see the unit, place, time and note of your cases, never more. The Hub’s server keeps that list for your calendar; ${b('Stop the calendar')} deletes it.</p>`;
   if(!mydFeedOn(s)){
     const shortcut = !ios ? '' : s.calendarReady
       ? `<button type="button" class="btn btn-ghost myd-wide" onclick="mydShortcutSend()">Send with my Shortcut instead</button>`
