@@ -59,7 +59,11 @@ ok(p.list.length === 2 && p.list.some(n => n.title === 'Today: 2 cases left') &&
 ok(shownAs('Today: 2 cases left').silent === true && shownAs('Today: 2 cases left').renotify === false && !shownAs('Today: 2 cases left').vibrate, 'the update is quiet', shownAs('Today: 2 cases left'));
 await p.push({ ...update, title: 'Your day is done', body: '3 cases today. Nothing left.' });
 ok(p.list.filter(n => n.data.day).length === 1 && p.list.at(-1).title === 'Your day is done', 'one at a time all day', p.list.map(n => n.title));
-await p.push({ ...morning, day: '2026-12-17', tag: 'day-2026-12-17' }); ok(p.list.filter(n => n.data.day).length === 2, 'another day\'s is left alone');
+await p.push({ ...morning, day: '2026-12-15', tag: 'day-2026-12-15', title: 'Yesterday' }); ok(p.list.filter(n => n.data.day).length === 1 && p.list.at(-1).title === 'Your day is done', 'an earlier day\'s arriving late never covers today\'s', p.list.map(n => n.title));
+p = phone(); await p.push({ ...update, due: 2 }); await p.push({ ...morning, due: 1 });
+ok(p.list.length === 1 && p.list[0].title === 'Today: 2 cases left' && p.shown[1].silent === true, 'the morning one arriving after an update (a phone that was offline): shown quietly and closed, the update stays', [p.list.map(n => n.title), p.shown[1]]);
+p = phone(); await p.push({ ...update, day: '2026-12-15', tag: 'day-2026-12-15', title: 'Your day is done' }); await p.push(alert); await p.push(morning);
+ok(p.list.length === 2 && p.list.some(n => n.title === 'Today: 3 cases') && !p.list.some(n => n.title === 'Your day is done'), 'a new day closes yesterday\'s; the case alert stays', p.list.map(n => n.title));
 p = phone({ pattern: true }); await p.push(morning); await p.push(update);
 ok(p.list.length === 1 && p.shown[1].silent === true && !p.shown[1].vibrate, 'Chrome: replaced and quiet too', p.list.map(n => n.title));
 p = phone(); await p.push({ title: 'Ana', body: 'Hi', section: 'chat', day: '2026-12-16', quiet: true }); await p.push({ title: 'Ben', body: 'Yo', section: 'chat', day: '2026-12-16', quiet: true });

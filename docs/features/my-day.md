@@ -265,6 +265,19 @@ morning-only style (where "next case" would always be the first).
   `quiet`; the worker shows the new one (`silent`, no `renotify` when quiet),
   then closes the older ones with that `data.day`. Chrome replaces by tag
   anyway. Only a My Day message can ask for this.
+- **The cold review (2026-12-16) fixes:** a case checked off early by hand keeps
+  its update time and counts as done (it had dropped out, so "Next" could stay on
+  a finished case all afternoon); a new day closes earlier days' notifications;
+  each message carries `due` (when it was meant to come), and one that arrives
+  after a later one (a phone that was offline) is shown quietly and closed at
+  once, since a push must show something; "Alerts are behind" no longer shows for
+  a Lock Screen item already on its way.
+- **Left, its risk known:** the server's 120 a day. Switching Show seals again
+  every morning one up to 29 days ahead (their words differ), about 30 on a busy
+  month, and a phone that had the old setting seals its mornings once more on
+  its first sync. Hitting 120 cancels the old ones before the new are refused, so
+  that day's Lock Screen items and alerts are gone until the next day. In
+  **Later** (`docs/PLAN.md`).
 - **Not proven until Jose's iPhone shows it**: that the old one goes away, and
   that an update makes no sound.
 - **Not in this version**: a button on the notification to switch between the

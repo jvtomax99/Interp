@@ -503,14 +503,16 @@ const MYD_UPDATE_DAYS = 2;
 function mydMorningAt(day, s){ const d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, mydMorningMin(s)).getTime(); }
 const mydMorningList = (cases, day) => mydOn(cases.filter(c => c.done !== true), day);
 const mydLockShow = s => s.lockShow === 'next' ? 'next' : 'day';
-// When the notification is brought up to date: as each case ends, after the morning time.
-const mydUpdateTimes = (list, day, s) => [...new Set(list.map(mydEnd))].filter(t => t > mydMorningAt(day, s)).sort((a, b) => a - b);
-// The words at a moment. The whole day in the morning lists every case, started or not (it is the day's list);
-// the next case, and every update, count only the cases not started yet.
-function mydLockMessage(list, day, at, show, update){
-  const date = mydDateValue(day), left = update || show === 'next' ? list.filter(c => c.at >= at) : list;
+// When the notification is brought up to date: as each case ends, after the morning time. Every case of the
+// day counts, a case checked off early by hand too, or the notification would keep showing it as next.
+const mydUpdateTimes = (cases, day, s) => [...new Set(cases.map(mydEnd))].filter(t => t > mydMorningAt(day, s)).sort((a, b) => a - b);
+// The words at a moment, from the day's cases. A case checked off by hand is not listed but counts as done;
+// one marked "Not done" is not counted. The whole day in the morning lists every case, started or not (it is
+// the day's list); the next case, and every update, count only the cases not started yet.
+function mydLockMessage(cases, day, at, show, update){
+  const list = cases.filter(c => c.done !== true), date = mydDateValue(day), left = update || show === 'next' ? list.filter(c => c.at >= at) : list;
   const base = { section: 'myday', tag: 'day-' + date, day: date, ...(update ? { quiet: true } : {}) };
-  if(!left.length) return { ...base, title: 'Your day is done', body: `${mydMany(list.length, 'case')} today. Nothing left.` };
+  if(!left.length) return { ...base, title: 'Your day is done', body: `${mydMany(cases.filter(c => c.done !== false).length, 'case')} today. Nothing left.` };
   if(show === 'next'){
     const c = left[0], more = left.length - 1;
     return { ...base, title: `Next: ${mydClock(c.at)} ${c.unit || 'Case'}`, body: `${c.place ? c.place + ', ' : ''}${mydLen(c.mins)}. ${more ? `Then ${more} more today.` : 'Last case today.'}` };
@@ -548,17 +550,17 @@ async function mydSyncOnce(){
   if(s.alerts) for(const c of s.cases) if(c.done !== true && c.at > now && c.at < now + MYD_AHEAD) want.set(c.id, JSON.stringify([c.at, c.mins, c.unit, c.place, s.lead].concat(mydBuzzes() > 1 ? mydBuzzes() : [])));
   // The Lock Screen list: its fingerprint is its own words, so any change to them seals it again.
   if(s.morning) for(const day of new Set(s.cases.map(c => mydDayOf(c.at)))){
-    const at = mydMorningAt(day, s), list = mydMorningList(s.cases, day);
-    if(!list.length) continue;
-    const put = (id, from, until, msg) => { want.set(id, JSON.stringify([from, msg])); lock.set(id, { at: from, until, msg }); };
-    if(at > now + 30000 && at < now + MYD_AHEAD) put('day-' + day, at, at + MYD_MORNING_LATE, mydMorningMessage(list, day, s));
-    if(day < mydAddDays(mydDayOf(now), MYD_UPDATE_DAYS)) for(const t of mydUpdateTimes(list, day, s))
-      if(t > now + 30000) put(`upd-${day}-${t}`, t, t + MYD_UPDATE_LATE, mydUpdateMessage(list, day, t, s));
+    const at = mydMorningAt(day, s), all = mydOn(s.cases, day);
+    // due: when it was meant to come, so the phone keeps the latest if two arrive out of order (sw.js).
+    const put = (id, from, until, msg) => { msg = { ...msg, due: from }; want.set(id, JSON.stringify([from, msg])); lock.set(id, { at: from, until, msg }); };
+    if(mydMorningList(s.cases, day).length && at > now + 30000 && at < now + MYD_AHEAD) put('day-' + day, at, at + MYD_MORNING_LATE, mydMorningMessage(all, day, s));
+    if(day < mydAddDays(mydDayOf(now), MYD_UPDATE_DAYS)) for(const t of mydUpdateTimes(all, day, s))
+      if(t > now + 30000) put(`upd-${day}-${t}`, t, t + MYD_UPDATE_LATE, mydUpdateMessage(all, day, t, s));
   }
   // With no subscription nothing can be set, and it may only be unread yet:
   // note that there is a difference, and never cancel on a guess.
   if(!sub && (s.alerts || s.morning)){
-    const differs = [...want].some(([id, sig]) => !a.set[id] || a.set[id].sig !== sig) || Object.entries(a.set).some(([id, x]) => x.at > now && x.label && !want.has(id));
+    const differs = [...want].some(([id, sig]) => !a.set[id] || a.set[id].sig !== sig) || Object.entries(a.set).some(([id, x]) => x.at > now && x.label && !want.has(id) && !(x.send && x.send <= now + 30000));
     if(differs && !a.behind){ a.behind = true; mydWrite(MYD_ALERTS_KEY, a); }
     return;
   }
