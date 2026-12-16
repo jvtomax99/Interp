@@ -295,7 +295,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.tap('.myd-bell'); await wait(400);
     const nSet = srv.set.length;
     await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === 'Next case only').click()); await wait(100); await idle(page);
-    const nx = await page.evaluate(() => { const D = mydAddDays(mydDayOf(Date.now()), 1), T = mydDayOf(Date.now()), H = 36e5, x = [...document.querySelectorAll('.myd-chip')].find(y => y.textContent === 'Next case only'), r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const nx = await page.evaluate(() => { const D = mydAddDays(mydDayOf(Date.now()), 1), T = mydDayOf(Date.now()), H = 36e5, x = [...document.querySelectorAll('.myd-chip')].find(y => y.textContent === 'Next case only'), r = (x.scrollIntoView({ block: 'center' }), x.getBoundingClientRect()), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return { kept: mydState().lockShow, pressed: x.getAttribute('aria-pressed'), h: r.height, own: x.contains(e), label: x.closest('.field').querySelector('label').textContent,
         morning: mydMorningMessage(mydMorningList(mydState().cases, D), D), at2: mydUpdateMessage(mydMorningList(mydState().cases, T), T, T + 14 * H), at3: mydUpdateMessage(mydMorningList(mydState().cases, T), T, T + 15 * H) }; });
     ok(nx.kept === 'next' && nx.pressed === 'true' && nx.h >= 44 && nx.own && nx.label === 'Show', 'Show: Next case only, a 44px+ target of its own, kept on this phone', nx);
@@ -365,13 +365,20 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(ca2.alert === 10 && ca2.token === tok && await page.evaluate(() => mydState().calAlert === 10), '10 min goes up at once with the list', { alert: ca2.alert });
     // The same choice on the bell's Alerts screen, where Jose looked for it first (2026-12-16).
     await page.evaluate(() => { mydClose(); mydOpenAlerts(); }); await wait(200);
-    const bc = await page.evaluate(() => { const g = document.querySelector('.myd-bell-cal'); if (!g) return null; const x = [...g.querySelectorAll('.myd-chip')].find(y => y.textContent === '15 min'); x.scrollIntoView({ block: 'center' });
+    const bc = await page.evaluate(() => { const g = document.querySelector('.myd-bell-cal'); if (!g) return null; const x = [...g.querySelectorAll('.myd-chip')].find(y => y.textContent === '15'); x.scrollIntoView({ block: 'center' });
       const r = x.getBoundingClientRect(); return { chips: [...g.querySelectorAll('.myd-chip')].map(y => y.textContent), on: g.querySelector('[aria-pressed="true"]')?.textContent, h: r.height, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === x, hint: g.textContent }; });
     await page.screenshot({ path: O + 'calendar-alert-bell.png' });
-    await page.evaluate(() => [...document.querySelectorAll('.myd-bell-cal .myd-chip')].find(x => x.textContent === '15 min').click()); await wait(700);
+    await page.evaluate(() => [...document.querySelectorAll('.myd-bell-cal .myd-chip')].find(x => x.textContent === '15').click()); await wait(700);
     const bc2 = { alert: srv.feeds.at(-1).alert, still: await page.evaluate(() => mydSheetIs('alerts')), on: await page.evaluate(() => document.querySelector('.myd-bell-cal [aria-pressed="true"]')?.textContent) };
-    ok(bc && bc.chips.join() === 'Off,5 min,10 min,15 min,30 min' && bc.on === '10 min' && bc.h >= 44 && bc.hit && /Your calendar/.test(bc.hint), 'Alerts screen: the same Calendar alert choice, showing 10 min, each a 44px+ target', bc);
-    ok(bc2.alert === 15 && bc2.still && bc2.on === '15 min', 'picking 15 min there sends it at once and stays on the Alerts screen', bc2);
+    ok(bc && bc.chips.join() === 'Off,5,10,15,30' && bc.on === '10' && bc.h >= 44 && bc.hit && /Your calendar/.test(bc.hint) && /Minutes before each case/.test(bc.hint), 'Alerts screen: the same Calendar alert choice in its own card, short labels under "Minutes before each case", showing 10, each a 44px+ target', bc);
+    ok(bc2.alert === 15 && bc2.still && bc2.on === '15', 'picking 15 min there sends it at once and stays on the Alerts screen', bc2);
+    // One card for each source, each saying who sends it (Jose, 2026-12-16), and a warning when two land at once.
+    const ac = await page.evaluate(() => { const L = mydState().lead, was = mydState().alerts; mydState().alerts = true; mydSetCalAlert(L); const card = t => [...document.querySelectorAll('.myd-ac')].find(c => c.querySelector('.myd-ac-t b').textContent === t);
+      const r = { lead: L, cards: [...document.querySelectorAll('.myd-ac .myd-ac-t b')].map(b => b.textContent).join(), hub: card('Hub alert')?.textContent, cal: card('Calendar alert')?.textContent, clash: document.querySelector('.myd-bell-cal .myd-clash')?.textContent,
+        test: !!card('Hub alert')?.querySelector('#mydTestBtn'), sw: card('Hub alert')?.querySelector('[role=switch]')?.getAttribute('aria-checked'), old: [...document.querySelectorAll('#mydSheetBody button')].some(b => /Turn off alerts/.test(b.textContent)) };
+      mydSetCalAlert(15); r.after = !!document.querySelector('.myd-clash'); mydState().alerts = false; mydOpenAlerts(); r.off = !!document.querySelector('.myd-clash') || /Turn off/.test(document.getElementById('mydSheetBody').textContent); mydState().alerts = was; mydSave(); mydOpenAlerts(); return r; });
+    ok(ac.cards.startsWith('Hub alert,Calendar alert') && /from the Hub itself/.test(ac.hub) && /phone’s Calendar app/.test(ac.cal) && ac.test && ac.sw === 'true' && !ac.old, 'Alerts: a Hub card (its switch and its test inside) and a Calendar card, each saying who sends it', ac);
+    ok(new RegExp(`Both ring ${ac.lead} min before`).test(ac.clash || '') && !ac.after && !ac.off, 'both set to the same minute: the Calendar card says two alerts come at once, and stops saying it once they differ', ac);
     await page.evaluate(() => mydSetCalAlert(10)); await wait(700);
     await page.evaluate(() => mydClose());
     // Changes follow, a few seconds later, in one go.
