@@ -178,6 +178,7 @@ const gate = page => page.evaluate(() => ({ gate: OP.gate, cta: document.querySe
     const s = await page.evaluate(() => ({ still: document.querySelector('.op').classList.contains('is-still'), video: getComputedStyle(document.querySelector('.op-bg')).display,
       rig: +getComputedStyle(document.querySelector('.op-rig')).opacity, tr: document.querySelector('.op-rig').style.transform }));
     ok(s.still && s.video === 'none' && s.rig === 1 && !s.tr, 'no drift, the badge already hanging, no swing', s);
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector('.op-tour'), '::before').animationName === 'none'), 'no light passing over the logo (the plain logo)');
     await page.screenshot({ path: O + 'still.png' });
     await page.touchscreen.tap(195, 300);
     await wait(150);
@@ -388,6 +389,12 @@ const gate = page => page.evaluate(() => ({ gate: OP.gate, cta: document.querySe
       ok(g.hitT === 'op-tour' && g.hitL === 'op-tourline' && !/op-tour/.test(g.above), 'the logo\'s centre and the line take their own taps; just above the logo\'s circle is the opening\'s', g);
       ok(g.t.w >= 44 && g.t.h >= 44 && g.t.top - g.c.bottom >= 20, 'the logo\'s tap circle is 44 px or more, and 20 px or more below Tap to enter', { w: g.t.w, gap: g.t.top - g.c.bottom });
       ok(g.asked === 0, 'nothing about the video is asked for before the tap');
+      const lk = await page.evaluate(() => { const t = document.querySelector('.op-tour'), b = getComputedStyle(t, '::before'), a = getComputedStyle(t, '::after'), r = t.getBoundingClientRect(), x = r.left + r.width / 2;
+        return { anim: b.animationName, dur: b.animationDuration, mask: b.webkitMaskImage || b.maskImage, ring: b.borderTopWidth, shadow: b.boxShadow, badge: a.content, bg: getComputedStyle(t).backgroundColor,
+          w: b.width, h: b.height, logo: (({ width, height }) => [Math.round(width), Math.round(height)])(document.querySelector('.op-logo').getBoundingClientRect()), k: +getComputedStyle(document.querySelector('.op')).getPropertyValue('--op-k') }; });
+      ok(lk.anim === 'opTourGlint' && lk.dur === '6s' && /hmh-mark\.png/.test(lk.mask), 'the logo: a light passes over it every 6 s, cut to the mark\'s own shape', lk);
+      ok(lk.ring === '0px' && lk.shadow === 'none' && (lk.badge === 'none' || lk.badge === 'normal') && lk.bg === 'rgba(0, 0, 0, 0)', 'no circle around the logo and no play badge on it', lk);
+      ok(lk.w === '44px' && lk.h === '37px', 'the light sits exactly on the mark (44 x 37, the logo\'s own size)', lk);
       await page.screenshot({ path: O + 'tour-line.png' });
       await page.touchscreen.tap(g.t.x, g.t.y); await wait(1500);
       const p = await page.evaluate(() => { const v = document.querySelector('.op-tv-v'); return { tv: !!document.querySelector('.op .op-tv'), up: !!document.querySelector('.op'), st: document.querySelector('.op-tv').dataset.st,
@@ -429,6 +436,7 @@ const gate = page => page.evaluate(() => ({ gate: OP.gate, cta: document.querySe
       const tapped = await page.evaluate(() => OP.tap !== null);
       await page.touchscreen.tap(g.t.x, g.t.y); await wait(300);
       ok(tapped && await page.evaluate(() => !document.querySelector('.op-tv')), 'once the badge is tapped, the logo no longer opens it');
+      ok(await page.evaluate(() => document.querySelector('.op').classList.contains('is-tapped') && getComputedStyle(document.querySelector('.op-tour'), '::before').animationName === 'none'), '... and its light stops');
       await ctx.close();
     }
     {
@@ -476,6 +484,35 @@ const gate = page => page.evaluate(() => ({ gate: OP.gate, cta: document.querySe
       await page.click('.op-tv-x'); await wait(300);
       ok(await page.evaluate(() => !document.querySelector('.op-tv') && document.getElementById('moreSubOverlay').classList.contains('show')), 'its X goes back to More');
       ok(!page.__errors.length, 'no page errors', page.__errors);
+      await ctx.close();
+    }
+    {
+      // A link that fails (offline with the link kept from before, revoked, a file the phone can't play): the message stays.
+      const { ctx, page } = await L.boot(b, { device: 'iphone', opening: true, name: 'Jose Vazquez', settle: 700, init: "window.__DOWNLOADS = { 'tour/hub-tour.mp4': '/__gone.mp4' };" });
+      await page.route('**/__gone.mp4', r => r.fulfill({ status: 404, contentType: 'text/plain', body: 'gone' }));
+      await wait(2600);
+      const g = await look(page);
+      await page.touchscreen.tap(g.t.x, g.t.y); await wait(1800);
+      const m = await page.evaluate(() => { const d = document.querySelector('.op-tv'); return { st: d.dataset.st, msg: d.querySelector('.op-tv-msg p').textContent,
+        retry: getComputedStyle(d.querySelector('.op-tv-retry')).display, play: +getComputedStyle(d.querySelector('.op-tv-play')).opacity }; });
+      ok(m.st === 'error' && m.msg === 'The video didn\'t load. Try again.' && m.retry !== 'none' && m.play < .05, 'a link that fails: "The video didn\'t load. Try again." stays, with Try again (no Play button that does nothing)', m);
+      await page.click('.op-tv-retry'); await wait(1500);
+      const r = await page.evaluate(() => ({ st: document.querySelector('.op-tv').dataset.st, asked: window.__DOWNLOADS_ASKED.length }));
+      ok(r.asked === 2 && r.st === 'error', 'Try again asks Firebase for a fresh link', r);
+      ok(!page.__errors.length, 'no page errors', page.__errors);
+      await ctx.close();
+    }
+    {
+      // A phone with a home bar, as the installed app (393 x 852, the bar 34 px): the opening rises so the line clears the bar.
+      // This browser has no home bar, so --op-sb (the bar, from env(safe-area-inset-bottom)) is set by hand.
+      const { ctx, page } = await L.boot(b, { device: 'iphone', opening: true, name: 'Jose Vazquez', settle: 700 });
+      await page.setViewportSize({ width: 393, height: 852 }); await wait(2600);
+      const at = () => page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { line: Math.round(r('.op-tourline').bottom), ttl: Math.round(r('.op-ttl').bottom), stage: Math.round(r('.op-stage').top), card: Math.round(r('.op-ttl').top - r('.op-cta').bottom) }; });
+      const flat = await at();
+      await page.evaluate(() => document.querySelector('.op').style.setProperty('--op-sb', '34px')); await wait(100);
+      const up = await at();
+      ok(flat.line > 852 - 34, 'with no home bar the opening is where it always was', flat);
+      ok(up.line <= 852 - 34 && flat.stage - up.stage === 30 && up.card === flat.card, 'with a 34 px home bar the whole opening rises 30 px: the line ends above the bar, nothing moves apart', { flat, up });
       await ctx.close();
     }
   }

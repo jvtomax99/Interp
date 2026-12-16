@@ -279,6 +279,7 @@ function openingTap(){
   // Before the badge has arrived: straight to Home.
   if(!OP.still && t - OP.wait < OP_BADGE_AT){ openingFinish(true); return; }
   OP.tap = t;
+  OP.el.classList.add('is-tapped');   // the light on the logo stops: it no longer opens the film
   opAudio(); opMusicPlay();
   if(OP.still){
     // Still: straight to green, then Home fades in.
@@ -724,7 +725,8 @@ function opTourLoad(){
     v.src = u;
     const p = v.play();
     // Held back (the phone wants a tap of its own for sound): the Play button on the title picture.
-    if(p && p.catch) p.catch(err => { if(OP_TOUR.tok === tok && OP_TOUR.v === v && v.paused && err && err.name !== 'AbortError') opTourState(err.name === 'NotAllowedError' ? 'held' : 'paused'); });
+    // A file that can't load rejects this too, after its error event: the message stays then.
+    if(p && p.catch) p.catch(err => { if(OP_TOUR.tok === tok && OP_TOUR.v === v && v.paused && !v.error && OP_TOUR.el.dataset.st !== 'error' && err && err.name !== 'AbortError') opTourState(err.name === 'NotAllowedError' ? 'held' : 'paused'); });
   }, err => { if(OP_TOUR.tok === tok && OP_TOUR.v === v) opTourFail(err && err.code); });
 }
 
@@ -765,8 +767,8 @@ function opTourSound(){
   b.querySelector('span').textContent = v.muted ? 'Sound off' : 'Sound on';
 }
 
-// Full screen: an iPhone's own player (it turns sideways by itself); elsewhere the page's full
-// screen, turned sideways where the phone allows it.
+// Full screen: an iPhone's own player (turn the phone sideways for the wide picture, as the hint
+// says); elsewhere the page's full screen, turned sideways where the phone allows it.
 function opTourFull(){
   const v = OP_TOUR.v; if(!v || v.readyState < 1) return;
   if(v.paused && !v.ended){ const p = v.play(); if(p && p.catch) p.catch(() => {}); }

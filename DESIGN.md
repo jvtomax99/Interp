@@ -110,7 +110,11 @@ and the lockup "*Interpreter* Hub" in Cormorant Garamond (italic 500,
 upright 600). Its `.op-*` rules are outside the token rule like the hello
 banner; Cormorant appears nowhere else. The words around it ("Tap your
 badge to begin", "Welcome in") are Inter on the tokens. So is the 1-minute
-film's line under the name and its player (`.op-tour*`, `.op-tv*`): the
+film's line under the name and its player (`.op-tour*`, `.op-tv*`). The
+logo carries no circle or badge: a light crosses it, cut to the mark's
+shape (white at .9, left to right in about 1.4 s every 6 s, off in Still,
+with reduced motion and after the badge tap). The stage rises by the home
+bar's height less 4 px (`--op-sb`) so nothing sits under the bar. The
 player is not on the stage, it is real pixels on the type, spacing and
 radius tokens, white on `rgba(6,9,22,.86)` with a 20px blur, frosted pills
 for its buttons and a white pill for Enter the Hub.

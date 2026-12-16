@@ -10,22 +10,36 @@ below; the screenshots went to him in the chat.
 ## What it does
 
 - **On the opening** (at Tap to enter and at Tap your badge to begin): a
-  small white play badge on the logo's corner, a soft ring around the logo,
-  and one line under HUMC LANGUAGE SERVICES: *Tap the logo: what the Hub is
+  light that passes over the logo, cut to the mark's own shape (left to
+  right in about 1.4 s, then the logo rests; every 6 s), and one line under
+  HUMC LANGUAGE SERVICES: *Tap the logo: what the Hub is
   about · 1 min*. It fades in with the name and is there every time (Jose
   chose "the hint doesn't fade" over a hint that goes once watched). It
   leaves with Tap your badge to begin once the badge is tapped; from then on
-  the logo is only the logo.
+  the logo is only the logo and the light stops. Still mode and reduced
+  motion show the plain logo. No circle and no badge: Jose, 2026-12-16, "I
+  don't want the logo to have a white circle around... I want it to look
+  elegant"; of a light passing, the logo's glow breathing and the plain
+  logo, he picked the light (it is the opening's own sheen across the name,
+  and a light moving over a thing is the old phone cue for "touch here").
+- **The home bar.** On a phone with one (the installed app on an iPhone
+  runs full height, under it), the whole opening rises by the bar's height
+  less 4 px (`--op-sb`, from `env(safe-area-inset-bottom)`), so the line
+  under the name ends above it: on a 393 x 852 phone the line went from
+  821-844 (under the bar, which starts at 818) to 791-814. Elsewhere it is
+  0 and nothing moves.
 - **Tapping the logo (a 60 px circle on the stage, 54 px on his phone) or
   the line** opens the player over the opening. Anywhere else still enters,
   as before. The circle sits 24 px below the area that enters (measured,
   393 x 759, his phone's space for the app).
+- **"1 min"** everywhere rounds the 1:12 film down, as a length label;
+  the player's own clock shows 1:12.
 - **The player:** an X, "Interpreter Hub · 1 min", "What the Hub is about",
   the film in a rounded 16:9 frame with its title picture
   (`opening/tour-poster.webp`, drawn by the promo's own code, no paid
   footage) until it plays, a thin progress line and the time, **Sound on /
-  Sound off**, **Full screen** (the phone's own player; on an iPhone it turns
-  sideways by itself), the hint "Full screen, then turn your phone
+  Sound off**, **Full screen** (the phone's own player; on an iPhone you
+  turn the phone sideways for the wide picture), the hint "Full screen, then turn your phone
   sideways", and a white **Enter the Hub** button (straight into Home, as a
   tap before the badge arrives). Tap the picture to pause or play; at the
   end, **Watch again**.
