@@ -393,6 +393,11 @@ const GUIDE_TOPICS = [
     <p><b>No patient details.</b> Record numbers, birth dates and every name except the one under <b>Provider</b> in a screenshot are left out. The phone can't tell a provider's name from a patient's by the letters, so check that box before you save. If you type a word the Hub doesn't know, it asks whether it's a patient's name. Room and bed numbers can't be saved: write a floor or a suite, like <i>Suite 202</i>.</p>
     <p>Your list stays on this phone. Nobody else on the team can see it. To clear it, tap the bell, then <b>Delete all my cases</b>.</p>` },
 
+  { id:'myday-start', section:'prep', k:'my day widget home screen lock screen open start launch first screen opens open the hub here today glance widget iphone android', q:'Can My Day be a widget on my Home Screen?', a:`
+    <p>No. iPhone and Android only allow Home Screen widgets from apps in their app stores, and the Hub is a web app on your Home Screen.</p>
+    <p>The closest thing: at the bottom of <b>My Day</b>, turn on <b>Open the Hub here</b>. On days you have cases, the Hub opens straight on My Day instead of Home. On a day with none, it opens on Home as usual. It works when the Hub starts fresh; if it was still open in the background, it comes back where you left it.</p>
+    <p>The alerts before each case reach your Lock Screen with the Hub closed: tap the bell in <b>My Day</b>.</p>` },
+
   { id:'documents', section:'prep', k:'documents document forms form blank form paper papers consent advance directive directiva anticipada declaracion de voluntad anticipada testamento vital living will poder power of attorney health care proxy pdf scan read page pages zoom sight translation sight translate traduccion a la vista hospital forms', q:'Where are the hospital forms (Documents)?', a:`
     <p><b>More</b>, then <b>Reference</b>, then <b>Documents</b>. It holds blank hospital forms, like the Spanish advance directive (<i>Declaraci\u00f3n de voluntad anticipada</i>), so you can read the exact wording before or after you sight translate one.</p>
     <ol>

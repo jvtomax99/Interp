@@ -8572,6 +8572,11 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 .myd-bell.is-off svg{ color:var(--ink-faint); }
 .myd .myd-bar .myd-plus{ background:linear-gradient(135deg, #2778B8, #0F5FA6); box-shadow:var(--sh-1); }
 .myd-plus svg{ color:#fff; }
+.myd button.myd-start{ width:100%; min-height:52px; margin-top:11px; padding:11px 13px; border-radius:var(--r-lg); background:var(--paper); box-shadow:var(--sh-1); text-align:left; transition:transform .15s var(--ease); }
+.myd button.myd-start:active, .myd button.myd-start.is-pressed{ transform:scale(.98); }
+.myd-start .ta-switch{ flex:none; }
+.myd-start b{ font-weight:650; }
+.myd-start small{ font-size:var(--fs-foot); color:var(--ink-soft); }
 .myd-note{ margin:13px 4px 0; font-size:var(--fs-foot); line-height:1.45; color:var(--ink-soft); text-align:center; }
 .myd button.myd-notice{ display:block; width:100%; margin-bottom:11px; padding:11px 15px; border-radius:var(--r-md); background:var(--warn-soft); color:var(--ink); text-align:left; font-size:var(--fs-sub); line-height:1.35; transition:transform .15s var(--ease); }
 .myd-notice:active, .myd-notice.is-pressed{ transform:scale(.98); }
