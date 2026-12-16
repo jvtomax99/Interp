@@ -36,7 +36,7 @@ const PAGE_WAIT = 1000;
 // Pages that opened from the saved copy (their client ids), so their code
 // comes from the same saved version, never newer code under an older page.
 const fromSaved = new Set();
-const CACHE_VERSION = 'interpreter-hub-v429-b1216.1947';
+const CACHE_VERSION = 'interpreter-hub-v430-b1216.2135';
 const PRECACHE = [
   './',
   './index.html',
