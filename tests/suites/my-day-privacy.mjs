@@ -124,10 +124,18 @@ console.log('== An agency email: AM or PM under the time, a Duration column, the
     tabled([[14, 0, 'Patient Location']], [[14, 6, 'DELGADO MARIA']]),
     tabled([[14, 0, 'Patient / Location']], [[14, 6, 'DELGADO MARIA']]),
     tabled([[14, 0, 'Location'], [14, 2, 'Patient']], [[14, 6, 'DON IMUS'], [14, 8, 'MARIA DELGADO']]),
-    read([[0, 0, 'Location'], [30, 0, 'Hackensack Meridian'], [0, 6, 'DELGADO MARIA'], [60, 6, '9:00 AM'], [0, 12, 'ORTEGA KEVIN'], [60, 12, '1:00 PM']])];
+    read([[0, 0, 'Location'], [30, 0, 'Hackensack Meridian'], [0, 6, 'DELGADO MARIA'], [60, 6, '9:00 AM'], [0, 12, 'ORTEGA KEVIN'], [60, 12, '1:00 PM']]),
+    // Second round: a title over a column with no heading, person words no list would hold, a 2-letter heading,
+    // an email's opening "Date" and "Location" labels, a Provider label over cards.
+    ...['Location', 'Provider'].map(t => read([[14, 0, t], [0, 3, 'Time'], [34, 3, 'Unit'], [50, 3, 'Notes'], [0, 8, '9:00 AM'], [14, 8, 'MARIA DELGADO'], [34, 8, 'GI']])),
+    ...['/ Consumer', '& Paciente', 'Nm'].map(t => tabled([[14, 0, 'Location'], [14, 2, t]], [[14, 6, 'AUDIOLOGY'], [14, 8, 'MARIA DELGADO']])),
+    tabled([[14, 0, 'Recipient Location']], [[14, 6, 'MARIA DELGADO']]),
+    read([[0, 0, 'Date'], [16, 0, 'December 16, 2026'], [50, 0, 'Spanish'], [0, 2, 'Location'], [16, 2, 'Hackensack Meridian'], [0, 8, 'DELGADO MARIA'], [60, 8, '9:00 AM'], [0, 14, 'ORTEGA KEVIN'], [60, 14, '1:00 PM']]),
+    read([[0, 0, 'Provider'], [16, 0, 'Paula Rivers'], [0, 6, 'DELGADO MARIA'], [60, 6, '9:00 AM'], [0, 12, 'ORTEGA KEVIN'], [60, 12, '1:00 PM']])];
   eq(leaks.map(r => r.cases.filter(c => /maria|delgado|kevin|ortega/i.test(c.place + ' ' + c.provider + ' ' + c.unit) || c.placeRead).length), leaks.map(() => 0),
     'a title, a Patient heading or a label over cards never makes a name the place or the provider');
   eq(read([[0, 0, 'December 16, 2026'], [0, 4, '9:00 AM'], [12, 4, 'JANETH'], [12, 6, '5 West']]).day, new Date(2026, 11, 16).getTime(), 'a first name over "5 West" is no date');
+  eq(read([[0, 0, 'December 16, 2026'], [0, 4, '9:00 AM'], [12, 4, 'KOWALSKI, JAN'], [30, 4, '5 West']]).day, new Date(2026, 11, 16).getTime(), '"JAN" in the cell beside "5 West" is no date either');
   const tallHead = [{ text: 'Time', x0: 0, x1: 40, y0: 0, y1: 30 }, { text: 'Patient', x0: 60, x1: 110, y0: 5, y1: 20 }, { text: 'Provider', x0: 120, x1: 200, y0: 5, y1: 20 }, { text: '9:00', x0: 0, x1: 40, y0: 22, y1: 42 }, { text: 'AM', x0: 48, x1: 68, y0: 22, y1: 42 }, { text: 'Rivers', x0: 120, x1: 180, y0: 22, y1: 42 }];
   let threw = null; try { readSchedule(tallHead, { today }); } catch (e) { threw = e.message; }
   eq(threw, null, 'a heading line that runs into the first time does not stop the picture being read');

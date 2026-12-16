@@ -64,12 +64,17 @@ He OK'd both on 2026-12-15, handled this way:
   "Reuten Clinic" into nothing because it isn't a known building). Under a
   heading whose word is Location (LS Location, Location / Room # Details),
   inside that column's edges, the words are kept as written. The heading
-  must stand in a table's heading row with a Time or Date heading; its cell
-  may hold no word about a person (Patient, Name, Your...), so "Patient
-  Location" or "Your location" is no column; and a heading alone on its line
-  may only join words that go on from it ("/ Room # Details"), never a title
-  over another column's heading. The Provider heading is held to the same
-  two rules (Name allowed there). Kept text is title-cased,
+  must stand in a table's heading row with a Time heading (not a "Date"
+  label: the email's opening lines have one); every word in its cell must
+  be a known heading word (Location, LS, Room, Details, Clinic, Dept... or a
+  single letter the reading left), never a list of words to refuse, which
+  two reviews showed can't be complete ("Recipient", "Paciente"); and a
+  heading alone on its line counts only over words of its own on the
+  heading row ("/ Room # Details"), never as a title over a column. A
+  heading word the reading gets wrong ("Details" as "DELETE") loses that
+  column's text, which is the safe way to fail. The Provider heading is held
+  to the same three rules (its words: Provider, APN, Name, Physician...).
+  Kept text is title-cased,
   lone dashes dropped, at most 60 characters. A column with a record number,
   date or room number is dropped whole and the sheet says a number was left
   out. The unit is taken from that place first, the most specific name
@@ -80,7 +85,8 @@ He OK'd both on 2026-12-15, handled this way:
   Location column would be kept.
 - **A date over two lines** ("December" over "16, 2026") is read as one,
   only with a whole month name over a day and a year. A month and its day
-  must be on one line otherwise, so "JANETH" over "5 West" is no date.
+  must be one or two spaces apart otherwise, so "JANETH" over "5 West", or
+  "KOWALSKI, JAN" in the cell beside "5 West", is no date.
 - **Typing**: record numbers, birth dates, phone numbers, and room or bed
   numbers are refused, with no way round. It works from the numbers that are
   allowed (a floor, a suite, one small unit number such as West 5); any other
