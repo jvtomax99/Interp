@@ -112,10 +112,15 @@ the bell and Notifications screen.
   phone.
 
 **My Day** (`docs/features/my-day.md`). A personal list of today's cases, on
-that phone (its unit, place and times go to the server only if the person
-subscribes a calendar to it): the next one counting down, the gaps between them, a day
+that phone (its unit, place, times and notes go to the server only if the
+person subscribes a calendar to it): the next one counting down, the gaps between them, a day
 filled in from a screenshot the phone reads itself, and an alert before each
-case. Not the official HMH schedule, and no patient details.
+case. Not the official HMH schedule, and no patient details (a case's note
+is the one field nothing checks: Jose's choice, 2026-12-16).
+- Done when (2026-12-16, notes): a note typed on a case shows on My Day under
+  that case, and after Subscribe in that event's Details in Calendar above the
+  "Not the official HMH schedule" line, with its line breaks; it is in no alert,
+  Lock Screen notification or Calendar alarm.
 - Done when (the sign, 2026-12-16): during a case the card on Home shows a
   green dot, "In session", the time left as its big number, a bar half way
   along at the half-way point, Done and +15 beside the number without
@@ -143,8 +148,8 @@ case. Not the official HMH schedule, and no patient details.
 - Done when (2026-12-16, calendar that updates itself): on iPhone, one tap of
   "Subscribe" puts a "My Day" calendar in Calendar, and a case added,
   changed or deleted in the Hub shows there without opening the Hub again
-  (when is iPhone's choice), with nothing on the server but unit, place and
-  times under a private link the person can renew or stop. (It replaced
+  (when is iPhone's choice), with nothing on the server but unit, place,
+  times and notes (notes since 2026-12-16) under a private link the person can renew or stop. (It replaced
   the one-day calendar file other devices downloaded; the Shortcut stays on
   iPhone as the choice that keeps nothing on the server.)
 - Done when (2026-12-16, Calendar alert): on the bell's Alerts screen or "Your calendar", a person picks
