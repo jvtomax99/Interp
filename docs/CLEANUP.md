@@ -1,6 +1,8 @@
 # Cleanup list
 
-Last audit: 2026-11-11, after phase "the notes trim" (#264, #265). The first audit on record.
+Last audit: 2026-12-16, after phase "My Day: your day on the Lock Screen, kept up to date" (#322). The one before: 2026-11-11, after "the notes trim" (#264, #265), the first on record.
+
+**The 2026-12-16 audit** ran the same way (the script scan of every name, 8,310 definitions; `depcheck` in `tests/` and `promo/`; a helper for files nothing loads, repeated helpers in the newer files and functions over 150 lines) and found the code mostly clean: 4 names used only where they are made, 3 of them kept for the checks on purpose (`drAnimDebug`, `drPerfSeed`, `MORE_ELSEWHERE`); no new file nothing loads; no function over 150 lines in `features/` or `api/` (longest: `makeHandler` in `api/sign-in.js`, 148). New: items 21 to 23, and additions to 6 and 15. Item 16 was dropped: `promo/src` has been the Remotion video since 2026-12-14 (`BetweenAssignments`).
 
 The audit itself changed nothing; what was cleaned afterwards is under
 "Done" at the end. Line numbers are as measured at the audit: `index.html`'s
@@ -60,7 +62,9 @@ as they were, so a gap is a finished item.
    already has the two helpers (`acctRead`, `acctWrite`) but keeps them to
    itself. Improves: about 80 lines; one place that handles a full or
    blocked storage. Risk: **medium** because of the number of places, each
-   low alone. A helper's report; three places read by hand.
+   low alone. A helper's report; three places read by hand. Since then My Day
+   added its own pair, `mydRead` / `mydWrite` (`features/my-day.js:23`); its
+   read also fills in defaults, so a shared helper would take a fallback.
 
 7. **Three toasts repeat one timer** (`showToast` `index.html:5343`,
    `showUndoToast` 2606, `showOutboxActionToast` 7878), and **four "time
@@ -133,15 +137,9 @@ as they were, so a gap is a finished item.
     item 18's third point was dropped). Also `tests/support/fonts/urls.txt`. Sixteen more tools
     are named only in notes (`tests/README.md`, `docs/PLAN-done.md`):
     one-time measuring scripts, kept as the record of how a number was
-    taken, so they stay. Risk: **low**.
-
-16. **`promo/`'s Remotion starter looks abandoned**: `promo/src/` is a
-    3-second title card, and `promo/package.json` carries Remotion, React
-    and TypeScript for it, while the real videos are made in
-    `promo/hub-blend/` and `promo/whats-new/` with other tools. Never
-    served. Improves: a clearer folder; no licence question (Remotion's
-    licence is for small teams). Risk: **low**; Jose's call, it may be
-    wanted for a later video.
+    taken, so they stay. Also nothing names `promo/hub-blend/tools/typeface.cjs`
+    but its own header: a one-time font converter whose fonts are already in
+    `promo/hub-blend/fonts/` (2026-12-16 audit). Risk: **low**.
 
 17. **Pin source art at the repo root** (9.8 MB, never served):
     `pin-icons-source-hd-upload.png`, `medical-pins.png.PNG`,
@@ -152,9 +150,28 @@ as they were, so a gap is a finished item.
     holds five more sheets) and stop serving the `.webp`. Risk: **low**;
     Jose's call.
 
+## Found 2026-12-16
+
+21. **`ICON_REVIEW` is never drawn** (`index.html:7315`): one SVG constant,
+    named nowhere else, and no icon name is built from pieces
+    (`grep "ICON_' +"` finds none). Improves: one line. Risk: **low**.
+
+22. **One accent-folding line written twice, word for word**: `clsFold`
+    (`features/classes.js:319`, Classes' words) and `rvLoose`
+    (`index.html:5849`, Term Review's answers) both strip accents, lower the
+    case and keep only letters and digits. Two near copies keep other
+    characters on purpose (`titleKey` `index.html:14634`, `features/credits.js:61`)
+    and stay. Improves: an answer and a class word are compared the same way
+    for good. Risk: **low** (Term Review's judging runs through it; its
+    suite covers it).
+
+23. **Today's date as 2026-12-16 written twice**: `mydDateValue`
+    (`features/my-day.js:104`) and the `iso` in `homeDateForNow`
+    (`index.html:12546`). Improves: little. Risk: **low**.
+
 ## Rules
 
-20. **`firestore.rules:153` still allows `terminology-hub`**, the old
+20. **`firestore.rules:175` (153 at the first audit) still allows `terminology-hub`**, the old
     single-document glossary that nothing reads or writes. A rule, not
     data: the documents stay whatever is decided. Removing the line closes
     a door nobody uses; it needs Jose to publish the rules. Risk: **low**.
@@ -169,6 +186,7 @@ as they were, so a gap is a finished item.
 
 ## Done
 
+- 2026-12-16: item 16 dropped, not done: `promo/src` is in use again (the Remotion video).
 - 2026-11-11: items 1, 2, 3, 18 and 19 (Jose's pick, "Clean up the
   low-risk ones"). Out: nine unused pieces of script, two settings read and
   never used, 214 lines of styles nothing draws (the old doctor
