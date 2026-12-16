@@ -299,6 +299,10 @@ morning-only style (where "next case" would always be the first).
   picker ran past the sheet's right edge on his iPhone: My Day's date and time
   boxes now take the plain look at the field's width (`app.css`, measured in
   Chrome; iPhone not proven).
+- **Compact lines** (Jose's Lock Screen, 2026-12-16: 8 cases at "Reuten Clinic
+  Outpatient Pediatric Oncology" showed 2 before iPhone cut it off; "Compact
+  lines"). In Whole day, a case's place is written only when it differs from
+  the last place written; the rest is time and unit.
 - **When: Each morning or Only when I tap** (Jose, 2026-12-16: "I want the
   ability to just send it to the lock screen without a timer"; he picked a
   choice over dropping the time). `s.morningAuto` (true until changed). Only
