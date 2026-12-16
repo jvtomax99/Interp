@@ -187,6 +187,12 @@ copy.
 - Done when: a pasted link to the Hub shows a card with its name, a line
   about it and a picture; a wrong address shows the Hub's own "Page not
   found" with a way Home; and a browser tab names the screen it is on.
+- Done when: on the opening, tapping the logo or the line under the name
+  ("Tap the logo: what the Hub is about · 1 min") plays the 1-minute film
+  over it with sound while a tap anywhere else still enters; Enter the Hub
+  goes straight to Home and the X goes back; it downloads only on that tap;
+  and a phone not in the team is told why instead of a blank
+  (`docs/features/hub-tour.md`).
 
 **Screen morph.** A domain tile's pin and name travel into the banner of
 the page that opens; the Back button sends them home (2026-11-14, Jose's

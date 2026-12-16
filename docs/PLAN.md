@@ -241,6 +241,13 @@ with buttons.
 
 ## Waiting on Jose (nothing to build until he does)
 
+- **The 1-minute film on the opening (2026-12-16, `docs/features/hub-tour.md`):**
+  after its pull request is merged, paste `storage.rules` into the Firebase
+  console (Storage, Rules, Publish: the new `tour/` part), then upload the
+  phone copy as `tour/hub-tour.mp4` (Storage, folder `tour`). Until then the
+  player says "The tour isn't uploaded yet." Then three checks on his
+  iPhone: sound on the first tap, Full screen, and (curl) that the link
+  answers part-of-file requests.
 - **My Day's alerts (2026-12-15, `docs/features/my-day.md`):** two
   switches in the Google console (the note, "Setting it up"). Until then the
   list works and says alerts aren't set up yet. Then one test alert on his
