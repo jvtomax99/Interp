@@ -17,6 +17,18 @@
  *                              signature says that we wrote it, so nothing
  *                              else can make the Hub send a push.
  *
+ * The calendar that updates itself (2026-12-16, docs/features/my-day.md):
+ *   POST { kind:'feed', token, cases:[{ id, at, mins, unit, place }] }
+ *                              keeps this person's list for their calendar.
+ *   POST { kind:'feed-stop', token }   deletes it; the address stops working.
+ *   GET ?feed=token            the list as a calendar (iCalendar), for
+ *                              iPhone's Calendar and others to subscribe to.
+ *                              Calendar apps can't sign in, so the long random
+ *                              token is the key: the server keeps only its
+ *                              SHA-256, in my-day-feeds/{hash}, which the
+ *                              database refuses to every phone (firestore.rules).
+ *                              Unit, place and times only; no provider.
+ *
  * The timer is Google Cloud Tasks (api/_timer.js), in the Hub's own Firebase
  * project: Vercel's free plan runs a timed job only once a day.
  *
@@ -28,6 +40,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { allowTeam, claimsOf, readToken, underDailyLimit } from './_hub-access.js';
 import { timerState, timerSet, timerCancel } from './_timer.js';
+import { serviceToken } from './_service-login.js';
 import { vapidKeys, sendSealed, isPushEndpoint } from './_webpush.js';
 
 const MAX_ITEMS = 40;
@@ -37,6 +50,98 @@ const PHONES = `https://firestore.googleapis.com/v1/projects/${process.env.FIREB
 const MAX_AHEAD = 29.5 * 24 * 3600 * 1000;   // Google holds a task for 30 days at most
 const LATE = 5 * 60 * 1000;              // after the start plus this, an alert is no use
 const SITE = () => String(process.env.HUB_URL || 'https://interp-six.vercel.app').replace(/\/+$/, '');
+
+// The calendar feed. 32 random bytes, base64url, made on the phone.
+const FEED_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const FEED_ID = /^[A-Za-z0-9_-]{1,40}$/;        // mydId makes 16 hex letters; older lists, others
+const FEED_MAX = 300;                           // cases in one list; a busy year is far under
+const FEED_BACK = 2 * 24 * 3600 * 1000;         // yesterday's cases stay in the calendar
+const FEED_AHEAD = 400 * 24 * 3600 * 1000;
+const FEED_KEEP = 45 * 24 * 3600 * 1000;        // a list not updated for this long is deleted
+const FEED_PER_DAY = 400;                       // uploads one person may make in a day
+const FEEDS = () => `https://firestore.googleapis.com/v1/projects/${process.env.FIREBASE_PROJECT_ID || 'language-specialist'}/databases/(default)/documents/my-day-feeds/`;
+const feedDoc = token => FEEDS() + createHash('sha256').update('interpreter-hub my-day feed v1 ' + token).digest('hex');
+const feedText = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+
+// Only what the calendar needs, checked: a phone can't store anything else here.
+function feedCases(list, now) {
+  if (!Array.isArray(list)) return null;
+  const out = [];
+  for (const c of list.slice(0, FEED_MAX)) {
+    if (!c || typeof c !== 'object' || !FEED_ID.test(c.id) || !Number.isFinite(c.at) || !Number.isInteger(c.mins)) continue;
+    if (c.at < now - FEED_BACK || c.at > now + FEED_AHEAD || c.mins < 5 || c.mins > 720) continue;
+    out.push({ id: c.id, at: Math.round(c.at), mins: c.mins, unit: feedText(c.unit, 80), place: feedText(c.place, 160) });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+// iCalendar (RFC 5545): UTC times, lines folded at 75 bytes, never inside a letter.
+export function feedCalendar(cases, updated) {
+  const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const esc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
+  const fold = line => {
+    const out = []; let cur = '', size = 0;
+    for (const ch of line) {
+      const n = Buffer.byteLength(ch);
+      if (size + n > (out.length ? 74 : 75)) { out.push(cur); cur = ''; size = 0; }
+      cur += ch; size += n;
+    }
+    out.push(cur);
+    return out.join('\r\n ');
+  };
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Interpreter Hub//My Day//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:My Day', 'X-WR-CALDESC:Your cases from the Interpreter Hub. Not the official HMH schedule.',
+    'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M'];
+  for (const c of cases) lines.push('BEGIN:VEVENT', `UID:myday-${c.id}@interp-six.vercel.app`, `DTSTAMP:${z(updated)}`,
+    `DTSTART:${z(c.at)}`, `DTEND:${z(c.at + c.mins * 60000)}`, `SUMMARY:${esc(c.unit || 'Case')}`,
+    ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), 'DESCRIPTION:Your own reminder from the Interpreter Hub. Not the official HMH schedule.', 'END:VEVENT');
+  lines.push('END:VCALENDAR');
+  return lines.map(fold).join('\r\n') + '\r\n';
+}
+
+async function feedServe(req, res) {
+  const token = String(req.query?.feed ?? new URL(req.url, 'http://x').searchParams.get('feed') ?? '');
+  const now = Date.now();
+  let cases = [], updated = now;
+  if (FEED_TOKEN.test(token)) {
+    const auth = await serviceToken().catch(() => null);
+    if (!auth) return res.status(503).send('not set up');
+    const r = await fetch(feedDoc(token), { headers: { Authorization: `Bearer ${auth}` } }).catch(() => null);
+    if (!r || (!r.ok && r.status !== 404)) return res.status(503).send('try again');     // the calendar app keeps what it had
+    if (r.ok) {
+      const d = await r.json(), f = d.fields || {};
+      updated = Number(f.updated?.integerValue) || 0;
+      // Only if nobody saved it since this read: a phone reopened after 45 days sends it again at once.
+      if (now - updated > FEED_KEEP) { await fetch(feedDoc(token) + '?currentDocument.updateTime=' + encodeURIComponent(d.updateTime || ''), { method: 'DELETE', headers: { Authorization: `Bearer ${auth}` } }).catch(() => {}); updated = now; }
+      else { try { cases = feedCases(JSON.parse(f.cases?.stringValue || '[]'), now) || []; } catch (e) { cases = []; } }
+    }
+  }
+  // An unknown or stopped address looks like an empty calendar: no hint whether it ever existed.
+  res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+  res.setHeader('Content-Disposition', 'inline; filename="my-day.ics"');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Robots-Tag', 'noindex');
+  return res.status(200).send(req.method === 'HEAD' ? '' : feedCalendar(cases, updated));
+}
+
+async function feedKeep(req, res, body) {
+  const token = String(body.token || '');
+  if (!FEED_TOKEN.test(token)) return res.status(400).json({ error: 'token' });
+  const caller = readToken(req), claims = caller && claimsOf(caller);
+  if (claims && !await underDailyLimit(`${claims.user_id || claims.sub}_mydayfeed`, { limit: FEED_PER_DAY })) return res.status(429).json({ error: 'daily_limit', message: 'Your calendar has been updated too many times today. It catches up tomorrow.' });
+  const auth = await serviceToken().catch(() => null);
+  if (!auth) return res.status(503).json({ error: 'not_set_up', message: 'The calendar isn’t set up on the server yet.' });
+  const headers = { Authorization: `Bearer ${auth}`, 'Content-Type': 'application/json' };
+  if (body.kind === 'feed-stop') {
+    const r = await fetch(feedDoc(token), { method: 'DELETE', headers }).catch(() => null);
+    return r && (r.ok || r.status === 404) ? res.status(200).json({ stopped: true }) : res.status(502).json({ error: 'feed' });
+  }
+  const now = Date.now(), cases = feedCases(body.cases, now);
+  if (!cases) return res.status(400).json({ error: 'cases' });
+  const r = await fetch(feedDoc(token), { method: 'PATCH', headers,
+    body: JSON.stringify({ fields: { cases: { stringValue: JSON.stringify(cases) }, updated: { integerValue: String(now) } } }) }).catch(() => null);
+  return r && r.ok ? res.status(200).json({ kept: cases.length }) : res.status(502).json({ error: 'feed' });
+}
 
 // The signature's key is made from the push key, so there is no second secret to set up.
 function sign(keys, ...parts) {
@@ -77,6 +182,7 @@ export default async function handler(req, res) {
   let keys = null;
   try { keys = vapidKeys(); } catch (e) { console.error('my-day:', e.message); }
 
+  if ((req.method === 'GET' || req.method === 'HEAD') && (req.query?.feed != null || /[?&]feed=/.test(req.url || ''))) return feedServe(req, res);
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'no-store');
     if (!keys) return res.status(200).json({ ready: false, step: 'push' });
@@ -86,8 +192,10 @@ export default async function handler(req, res) {
     return res.status(200).json(t.ready ? { ready: true } : { ready: false, step: t.step });
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
-  if (!keys) return res.status(503).json({ error: 'not_set_up' });
   const body = bodyOf(req);
+  // The calendar needs no push keys and no timer.
+  if (body.kind === 'feed' || body.kind === 'feed-stop') return (await allowTeam(req, res, { free: true })) ? feedKeep(req, res, body) : undefined;
+  if (!keys) return res.status(503).json({ error: 'not_set_up' });
 
   if (body.kind === 'due') {
     const { endpoint, sealed, at, until } = body;

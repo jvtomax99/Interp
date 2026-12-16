@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 const ROOT = process.argv[2] || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const W = await import(ROOT + '/api/_webpush.js');
-const { default: handler } = await import(ROOT + '/api/my-day.js');
+const { default: handler, feedCalendar } = await import(ROOT + '/api/my-day.js');
 const { forgetTimer } = await import(ROOT + '/api/_timer.js');
 const { forgetServiceToken } = await import(ROOT + '/api/_service-login.js');
 let fails = 0; const ok = (c, m, d) => { console.log((c ? '  PASS ' : '  FAIL ') + m + (!c && d !== undefined ? ' ' + JSON.stringify(d).slice(0, 500) : '')); if (!c) fails++; };
@@ -39,6 +39,7 @@ vm.runInNewContext(src + ';this.seal = mydSeal; this.alertAt = mydAlertAt;', box
 
 const member = ['e30', Buffer.from(JSON.stringify({ user_id: 'ana', exp: 9e9 })).toString('base64url'), 'sig'].join('.');
 let owner = 'ana', used = 0; const L1 = '1'.repeat(32), L2 = '2'.repeat(32);
+const F = { docs: new Map(), times: new Map(), n: 0, deleted: [], down: false };
 const queue = new Map(); const pushes = []; let pushStatus = 201, locked = false;
 // The Google project: is the API on, may we use it, is the queue there, does it answer.
 const G = { api: true, role: true, queue: false, down: 0, made: 0, asked: 0, scopes: new Set() }; const recent = new Set();
@@ -75,10 +76,19 @@ globalThis.fetch = async (url, o = {}) => {
     const id = crypto.createHash('sha256').update(sub.endpoint).digest('hex').slice(0, 40);
     return url.endsWith('/' + id) && /^Bearer e30\./.test(o.headers.Authorization) ? J(200, { fields: { uid: { stringValue: owner }, endpoint: { stringValue: sub.endpoint } } }) : J(404, {});
   }
+  if (url.includes('/my-day-feeds/')) {
+    if (o.headers.Authorization !== 'Bearer token for https://www.googleapis.com/auth/datastore') return J(403, {});
+    if (F.down) return J(503, {});
+    const [id, q = ''] = url.split('/my-day-feeds/')[1].split('?');
+    if (o.method === 'DELETE' && q && decodeURIComponent(q.split('=')[1] || '') !== String(F.times.get(id))) return J(400, { error: { status: 'FAILED_PRECONDITION' } });
+    if (o.method === 'PATCH') { F.docs.set(id, JSON.parse(o.body).fields); F.times.set(id, 't' + (++F.n)); return J(200, {}); }
+    if (o.method === 'DELETE') { F.deleted.push(id); return F.docs.delete(id) ? J(200, {}) : J(404, {}); }
+    return F.docs.has(id) ? J(200, { fields: F.docs.get(id), updateTime: F.times.get(id) }) : J(404, { error: {} });
+  }
   if (url.includes('/hub-members/')) return o.headers.Authorization === 'Bearer ' + member ? J(200, { fields: {} }) : J(403, {});
   throw new Error('unexpected ' + url);
 };
-const call = async (method, body, headers = {}) => { const out = {}; const res = { status(c) { out.code = c; return this; }, json(o) { out.body = o; return this; }, setHeader() {} }; await handler({ method, body, headers }, res); return out; };
+const call = async (method, body, headers = {}, more = {}) => { const out = { headers: {} }; const res = { status(c) { out.code = c; return this; }, json(o) { out.body = o; return this; }, send(t) { out.text = t; return this; }, setHeader(k, v) { out.headers[k.toLowerCase()] = v; } }; await handler({ method, body, headers, ...more }, res); return out; };
 const real = Date.now; const at = t => { Date.now = () => t; };
 const T0 = Date.UTC(2026, 11, 15, 17, 0), MIN = 60000; at(T0);
 const message = { title: '1:00 PM Phys Rehab', body: 'Sanzari Suite 202, 1h. Starts in 10 min', section: 'myday', tag: 'case-1' };
@@ -155,5 +165,50 @@ ok(gone.code === 503 && gone.body.ready === undefined, 'Google not answering is 
 G.api = false; forgetTimer(); await call('GET'); G.api = true; at(T0 + 11 * MIN); ok((await call('GET')).body.ready === true, 'once it is turned on, it is noticed within a minute');
 ok([...G.scopes].includes('https://www.googleapis.com/auth/cloud-tasks') && ![...G.scopes].some(x => /cloud-platform/.test(x)), 'the sign-in is for the timer alone, not the whole Google project', [...G.scopes]);
 ok((await call('POST', { kind: 'nope' })).code === 400 && (await call('PUT')).code === 405, 'anything else is refused');
+console.log('== The calendar that updates itself');
+const B = T0 + 20 * MIN; at(B); locked = true;
+const TOK = crypto.randomBytes(32).toString('base64url'), M = { authorization: 'Bearer ' + member };
+const feedGet = (t, method = 'GET') => call(method, undefined, {}, { url: '/api/my-day?feed=' + t, query: { feed: t } });
+const cases = [
+  { id: 'a1b2c3d4e5f60718', at: T0 + 60 * MIN, mins: 60, unit: 'Phys Rehab', place: 'Sanzari Suite 202', provider: 'Dr. Onorati', name: 'x' },
+  { id: '0011223344556677', at: T0 + 26 * 60 * MIN, mins: 90, unit: 'Pediatría', place: 'Clínica de Hematología y Oncología Pediátrica, Edificio Sanzari, Piso 2, Suite 202' },
+  { id: 'not an id!', at: T0, mins: 30, unit: 'bad' }, { id: 'ffffffffffffffff', at: T0 + 500 * 24 * 60 * MIN, mins: 30, unit: 'too far' },
+  { id: 'eeeeeeeeeeeeeeee', at: T0 + 2 * MIN, mins: 30, unit: 'Line\r\nBREAK:x', place: 'a;b,c\\d' }];
+ok((await call('POST', { kind: 'feed', token: TOK, cases })).code === 401 && F.docs.size === 0, 'a stranger can’t keep a list');
+const kept = await call('POST', { kind: 'feed', token: TOK, cases }, M);
+const doc = [...F.docs.entries()][0], stored = doc && JSON.parse(doc[1].cases.stringValue);
+ok(kept.code === 200 && kept.body.kept === 3 && F.docs.size === 1, 'a teammate keeps their list; bad ids and cases over 400 days ahead are dropped', kept);
+ok(doc && /^[0-9a-f]{64}$/.test(doc[0]) && !doc[0].includes(TOK) && !JSON.stringify(doc).includes(TOK), 'the server keeps only a hash of the private link, never the link', doc && doc[0]);
+ok(stored && stored.every(c => Object.keys(c).join() === 'id,at,mins,unit,place') && !JSON.stringify(stored).includes('Onorati'), 'only id, time, length, unit and place are kept: nothing else a phone sends', stored);
+ok((await call('POST', { kind: 'feed', token: 'short', cases }, M)).code === 400 && (await call('POST', { kind: 'feed', token: TOK, cases: 'x' }, M)).code === 400, 'a malformed link or list is refused');
+const cal = await feedGet(TOK), text = cal.text || '', te = new TextEncoder();
+ok(cal.code === 200 && /^text\/calendar/.test(cal.headers['content-type']) && /no-store/.test(cal.headers['cache-control']) && /^BEGIN:VCALENDAR\r\n/.test(text) && /END:VCALENDAR\r\n$/.test(text), 'the link, with no sign-in, answers a calendar that isn’t cached', cal.headers);
+ok((text.match(/BEGIN:VEVENT/g) || []).length === 3 && /X-WR-CALNAME:My Day/.test(text) && /REFRESH-INTERVAL;VALUE=DURATION:PT15M/.test(text), 'three events, a calendar named My Day, asking for a check every 15 minutes');
+ok(/UID:myday-a1b2c3d4e5f60718@interp-six\.vercel\.app\r\nDTSTAMP:20261215T172000Z\r\nDTSTART:20261215T180000Z\r\nDTEND:20261215T190000Z\r\nSUMMARY:Phys Rehab\r\nLOCATION:Sanzari Suite 202/.test(text), 'each case: the same id each time (so an edit replaces it), UTC times, unit and place', text.slice(0, 900));
+ok(!/Onorati|VALARM/.test(text) && /Not the official HMH schedule/.test(text.replace(/\r\n /g, '')), 'no provider, no alarm of its own, says it is not the official schedule');
+ok(text.split('\r\n').every(l => te.encode(l).length <= 75) && text.replace(/\r\n /g, '').includes('LOCATION:Clínica de Hematología y Oncología Pediátrica\\, Edificio Sanzari\\, Piso 2\\, Suite 202'), 'accented letters: every line 75 bytes or less, and it unfolds to the place as written');
+ok(/SUMMARY:Line BREAK:x\r\n/.test(text) && text.includes('LOCATION:a\\;b\\,c\\\\d') && /SUMMARY:ICU\\; 4th\r\n/.test(feedCalendar([{ id: 'x', at: T0, mins: 30, unit: 'ICU; 4th', place: '' }], T0)) && !/\r\nBREAK:x/.test(text), 'a line break typed in a field can’t start a line of its own; ; , and \\ are escaped');
+const empty = await feedGet(crypto.randomBytes(32).toString('base64url')), junk = await feedGet('../../etc');
+ok(empty.code === 200 && !/VEVENT/.test(empty.text) && junk.code === 200 && !/VEVENT/.test(junk.text), 'an unknown or made-up link gives an empty calendar: no hint whether it ever existed');
+ok((await feedGet(TOK, 'HEAD')).text === '', 'a HEAD gets the headers only');
+const n0 = F.docs.size; await call('POST', { kind: 'feed', token: TOK, cases: cases.slice(1, 2) }, M);
+ok(F.docs.size === n0 && ((await feedGet(TOK)).text.match(/BEGIN:VEVENT/g) || []).length === 1, 'a new list replaces the old one');
+F.down = true; const dn = await feedGet(TOK); F.down = false;
+ok(dn.code === 503, 'the database not answering is an error, not an empty calendar (Calendar keeps what it had)', dn.code);
+used = 400; ok((await call('POST', { kind: 'feed', token: TOK, cases }, M)).code === 429, 'one person can’t send more than 400 lists in a day'); used = 0;
+ok((await call('POST', { kind: 'feed-stop', token: TOK }, M)).code === 200 && F.docs.size === 0 && !/VEVENT/.test((await feedGet(TOK)).text), 'Stop deletes the list, and the link gives nothing after');
+ok((await call('POST', { kind: 'feed-stop', token: TOK }, M)).code === 200, 'stopping twice is fine');
+await call('POST', { kind: 'feed', token: TOK, cases }, M); at(B + 46 * 24 * 60 * MIN);
+const old = await feedGet(TOK);
+ok(!/VEVENT/.test(old.text) && F.docs.size === 0, 'a list untouched for 45 days is deleted the next time it is read');
+at(B); await call('POST', { kind: 'feed', token: TOK, cases }, M); at(B + 46 * 24 * 60 * MIN);
+{ const real = globalThis.fetch; globalThis.fetch = async (u, o = {}) => { if (String(u).includes('/my-day-feeds/') && o.method === 'DELETE') { at(B + 46 * 24 * 60 * MIN); await handler({ method: 'POST', headers: M, body: { kind: 'feed', token: TOK, cases } }, { status() { return this; }, json() { return this; }, setHeader() {} }); } return real(u, o); };
+  await feedGet(TOK); globalThis.fetch = real; }
+ok(F.docs.size === 1, 'but a list saved again between that read and the delete is kept');
+at(B); delete process.env.VAPID_PRIVATE_KEY; const nk = await call('POST', { kind: 'feed', token: TOK, cases }, M); process.env.VAPID_PRIVATE_KEY = KEYS.privateKey;
+ok(nk.code === 200, 'the calendar works without the notification keys or the timer', nk);
+delete process.env.FIREBASE_SERVICE_ACCOUNT; forgetServiceToken(); const nl = await call('POST', { kind: 'feed', token: TOK, cases }, M), ng = await feedGet(TOK); process.env.FIREBASE_SERVICE_ACCOUNT = SA;
+ok(nl.code === 503 && nl.body.error === 'not_set_up' && ng.code === 503, 'with no server key: says so, and never an empty calendar', [nl, ng.code]);
+locked = false;
 Date.now = real;
 console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);

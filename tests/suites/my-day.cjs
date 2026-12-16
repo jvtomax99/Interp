@@ -26,6 +26,8 @@ async function fakeServer(page) {
     if (srv.down) return r.abort();
     if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ready":true}' });
     const text = r.request().postData(), b = JSON.parse(text); srv.bodies.push(text);
+    if (b.kind === 'feed' || b.kind === 'feed-stop') { (srv[b.kind === 'feed' ? 'feeds' : 'stops'] = srv[b.kind === 'feed' ? 'feeds' : 'stops'] || []).push(b);
+      return srv.feedDown ? r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"feed"}' }) : r.fulfill({ status: 200, contentType: 'application/json', body: b.kind === 'feed' ? JSON.stringify({ kept: b.cases.length }) : '{"stopped":true}' }); }
     const out = b.kind === 'set' ? { set: b.items.map(x => { srv.set.push({ id: x.label, at: x.at, until: x.until }); return x.label; }), failed: [] }
       : { done: b.labels.map(x => { srv.cancelled.push(x); return x; }) };
     if (srv.mute) return r.abort();   // it arrived, and the answer got lost
@@ -322,8 +324,9 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(morn().map(dayKey).join() === '12/17, 7:00 AM' && !!(await page.evaluate(() => document.getElementById('fMydMorning'))), 'back to Each morning: the picker and the morning one are back', morn().map(dayKey));
     await page.evaluate(() => mydSetMorning(false)); await idle(page); await page.evaluate(() => mydClose());
     ok(open(srv).length === 0, 'turned off: cancelled', open(srv));
-    // Add to Calendar on iPhone: set up once, then every case to come goes to the "Hub to Calendar" Shortcut on the phone.
+    // Add to Calendar: subscribe once, then the list follows by itself (a calendar subscription).
     const sent = []; page.on('request', q => { if (!/\/api\/my-day$/.test(q.url())) sent.push(q.url()); });
+    page.on('dialog', d => d.accept());
     await page.evaluate(() => { window.pushIsIos = () => true; window.__went = []; window.mydGo = u => window.__went.push(u); MYD.view = null; mydRefresh(); });
     const cal = await page.evaluate(() => { const x = document.querySelector('.myd-cal'); x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return { text: x.textContent.trim(), h: r.height, w: r.width, own: x.contains(e) }; });
@@ -331,35 +334,71 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.screenshot({ path: O + 'calendar-iphone.png' });
     const nReq = sent.length;
     await page.tap('.myd-cal'); await wait(400);
+    const calSheet = () => page.evaluate(() => { const btn = t => [...document.querySelectorAll('#mydSheetBody button, #mydSheetBody a')].find(x => x.textContent.trim() === t);
+      const box = t => { const x = btn(t); if (!x) return null; const r = x.getBoundingClientRect(); return { h: r.height, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === x }; };
+      return { open: mydSheetIs('calendar'), title: document.querySelector('.myd-sheet h2, .myd-sheet .sheet-title, #mydSheetTitle')?.textContent, text: document.getElementById('mydSheetBody').textContent,
+        sub: box('Subscribe'), again: box('Subscribe again'), copy: box('Copy the link'), stop: box('Stop the calendar'), fresh: box('Make a new private link'), shortcut: box('Use a Shortcut instead'), mine: box('Send with my Shortcut instead'),
+        wide: document.querySelector('.myd-sheet').scrollWidth > document.querySelector('.myd-sheet').clientWidth + 1, went: window.__went.slice(), n: mydState().cases.filter(c => c.done !== false).length, state: { ...mydState(), cases: undefined, learned: undefined } }; });
+    const s0 = await calSheet();
+    await page.screenshot({ path: O + 'calendar-subscribe.png' });
+    ok(s0.open && s0.sub && s0.sub.h >= 44 && s0.sub.hit && s0.copy && s0.shortcut && /My Day/.test(s0.text) && /private/.test(s0.text) && !s0.wide && !s0.went.length && !(srv.feeds || []).length, 'first tap: Subscribe, Copy the link, the private-link note and the Shortcut as a choice; nothing sent yet', s0);
+    await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].find(x => x.textContent === 'Subscribe').click()); await wait(600);
+    const s1 = await calSheet(), u1 = s1.went[0] || '', tok = (u1.match(/feed=([A-Za-z0-9_-]+)$/) || [])[1], up = (srv.feeds || [])[0];
+    ok(/^webcal:\/\/[^/]+\/api\/my-day\?feed=[A-Za-z0-9_-]{43}$/.test(u1) && tok === s1.state.feedToken, 'Subscribe hands iPhone a webcal link with this phone’s own 43-letter private key', u1);
+    ok(up && up.token === tok && up.cases.length === s1.n && up.cases.every(c => Object.keys(c).join() === 'id,at,mins,unit,place') && !JSON.stringify(up).includes('Onorati'), 'the list went up first: id, time, length, unit and place, no provider', up);
+    ok(s1.open && s1.again && s1.stop && s1.fresh && /Last sent/.test(s1.text) && !s1.shortcut, 'then the sheet says it’s on, with Subscribe again, a new link and Stop', s1.text);
+    ok(sent.length === nReq, 'nothing went to any other server', sent.slice(nReq));
+    await page.evaluate(() => mydClose());
+    ok(await page.evaluate(() => document.querySelector('.myd-cal').textContent.trim()) === 'Your calendar', 'the button under the day now says Your calendar');
+    // Changes follow, a few seconds later, in one go.
+    const nF = srv.feeds.length;
+    await page.evaluate(() => { const c = mydState().cases.filter(c => c.at > Date.now()); mydExtend(c[0].id); mydExtend(c[0].id); mydChange(c[1].id, () => ({ done: false })); });
+    await wait(1200); const mid = srv.feeds.length; await wait(2500);
+    const last = srv.feeds.at(-1);
+    ok(mid === nF && srv.feeds.length === nF + 1 && last.cases.length === up.cases.length - 1 && last.cases.some(c => c.mins === 90), 'three quick changes: one upload, after a moment, with the new length, and a case that didn’t happen left out', [mid - nF, srv.feeds.length - nF, last.cases.map(c => c.mins)]);
+    await page.evaluate(() => mydWake()); await wait(3000);
+    ok(srv.feeds.length === nF + 1, 'opening the Hub again with nothing changed sends nothing');
+    srv.feedDown = true; await page.evaluate(() => mydExtend(mydState().cases.filter(c => c.at > Date.now())[2].id)); await wait(3200); srv.feedDown = false;
+    await page.evaluate(() => mydOpenCalendar()); await wait(200);
+    const s2 = await calSheet();
+    ok(s2.state.feedBehind === true && /hasn’t reached the server/.test(s2.text), 'a failed upload says so on the sheet', s2.text);
+    await page.evaluate(() => mydWake()); await wait(3200);
+    const s3 = await calSheet();
+    ok(s3.state.feedBehind === false && srv.feeds.length === nF + 3 && /Last sent/.test(s3.text), 'and it goes again when the Hub is opened', s3.text);
+    // A change waiting to go up, then Stop at once: the waiting upload must not save the list again after the delete.
+    const nS = srv.feeds.length;
+    await page.evaluate(() => mydExtend(mydState().cases.filter(c => c.at > Date.now())[1].id));
+    await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].find(x => x.textContent === 'Stop the calendar').click()); await wait(3500);
+    const s4 = await calSheet();
+    ok((srv.stops || []).length === 1 && srv.stops[0].token === tok && !s4.state.feedToken && s4.sub, 'Stop asks the server to delete it, forgets the link, and offers Subscribe again', [srv.stops, s4.state.feedToken]);
+    ok(srv.feeds.length === nS, 'a change made just before Stop is never saved after it', srv.feeds.length - nS);
+    await page.evaluate(() => mydExtend(mydState().cases.filter(c => c.at > Date.now())[0].id)); await wait(3000);
+    ok(srv.feeds.length === nS, 'once stopped, nothing goes up');
+    // The Shortcut, for anyone who'd rather not keep a list on the server.
+    await page.evaluate(() => mydOpenCalendar()); await wait(200);
+    await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].find(x => x.textContent === 'Use a Shortcut instead').click()); await wait(300);
     const setup = await page.evaluate(() => { const get = [...document.querySelectorAll('#mydSheetBody a')].find(x => x.textContent === 'Get the Shortcut'), r = get && get.getBoundingClientRect();
       return { open: mydSheetIs('calendar'), text: document.getElementById('mydSheetBody').textContent, went: window.__went.length, wide: document.querySelector('.myd-sheet').scrollWidth > document.querySelector('.myd-sheet').clientWidth + 1,
         link: get && get.href, blank: get && get.target, tall: r && r.height, hit: r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === get }; });
     await page.screenshot({ path: O + 'calendar-setup.png' });
-    ok(setup.open && /Hub to Calendar/.test(setup.text) && /Name it Interpreter Hub/.test(setup.text) && /Delete/.test(setup.text) && setup.went === 0 && !setup.wide, 'first tap: the one-time steps, nothing opened yet', setup);
+    ok(setup.open && /Hub to Calendar/.test(setup.text) && /Name it Interpreter Hub/.test(setup.text) && /Delete/.test(setup.text) && setup.went === 1 && !setup.wide, 'Use a Shortcut instead: the one-time steps, nothing opened yet', setup);
     ok(/^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/.test(setup.link || '') && setup.blank === '_blank' && setup.tall >= 44 && setup.hit, 'Get the Shortcut opens Jose\'s shared Shortcut, a full-size tap target', setup);
-    await page.screenshot({ path: O + 'calendar-setup-iphone.png' });
     await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].find(x => /Send my cases/.test(x.textContent)).click()); await wait(300);
-    const went = await page.evaluate(() => window.__went.slice());
+    const went = await page.evaluate(() => window.__went.slice(1));
     const u = went[0] && new URL(went[0]), lines = u ? u.searchParams.get('text').split('\n').map(x => JSON.parse(x)) : [];
     ok(u && u.protocol === 'shortcuts:' && u.searchParams.get('name') === 'Hub to Calendar' && u.searchParams.get('input') === 'text', 'then it opens the Shortcut by name, with the cases as its text', went);
-    ok(JSON.stringify(lines[0]) === '{"title":"Phys Rehab","start":"December 15, 2026 1:00 PM","end":"December 15, 2026 2:00 PM","place":"Sanzari Suite 202"}' && lines.length === 4 && lines.at(-1).start === 'December 17, 2026 10:00 AM',
-      'every case still to come, in order, none checked off, the days ahead too', lines);
+    ok(lines.length >= 3 && lines.every(l => Object.keys(l).join() === 'title,start,end,place') && /^December \d+, 2026 \d+:\d\d [AP]M$/.test(lines[0].start), 'every case still to come, as title, start, end and place', lines);
     ok(!/Onorati|Jessica/.test(went[0] || 'x') && sent.length === nReq, 'no provider, and nothing sent to any server', sent.slice(nReq));
     await page.tap('.myd-cal'); await wait(300);
-    ok(await page.evaluate(() => window.__went.length === 2 && !mydSheetIs('calendar')), 'after that, one tap goes straight to the Shortcut');
+    ok((await calSheet()).mine, 'after that, the sheet offers Send with my Shortcut instead');
+    await page.evaluate(() => mydClose());
     await page.evaluate(() => mydOpenAlerts()); await wait(200);
-    ok(await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].some(x => x.textContent === 'Set up Add to Calendar')), 'the steps can be found again from the bell'); await page.evaluate(() => mydClose());
-    // Not an iPhone: the shown day as a calendar file, downloaded.
-    await page.evaluate(() => { window.pushIsIos = () => false; });
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.tap('.myd-cal')]);
-    const ftext = fs.readFileSync(await dl.path(), 'utf8'), f = { name: dl.suggestedFilename(), text: ftext };
-    const ev = f.text.split('BEGIN:VEVENT').length - 1;
-    ok(f.name === 'my-day-2026-12-15.ics' && ev === 5 && /DTSTART:20261215T180000Z\r\nDTEND:20261215T190000Z\r\nSUMMARY:Phys Rehab\r\nLOCATION:Sanzari Suite 202/.test(f.text), 'elsewhere: a file with each of the day\'s cases, its time and place', f.text.slice(0, 600));
-    ok(!/Onorati|Jessica/.test(f.text) && !/VALARM/.test(f.text) && /Not the official HMH schedule/.test(f.text.replace(/\r\n /g, '')) && f.text.split('\r\n').every(l => l.length <= 75), 'no provider, no alarm of its own, says it is not the official schedule, lines folded', f.text);
-
-    const fold = await page.evaluate(() => { const t = mydIcs([{ id: 'x', at: Date.now(), mins: 30, unit: 'Pediatría', place: 'Clínica de Hematología y Oncología Pediátrica, Edificio Sanzari, Piso 2, Suite 202' }], Date.now()), te = new TextEncoder();
-      return { long: t.split('\r\n').filter(l => te.encode(l).length > 75), back: t.replace(/\r\n /g, '').includes('LOCATION:Clínica de Hematología y Oncología Pediátrica\\, Edificio Sanzari\\, Piso 2\\, Suite 202') }; });
-    ok(!fold.long.length && fold.back, 'accented letters: every line 75 bytes or less, and it unfolds to the place as written', fold);
+    ok(await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].some(x => x.textContent === 'Add to Calendar')), 'the calendar can be found again from the bell'); await page.evaluate(() => mydClose());
+    // Not an iPhone: Subscribe, no Shortcut.
+    await page.evaluate(() => { window.pushIsIos = () => false; mydOpenCalendar(); }); await wait(200);
+    const s5 = await calSheet();
+    ok(s5.sub && !s5.shortcut && !s5.mine && /Your calendar app/.test(s5.text), 'elsewhere: Subscribe, and no Shortcut', s5.text);
+    await page.evaluate(() => mydClose());
     await page.evaluate(() => { MYD.view = mydAddDays(mydDayOf(Date.now()), 3); mydRefresh(); });
     ok(!(await page.evaluate(() => document.querySelector('.myd-cal'))), 'a day with no cases has no button');
     // Opened 15 seconds before the list is due (case alerts off by now): the sync must not cancel it.

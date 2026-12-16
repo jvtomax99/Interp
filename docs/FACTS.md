@@ -963,3 +963,12 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   to "in the next 7 days" across every calendar. Remove Events asks before
   it deletes and lists the events. Shortcuts has no entry under Settings,
   Privacy, Calendars.
+- Calendar subscriptions (2026-12-16, read from Apple's and vendors' pages):
+  Apple publishes no refresh interval for a subscribed calendar on iPhone;
+  vendors say it follows Settings, Calendar, Accounts, Fetch New Data, and
+  When I Work says "several minutes to several hours". RFC 7986's
+  REFRESH-INTERVAL is a suggestion; X-PUBLISHED-TTL is Microsoft's; which
+  of them iPhone honours is unknown. Google Calendar is said to refresh in
+  8 to 24 hours. The feed lives inside `api/my-day.js` rather than a new
+  file: 10 `api/*.js` functions are in use, and Vercel's Hobby plan has had a
+  12-function cap (not re-checked on 2026-12-16).
