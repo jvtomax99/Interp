@@ -725,8 +725,7 @@ function opTourLoad(){
     v.src = u;
     const p = v.play();
     // Held back (the phone wants a tap of its own for sound): the Play button on the title picture.
-    // A file that can't load rejects this too, after its error event: the message stays then.
-    if(p && p.catch) p.catch(err => { if(OP_TOUR.tok === tok && OP_TOUR.v === v && v.paused && !v.error && OP_TOUR.el.dataset.st !== 'error' && err && err.name !== 'AbortError') opTourState(err.name === 'NotAllowedError' ? 'held' : 'paused'); });
+    if(p && p.catch) p.catch(err => { if(OP_TOUR.tok === tok && OP_TOUR.v === v && v.paused && err && err.name !== 'AbortError') opTourState(err.name === 'NotAllowedError' ? 'held' : 'paused'); });
   }, err => { if(OP_TOUR.tok === tok && OP_TOUR.v === v) opTourFail(err && err.code); });
 }
 
@@ -745,6 +744,9 @@ function opTourFail(code){
 // loading, playing, paused, held (the phone held it back), ended, error.
 function opTourState(st){
   const d = OP_TOUR.el; if(!d) return;
+  // A file that can't load also fires pause and rejects its play() after its error: the message
+  // stays until Try again (loading).
+  if(d.dataset.st === 'error' && st !== 'loading') return;
   d.dataset.st = st;
   const b = d.querySelector('.op-tv-play'), label = st === 'ended' ? 'Watch again' : 'Play';
   b.querySelector('span').textContent = label; b.setAttribute('aria-label', label === 'Play' ? 'Play the video' : 'Watch it again');
