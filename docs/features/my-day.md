@@ -114,11 +114,11 @@ He OK'd both on 2026-12-15, handled this way:
   also a name (Ray, Hall, West on its own), asks
   "Is this a patient's name?"; "It's a unit or building" teaches the phone
   that word. The app cannot know if that answer is true.
-- **The list lives on that phone** (`ih_myDay`). Never in Firestore from the
-  phone, never in `account-sync`, never sent with a question to Dr. Smiley.
-  The one exception the person turns on (2026-12-16): Subscribe keeps unit,
+- **The list lives on that phone** (`ih_myDay`), never sent with a question
+  to Dr. Smiley. Two exceptions the person chooses: Subscribe keeps unit,
   place, times and the note on the server for their calendar until Stop
-  (section 2b).
+  (section 2b), and signing in with an email puts the cases in that account,
+  provider and note included ("On every phone signed in as you", below).
 - **Another exception: a case's note, unchecked** (Jose, 2026-12-16; see
   "Notes on a case").
 - **Alerts are sealed on the phone.** The phone encrypts each notification to
@@ -482,6 +482,67 @@ on the Lock Screen, at the person's time, and nothing readable online.
 **Not in this version:** a calendar link that updates itself, Reminders,
 the Claude widget, a list for tomorrow sent the night before.
 
+## On every phone signed in as you (2026-12-16)
+
+Jose: "I want my day to sync up within profiles so that every phone with the
+same email can get the same schedule sync." It was under "Not in this
+version", and the rule was "never in `account-sync`"; he chose it now, and
+chose to sync the provider too after being told the risk, and later the
+free-text note ("Sync notes too", over keeping it on each phone): if the agency's
+table ever puts a patient's name under the Provider heading and the reader
+keeps it, or a patient detail is typed in a note, it sits in his account's
+record in Firestore
+(`account-sync/{account}`, readable only by that account), not only on one
+phone. (The calendar feed has carried the provider too since the same day,
+his pick, #332.)
+
+- **For:** anyone signed in with their email (Your account) on two devices,
+  or moving to a new phone. A phone not signed in works as before.
+- **What travels:** each case (time, length, unit, place, provider, note,
+  done or "didn't happen"), the cases deleted, and the words taught with "It's a unit
+  or building", so the second phone doesn't ask again. **What stays on each
+  phone:** alert settings (lead, buzzes, Lock Screen list and time), "Open
+  the Hub here", the calendar link, the Shortcut, the hidden Home card. Each
+  phone books its own alerts for the shared cases if its alerts are on.
+- **How** (`features/account-sync.js`, `SYNC_VIEW` and
+  `ACCT_SYNC_MERGE.ih_myDay`): the same account sync as practice and
+  settings, one more field; nothing to paste in the console (the rule allows
+  40 fields). `ih_myDay` is synced through a view, so only the part above
+  leaves the phone and an arriving copy keeps the phone's own fields. When it
+  syncs: opening the Hub, coming back to it, and every 2 minutes after a
+  change; Sync now on More's account card.
+- **Edits and deletes carry a time** (`mydStamp`, called by `mydSave`): a
+  new or changed case gets `ed` (an unchanged one keeps its own); a deleted
+  one goes into `gone` as [deleted at, its own time], kept 45 days after the
+  delete and until 14 days after the case's day, so a case months ahead can't
+  come back. The join: per case, the later edit wins; a case deleted at or
+  after its last edit stays deleted (one edited after the delete comes back).
+  "Delete all my cases" stamps `casesCleared` and `learnedCleared`, so every
+  case and taught word from before it goes on every phone, including one
+  another phone added that this one hadn't seen yet. The same word taught on
+  both phones keeps the later one. Same answer whichever phone joins, and
+  joining again changes nothing.
+- **Settings changed across a wait** (turning alerts on waits for the
+  permission; "Show it now" for the server): the change is made again after
+  the wait, since a sync landing meanwhile rewrites `ih_myDay`.
+- **After cases arrive** (`syncRefresh`): My Day and Home's card redraw, the
+  phone's alerts are booked again, and its calendar is sent if it has one.
+- **Wording:** "Your own reminders, on every phone signed in as you" at the
+  bottom of My Day, and Delete all asks about every phone.
+- **Known, accepted:** no live link between two phones open at once (as for
+  the rest of the account); a phone that hasn't opened since a case was
+  deleted elsewhere still buzzes for it, because its alert was booked from
+  its own copy; phone clocks set far apart could pick the wrong "later" edit.
+- **Others:** Things 3's sync tells an open device "instantly" and says
+  conflicts "resolve automatically" to "a shared consensus"
+  (culturedcode.com/things/cloud); Structured needs "the same email address"
+  on all devices and has a "Sync now" button
+  (help.structured.app/en/articles/1684610); Apple Reminders needs "the same
+  Apple Account on each device" (support.apple.com/guide/icloud/mmbf52194b5a).
+  None of the three says what happens to a deleted item or to reminders on
+  each device; ours says both. Instant updates like Things' would need a live
+  database link on every phone: Later, if the wait bothers anyone.
+
 ## Notes on a case (2026-12-16)
 
 Jose, from his iPhone's view of a My Day event: "a detail section for Interp to
@@ -511,7 +572,9 @@ the calendar."
   without a note keeps the Details it had.
 - **Never:** in the Hub's alerts, the Lock Screen notification, Calendar's alarm
   text (VALARM is unit and place), the Shortcut (Jose's Shortcut would need a
-  change to use it; Later), Dr. Smiley, `account-sync`.
+  change to use it; Later), Dr. Smiley. It does go to `account-sync` when
+  signed in with an email (Jose, 2026-12-16, asked after the risk: "Sync
+  notes too"; "On every phone signed in as you").
 - **What others do:** not compared this time (the look-up was stopped before
   it reported).
 
@@ -525,6 +588,6 @@ None knows units, buildings or a tight move between two of them.
 ## Not in this version
 
 The iPhone widget reading My Day (it would need a readable copy online; Jose
-decides after the alerts are proven; "Open the Hub here" stands in for now), cases on more than one phone, repeating
+decides after the alerts are proven; "Open the Hub here" stands in for now), cases shared with another person, an instant update between two phones open at once, repeating
 cases, walking times, a link to the hospital's scheduling system, and patient
 or room details, which will never be added.

@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day on every phone signed in with the same email (Jose: "every phone with the same email can get the
+  same schedule"). Through account sync, one more field, no rules change: a view of `ih_myDay` carries the cases
+  (provider and the free-text note included, his picks after the risk), deleted cases and taught words; alerts, calendar link and the rest stay
+  per phone. Edits carry `ed`, deletes `gone`; the join keeps the later edit and never brings a deleted case back.
+  `docs/features/my-day.md`, "On every phone signed in as you". PR #334.
 - 2026-12-16 My Day: the provider in the calendar. Jose: "On the calendar, it doesn't show the name of the
   providers." Left out on purpose until now; told why, he picked the calendar only. An event's title is
   "Unit · Provider" by Subscribe and by the Shortcut; the server drops one with a number in it; the Hub's own alerts
