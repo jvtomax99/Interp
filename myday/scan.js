@@ -10,17 +10,21 @@ async function prepare(file) {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const scale = Math.min(img.width < 1000 ? 2 : 1, 3600 / Math.max(img.width, img.height));
+    // A phone screenshot of an email table has letters about 10 pixels tall: doubled, the reader stops missing
+    // short words ("FL", "IMUS"). Kept under 10 million pixels and 4096 a side, what an iPhone canvas can hold.
+    const scale = Math.min(img.width < 1600 ? 2 : 1, 4096 / Math.max(img.width, img.height), Math.sqrt(1e7 / (img.width * img.height)));
     const c = document.createElement("canvas");
     c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
     const g = c.getContext("2d", { willReadFrequently: true });
     g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingQuality = "high";
     g.drawImage(img, 0, 0, c.width, c.height);
     const data = g.getImageData(0, 0, c.width, c.height), d = data.data;
     let sum = 0;
     for (let i = 0; i < d.length; i += 4) { const y = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; d[i] = y; sum += y; }
     const flip = sum / (d.length / 4) < 110;
-    for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = flip ? 255 - d[i] : d[i];
+    // Grey text is made darker, so thin small letters do not fade into the page.
+    for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, ((flip ? 255 - d[i] : d[i]) - 90) * 1.6));
     g.putImageData(data, 0, 0);
     return c;
   } finally { URL.revokeObjectURL(url); }
@@ -49,7 +53,8 @@ export async function wordsIn(file, onProgress = () => {}, signal) {
     const worker = await Promise.race([broken, reader]);
     await Promise.race([broken, worker.setParameters({ tessedit_pageseg_mode: "11", preserve_interword_spaces: "1" })]);
     const { data } = await Promise.race([broken, worker.recognize(picture, {}, { text: false, blocks: true })]);
-    return (data.blocks ?? []).flatMap((b) => b.paragraphs).flatMap((p) => p.lines).flatMap((l) => l.words).filter((w) => w.confidence > 25).map((w) => ({ text: w.text, ...w.bbox }));
+    // The words, and the picture's height, which tells the phone's own clock at the top from a case.
+    return Object.assign((data.blocks ?? []).flatMap((b) => b.paragraphs).flatMap((p) => p.lines).flatMap((l) => l.words).filter((w) => w.confidence > 25).map((w) => ({ text: w.text, ...w.bbox })), { height: picture.height });
   } finally {
     clearTimeout(timer);
     reader?.then((w) => w.terminate()).catch(() => {});

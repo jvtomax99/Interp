@@ -34,7 +34,9 @@ const SIDES = ["north", "south", "east", "west", "main"];
 const PLACE_WORDS = "floor fl flr level lvl suite ste unit wing tower pavilion pav building bldg plaza center ctr hospital clinic office entrance elevator desk reception waiting area hall station ground basement lower upper annex garden street ave avenue road parking".split(" ");
 const SMALL = "and of the for at in on to with near by a an no new follow up visit consult consultation exam session group class surg phys med peds card dev occ spanish interpreter interpreting".split(" ");
 
-export const wordsOf = (s) => String(s ?? "").toLowerCase().replace(/[’`]/g, "'").split(/[^a-z0-9'áéíóúüñ]+/i).filter(Boolean);
+// A reader can glue a floor together ("1STFL", "FL3"): it is split back into its two words.
+const GLUED = /^(\d{1,2}(?:st|nd|rd|th))(fl|flr|floor)$|^(fl|flr|floor|ste|suite)(\d{1,4}[a-z]?)$/;
+export const wordsOf = (s) => String(s ?? "").toLowerCase().replace(/[’`]/g, "'").split(/[^a-z0-9'áéíóúüñ]+/i).filter(Boolean).flatMap((w) => { const m = GLUED.exec(w); return m ? m.slice(1).filter(Boolean) : [w]; });
 const KNOWN = new Set([...UNIT_NAMES.flat().flatMap(wordsOf), ...SIDES, ...PLACE_WORDS, ...SMALL]);
 
 // Record numbers, birth dates, phone numbers: never allowed, with no way around it.
