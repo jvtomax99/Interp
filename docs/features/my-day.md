@@ -104,9 +104,11 @@ He OK'd both on 2026-12-15, handled this way:
   that word. The app cannot know if that answer is true.
 - **The list lives on that phone** (`ih_myDay`), never sent with a question
   to Dr. Smiley. Two exceptions the person chooses: Subscribe keeps unit,
-  place and times on the server for their calendar until Stop (section 2b),
-  and signing in with an email puts the cases in that account, provider
-  included ("On every phone signed in as you", below).
+  place, times and the note on the server for their calendar until Stop
+  (section 2b), and signing in with an email puts the cases in that account,
+  provider and note included ("On every phone signed in as you", below).
+- **Another exception: a case's note, unchecked** (Jose, 2026-12-16; see
+  "Notes on a case").
 - **Alerts are sealed on the phone.** The phone encrypts each notification to
   its own push key, so Vercel and Google carry the time but cannot read the
   unit or the place.
@@ -156,6 +158,31 @@ It stops when the alert is tapped or the Hub is open. Not proven until he tries
 it: that iPhone buzzes for each, and that the extra ones go away.
 
 The first alert to a locked iPhone arrived on 2026-12-15 (Jose: "It works").
+
+## The Alerts screen: one card for each source (2026-12-16)
+
+Jose, from his iPhone's screenshots: "It's a little chaotic and disorganized
+... Make a clear distinction between the app notification and the calendar
+notification." Three things were drawn the same way (a grey label over a row
+of pills), with five full-width buttons stacked under them. He picked, from
+two mockups, three cards over one tab per source.
+
+- **Hub alert** (blue bell), **Calendar alert** (red calendar), **Your day on
+  the Lock Screen** (navy phone): each card has its icon, name, one line on
+  who sends it, its own choices and, along its foot, its own action (Send a
+  test alert, Your calendar or Add to Calendar, Show it now).
+- The Hub card's switch replaces "Turn off alerts for my cases". "Delete all
+  my cases" is a quiet red line under the cards: it isn't an alert setting.
+- The Calendar card's pills read Off, 5, 10, 15, 30 under "Minutes before
+  each case", so all five fit on one line (the Your calendar sheet keeps
+  "5 min").
+- **Two at once.** With the Hub's alerts on, the calendar subscribed and both
+  set to the same minute, the Calendar card says the phone will get two
+  alerts at once (Jose's own phone had both at 10). It only warns; nothing is
+  changed for him.
+- Tabs were turned down: shorter, but the Calendar and Lock Screen settings
+  would hide behind them, and a teammate moving fast would never find the
+  double buzz.
 
 ## Open the Hub here (2026-12-15)
 
@@ -294,7 +321,7 @@ readable (unit, place, times), where My Day had kept it sealed.
   cases}` behind the team lock (and 400 a day); `GET ?feed=` with no
   sign-in, since Calendar apps can't sign in. Kept in
   `my-day-feeds/{sha256 of the token}` with the service login; the rules
-  refuse every phone. Only id, time, length, unit and place are stored, 300
+  refuse every phone. Only id, time, length, unit, place and the note are stored, 300
   cases, two days back to 400 ahead. The feed is iCalendar: UTC times,
   75-byte lines, the calendar named "My Day", REFRESH-INTERVAL and
   X-PUBLISHED-TTL of 15 minutes (a hint; whether iPhone honours it is not
@@ -429,16 +456,18 @@ the Claude widget, a list for tomorrow sent the night before.
 Jose: "I want my day to sync up within profiles so that every phone with the
 same email can get the same schedule sync." It was under "Not in this
 version", and the rule was "never in `account-sync`"; he chose it now, and
-chose to sync the provider too after being told the risk: if the agency's
+chose to sync the provider too after being told the risk, and later the
+free-text note ("Sync notes too", over keeping it on each phone): if the agency's
 table ever puts a patient's name under the Provider heading and the reader
-keeps it, that name sits in his account's record in Firestore
+keeps it, or a patient detail is typed in a note, it sits in his account's
+record in Firestore
 (`account-sync/{account}`, readable only by that account), not only on one
 phone. The calendar feed still leaves the provider out.
 
 - **For:** anyone signed in with their email (Your account) on two devices,
   or moving to a new phone. A phone not signed in works as before.
-- **What travels:** each case (time, length, unit, place, provider, done or
-  "didn't happen"), the cases deleted, and the words taught with "It's a unit
+- **What travels:** each case (time, length, unit, place, provider, note,
+  done or "didn't happen"), the cases deleted, and the words taught with "It's a unit
   or building", so the second phone doesn't ask again. **What stays on each
   phone:** alert settings (lead, buzzes, Lock Screen list and time), "Open
   the Hub here", the calendar link, the Shortcut, the hidden Home card. Each
@@ -481,6 +510,41 @@ phone. The calendar feed still leaves the provider out.
   None of the three says what happens to a deleted item or to reminders on
   each device; ours says both. Instant updates like Things' would need a live
   database link on every phone: Later, if the wait bothers anyone.
+
+## Notes on a case (2026-12-16)
+
+Jose, from his iPhone's view of a My Day event: "a detail section for Interp to
+be able to write whatever they want and for it to show on the detail section of
+the calendar."
+
+- **His decision, after the risk.** He was told it crosses "No patient
+  information, ever": a free-text box is the first place a patient's name, room
+  or record number gets typed, and with a subscribed calendar it is kept on the
+  server (`my-day-feeds`) and sits in Calendar. Offered: a note with the place
+  field's check (numbers refused, unknown capitalised words asked about), a
+  note kept on the phone only, or a pick list. He chose **"Free text, no
+  check"**. So nothing checks a note; one line under the box says "Shows in
+  your calendar too. Leave patient details out." (a reminder, not a check).
+- **Phone** (`features/my-day.js`): **Notes** under Provider in the case sheet,
+  a box of 500 letters at most, line breaks kept (two at most in a row), spaces
+  tidied (`mydNoteText`, `MYD_NOTE`). Saved as `note` in `ih_myDay`. On My Day
+  the next case's sign shows it on one line, cut with "...", and so does a
+  case's row in the list (`.myd-casenote`); not on Home's card. A case read
+  again from a screenshot at the same time keeps its note (`mydMerge`); a
+  screenshot case that a new screenshot moves or leaves out is replaced, note
+  and all, as its other details always were (found by the review, left as is). Not read from a
+  screenshot.
+- **Calendar** (`api/my-day.js`): `feedCases` keeps `note` (`feedNote`, the same
+  tidying, 500); `feedCalendar` puts it first in DESCRIPTION, line breaks as
+  `\n`, then a blank line and the "Not the official HMH schedule" line. A case
+  without a note keeps the Details it had.
+- **Never:** in the Hub's alerts, the Lock Screen notification, Calendar's alarm
+  text (VALARM is unit and place), the Shortcut (Jose's Shortcut would need a
+  change to use it; Later), Dr. Smiley. It does go to `account-sync` when
+  signed in with an email (Jose, 2026-12-16, asked after the risk: "Sync
+  notes too"; "On every phone signed in as you").
+- **What others do:** not compared this time (the look-up was stopped before
+  it reported).
 
 ## Others we looked at (2026-12-15)
 

@@ -7,9 +7,19 @@ top, under this note: the date, a few lines, the PR number.
 
 - 2026-12-16 My Day on every phone signed in with the same email (Jose: "every phone with the same email can get the
   same schedule"). Through account sync, one more field, no rules change: a view of `ih_myDay` carries the cases
-  (provider included, his pick after the risk), deleted cases and taught words; alerts, calendar link and the rest stay
+  (provider and the free-text note included, his picks after the risk), deleted cases and taught words; alerts, calendar link and the rest stay
   per phone. Edits carry `ed`, deletes `gone`; the join keeps the later edit and never brings a deleted case back.
   `docs/features/my-day.md`, "On every phone signed in as you". PR link added once opened.
+- 2026-12-16 My Day: the Alerts screen in three cards (Jose: "chaotic ... a clear distinction between the app
+  notification and the calendar notification"). Hub alert, Calendar alert and Your day on the Lock Screen each get
+  a card with its icon, who sends it, its choices and its own action; the Hub card's switch replaces "Turn off
+  alerts"; Delete all my cases is a quiet line under the cards; the Calendar card warns when both ring at the same
+  minute. Picked from two mockups (cards over tabs). PR #330.
+- 2026-12-16 My Day: notes on each case (#328, build b1216.1752; undo: revert #328). A free-text Notes box per
+  case (500 letters, line breaks kept), on the case's line in My Day and first in the subscribed calendar event's
+  Details; never in alerts, the Lock Screen or Calendar's alarm. Unchecked for patient details: Jose's pick after
+  being told the risk (`docs/features/my-day.md`, "Notes on a case"). Left: a screenshot case moved by a new
+  screenshot loses its note; the Shortcut doesn't carry notes.
 - 2026-12-16 My Day: a calendar that updates itself, and the Shortcut fixed. On Jose's iPhone the "Hub to Calendar"
   Shortcut doubled every case (its Find matched nothing by notes or "after now"); "in the next 365 days" in an
   Interpreter Hub calendar fixed it, and the sheet links his shared copy. Then, for "automatic and easy" for the

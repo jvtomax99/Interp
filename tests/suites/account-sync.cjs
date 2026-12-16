@@ -202,15 +202,15 @@ const sync = (page, why) => page.evaluate(w => accountSync(w), why || 'test');
     await page.context().close();
 
     // Two phones, through the account.
-    const P1 = await phone(b, { ih_myDay: { cases: [c('k1', 3)], learned: [], lead: 5, start: true } }), p1 = P1.page;
+    const P1 = await phone(b, { ih_myDay: { cases: [c('k1', 3, 0, { note: 'Bring the consent form' })], learned: [], lead: 5, start: true } }), p1 = P1.page;
     const P2 = await phone(b, { ih_myDay: { cases: [], learned: [], lead: 30, start: false } }), p2 = P2.page;
     let s = await sync(p1, 'open'); const d1 = await remote(p1);
     ok(s && s.ok && d1 && JSON.parse(d1.ih_myDay).cases[0].id === 'k1' && !/"lead"/.test(d1.ih_myDay), 'phone 1: its cases go up to the account, without its alert settings', d1 && d1.ih_myDay);
     await putRemote(p2, d1); s = await sync(p2, 'open');
     let m2 = await get(p2, 'ih_myDay');
     const shown = await p2.evaluate(() => { setCategory('myday'); return new Promise(r => setTimeout(() => r(document.getElementById('myd') && document.getElementById('myd').textContent), 400)); });
-    ok(m2.cases.length === 1 && m2.cases[0].id === 'k1' && m2.lead === 30 && m2.start === false && /Pediatrics/.test(shown || '') && /every phone signed in as you/.test(shown || ''),
-      'phone 2: the case arrives and shows on My Day at once; its own alert settings stay', { m2, shown: (shown || '').slice(0, 200) });
+    ok(m2.cases.length === 1 && m2.cases[0].id === 'k1' && m2.cases[0].note === 'Bring the consent form' && m2.lead === 30 && m2.start === false && /Pediatrics/.test(shown || '') && /every phone signed in as you/.test(shown || ''),
+      'phone 2: the case arrives, its note too (Jose: "Sync notes too"), and shows on My Day at once; its own alert settings stay', { m2, shown: (shown || '').slice(0, 200) });
     // Phone 2 deletes it and adds another; phone 1 gets both changes.
     await p2.evaluate(NOW => { const st = mydState(); st.cases = [{ id: 'k2', at: NOW + 5 * 3600e3, mins: 30, unit: 'Radiology', place: '', provider: '', done: null }]; mydSave(); }, NOW);
     m2 = await get(p2, 'ih_myDay');

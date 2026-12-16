@@ -971,6 +971,8 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   to "in the next 7 days" across every calendar. Remove Events asks before
   it deletes and lists the events. Shortcuts has no entry under Settings,
   Privacy, Calendars.
+- The full check set took over 25 minutes in a cloud session on 2026-12-16 (40 of 78 suites), not 8: give
+  it a background timeout of an hour or more, or run it in parts (`node run.cjs <suite> ...`).
 - Calendar subscriptions (2026-12-16, read from Apple's and vendors' pages):
   Apple publishes no refresh interval for a subscribed calendar on iPhone;
   vendors say it follows Settings, Calendar, Accounts, Fetch New Data, and
