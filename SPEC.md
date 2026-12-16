@@ -122,6 +122,10 @@ case. Not the official HMH schedule, and no patient details.
   agency's assignment email gives every case its right time (AM or PM under
   the time), its length from the Duration column, its unit, place and
   provider, and no case for the phone's own clock.
+- Done when (2026-12-16, Jose's second email): each case's place is the
+  email's Location columns as written ("Reuten Clinic Outpatient Pediatric
+  Oncology"), with no room or record number, its unit the most specific one,
+  and the day read when the date is over two lines.
 
 **Training and Events.** A daily check of CE feeds (`api/check-events.js`).
 - Done when: a new CE event shows in the app within a day of being posted.

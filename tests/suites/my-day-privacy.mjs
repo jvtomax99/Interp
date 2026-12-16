@@ -76,14 +76,16 @@ console.log('== An agency email: AM or PM under the time, a Duration column, the
   // As the agency's email draws it on a phone: each cell over several lines, a lone dash, a floor read as one word.
   // The Provider column stands right beside the Patient column, the hardest case for keeping them apart.
   const row = (y, time, half, mins, name, provider, where, record, more = []) => [[0, y + 2, 'December'], [0, y + 4, '15, 2026'], [12, y + 2, time], [12, y + 4, half], [20, y + 3, mins], [32, y + 2, name], ...provider.map((t, k) => [48, y + 2 + k * 2, t]), ...where.map((t, k) => [62, y + k * 2, t]), [94, y + 3, record], ...more];
-  const head = [[0, 18, 'Date'], [12, 18, 'Time'], [20, 18, 'Duration'], [32, 18, 'Patient'], [32, 20, 'Name'], [48, 18, 'Provider or'], [48, 20, 'APN Name'], [62, 18, 'LS Location'], [80, 18, 'Room'], [94, 18, 'Medical Record #']];
+  const head = [[0, 18, 'Date'], [12, 18, 'Time'], [20, 18, 'Duration'], [32, 18, 'Patient'], [32, 20, 'Name'], [48, 18, 'Provider or'], [48, 20, 'APN Name'], [62, 18, 'LS Location'], [80, 18, 'Location /'], [80, 20, 'Room #'], [94, 18, 'Medical Record #']];
   const body = [...row(24, '09:00', 'AM', '60', 'DELGADO MARIA', ['PAULA RIVERS'], ['AUDIOLOGY', '-', 'DON IMUS', 'BUILDING, 1ST', 'FL'], '30481726'),
     ...row(36, '01:00', 'PM', '60', 'FERRER LUCIA', ['TOMAS', 'ALBA'], ['PHYSICAL', 'MEDICINE &', 'REHABILITATION', '- SANZARI BLDG'], '55120934', [[80, 39, 'Suite 202']]),
     ...row(48, '05:00', 'PM', '45', 'WEST APRIL', ['NORA LUNDY'], ['INSTITUTE FOR', 'CHILD', 'DEVELOPMENT -', '1STFL'], '66120933', [[110, 51, '11/11/2021']])];
   const mail = [[0, 0, '4:57'], [80, 0, 'ull'], [0, 8, 'Dear Interpreter Pat Example,'], ...head, ...body];
-  const want = [['09:00', 60, 'Audiology', 'Don Imus Fl 1'], ['13:00', 60, 'Phys Rehab', 'Sanzari Suite 202'], ['17:00', 45, 'Child Development', 'Fl 1']];
+  // The place is the Location columns as written (Jose, 2026-12-16), lone dashes left out.
+  const want = [['09:00', 60, 'Audiology', 'Audiology Don Imus Building, 1st Fl'], ['13:00', 60, 'Phys Rehab', 'Physical Medicine & Rehabilitation Sanzari Bldg, Suite 202'], ['17:00', 45, 'Child Development', 'Institute For Child Development 1st Fl']];
   const r = read(mail, { height: 1000 });
   eq(brief(r), want, 'PM under 01:00 is the afternoon, 60 and 45 under Duration are the lengths, the clock is no case');
+  ok(r.cases.every(c => c.placeRead), 'each place is marked as read from the Location column, so saving it asks no name question');
   eq(r.cases.map(c => c.provider), ['Paula Rivers', 'Tomas Alba', 'Nora Lundy'], 'the provider comes from under its heading, over two lines too, and not from the Patient column beside it');
   eq(read([[0, 0, 'Time'], [12, 0, 'Provider'], [30, 0, 'Unit'], [0, 4, '9:00 AM'], [12, 4, 'Maria Delgado'], [30, 4, 'Oncology']]).cases[0].provider, 'Maria Delgado', 'whatever stands under Provider is taken: the reader cannot tell it from a patient\'s name');
   eq([read([[0, 0, 'Time'], [12, 0, 'Patient'], [12, 2, 'Provider'], [30, 0, 'Unit'], [0, 4, '9:00 AM'], [12, 4, 'Maria Delgado'], [30, 4, 'Oncology']]).cases[0].provider,
@@ -103,6 +105,14 @@ console.log('== An agency email: AM or PM under the time, a Duration column, the
   eq([read([[12, 0, 'Please call the doctor if late'], [0, 6, '9:00 AM'], [12, 6, 'Maria Delgado'], [30, 6, 'Oncology']]).cases[0].provider,
     read([[0, 0, 'Arrive 15 minutes early'], [0, 4, '9:00 AM'], [8, 4, '20'], [30, 4, 'Oncology'], [0, 8, '1:00 PM'], [30, 8, 'GI']]).cases[0].mins],
     ['', 60], '"doctor" or "minutes" in a sentence above the schedule is no heading');
+  // Jose's second email (2026-12-16): the day written "December" over "16, 2026", a clinic the Hub doesn't know.
+  const head2 = [[0, 0, 'Date'], [12, 0, 'Time'], [22, 0, 'Duration'], [34, 0, 'LS Location'], [52, 0, 'Location /'], [52, 2, 'Room #'], [66, 0, 'Medical Record #']];
+  const r3 = read([...head2, [0, 4, 'December'], [0, 6, '16, 2026'], [12, 4, '08:00'], [12, 6, 'AM'], [22, 5, '180'], [34, 4, 'REUTEN CLINIC'], [34, 6, '- OUTPATIENT'], [34, 8, 'PEDIATRIC'], [34, 10, 'ONCOLOGY'], [66, 5, '105716904'],
+    [0, 14, 'December'], [0, 16, '16, 2026'], [12, 14, '03:00'], [12, 16, 'PM'], [22, 15, '60'], [34, 14, 'PEDIATRIC'], [34, 16, 'NEPHROLOGY -'], [34, 18, 'DON IMUS 3RD'], [34, 20, 'FL'], [52, 15, 'Rm 412'], [66, 15, '100094199']]);
+  eq([r3.day === new Date(2026, 11, 16).getTime(), ...brief(r3)], [true, ['08:00', 180, 'Peds Oncology', 'Reuten Clinic Outpatient Pediatric Oncology'], ['15:00', 60, 'Peds Nephrology', 'Pediatric Nephrology Don Imus 3rd Fl']],
+    'the day under "December", 180 is 3 hours, the most specific unit, the location as written');
+  eq(r3.cases.map(c => c.number), [false, true], 'a room number in a Location column is left out, and said');
+  ok(!/105716904|100094199|412/.test(JSON.stringify(r3)), 'no record or room number comes out');
   const tallHead = [{ text: 'Time', x0: 0, x1: 40, y0: 0, y1: 30 }, { text: 'Patient', x0: 60, x1: 110, y0: 5, y1: 20 }, { text: 'Provider', x0: 120, x1: 200, y0: 5, y1: 20 }, { text: '9:00', x0: 0, x1: 40, y0: 22, y1: 42 }, { text: 'AM', x0: 48, x1: 68, y0: 22, y1: 42 }, { text: 'Rivers', x0: 120, x1: 180, y0: 22, y1: 42 }];
   let threw = null; try { readSchedule(tallHead, { today }); } catch (e) { threw = e.message; }
   eq(threw, null, 'a heading line that runs into the first time does not stop the picture being read');

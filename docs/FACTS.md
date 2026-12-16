@@ -944,3 +944,6 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   did not fix it; doubling plus darkening grey ((v - 90) * 1.6) read 7 of 7
   places. It costs about 1.6x the reading time. A screenshot's text never
   goes in the repo: the checks use a made-up copy of the email.
+  On Jose's second email (2026-12-16) all 9 cases came out with the place as
+  written and the right day; a place OCR reads with a stray number
+  ("1ISTFL") is dropped by the room check and falls back to known pieces.

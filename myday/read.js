@@ -37,7 +37,9 @@ const toMinutes = (t, half = t.half) => (half ? (t.h % 12) + (half === "p" ? 12 
 // "ED", "ER" and "OR" are units only in capitals: Ed is a name, and or is a word.
 const codes = (t) => t.split(/\s+/).filter((w) => !/^(?:ed|er|or)$/i.test(w.replace(/[^a-z]/gi, "")) || w === w.toUpperCase()).join(" ");
 // A longer unit name is surer than a short code beside it ("ED RAMIREZ ONCOLOGY").
-const unitOf = (hits) => (hits.find((h) => h.long) ?? hits[0])?.name;
+// The most specific wins: "Pediatric Oncology" over "Clinic" in "Reuten Clinic - Outpatient Pediatric Oncology". Then a
+// longer name over a code ("ED"), then the first.
+const unitOf = (hits) => [...hits].sort((a, b) => b.to - b.from - (a.to - a.from) || b.long - a.long)[0]?.name;
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 // The day that the schedule is for. A birth date is never near today, so it cannot be taken for it.
@@ -60,7 +62,10 @@ export function dayIn(text, today) {
 export function readSchedule(words, { today, fallback = today, buildings = [], units = [], height }) {
   const clean = words.filter((w) => w.text.trim()), tall = middle(clean.map((w) => w.y1 - w.y0)) || 1;
   const lines = linesOf(clean), all = lines.map((l) => piecesOf(l, tall).map((p) => p.text).join("   "));
-  const day = dayIn(all.join("\n"), today) ?? fallback;
+  // A table can write "December" over "16, 2026": the month is read with what stands right under it.
+  const stacked = clean.filter((w) => /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?$/i.test(w.text)).map((w) => [w.text, ...clean
+    .filter((v) => v.y0 >= w.y1 - tall * 0.3 && v.y0 - w.y1 < tall * 1.2 && v.x0 < w.x1 + tall && v.x1 > w.x0 - tall).sort((a, b) => a.x0 - b.x0).slice(0, 2).map((v) => v.text)].join(" "));
+  const day = dayIn([...all, ...stacked].join("\n"), today) ?? fallback;
 
   // A table cell can put AM or PM on the line under its time ("01:00" over "PM"). Without it, 01:00 reads as 1 at night.
   // Only an AM or PM that stands alone, on a line with no time of its own: in "11:00 -" over "1:00 PM" the PM is 1:00's.
@@ -118,7 +123,8 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   // hands it a neighbour's value.
   // A heading stands in a row of headings, as a short label: "doctor" in a sentence above the schedule is no heading.
   const rowStarts = new Set(starts.map((s) => lines[s.i]));
-  const isHeading = (h) => { const ps = piecesOf(lineOf.get(h), tall), mine = ps.find((p) => p.x0 <= h.x0 && p.x1 >= h.x1); return ps.length >= 2 && !!mine && mine.text.trim().split(/\s+/).length <= 4; };
+  // (A heading set higher than the others, like "Location" over "/ Room #", counts when its band holds 3 headings.)
+  const isHeading = (h) => { const ps = piecesOf(lineOf.get(h), tall), mine = ps.find((p) => p.x0 <= h.x0 && p.x1 >= h.x1); return !!mine && mine.text.trim().split(/\s+/).length <= 4 && (ps.length >= 2 || headCells(h).cells.length >= 3); };
   const headLines = (h) => lines.filter((l) => l === lineOf.get(h) || (!rowStarts.has(l) && mid(l) < starts[0].y0 && Math.abs(mid(l) - mid(h)) < tall * 3));
   const headCells = (h) => {
     const cells = [];
@@ -132,11 +138,15 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   const under = (h) => {
     const { cells, own } = headCells(h), skip = new Set(headLines(h));
     if (!own) return () => [];
-    const hits = (w) => cells.filter((c) => w.x0 < c.x1 && w.x1 > c.x0);
+    // A run of words starts under the heading itself; the rest of the run may go on into the empty space before the
+    // next heading ("REHABILITATION" under a narrow "LS Location"), never under another heading.
+    const hits = (w) => cells.filter((c) => w.x0 < c.x1 && w.x1 > c.x0), next = Math.min(Infinity, ...cells.filter((c) => c.x0 >= own.x1).map((c) => c.x0));
+    const starts = (w) => { const h = hits(w); return h.length === 1 && h[0] === own; };
+    const goesOn = (w) => starts(w) || (!hits(w).length && w.x0 >= own.x1 && w.x1 <= next);
     return (from, to) => lines.filter((l) => !skip.has(l) && mid(l) > from && mid(l) < to).flatMap((l) => {
       const runs = [];
       for (const w of l.words) { const r = runs[runs.length - 1]; if (r && w.x0 - r[r.length - 1].x1 < tall * 1.1) r.push(w); else runs.push([w]); }
-      return runs.filter((r) => hits(r[0]).every((c) => c === own)).flat().filter((w) => { const h = hits(w); return h.length === 1 && h[0] === own; });
+      return runs.filter((r) => starts(r[0])).flatMap((r) => { const out = []; for (const w of r) { if (!goesOn(w)) break; out.push(w); } return out; });
     });
   };
 
@@ -163,8 +173,29 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     const { own } = headCells(providerHead);
     if (!own || clean.some((w) => mid(w) < starts[0].y0 && /^patients?$/i.test(bare(w)) && w.x0 < own.x1 && w.x1 > own.x0 && Math.abs(mid(w) - mid(providerHead)) < tall * 3)) providerCells = null;
   }
+  // The location as the schedule writes it (Jose, 2026-12-16: "Can it just extract the locations?"): every column
+  // under a heading with the word Location ("LS Location", "Location / Room # Details"), the same way as the provider.
+  // A column with a record number or a possible room number in it is left out, and said.
+  const locationHeads = [];
+  for (const w of clean) {
+    if (!(mid(w) < starts[0].y0 && !rowStarts.has(lineOf.get(w)) && /^location$/i.test(bare(w)) && isHeading(w))) continue;
+    const { own } = headCells(w);
+    if (own && !locationHeads.some((h) => headCells(h).own?.x0 === own.x0)) locationHeads.push(w);
+  }
+  const locationCells = locationHeads.sort((a, b) => a.x0 - b.x0).map(under);
+  const lineNo = new Map(lines.map((l, i) => [l, i])), reading = (a, b) => lineNo.get(lineOf.get(a)) - lineNo.get(lineOf.get(b)) || a.x0 - b.x0;
+  const titled = (t) => t.replace(/\b(\d{1,2}(?:st|nd|rd|th))(fl|flr|floor)\b/gi, "$1 $2").split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+  const locationIn = (from, to) => {
+    let room = false;
+    const parts = locationCells.map((cells) => cells(from, to).sort(reading).map((w) => w.text.replace(/^[-–—]+/, "")).filter(Boolean).join(" ").replace(/\s+([,.;])/g, "$1").trim())
+      .filter((t) => { if (!t) return false; if (hasId(t) || hasRoom(t)) { room = true; return false; } return /[a-z]/i.test(t) && t.split(/\s+/).length <= 12; });
+    let text = titled(parts.join(", ").replace(/^[\s,;:-]+|[\s,;:-]+$/g, ""));
+    if (text.length > 60) text = text.slice(0, 61).replace(/\s+\S*$/, "");
+    return { text, room };
+  };
+
   const providerIn = (from, to) => {
-    const words = (providerCells?.(from, to) ?? []).sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).map((w) => w.text.replace(/[,;:]+$/, "")).filter(Boolean);
+    const words = (providerCells?.(from, to) ?? []).sort(reading).map((w) => w.text.replace(/[,;:]+$/, "")).filter(Boolean);
     if (!words.length || words.length > 4 || words.some((w) => !/^[a-záéíóúüñ][a-záéíóúüñ.'-]*$/i.test(w) || hasId(w))) return "";
     return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ").slice(0, 40);
   };
@@ -183,11 +214,13 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     // ID numbers are gone before anything else looks at the text.
     const safe = cells.map((c) => c.text.split(/\s+/).filter((w) => !hasId(w)).join(" "));
     const row = safe.map((t) => mend(wordsOf(codes(t)), [...buildings, ...units]));
-    const unit = unitOf(row.flatMap((w) => findNames(w, [...units.map((u) => [u]), ...UNIT_NAMES]).map((h) => ({ ...h, long: w.slice(h.from, h.to).join("").length > 3 })))) ?? "";
-    const place = row.map((w) => placeOf(w, buildings)).filter(Boolean).filter((p, i, list) => list.indexOf(p) === i).join(" ").slice(0, 60);
+    const location = locationIn(from, to), unitIn = (list) => unitOf(list.flatMap((w) => findNames(w, [...units.map((u) => [u]), ...UNIT_NAMES]).map((h) => ({ ...h, long: w.slice(h.from, h.to).join("").length > 3 }))));
+    // The unit comes from the location first, so "Physical Therapy" in a note beside it doesn't win over "Audiology".
+    const unit = (location.text ? unitIn([mend(wordsOf(codes(location.text)), [...buildings, ...units])]) : undefined) ?? unitIn(row) ?? "";
+    const place = location.text || row.map((w) => placeOf(w, buildings)).filter(Boolean).filter((p, i, list) => list.indexOf(p) === i).join(" ").slice(0, 60);
 
     // A number beside a known place that could be a room: left out, and said, so that the person can add a suite.
-    const number = safe.some((t) => { const w = t.replace(CLOCK, " ").replace(LONG, " "); return placeOf(wordsOf(w), buildings) && hasRoom(w); });
+    const number = location.room || safe.some((t) => { const w = t.replace(CLOCK, " ").replace(LONG, " "); return placeOf(wordsOf(w), buildings) && hasRoom(w); });
 
     const [a, b] = s.times, long = safe.map((t) => LONG.exec(t.replace(CLOCK, " "))).find(Boolean), column = long ? null : columnLength(from, to);
     let start = toMinutes(a), mins = 60, sure = false;
@@ -201,7 +234,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     const kept = new Set([unit, place, provider, column?.text, "am", "pm"].flatMap(wordsOf));
     dropped += inside.map((p) => p.text.replace(CLOCK, " ").replace(LONG, " ")).flatMap(wordsOf).filter((w) => w.length > 1 && !kept.has(w)).length;
     const d = new Date(day);
-    return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(start / 60), start % 60).getTime(), mins: Math.min(720, Math.max(5, mins)), sure, unit, place, provider, number };
+    return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(start / 60), start % 60).getTime(), mins: Math.min(720, Math.max(5, mins)), sure, unit, place, provider, number, placeRead: !!location.text };
   });
   const seen = new Set();
   return { day, dropped, cases: cases.filter((c) => { const key = c.at + c.unit + c.place; return !seen.has(key) && seen.add(key); }).sort((a, b) => a.at - b.at) };
