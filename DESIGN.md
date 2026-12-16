@@ -173,6 +173,8 @@ box-shadow:
 - **Color mesh:** the soft background behind everything.
 - **Paper:** cards and sheets.
 
+- **The sign (My Day's card, 2026-12-16):** paper to `--bg-hi`, a cyan glow in the top right corner, the finish shadow with a 1px `--line` edge, lettering in `--navy`, the label in `--accent`, `hmh-mark.png` at 7% (12% dark) in the corner. The countdown is a display numeral, 46px (40px under 360px wide; `--fs-large` once it shows hours). Its bar runs `--cyan` to `--accent-2` to `--navy`. The **+15** button is the navy gradient (`#313C8C` to `#252E6D`, one step lighter in the dark theme so it stands off the panel). `--good` appears once, as the live dot.
+
 ## Icons and imagery
 
 - **Icons are duotone:** a large flat color block spilling past the outline on one side, not a tint tracing the shape. Domain color and light or dark through `--ic-fill` and `--ic-line`.

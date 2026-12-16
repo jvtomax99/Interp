@@ -114,7 +114,10 @@ const MYD_IC = {
   belloff: '<path d="M7 10.500a5 5 0 0110 0c0 4 1.6 5 1.6 5H5.400S7 14.5 7 10.500zM10.2 18.500h3.600M4.5 4.500l15 15"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M14.5 6l-6 6 6 6"/>', right: '<path d="M9.5 6l6 6-6 6"/>',
   check: '<path d="M5 12.500l4.5 4.500L19 7.5"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>'
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>',
+  pin: '<path d="M12 21s-7-6.200-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>',
+  go: '<path d="M5 12h14M13 6l6 6-6 6"/>'
 };
 const mydIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MYD_IC[k]}</svg>`;
 
@@ -134,26 +137,39 @@ function mydShown(now){
 function mydRing(c, done){
   return `<button type="button" class="myd-ring${done ? ' is-on' : ''}" onclick="mydToggle('${escapeAttr(c.id)}')" aria-pressed="${done}" aria-label="Done, ${escapeAttr(c.unit || 'case')} at ${mydClock(c.at)}"><i>${done ? mydIcon('check') : ''}</i></button>`;
 }
-// The next case, on My Day and on Home.
+// The next case, on My Day and on Home: a white panel like the hospital's own sign
+// (Jose's pick, 2026-12-16). A running case shows the time left, large, over a bar.
+// "9:00 – 10:00 AM": the first AM or PM is left out when both are the same.
+function mydSpan(c){
+  const a = mydClock(c.at), b = mydClock(mydEnd(c));
+  return `${a.slice(-2) === b.slice(-2) ? a.slice(0, -3) : a} – ${b}`;
+}
+const mydPart = (c, now) => Math.min(100, Math.max(0, (now - c.at) / (mydEnd(c) - c.at) * 100)).toFixed(2);
 function mydSign(now, home){
   const cases = mydState().cases, next = mydNext(cases, now), today = mydDayOf(now);
-  const tag = home ? '<b>My Day</b>' : '';
+  const tag = home ? '<b>My Day</b>' : '', mark = '<span class="myd-mark" aria-hidden="true"></span>';
   if(!next){
     const did = mydOn(cases, today).filter(c => mydDone(c, now));
     const open = home ? `<button type="button" class="myd-open" onclick="setCategory('myday')">` : '<div class="myd-open">', shut = home ? '</button>' : '</div>';
-    return `<div class="myd-sign is-empty">${open}<span class="myd-state">${tag}${did.length ? 'All done today' : 'Next case'}</span>
+    return `<div class="myd-sign is-empty">${mark}${open}<span class="myd-top"><span class="myd-state">${tag}${did.length ? 'All done today' : 'Next case'}</span></span>
       <strong>${did.length ? mydMany(did.length, 'case') : 'None yet'}</strong>${did.length ? `<span class="myd-unit">${mydLen(did.reduce((n, c) => n + c.mins, 0))} of interpreting</span>` : ''}${shut}</div>`;
   }
   const live = now >= next.at, soon = !live && next.at - now <= 12 * MYD_HOUR, until = live ? mydEnd(next) : next.at;
-  const state = live ? (home ? 'Ends in ' : `Ends ${mydClock(mydEnd(next))}, in `) : soon ? (mydDayOf(next.at) === today ? 'Starts in ' : 'Tomorrow, in ') : mydDayName(mydDayOf(next.at));
-  const left = mydOn(cases, mydDayOf(next.at)).filter(c => !mydOver(c, now)).length;
-  return `<div class="myd-sign${live ? ' is-live' : ''}">
+  const state = live ? 'In session' : soon ? (mydDayOf(next.at) === today ? 'Up next' : 'Tomorrow') : mydDayName(mydDayOf(next.at));
+  const count = live || soon ? mydCount(until - now) : '';
+  const day = mydOn(cases, mydDayOf(next.at)).filter(c => !mydOver(c, now)), after = day.find(c => c.id !== next.id);
+  return `<div class="myd-sign${live ? ' is-live' : ''}">${mark}
     <button type="button" class="myd-open" onclick="${home ? `setCategory('myday')` : `mydOpenCase('${escapeAttr(next.id)}')`}">
-      <span class="myd-state">${tag}${state}${live || soon ? `<span class="myd-until" data-until="${until}">${mydCount(until - now)}</span>` : ''}</span>
-      <strong>${mydClock(next.at)}</strong>
-      <span class="myd-unit">${escapeHtml(next.unit || 'Case')} · ${escapeHtml(next.place || 'No place yet')}${next.provider ? ` · ${escapeHtml(next.provider)}` : ''}</span>
+      <span class="myd-top"><span class="myd-state">${live ? '<i class="myd-dot"></i>' : ''}${tag}${state}</span> <span class="myd-span">${live || soon ? mydSpan(next) : mydLen(next.mins)}</span></span>
+      <strong>${count ? `<span class="myd-until${count.length > 5 ? ' is-long' : ''}" data-until="${until}">${count}</span> <small>${live ? 'left' : 'to start'}</small>` : mydClock(next.at)}</strong>
+      <span class="myd-unit">${escapeHtml(next.unit || 'Case')}</span>
+      <span class="myd-meta">${mydIcon('pin')}${escapeHtml(next.place || 'No place yet')}</span>${next.provider ? `
+      <span class="myd-meta">${mydIcon('person')}${escapeHtml(next.provider)}</span>` : ''}${live ? `
+      <span class="myd-bar" data-from="${next.at}" data-until="${until}"><i style="width:${mydPart(next, now)}%"></i></span>
+      <span class="myd-ends"><span>${mydClock(next.at).slice(0, -3)}</span><span>${mydClock(until).slice(0, -3)}</span></span>` : ''}${home ? `
+      <span class="myd-after"><i>${mydIcon('go')}</i>${after ? `<b>Next</b> <span>${mydClock(after.at)} · ${escapeHtml(after.unit || 'Case')}</span>` : '<span>Last case of the day</span>'} <em>${day.length} left</em></span>` : ''}
     </button>
-    <div class="myd-side">${mydRing(next, false)}${live ? `<button type="button" class="myd-more" onclick="mydExtend('${escapeAttr(next.id)}')" aria-label="Add 15 minutes">+15 min</button>` : `<span class="myd-len">${home ? `${left} left` : mydLen(next.mins)}</span>`}</div>
+    <div class="myd-side"><button type="button" class="myd-ring myd-done" onclick="mydToggle('${escapeAttr(next.id)}')" aria-pressed="false" aria-label="Done, ${escapeAttr(next.unit || 'case')} at ${mydClock(next.at)}"><i></i><span>Done</span></button>${live ? `<button type="button" class="myd-more" onclick="mydExtend('${escapeAttr(next.id)}')" aria-label="Add 15 minutes">+15</button>` : ''}</div>
   </div>`;
 }
 function mydStrip(list, now){
@@ -240,8 +256,9 @@ function mydTick(){
   if(document.hidden || typeof activeCategory === 'undefined' || (activeCategory !== 'myday' && activeCategory !== 'home')) return;
   const now = Date.now();
   if(now >= MYD.next) return mydRefresh();
-  const el = document.querySelector('.myd-until');
-  if(el) el.textContent = mydCount(el.dataset.until - now);
+  // Every sign on screen: Home's and My Day's can both be in the page.
+  document.querySelectorAll('.myd-until').forEach(el => { el.textContent = mydCount(el.dataset.until - now); el.classList.toggle('is-long', el.textContent.length > 5); });
+  document.querySelectorAll('.myd-bar').forEach(el => { const a = +el.dataset.from, b = +el.dataset.until; el.firstElementChild.style.width = Math.min(100, Math.max(0, (now - a) / (b - a) * 100)).toFixed(2) + '%'; });
 }
 setInterval(mydTick, 1000);
 
