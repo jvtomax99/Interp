@@ -658,7 +658,7 @@ function mydOpenAlerts(note){
   // Three cards, one for each thing that can remind you, each saying who sends it (Jose, 2026-12-16:
   // "a clear distinction between the app notification and the calendar notification").
   const head = (icon, title, line, sw) => `<span class="myd-ac-ico is-${icon}">${mydIcon(icon)}</span><span class="myd-ac-t"><b>${title}</b><small>${line}</small></span>${sw === undefined ? '' : `<span class="ta-switch is-calm" aria-checked="${sw ? 'true' : 'false'}" aria-hidden="true"></span>`}`;
-  const row = (label, run, id) => `<button type="button" class="myd-ac-row"${id ? ` id="${id}"` : ''} onclick="${run}">${label}</button>`;
+  const row = (label, run, id, go) => `<button type="button" class="myd-ac-row${go ? ' is-go' : ''}"${id ? ` id="${id}"` : ''} onclick="${run}">${label}</button>`;
   const card = (cls, top, inner) => `<section class="myd-ac ${cls}">${top}${inner}</section>`;
   const hubLine = 'A notification from the Hub itself, with the case details';
   const hubHead = on => on === undefined ? `<div class="myd-ac-head">${head('bell', 'Hub alert', hubLine)}</div>`
@@ -676,8 +676,8 @@ function mydOpenAlerts(note){
   const clash = hubOn && mydFeedOn(s) && s.calAlert === s.lead;
   const cal = card('myd-bell-cal', `<div class="myd-ac-head">${head('cal', 'Calendar alert', 'Rung by your phone’s Calendar app, so it can come through a Focus')}</div>`,
     mydFeedOn(s) ? `<div class="field"><label id="mydBellCalLabel">Minutes before each case</label><div class="myd-chips myd-fit" role="group" aria-labelledby="mydBellCalLabel">${mydCalAlertChips(s, true)}</div></div>
-    ${clash ? `<p class="myd-clash" role="status">Both ring ${s.lead} min before, so you get two alerts at once. Pick Off, or another time.</p>` : ''}${row('Your calendar', 'mydOpenCalendar()')}`
-    : `<p class="myd-soft">Off until your cases are in your phone’s Calendar.</p>${row('Add to Calendar', 'mydOpenCalendar()')}`);
+    ${clash ? `<p class="myd-clash" role="status">Both ring ${s.lead} min before, so you get two alerts at once. Pick Off, or another time.</p>` : ''}${row('Your calendar', 'mydOpenCalendar()', '', true)}`
+    : `<p class="myd-soft">Off until your cases are in your phone’s Calendar.</p>${row('Add to Calendar', 'mydOpenCalendar()', '', true)}`);
   const show = `<div class="field myd-lock-show"><label id="mydShowLabel">Show</label><div class="myd-chips myd-fit" role="group" aria-labelledby="mydShowLabel">${mydChips([{ value: 'day', label: 'Whole day' }, { value: 'next', label: 'Next case only' }], mydLockShow(s), 'mydSetLockShow(this.dataset.value)')}</div></div>`;
   const morning = card('myd-lock', `<button type="button" class="myd-ac-head myd-morning" role="switch" aria-checked="${s.morning ? 'true' : 'false'}" onclick="mydSetMorning(this.getAttribute('aria-checked') !== 'true')">${head('phone', 'Your day on the Lock Screen', 'One list of your cases, updated quietly after each one', !!s.morning)}</button>`,
     s.morning ? `<div class="field myd-lock-when"><label id="mydWhenLabel">When</label><div class="myd-chips myd-fit" role="group" aria-labelledby="mydWhenLabel">${mydChips([{ value: 'auto', label: 'Each morning' }, { value: 'tap', label: 'Only when I tap' }], mydLockAuto(s) ? 'auto' : 'tap', 'mydSetLockWhen(this.dataset.value)')}</div>${mydLockAuto(s) ? '' : `<p class="field-hint">${escapeHtml(mydMorningNext(s, Date.now()))}</p>`}</div>${mydLockAuto(s) ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"><p class="field-hint" id="mydMorningNext">${escapeHtml(mydMorningNext(s, Date.now()))}</p></div>` : ''}${show}${row('Show it now', 'mydLockNow()', 'mydLockNowBtn')}` : '');

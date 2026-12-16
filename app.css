@@ -8593,9 +8593,9 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 .myd-ac-t small{ display:block; margin-top:2px; font-size:var(--fs-foot); line-height:1.35; color:var(--ink-soft); }
 .myd-ac-ico{ width:40px; height:40px; display:grid; place-items:center; flex:none; border-radius:12px; }
 .myd-sheet .myd-ac-ico svg{ width:22px; height:22px; }
-.myd-ac-ico.is-bell{ background:var(--accent); color:#fff; }
+.myd-ac-ico.is-bell{ background:var(--accent); color:var(--paper); }
 .myd-ac-ico.is-cal{ background:var(--paper); box-shadow:inset 0 0 0 1px var(--line); color:var(--danger); }
-.myd-ac-ico.is-phone{ background:var(--navy); color:#fff; }
+.myd-ac-ico.is-phone{ background:var(--navy); color:var(--paper); }
 .myd-ac .field{ margin:var(--sp-3) 0 0; }
 .myd-ac .myd-soft{ margin:var(--sp-2) 0 0; }
 .myd-ac .myd-steps{ margin:var(--sp-2) 0 var(--sp-3); }
@@ -8604,7 +8604,8 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 .myd-chips.myd-fit .myd-chip{ flex:1 1 0; min-width:0; padding:0 4px; }
 /* An action that belongs to its card: a full-width line along the card's foot. */
 .myd-sheet button.myd-ac-row{ display:flex; align-items:center; justify-content:space-between; width:100%; min-height:48px; margin:var(--sp-3) 0 0; padding:0; border:0; border-top:1px solid var(--line); background:none; color:var(--accent); font-family:var(--sans); font-size:var(--fs-call); font-weight:650; text-align:left; cursor:pointer; transition:transform .15s var(--ease); }
-.myd-sheet button.myd-ac-row::after{ content:"\203A"; font-size:22px; font-weight:400; color:var(--ink-faint); }
+/* A row that opens another sheet gets the arrow; a row that acts at once (a test, Show it now) does not. */
+.myd-sheet button.myd-ac-row.is-go::after{ content:"\203A"; font-size:22px; font-weight:400; color:var(--ink-faint); }
 .myd-sheet button.myd-ac-row:active, .myd-sheet button.myd-ac-row.is-pressed{ transform:scale(.98); }
 .myd-sheet button.myd-ac-row:disabled{ opacity:.5; }
 .field.myd-cal-alert{ margin-top:var(--sp-4); }
