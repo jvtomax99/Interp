@@ -13,7 +13,8 @@
 const MYD_MIN = 60000, MYD_HOUR = 60 * MYD_MIN;
 const MYD_KEY = 'ih_myDay', MYD_ALERTS_KEY = 'ih_myDayAlerts';
 const MYD_LENGTHS = [15, 30, 45, 60, 90, 120], MYD_LEADS = [5, 10, 15, 30];
-const MYD_MORNINGS = [360, 390, 420, 450, 480];  // "Your day each morning": minutes after midnight, 6:00 to 8:00 AM
+// "Your day each morning": minutes after midnight, any time the person picks; 6:30 AM until then.
+const mydMorningMin = s => Number.isInteger(s.morningAt) && s.morningAt >= 0 && s.morningAt < 1440 ? s.morningAt : 390;
 const MYD_KEEP = 14 * 24 * MYD_HOUR;              // older cases are dropped
 const MYD_AHEAD = 29 * 24 * MYD_HOUR;             // how far ahead the server takes an alert (api/my-day.js)
 const MYD = { s: null, view: null, edit: null, mins: 60, run: 0, server: undefined, synced: false, busy: false, again: false, next: 0 };
@@ -494,7 +495,7 @@ function mydMessage(c, lead){
 // "Your day each morning": one notification at the chosen time on each day with cases, the day's list in it.
 // Sealed like the alerts; the server may hold one for an hour at most (api/my-day.js), so it counts as late after 55 min.
 const MYD_MORNING_LATE = 55 * MYD_MIN;
-function mydMorningAt(day, s){ const d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, MYD_MORNINGS.includes(s.morningAt) ? s.morningAt : 390).getTime(); }
+function mydMorningAt(day, s){ const d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, mydMorningMin(s)).getTime(); }
 const mydMorningList = (cases, day) => mydOn(cases.filter(c => c.done !== true), day);
 function mydMorningMessage(list, day){
   return { title: `Today: ${mydMany(list.length, 'case')}`, body: list.map(c => `${mydClock(c.at)} ${c.unit || 'Case'}${c.place ? ', ' + c.place : ''}`).join('\n'), section: 'myday', tag: 'day-' + mydDateValue(day) };
@@ -605,7 +606,7 @@ function mydOpenAlerts(note){
   const buzz = `<div class="field"><label id="mydBuzzLabel">Buzzes per alert</label><div class="myd-chips" role="group" aria-labelledby="mydBuzzLabel">${mydChips([1, 2, 3, 4].map(n => ({ value: n, label: String(n) })), mydBuzzes(), 'mydSetBuzz(+this.dataset.value)')}</div></div>`;
   const p = text => `<p class="myd-soft">${text}</p>`;
   const morning = `<button type="button" class="ta-switchrow myd-morning" role="switch" aria-checked="${s.morning ? 'true' : 'false'}" onclick="mydSetMorning(this.getAttribute('aria-checked') !== 'true')"><span><b>Your day each morning</b><br><small>One notification with the day’s cases, on days you have them</small></span>
-      <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field"><label id="mydMorningLabel">At</label><div class="myd-chips" role="group" aria-labelledby="mydMorningLabel">${mydChips(MYD_MORNINGS.map(m => ({ value: m, label: mydClock(new Date(2026, 0, 1, 0, m).getTime()).replace(' AM', '') })), MYD_MORNINGS.includes(s.morningAt) ? s.morningAt : 390, 'mydSetMorningAt(+this.dataset.value)')}</div></div>` : ''}`;
+      <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"></div>` : ''}`;
   let body;
   if(MYD.server === false || st === 'server') body = p(isHubOwner() && MYD_STEPS[MYD.step] || 'Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
   else if(st === 'install') body = p('iPhone only lets the Hub send alerts once it’s on your Home Screen.') + '<ol class="myd-steps"><li>In Safari, tap Share</li><li>Tap Add to Home Screen, then Add</li><li>Open the Hub from your Home Screen, then My Day, and tap the bell</li></ol>';
@@ -617,7 +618,12 @@ function mydOpenAlerts(note){
   mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}<button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
 }
 function mydSetMorning(on){ mydState().morning = on; mydSave(); mydOpenAlerts(); }
-function mydSetMorningAt(m){ mydState().morningAt = m; mydSave(); mydOpenAlerts(); }
+function mydSetMorningAt(value){
+  const [h, m] = String(value || '').split(':').map(Number);
+  if(!Number.isInteger(h) || !Number.isInteger(m)) return;          // a cleared picker keeps the time it had
+  mydState().morningAt = h * 60 + m; mydSave();
+  showToast(`Your day’s list will come at ${mydClock(new Date(2026, 0, 1, h, m).getTime())}.`);
+}
 function mydSetBuzz(n){ mydState().buzz = n; mydSave(); mydOpenAlerts(); }
 function mydSetLead(m){ mydState().lead = m; mydSave(); mydOpenAlerts(); }
 function mydSetAlerts(on){ mydState().alerts = on; mydSave(); mydOpenAlerts(); }

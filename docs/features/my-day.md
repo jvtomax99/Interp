@@ -182,7 +182,9 @@ add"). Plan OK'd the same day ("Build it"). Left for later: Reminders through an
 widget reading My Day (needs a copy of the cases online).
 
 **1. Morning list.** A switch under the bell's settings, "Your day each
-morning", with a time (6:00, 6:30, 7:00, 7:30, 8:00; 6:30 unless changed).
+morning", with **Send it at**, a time picker: any time of day, 6:30 AM until changed
+(Jose, 2026-12-16: "give the option to when to send the notification"; it
+first had five fixed times, 6:00 to 8:00).
 On a day with cases, at that time, one notification lists the day:
 title "Today: 3 cases", body one line a case ("3:00 PM Phys Rehab, Sanzari").
 A tap opens My Day. No day, no notification.
@@ -202,7 +204,8 @@ A tap opens My Day. No day, no notification.
   up longer than that is dropped as late, not sent at noon.
 - Off unless turned on, on each phone. Works with the case alerts off too.
 - Code: `mydMorningAt`, `mydMorningList`, `mydMorningMessage`, the `day-`
-  entries in `mydSyncOnce`; the switch and the times in `mydOpenAlerts`.
+  entries in `mydSyncOnce`; the switch and the picker in `mydOpenAlerts`, `mydSetMorningAt` (a cleared
+  picker keeps the old time).
 
 **2. Add to Calendar.** A button on My Day's day view, "Add to Calendar",
 shown on a day with cases. It makes a calendar file (.ics) on the phone, one
