@@ -234,7 +234,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(/nothing was saved/.test(v.text) && v.n === 0, 'nothing is saved, and it says why', v); await ctx.close(); }
 
   console.log('== Open the Hub here: My Day first on a day with cases, Home on a day without, a link still wins');
-  { const seed = (start, hoursAway) => `(() => { const d = new Date(Date.now()).setHours(0, 0, 0, 0);
+  { const seed = (start, hoursAway) => `(() => { const d = new Date(${JSON.stringify(NOW)}).setHours(0, 0, 0, 0);   /* NOW, not Date.now(): the fixed clock starts after this runs */
       localStorage.setItem('ih_myDay', JSON.stringify({ used: true, start: ${start}, cases: [{ id: 'k1', at: d + ${hoursAway} * 36e5, mins: 60, unit: 'Audiology', place: 'Don Imus Fl 1', done: null }] })); })()`;
     const first = async (init, query, opening) => { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW, init, query, opening }); const v = await page.evaluate(() => activeCategory); return { ctx, page, v }; };
     let r = await first(seed(true, 15));
