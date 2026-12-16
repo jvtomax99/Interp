@@ -9,7 +9,7 @@
 export const UNIT_NAMES = [
   ["Audiology"], ["Oncology", "medical oncology", "hematology oncology", "hem onc", "heme onc"], ["Radiation Oncology", "rad onc"], ["Infusion", "infusion center"],
   ["Palliative", "palliative care", "palliative medicine"], ["Hospice"], ["Pediatrics", "pediatric", "peds"], ["Peds Surgery", "pediatric surgery", "peds surg"],
-  ["Peds Oncology", "pediatric oncology", "peds onc"], ["Peds Cardiology", "pediatric cardiology"], ["Peds Neurology", "pediatric neurology"], ["Peds GI", "pediatric gastroenterology", "pediatric gi"],
+  ["Peds Oncology", "pediatric oncology", "peds onc"], ["Peds Cardiology", "pediatric cardiology"], ["Peds Neurology", "pediatric neurology"], ["Peds GI", "pediatric gastroenterology", "pediatric gi"], ["Peds Nephrology", "pediatric nephrology", "peds nephrology"], ["Peds Endocrinology", "pediatric endocrinology", "peds endo"],
   ["GI", "gastroenterology", "gastro"], ["Endoscopy", "endo"], ["Emergency", "emergency department", "emergency room", "ed", "er"], ["ICU", "intensive care", "intensive care unit"], ["NICU"], ["PICU"], ["CCU"], ["PACU", "recovery room"],
   ["Cardiology"], ["Cardiac Rehab", "card rehab", "cardiac rehabilitation", "cardiopulmonary rehab"], ["Cath Lab", "cardiac catheterization"], ["Vascular", "vascular surgery"],
   ["Surgery", "general surgery", "or", "operating room"], ["Same Day Surgery", "ambulatory surgery", "pre op", "preop"], ["Pre Admission Testing", "preadmission testing", "pre admission"], ["Plastic Surgery"], ["Neurosurgery"], ["Transplant"],

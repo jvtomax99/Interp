@@ -322,6 +322,8 @@ function mydProviderCheck(input){
   input.value = text;
   return /\d/.test(text) ? 'A provider’s name has no numbers in it. Leave record numbers and rooms out.' : '';
 }
+// A place read from the email's Location column is asked about like a typed one: three reviews found layouts that
+// put a patient's name in that column, so a word the Hub doesn't know yet is the person's call, once (then learned).
 async function mydCheck(input, kind){
   try{ mydGuard = mydGuard || await import('../myday/guard.js'); }
   catch(e){ return 'The check for patient details didn’t load, so nothing was saved. Try again with a connection.'; }
@@ -389,18 +391,24 @@ async function mydReadShot(file){
 function mydDrawHits(found){
   const lengths = h => [...new Set([...MYD_LENGTHS, h.mins])].sort((a, b) => a - b).map(m => `<option value="${m}"${m === h.mins ? ' selected' : ''}>${mydLen(m)}${m === h.mins && !h.sure ? '?' : ''}</option>`).join('');
   mydSheet('shot', `${mydMany(found.cases.length, 'case')} found`, `
-    <p class="myd-safe">${mydIcon('check')}<span>Read on your phone.${found.dropped ? ' Record numbers, patient names and other words were left out.' : ''}${found.cases.some(h => h.provider) ? ' The provider is taken from its column: make sure it isn’t a patient’s name.' : ''} Check each case before you save.</span></p>
+    <p class="myd-safe">${mydIcon('check')}<span>Read on your phone.${found.dropped ? ' Record numbers, patient names and other words were left out.' : ''}${mydTakenNote(found.cases)} Check each case before you save.</span></p>
     ${found.cases.some(h => !h.sure) ? '<p class="myd-soft">A length with a ? was not in the picture, so it is set to 1 hour.</p>' : ''}
     <div class="field"><label for="fMydShotDay">Day</label><input id="fMydShotDay" type="date" required value="${mydDateValue(found.day)}"></div>
     ${found.cases.map((h, i) => `<fieldset class="myd-hit"><legend>Case ${i + 1}</legend>
       <div class="myd-line"><input type="checkbox" checked aria-label="Add this case" onchange="mydCountHits()"><input type="time" required value="${mydTimeValue(h.at)}" aria-label="Starts"><select aria-label="Length">${lengths(h)}</select></div>
-      <div class="myd-line"><input type="text" name="unit" maxlength="40" value="${escapeAttr(h.unit)}" placeholder="Unit?" aria-label="Unit" autocomplete="off" autocapitalize="words"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}" placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
-      <div class="myd-line"><input type="text" name="provider" maxlength="40" value="${escapeAttr(h.provider || '')}" placeholder="Provider?" aria-label="Provider" autocomplete="off" autocapitalize="words"></div>
+      <div class="myd-line"><input type="text" name="unit" maxlength="40" value="${escapeAttr(h.unit)}" placeholder="Unit?" aria-label="Unit" autocomplete="off" autocapitalize="words"><input type="text" name="provider" maxlength="40" value="${escapeAttr(h.provider || '')}" placeholder="Provider?" aria-label="Provider" autocomplete="off" autocapitalize="words"></div>
+      <div class="myd-line"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}" placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
       ${h.number ? '<p class="myd-soft">A number was left out, since it could be a patient’s room. If it’s a suite, add it as Suite 202.</p>' : ''}</fieldset>`).join('')}
     <p class="myd-stop" id="mydStop" role="alert"></p>
     <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button><button type="button" class="btn btn-primary" id="mydSaveShot" onclick="mydSaveShot()"></button></div>`);
   document.getElementById('mydOverlay').querySelector('.modal').scrollTop = 0;
   mydCountHits();
+}
+// The two things kept as written, with the reminder to look at them.
+function mydTakenNote(hits){
+  const who = hits.some(h => h.provider), where = hits.some(h => h.placeRead);
+  if(!who && !where) return '';
+  return who && where ? ' The provider and the place are taken from the email as written: make sure neither is a patient’s name.' : ` The ${who ? 'provider' : 'place'} is taken from the email as written: make sure it isn’t a patient’s name.`;
 }
 const mydPicked = () => [...document.querySelectorAll('.myd-hit')].filter(h => h.querySelector('[type=checkbox]').checked);
 function mydCountHits(){ const b = document.getElementById('mydSaveShot'), n = mydPicked().length; b.textContent = n ? `Save ${mydMany(n, 'case')}` : 'Save'; b.disabled = !n; }
