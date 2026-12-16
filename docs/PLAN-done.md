@@ -5,6 +5,9 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day Lock Screen, compact lines (#325). His Lock Screen showed 2 of 8 cases, each repeating the
+  long clinic name; a place is now written only when it changes. Full set passed but for one campus-3d clock
+  flake at a minute's turn (passed on rerun; in Later).
 - 2026-12-16 My Day Lock Screen, after Jose's first try (#324). He picked the minute he was in and nothing came (a
   time under 30 s away goes to the next day). Now: "Next one: tomorrow at ..." under the picker and in the toast;
   When: Each morning or Only when I tap (his "without a timer"); Show it now, right away; My Day's date and time
