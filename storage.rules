@@ -55,5 +55,14 @@ service firebase.storage {
       allow delete: if practice() || isOwner()
         || (isMember() && resource.metadata != null && resource.metadata.get('uid', '') == request.auth.uid);
     }
+
+    // The 1-minute tour (docs/features/hub-tour.md): the video played from
+    // the opening's logo and More. Read by the same phones as attachments;
+    // never written from the app. The owner uploads it in the console
+    // (Storage, folder tour, file hub-tour.mp4), which these rules don't stop.
+    match /tour/{file} {
+      allow read: if isMember() || practice();
+      allow write: if false;
+    }
   }
 }
