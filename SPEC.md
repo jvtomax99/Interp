@@ -143,6 +143,9 @@ case. Not the official HMH schedule, and no patient details.
   times under a private link the person can renew or stop. (It replaced
   the one-day calendar file other devices downloaded; the Shortcut stays on
   iPhone as the choice that keeps nothing on the server.)
+- Done when (2026-12-16, Calendar alert): on "Your calendar", a person picks
+  Off, 5, 10, 15 or 30 min, and Calendar itself alerts before each case;
+  the guide says how to make it a buzz only and get it through a Focus.
 - Done when (2026-12-16, kept up to date): with "Your day on the Lock Screen"
   on, the notification is replaced quietly after each case ends with what's
   left, showing the whole day or only the next case as that person picked, and

@@ -30,7 +30,7 @@ function mydState(){
   if(!MYD.s || raw !== MYD.raw){
     MYD.raw = raw;
     // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
-    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, feedToken: '', feedSig: '', feedAt: 0, feedBehind: false, feedDrop: '', lockShow: 'day', morningAuto: true, lockDay: '' });
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, feedToken: '', feedSig: '', feedAt: 0, feedBehind: false, feedDrop: '', calAlert: 0, lockShow: 'day', morningAuto: true, lockDay: '' });
     s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
     s.learned = Array.isArray(s.learned) ? s.learned : [];
     MYD.s = s;
@@ -741,13 +741,13 @@ async function mydFeedSync(force){
   if(force) await mydFeedIdle();          // a tap waits for the upload under way, rather than failing
   const s = mydState();
   if(!mydFeedOn(s)) return mydFeedDrop();
-  const token = s.feedToken, cases = mydFeedCases(s), sig = JSON.stringify(cases), now = Date.now();
+  const token = s.feedToken, cases = mydFeedCases(s), alert = [5, 10, 15, 30].includes(s.calAlert) ? s.calAlert : 0, sig = JSON.stringify([alert, cases]), now = Date.now();
   if(s.feedDrop) mydFeedDrop();
   if(!force && sig === s.feedSig && !s.feedBehind && now - (s.feedAt || 0) < 7 * 24 * 3600 * 1000) return true;
   if(MYD.feedBusy){ MYD.feedAgain = true; return false; }
   MYD.feedBusy = true;
   let good = false;
-  try{ await mydPost({ kind: 'feed', token, cases }); good = true; }catch(e){}
+  try{ await mydPost({ kind: 'feed', token, alert, cases }); good = true; }catch(e){}
   finally{ MYD.feedBusy = false; }
   const t = mydState();
   if(t.feedToken === token){
@@ -794,7 +794,9 @@ function mydOpenCalendar(){
   const state = s.feedBehind ? `<p class="myd-stop" role="status">Your last change hasn’t reached the server yet. It tries again when you’re online.</p><button type="button" class="btn btn-primary myd-wide" onclick="mydFeedSync(true)">Try again</button>`
     : `<p class="field-hint">${when}</p>`;
   const twice = s.calendarReady ? `<p class="myd-soft">You used the Shortcut before: in Calendar, delete the ${b('Interpreter Hub')} calendar, or each case shows twice.</p>` : '';
-  mydSheet('calendar', 'Your calendar', `<p class="myd-soft">Your cases go to your ${b('My Day')} calendar by themselves. ${app}.</p>${state}${twice}
+  const alerts = `<div class="field myd-cal-alert"><label id="mydCalAlertLabel">Calendar alert</label><div class="myd-chips" role="group" aria-labelledby="mydCalAlertLabel">${mydChips([0, 5, 10, 15, 30].map(m => ({ value: m, label: m ? `${m} min` : 'Off' })), [5, 10, 15, 30].includes(s.calAlert) ? s.calAlert : 0, 'mydSetCalAlert(+this.dataset.value)')}</div>
+    <p class="field-hint">Calendar itself alerts you before each case, with your phone’s own Calendar sound.${ios ? ` For a buzz only: Settings, ${b('Sounds &amp; Haptics')}, ${b('Calendar Alerts')}, ${b('None')}. To get through a Focus: Settings, ${b('Notifications')}, ${b('Calendar')}, turn on ${b('Time Sensitive')}. In Calendar, ${b('My Day')}’s ${b('Remove Alerts')} must be off.` : ''}${s.alerts ? ' With the Hub’s alerts on too, you get both.' : ''} A case added at the last minute rings once your phone has picked it up.</p></div>`;
+  mydSheet('calendar', 'Your calendar', `<p class="myd-soft">Your cases go to your ${b('My Day')} calendar by themselves. ${app}.</p>${state}${twice}${alerts}
     <button type="button" class="btn btn-ghost myd-wide" onclick="mydSubscribe(this)">Subscribe again</button>${copy}${privacy}
     <button type="button" class="btn btn-ghost myd-wide" onclick="mydFeedNewLink(this)">Make a new private link</button>
     <button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydFeedStop(this)">Stop the calendar</button>`);
@@ -826,6 +828,10 @@ async function mydFeedForget(btn){
   if(btn) btn.disabled = false;
   mydRefresh(); mydOpenCalendar();
   return good;
+}
+function mydSetCalAlert(m){
+  const s = mydState(); s.calAlert = [5, 10, 15, 30].includes(m) ? m : 0; mydKeep();
+  mydFeedSync(true); mydOpenCalendar();
 }
 async function mydFeedStop(btn){
   if(!confirm('Stop the calendar? Your list is deleted from the Hub’s server and the My Day calendar empties. Then remove it in Calendar.')) return;

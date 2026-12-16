@@ -353,6 +353,15 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(sent.length === nReq, 'nothing went to any other server', sent.slice(nReq));
     await page.evaluate(() => mydClose());
     ok(await page.evaluate(() => document.querySelector('.myd-cal').textContent.trim()) === 'Your calendar', 'the button under the day now says Your calendar');
+    // Calendar's own alert, the person's choice.
+    await page.evaluate(() => mydOpenCalendar()); await wait(200);
+    const ca = await page.evaluate(() => { const g = document.querySelector('.myd-cal-alert'); return g && { chips: [...g.querySelectorAll('.myd-chip')].map(x => x.textContent), on: g.querySelector('[aria-pressed="true"], .is-on, [aria-checked="true"]')?.textContent, hint: g.querySelector('.field-hint').textContent }; });
+    await page.evaluate(() => [...document.querySelectorAll('.myd-cal-alert .myd-chip')].find(x => x.textContent === '10 min').click()); await wait(700);
+    const ca2 = srv.feeds.at(-1);
+    await page.screenshot({ path: O + 'calendar-alert.png' });
+    ok(ca && ca.chips.join() === 'Off,5 min,10 min,15 min,30 min' && /Time Sensitive/.test(ca.hint) && /Calendar Alerts/.test(ca.hint) && /Remove Alerts/.test(ca.hint), 'Your calendar: a Calendar alert choice, Off to 30 min, with how to make it a buzz and get through a Focus', ca);
+    ok(ca2.alert === 10 && ca2.token === tok && await page.evaluate(() => mydState().calAlert === 10), '10 min goes up at once with the list', { alert: ca2.alert });
+    await page.evaluate(() => mydClose());
     // Changes follow, a few seconds later, in one go.
     const nF = srv.feeds.length;
     await page.evaluate(() => { const c = mydState().cases.filter(c => c.at > Date.now()); mydExtend(c[0].id); mydExtend(c[0].id); mydChange(c[1].id, () => ({ done: false })); });
