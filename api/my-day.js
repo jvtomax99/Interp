@@ -18,7 +18,7 @@
  *                              else can make the Hub send a push.
  *
  * The calendar that updates itself (2026-12-16, docs/features/my-day.md):
- *   POST { kind:'feed', token, alert, cases:[{ id, at, mins, unit, place, note }] }
+ *   POST { kind:'feed', token, alert, cases:[{ id, at, mins, unit, place, provider, note }] }
  *                              alert: 0, 5, 10, 15 or 30 minutes before each case
  *                              that Calendar itself alerts (0: never).
  *                              keeps this person's list for their calendar.
@@ -29,9 +29,13 @@
  *                              token is the key: the server keeps only its
  *                              SHA-256, in my-day-feeds/{hash}, which the
  *                              database refuses to every phone (firestore.rules).
- *                              Unit, place, times and the person's own note
+ *                              Unit, place, times, the person's own note
  *                              (free text, unchecked: Jose's choice of
- *                              2026-12-16); no provider.
+ *                              2026-12-16) and the provider, in the event's
+ *                              title (his choice the same day, after being
+ *                              told a name can't be checked). A provider
+ *                              with a number in it is dropped, as the phone
+ *                              refuses one.
  *
  * The timer is Google Cloud Tasks (api/_timer.js), in the Hub's own Firebase
  * project: Vercel's free plan runs a timed job only once a day.
@@ -73,13 +77,15 @@ const feedNote = v => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace
   .replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, FEED_NOTE).trim();
 
 // Only what the calendar needs, checked: a phone can't store anything else here.
+// A provider is a name: never one with a number in it (the phone refuses those too).
+const feedWho = v => { const t = feedText(v, 60); return /\d/.test(t) ? '' : t; };
 function feedCases(list, now) {
   if (!Array.isArray(list)) return null;
   const out = [];
   for (const c of list.slice(0, FEED_MAX)) {
     if (!c || typeof c !== 'object' || !FEED_ID.test(c.id) || !Number.isFinite(c.at) || !Number.isInteger(c.mins)) continue;
     if (c.at < now - FEED_BACK || c.at > now + FEED_AHEAD || c.mins < 5 || c.mins > 720) continue;
-    out.push({ id: c.id, at: Math.round(c.at), mins: c.mins, unit: feedText(c.unit, 80), place: feedText(c.place, 160), note: feedNote(c.note) });
+    out.push({ id: c.id, at: Math.round(c.at), mins: c.mins, unit: feedText(c.unit, 80), place: feedText(c.place, 160), provider: feedWho(c.provider), note: feedNote(c.note) });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -102,7 +108,7 @@ export function feedCalendar(cases, updated, alert = 0) {
     'X-WR-CALNAME:My Day', 'X-WR-CALDESC:Your cases from the Interpreter Hub. Not the official HMH schedule.',
     'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M'];
   for (const c of cases) lines.push('BEGIN:VEVENT', `UID:myday-${c.id}@interp-six.vercel.app`, `DTSTAMP:${z(updated)}`,
-    `DTSTART:${z(c.at)}`, `DTEND:${z(c.at + c.mins * 60000)}`, `SUMMARY:${esc(c.unit || 'Case')}`,
+    `DTSTART:${z(c.at)}`, `DTEND:${z(c.at + c.mins * 60000)}`, `SUMMARY:${esc((c.unit || 'Case') + (c.provider ? ' · ' + c.provider : ''))}`,
     ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), `DESCRIPTION:${c.note ? esc(c.note) + '\\n\\n' : ''}Your own reminder from the Interpreter Hub. Not the official HMH schedule.`,
     // The person's own choice (Your calendar): Calendar rings, or buzzes, with the phone's own Calendar sound.
     ...(alert ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(c.unit || 'Case')}${c.place ? '\\, ' + esc(c.place) : ''}`, `TRIGGER:-PT${alert}M`, 'END:VALARM'] : []), 'END:VEVENT');

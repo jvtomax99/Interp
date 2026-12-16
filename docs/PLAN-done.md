@@ -5,11 +5,15 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day: the provider in the calendar. Jose: "On the calendar, it doesn't show the name of the
+  providers." Left out on purpose until now; told why, he picked the calendar only. An event's title is
+  "Unit · Provider" by Subscribe and by the Shortcut; the server drops one with a number in it; the Hub's own alerts
+  and Lock Screen list still leave it out. Branch `claude/nifty-wright-006e9q`.
 - 2026-12-16 My Day: the next-case card becomes "the sign". Jose asked for a better looking card and picked, from
   mockups, the layout with the time left as the big number, then a white panel like the hospital's sign in the Home
   banner over green, navy and photo versions. A live dot, a bar in the logo's blues, Done and +15 beside the number,
   a "Next" row on Home. A reviewer caught a clipped focus ring; the checks caught the new bar taking the action
-  row's class name (`.myd-bar`), now `.myd-prog`. Branch `claude/nifty-wright-006e9q`.
+  row's class name (`.myd-bar`), now `.myd-prog`. PR #331.
 - 2026-12-16 My Day: the Alerts screen in three cards (Jose: "chaotic ... a clear distinction between the app
   notification and the calendar notification"). Hub alert, Calendar alert and Your day on the Lock Screen each get
   a card with its icon, who sends it, its choices and its own action; the Hub card's switch replaces "Turn off

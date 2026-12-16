@@ -171,7 +171,7 @@ const TOK = crypto.randomBytes(32).toString('base64url'), M = { authorization: '
 const feedGet = (t, method = 'GET') => call(method, undefined, {}, { url: '/api/my-day?feed=' + t, query: { feed: t } });
 const cases = [
   { id: 'a1b2c3d4e5f60718', at: T0 + 60 * MIN, mins: 60, unit: 'Phys Rehab', place: 'Sanzari Suite 202', provider: 'Dr. Onorati', name: 'x', note: '  Bring the tablet;  family meeting, 2nd floor\r\n\r\n\r\n\n Check in at desk\u0007 \\ok  ' },
-  { id: '0011223344556677', at: T0 + 26 * 60 * MIN, mins: 90, unit: 'Pediatría', place: 'Clínica de Hematología y Oncología Pediátrica, Edificio Sanzari, Piso 2, Suite 202' },
+  { id: '0011223344556677', at: T0 + 26 * 60 * MIN, mins: 90, unit: 'Pediatría', place: 'Clínica de Hematología y Oncología Pediátrica, Edificio Sanzari, Piso 2, Suite 202', provider: 'Bed 4412' },
   { id: 'not an id!', at: T0, mins: 30, unit: 'bad' }, { id: 'ffffffffffffffff', at: T0 + 500 * 24 * 60 * MIN, mins: 30, unit: 'too far' },
   { id: 'eeeeeeeeeeeeeeee', at: T0 + 2 * MIN, mins: 30, unit: 'Line\r\nBREAK:x', place: 'a;b,c\\d', note: 'x'.repeat(900) }];
 ok((await call('POST', { kind: 'feed', token: TOK, cases })).code === 401 && F.docs.size === 0, 'a stranger can’t keep a list');
@@ -179,15 +179,16 @@ const kept = await call('POST', { kind: 'feed', token: TOK, cases }, M);
 const doc = [...F.docs.entries()][0], stored = doc && JSON.parse(doc[1].cases.stringValue);
 ok(kept.code === 200 && kept.body.kept === 3 && F.docs.size === 1, 'a teammate keeps their list; bad ids and cases over 400 days ahead are dropped', kept);
 ok(doc && /^[0-9a-f]{64}$/.test(doc[0]) && !doc[0].includes(TOK) && !JSON.stringify(doc).includes(TOK), 'the server keeps only a hash of the private link, never the link', doc && doc[0]);
-ok(stored && stored.every(c => Object.keys(c).join() === 'id,at,mins,unit,place,note') && !JSON.stringify(stored).includes('Onorati'), 'only id, time, length, unit, place and the note are kept: nothing else a phone sends', stored);
+ok(stored && stored.every(c => Object.keys(c).join() === 'id,at,mins,unit,place,provider,note') && stored.find(c => c.id === 'a1b2c3d4e5f60718').provider === 'Dr. Onorati' && !/4412|"name"/.test(JSON.stringify(stored)) && stored.find(c => c.id === '0011223344556677').provider === '', 'only id, time, length, unit, place, provider and the note are kept, nothing else a phone sends; a provider with a number in it is dropped', stored);
 const noteOf = id => (stored.find(c => c.id === id) || {}).note;
 ok(stored && noteOf('a1b2c3d4e5f60718') === 'Bring the tablet; family meeting, 2nd floor\n\nCheck in at desk \\ok' && noteOf('0011223344556677') === '' && noteOf('eeeeeeeeeeeeeeee').length === 500, 'the note keeps its line breaks (two at most), loses stray spaces and control characters, and stops at 500', stored && stored.map(c => c.note.slice(0, 80)));
 ok((await call('POST', { kind: 'feed', token: 'short', cases }, M)).code === 400 && (await call('POST', { kind: 'feed', token: TOK, cases: 'x' }, M)).code === 400, 'a malformed link or list is refused');
 const cal = await feedGet(TOK), text = cal.text || '', te = new TextEncoder();
 ok(cal.code === 200 && /^text\/calendar/.test(cal.headers['content-type']) && /no-store/.test(cal.headers['cache-control']) && /^BEGIN:VCALENDAR\r\n/.test(text) && /END:VCALENDAR\r\n$/.test(text), 'the link, with no sign-in, answers a calendar that isn’t cached', cal.headers);
 ok((text.match(/BEGIN:VEVENT/g) || []).length === 3 && /X-WR-CALNAME:My Day/.test(text) && /REFRESH-INTERVAL;VALUE=DURATION:PT15M/.test(text), 'three events, a calendar named My Day, asking for a check every 15 minutes');
-ok(/UID:myday-a1b2c3d4e5f60718@interp-six\.vercel\.app\r\nDTSTAMP:20261215T172000Z\r\nDTSTART:20261215T180000Z\r\nDTEND:20261215T190000Z\r\nSUMMARY:Phys Rehab\r\nLOCATION:Sanzari Suite 202/.test(text), 'each case: the same id each time (so an edit replaces it), UTC times, unit and place', text.slice(0, 900));
-ok(!/Onorati|VALARM/.test(text) && /Not the official HMH schedule/.test(text.replace(/\r\n /g, '')), 'no provider, no alarm of its own, says it is not the official schedule');
+ok(/UID:myday-a1b2c3d4e5f60718@interp-six\.vercel\.app\r\nDTSTAMP:20261215T172000Z\r\nDTSTART:20261215T180000Z\r\nDTEND:20261215T190000Z\r\nSUMMARY:Phys Rehab · Dr. Onorati\r\nLOCATION:Sanzari Suite 202/.test(text), 'each case: the same id each time (so an edit replaces it), UTC times, unit with its provider, and place', text.slice(0, 900));
+ok((text.match(/Onorati/g) || []).length === 1 && !/VALARM/.test(text) && /Not the official HMH schedule/.test(text.replace(/\r\n /g, '')), 'the provider in the title and nowhere else, no alarm of its own, says it is not the official schedule');
+ok(/SUMMARY:GI\r\n/.test(feedCalendar([{ id: 'x', at: T0, mins: 30, unit: 'GI', place: '', provider: '' }], T0)), 'a case with no provider is its unit alone');
 ok(text.split('\r\n').every(l => te.encode(l).length <= 75) && text.replace(/\r\n /g, '').includes('LOCATION:Clínica de Hematología y Oncología Pediátrica\\, Edificio Sanzari\\, Piso 2\\, Suite 202'), 'accented letters: every line 75 bytes or less, and it unfolds to the place as written');
 ok(/SUMMARY:Line BREAK:x\r\n/.test(text) && text.includes('LOCATION:a\\;b\\,c\\\\d') && /SUMMARY:ICU\\; 4th\r\n/.test(feedCalendar([{ id: 'x', at: T0, mins: 30, unit: 'ICU; 4th', place: '' }], T0)) && !/\r\nBREAK:x/.test(text), 'a line break typed in a field can’t start a line of its own; ; , and \\ are escaped');
 { const flat = text.replace(/\r\n /g, '');
