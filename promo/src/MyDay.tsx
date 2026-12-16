@@ -126,7 +126,7 @@ const Title = () => {
         <div style={{marginTop: 26, font: `600 28px ${FONT}`, letterSpacing: 6, textTransform: 'uppercase', color: C.accent, opacity: ease(f, 16, 30)}}>Interpreter Hub · New</div>
         <div style={{marginTop: 6, font: `700 190px/1 ${FONT}`, letterSpacing: -8, color: C.navy, opacity: ease(f, 22, 40), transform: `translateY(${(1 - ease(f, 22, 52)) * 50}px)`}}>My Day</div>
         <div style={{marginTop: 22, height: 8, width: 240 * ease(f, 40, 70), borderRadius: 4, background: `linear-gradient(90deg,${C.cyan},${C.accent2},${C.navy})`}} />
-        <div style={{marginTop: 34, maxWidth: 940, textAlign: 'center', font: `480 40px/1.3 ${FONT}`, color: C.soft, opacity: ease(f, 50, 70)}}>Your cases, your alerts, your calendar. On your own phone.</div>
+        <div style={{marginTop: 34, maxWidth: 940, textAlign: 'center', font: `480 40px/1.3 ${FONT}`, color: C.soft, opacity: ease(f, 50, 70)}}>Your cases, your alerts, your calendar. Always with you.</div>
       </AbsoluteFill>
     </Scene>
   );
@@ -363,10 +363,10 @@ const Card: React.FC<{at: number; i: number; title: string; lines: string[]; ton
 const Privacy = () => { const tall = useTall(); return (
   <Scene len={MYDAY_SCENES.privacy}>
     <Copy x={tall ? 70 : 110} w={tall ? 940 : 1700} y={90}>
-      <Kicker n="5">Built around privacy</Kicker>
+      <Kicker n="5">Your account, your privacy</Kicker>
       <Headline size={74}>No patient information. Ever.</Headline>
     </Copy>
-    <Card at={40} i={0} tone={C.cyan} title="It lives on your phone" lines={['Each interpreter has their own list.', 'Nobody else sees it: not teammates, not the Hub\u2019s owner.']} />
+    <Card at={40} i={0} tone={C.cyan} title="It follows your email" lines={['Sign in with your email and the same cases are on every phone you use.', 'Not signed in, they stay on that phone. Teammates never see your list.']} />
     <Card at={70} i={1} tone={C.bad} title="Patient details are refused" lines={['Names, record numbers, birth dates and room numbers are left out of a screenshot and refused when typed.', 'Only the provider\u2019s name is kept.']} />
     <Card at={100} i={2} tone={C.navy} title="The calendar is your choice" lines={['Only if you subscribe does the unit, place, provider and time go to the Hub\u2019s server, for your calendar alone.', 'Stop, and it\u2019s deleted.']} />
   </Scene>

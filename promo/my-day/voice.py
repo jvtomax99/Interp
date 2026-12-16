@@ -23,8 +23,8 @@ CUES = {
         "Then it keeps you on time. Each morning, your day is on your Lock Screen. Before every case you get an alert, five to thirty minutes ahead, even with the Hub closed. Alerts are sealed on your phone, so the server can't read them."),
     '4calendar': ('calendar', [0.8, 3.5, 5.9, 9.4],
         "Want it in your calendar? Tap Subscribe, once. Your cases appear in your phone's Calendar. And when you add, move or delete a case in the Hub, the calendar follows by itself."),
-    '5privacy': ('privacy', [1.3, None, 5.4],
-        "Your list lives on your phone. Nobody else sees it. Only if you subscribe does it go to the Hub's server, for your calendar alone."),
+    '5privacy': ('privacy', [1.3, None, None],
+        "Sign in with your email, and your day follows you to every phone you use. Teammates never see it. And no patient information, ever."),
     '6end': ('end', [1.1, None, None],
         "My Day. It's on Home, and under More. Your own reminders, not the official H M H schedule."),
 }

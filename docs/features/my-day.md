@@ -602,8 +602,10 @@ player's frame is tall.
 - **What's in it:** the app's own screens with invented cases; the email's
   patient columns are grey bars, never words. A made narrator (ElevenLabs,
   on Jose's plan; allowed in a video, the raw clips are not in the repo).
-- **It says "lives on your phone" and "in sync with your calendar"**, not
-  "syncs with your account": the list is never in `account-sync`.
+- **It says what "On every phone signed in as you" says**: signed in with
+  your email the cases are on every phone you use, not signed in they stay
+  on that phone, and teammates never see them. (Its first draft, made the
+  same day before #334, said "lives on your phone".)
 - **Kept current by hand.** A change to My Day that the video shows wrong
   means drawing it again (`promo/my-day/SCRIPT.md`, "Making it").
 - `media/` is never cached by `sw.js`, so the video needs a connection.
