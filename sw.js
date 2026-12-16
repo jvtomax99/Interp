@@ -257,11 +257,23 @@ self.addEventListener('push', event => {
     timestamp: Date.now(),
     data: { section: d.section || 'chat' }
   };
+  /* My Day's "Your day on the Lock Screen": one notification a day, replaced
+   * through the day. An update comes quiet (d.quiet: no sound, no buzz). iPhone
+   * doesn't replace a notification by its tag, so the one before is closed here,
+   * found by its day once the new one is up (never zero on screen). */
+  const day = d.section === 'myday' && typeof d.day === 'string' ? d.day : '';
+  const stamp = day ? Date.now() + '.' + Math.random() : '';
+  if (day) options.data = { ...options.data, day, stamp };
+  if (day && d.quiet) { options.silent = true; options.renotify = false; }
   const times = d.section === 'myday' && d.tag && [2, 3, 4].includes(d.buzz) ? d.buzz : 1;
   const pattern = times > 1 && 'vibrate' in Notification.prototype;
   if (pattern) options.vibrate = Array.from({ length: times * 2 - 1 }, (_, i) => i % 2 ? 200 : 400);
+  const closeOlder = () => !day ? null : self.registration.getNotifications().then(list => {
+    for (const n of list) if (n.data && n.data.day === day && n.data.stamp !== stamp) n.close();
+  });
   event.waitUntil(
     self.registration.showNotification(title, options)
+      .then(closeOlder)
       .then(() => { if (times > 1 && !pattern) return buzzAgain(title, options, times); })
       .then(() => self.registration.getNotifications())
       .then(list => { if (self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(list.length); })

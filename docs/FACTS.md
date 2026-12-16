@@ -937,6 +937,13 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
 - In a cloud session Playwright 1.56 wants browser build 1194 and the machine
   has 1243: a folder with that name whose `headless_shell` runs the installed
   one, and `PLAYWRIGHT_BROWSERS_PATH`, is enough.
+- Web notifications on iPhone (MDN browser-compat-data 8.1.13, read 2026-12-16):
+  no `tag`, `renotify`, `requireInteraction`, `actions` (buttons), `vibrate`,
+  `image` or `timestamp`; `silent` from iOS 16.6; `title`, `body`, `data`,
+  `close` and `getNotifications` from 16.4, Home Screen apps only. So a
+  notification can't replace another by its tag there: close the old one by
+  something in `data`. The 1 to 4 buzzes close their extras by `tag`, which
+  that data says iPhone lacks: not proven either way until tried.
 - My Day's screenshot reader (2026-12-15, Jose's agency email at 1179 px
   wide): the table's letters are about 10 px tall. At that size Tesseract
   drops or misreads short words ("FL" as "EB", "IMUS" missing, "1ST FL" as
