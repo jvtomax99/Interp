@@ -115,6 +115,9 @@ the bell and Notifications screen.
 that phone only: the next one counting down, the gaps between them, a day
 filled in from a screenshot the phone reads itself, and an alert before each
 case. Not the official HMH schedule, and no patient details.
+- Done when (Open the Hub here, 2026-12-15): with the switch on, the Hub
+  starts on My Day on a day with cases and on Home on a day without, and a
+  notification or guide link still opens its own screen.
 - Done when: an interpreter turns a screenshot of their schedule into today's
   cases without any patient detail being kept or sent, and a notification
   reaches their locked phone 10 minutes before a case.

@@ -26,7 +26,7 @@ function mydState(){
   if(!MYD.s || raw !== MYD.raw){
     MYD.raw = raw;
     // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
-    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false });
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false });
     s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
     s.learned = Array.isArray(s.learned) ? s.learned : [];
     MYD.s = s;
@@ -188,6 +188,8 @@ function mydBody(){
     <div class="myd-bar"><button type="button" class="myd-send" onclick="mydOpenShot()">${mydIcon('camera')}<span>Send screenshot to<br>set up schedule</span></button>
       <button type="button" class="myd-bell${on ? '' : ' is-off'}" onclick="mydOpenAlerts()" aria-label="${on ? `Alerts are on, ${s.lead} minutes before` : 'Alerts are off'}">${mydIcon(on ? 'bell' : 'belloff')}</button>
       <button type="button" class="myd-plus" onclick="mydOpenCase()" aria-label="Add case">${mydIcon('plus')}</button></div>
+    <button type="button" class="ta-switchrow myd-start" role="switch" aria-checked="${s.start ? 'true' : 'false'}" onclick="mydSetStart(this.getAttribute('aria-checked') !== 'true')"><span><b>Open the Hub here</b><br><small>On days you have cases</small></span>
+      <span class="ta-switch is-calm" aria-checked="${s.start ? 'true' : 'false'}" aria-hidden="true"></span></button>
     <p class="myd-note">Your own reminders, on this phone only. Not the official HMH schedule.</p>`;
 }
 function renderMyDay(){
@@ -201,6 +203,14 @@ function mydHomeHtml(){
   if((next && next.at - now < 7 * 24 * MYD_HOUR) || mydOn(s.cases, mydDayOf(now)).some(c => mydDone(c, now))) return `<section class="home-sec myd myd-home" id="mydHome" aria-label="My Day">${mydSign(now, true)}</section>`;
   if(!s.used && s.hideCard) return '<section id="mydHome" hidden></section>';
   return `<section class="home-sec myd myd-home" id="mydHome" aria-label="My Day"><div class="myd-slim"><button type="button" class="myd-open" onclick="setCategory('myday')"><b>My Day</b><span>${s.used ? 'No cases yet today' : 'Today’s cases, with an alert before each one'}</span></button>${s.used ? '' : `<button type="button" class="myd-turn" onclick="mydHideCard()" aria-label="Hide this">${mydIcon('close')}</button>`}</div></section>`;
+}
+// "Open the Hub here": the Hub starts on My Day, but only on a day with cases,
+// so a day off still opens on Home. Read once at launch (index.html's Init).
+function mydStartsHere(){ const s = mydState(); return !!s.start && mydOn(s.cases, mydDayOf(Date.now())).length > 0; }
+function mydSetStart(on){
+  mydState().start = on; mydKeep() || showToast('This phone won’t save My Day. Its storage may be full.');
+  mydRefresh();
+  showToast(on ? 'The Hub will open on My Day on days you have cases.' : 'The Hub will open on Home.');
 }
 function mydHideCard(){ mydState().hideCard = true; mydKeep(); mydRefresh(); showToast('Hidden. My Day is under More.'); }
 
