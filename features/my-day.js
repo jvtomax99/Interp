@@ -4,10 +4,13 @@
    The rules that must hold:
    - The list lives on this phone (ih_myDay). Never in Firestore from the
      phone, never in account-sync, never in what Dr. Smiley is sent. The one
-     exception the person turns on: Subscribe keeps unit, place and times on
-     the server for their calendar (api/my-day.js, my-day-feeds), until Stop.
-   - Nothing typed is saved before myday/guard.js has looked at it. If that
-     file can't be loaded, nothing is saved.
+     exception the person turns on: Subscribe keeps unit, place, times and
+     each case's note on the server for their calendar (api/my-day.js,
+     my-day-feeds), until Stop.
+   - Nothing typed in the unit or place is saved before myday/guard.js has
+     looked at it; if that file can't be loaded, nothing is saved. The
+     provider is checked for numbers only. The note is not checked at all
+     (Jose's choice, 2026-12-16, after being told the risk).
    - A screenshot is read here (myday/scan.js), never sent.
    - An alert's words are sealed here (mydSeal) before they leave the phone.
 
@@ -15,6 +18,11 @@
 const MYD_MIN = 60000, MYD_HOUR = 60 * MYD_MIN;
 const MYD_KEY = 'ih_myDay', MYD_ALERTS_KEY = 'ih_myDayAlerts';
 const MYD_LENGTHS = [15, 30, 45, 60, 90, 120], MYD_LEADS = [5, 10, 15, 30];
+/* A case's own note (Jose, 2026-12-16): free text, shown on its row and in the subscribed calendar's Details.
+   Unchecked by his choice, after being told it is where a patient's details would be typed; never in an alert,
+   the Lock Screen or Calendar's alarm. Line breaks kept, at most two in a row; api/my-day.js caps it the same. */
+const MYD_NOTE = 500;
+const mydNoteText = v => String(v || '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, MYD_NOTE).trim();
 // "Your day on the Lock Screen" (first "Your day each morning"): minutes after midnight, any time the person picks; 6:30 AM until then.
 const mydMorningMin = s => Number.isInteger(s.morningAt) && s.morningAt >= 0 && s.morningAt < 1440 ? s.morningAt : 390;
 const MYD_KEEP = 14 * 24 * MYD_HOUR;              // older cases are dropped
@@ -90,7 +98,7 @@ function mydMerge(cases, fresh, day, now){
     const was = old.find(c => c.at === f.at && !used.has(c.id));
     if(was) used.add(was.id);
     if(was && !was.shot) return Object.assign({}, was, { unit: was.unit || f.unit, place: was.place || f.place, provider: was.provider || f.provider || '' });
-    return Object.assign({}, f, { id: was ? was.id : mydId(), done: was ? was.done : null, shot: true });
+    return Object.assign({}, f, { id: was ? was.id : mydId(), done: was ? was.done : null, shot: true }, was && was.note ? { note: was.note } : {});
   });
   return [...cases.filter(c => !used.has(c.id) && !(c.shot && mydDayOf(c.at) === day && !mydOver(c, now))), ...next];
 }
@@ -151,7 +159,7 @@ function mydSign(now, home){
     <button type="button" class="myd-open" onclick="${home ? `setCategory('myday')` : `mydOpenCase('${escapeAttr(next.id)}')`}">
       <span class="myd-state">${tag}${state}${live || soon ? `<span class="myd-until" data-until="${until}">${mydCount(until - now)}</span>` : ''}</span>
       <strong>${mydClock(next.at)}</strong>
-      <span class="myd-unit">${escapeHtml(next.unit || 'Case')} · ${escapeHtml(next.place || 'No place yet')}${next.provider ? ` · ${escapeHtml(next.provider)}` : ''}</span>
+      <span class="myd-unit">${escapeHtml(next.unit || 'Case')} · ${escapeHtml(next.place || 'No place yet')}${next.provider ? ` · ${escapeHtml(next.provider)}` : ''}</span>${!home && next.note ? `<span class="myd-casenote">${escapeHtml(next.note.replace(/\s+/g, ' '))}</span>` : ''}
     </button>
     <div class="myd-side">${mydRing(next, false)}${live ? `<button type="button" class="myd-more" onclick="mydExtend('${escapeAttr(next.id)}')" aria-label="Add 15 minutes">+15 min</button>` : `<span class="myd-len">${home ? `${left} left` : mydLen(next.mins)}</span>`}</div>
   </div>`;
@@ -166,7 +174,7 @@ function mydRow(c, list, now){
   const note = mydNote(c, list, now);
   return `<li class="myd-row${mydOver(c, now) ? ' is-over' : ''}">
     <button type="button" class="myd-open" onclick="mydOpenCase('${escapeAttr(c.id)}')"><span class="myd-t">${mydClock(c.at)}<small>${mydLen(c.mins)}</small></span>
-      <span class="myd-u">${escapeHtml(c.unit || 'Case')}<small>${escapeHtml(c.place || 'No place yet')}${c.provider ? ` · ${escapeHtml(c.provider)}` : ''}</small></span>${note ? `<em${note.warn ? ' class="is-warn"' : ''}>${note.text}</em>` : ''}</button>${mydRing(c, mydDone(c, now))}</li>`;
+      <span class="myd-u">${escapeHtml(c.unit || 'Case')}<small>${escapeHtml(c.place || 'No place yet')}${c.provider ? ` · ${escapeHtml(c.provider)}` : ''}</small>${c.note ? `<small class="myd-casenote">${escapeHtml(c.note.replace(/\s+/g, ' '))}</small>` : ''}</span>${note ? `<em${note.warn ? ' class="is-warn"' : ''}>${note.text}</em>` : ''}</button>${mydRing(c, mydDone(c, now))}</li>`;
 }
 // Why there may be no alert. Silent when all is well, or when the person switched them off.
 function mydNotice(){
@@ -282,6 +290,7 @@ function mydOpenCase(id){
     <div class="field"><label for="fMydUnit">Unit</label><input id="fMydUnit" type="text" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Phys Rehab" value="${escapeAttr(c ? c.unit : '')}"><div class="myd-chips is-row" id="mydUnits"></div></div>
     <div class="field"><label for="fMydPlace">Where</label><input id="fMydPlace" type="text" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Building, floor or suite" value="${escapeAttr(c ? c.place : '')}"><div class="myd-chips is-row" id="mydPlaces"></div></div>
     <div class="field"><label for="fMydProvider">Provider</label><input id="fMydProvider" type="text" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Doctor or APN" value="${escapeAttr(c ? c.provider || '' : '')}"></div>
+    <div class="field"><label for="fMydNote">Notes</label><textarea id="fMydNote" class="myd-note-box" rows="3" maxlength="${MYD_NOTE}" autocapitalize="sentences" placeholder="Anything you want to remember">${escapeHtml(c ? c.note || '' : '')}</textarea><p class="myd-soft myd-note-hint">Shows in your calendar too. Leave patient details out.</p></div>
     <p class="myd-stop" id="mydStop" role="alert"></p>
     <div class="modal-actions">${c ? '<button type="button" class="btn btn-ghost myd-delete" onclick="mydRemove()">Delete</button>' : '<button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button>'}
       <button type="button" class="btn btn-primary" id="mydSaveCase" onclick="mydSaveCase()">Save case</button></div>`);
@@ -307,8 +316,8 @@ async function mydSaveCase(){
   const provider = document.getElementById('fMydProvider'), noProvider = mydProviderCheck(provider);
   if(noProvider){ provider.focus(); return mydStopText(noProvider); }
   if(!mydSheetIs('case')) return;
-  const s = mydState(), old = s.cases.find(c => c.id === MYD.edit), at = mydFrom(day, time);
-  const item = Object.assign({}, old, { id: old ? old.id : mydId(), at, mins: MYD.mins, unit: unit.value, place: place.value, provider: provider.value, done: old && old.at === at ? old.done : null });
+  const s = mydState(), old = s.cases.find(c => c.id === MYD.edit), at = mydFrom(day, time), note = mydNoteText(document.getElementById('fMydNote').value);
+  const item = Object.assign({}, old, { id: old ? old.id : mydId(), at, mins: MYD.mins, unit: unit.value, place: place.value, provider: provider.value, note, done: old && old.at === at ? old.done : null });
   s.cases = [...s.cases.filter(c => c.id !== item.id), item];
   MYD.view = mydDayOf(at);
   mydClose(); mydSave();
@@ -724,8 +733,8 @@ async function mydLockNow(){
   showToast(note);
 }
 /* ---------- The calendar that updates itself (2026-12-16) ----------
-   Subscribe once: the Hub keeps this person's list (unit, place, times; done: false
-   left out) on the server under a private link, and Calendar apps fetch it on their
+   Subscribe once: the Hub keeps this person's list (unit, place, times, note; done:
+   false left out) on the server under a private link, and Calendar apps fetch it on their
    own schedule (api/my-day.js, ?feed=). The link is a 32-byte random token made
    here; the server keeps only its hash. After each change the list goes up again,
    a few seconds later, and again on opening if it didn't arrive or is a week old
@@ -734,7 +743,7 @@ const MYD_FEED_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const mydFeedOn = s => MYD_FEED_TOKEN.test(s.feedToken || '');
 function mydFeedNewToken(){ return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function mydFeedLink(s, scheme){ return `${scheme || location.protocol}//${location.host}/api/my-day?feed=${s.feedToken}`; }
-const mydFeedCases = s => s.cases.filter(c => c.done !== false).map(c => ({ id: c.id, at: c.at, mins: c.mins, unit: c.unit || '', place: c.place || '' }));
+const mydFeedCases = s => s.cases.filter(c => c.done !== false).map(c => ({ id: c.id, at: c.at, mins: c.mins, unit: c.unit || '', place: c.place || '', note: c.note || '' }));
 function mydFeedSoon(){
   clearTimeout(MYD.feedWait);
   const s = mydState();
@@ -786,7 +795,7 @@ function mydOpenCalendar(){
   const copy = `<button type="button" class="btn btn-ghost myd-wide" onclick="mydFeedCopy(this)">Copy the link</button>`;
   const steps = `<p class="myd-soft">If nothing opens: tap ${b('Copy the link')}. ${ios ? `In the ${b('Calendar')} app, tap ${b('Calendars')}, then ${b('Add Calendar')}, then ${b('Add Subscription Calendar')}. Paste the link and tap ${b('Subscribe')}.`
     : `In your calendar, add a calendar from a link (in Google Calendar on a computer: ${b('Other calendars')}, ${b('+')}, ${b('From URL')}) and paste it.`}</p>`;
-  const privacy = `<p class="field-hint">The link is private: anyone who has it can see the unit, place and time of your cases, never more. The Hub’s server keeps that list for your calendar; ${b('Stop the calendar')} deletes it.</p>`;
+  const privacy = `<p class="field-hint">The link is private: anyone who has it can see the unit, place, time and note of your cases, never more. The Hub’s server keeps that list for your calendar; ${b('Stop the calendar')} deletes it.</p>`;
   if(!mydFeedOn(s)){
     const shortcut = !ios ? '' : s.calendarReady
       ? `<button type="button" class="btn btn-ghost myd-wide" onclick="mydShortcutSend()">Send with my Shortcut instead</button>`
