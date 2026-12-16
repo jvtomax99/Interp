@@ -122,6 +122,35 @@ for Cloud Tasks. The queue (`hub-my-day`, us-central1) makes itself. Until
 both are done My Day works and says alerts aren't set up yet, and an owner's
 bell says which of the two is missing.
 
+**1 to 4 buzzes (Jose, 2026-12-15: "Can we do 4 buzz?", then "Give the
+options of 1-4").** Buzzes per alert, under the bell: 1 unless changed, on that
+phone and for My Day's alerts only. It travels inside the sealed message (`buzz`), and `sw.js` does
+it: Chrome takes a vibration pattern; iPhone takes none (caniuse, read that
+day), so the alert is shown that many times, 2 seconds apart, closing the one before.
+It stops when the alert is tapped or the Hub is open. Not proven until he tries
+it: that iPhone buzzes for each, and that the extra ones go away.
+
+The first alert to a locked iPhone arrived on 2026-12-15 (Jose: "It works").
+
+## Open the Hub here (2026-12-15)
+
+Jose asked for My Day as a Home Screen widget, like his own "Next Assignment"
+one. A web app can't make one on iPhone or Android (Apple's widgets come only
+from an App Store app's WidgetKit extension), and an app-store app is on the
+Hub's "Not building" list. He picked the closest thing instead:
+
+- A switch at the bottom of My Day, **Open the Hub here**, "On days you have
+  cases". On, the Hub starts on My Day when today has at least one case
+  (`mydStartsHere`, read once in index.html's Init); otherwise it starts on
+  Home. Stored as `start` in `ih_myDay`, on that phone only.
+- A tapped notification or a guide link (`?open=`, `?guide=`) still wins.
+- Only on a fresh start. A Hub that was still open in the background comes
+  back where it was left: jumping screens on return could throw away a half
+  typed message.
+- Notion's "Open on start" and Todoist's "Home view" open on one chosen
+  screen every day. Ours opens on My Day only on a working day, so a day off
+  still starts on Home.
+
 ## Others we looked at (2026-12-15)
 
 Interpreter apps in the App Store (AMN Interpreter Scheduler, FluentWorks)
@@ -132,6 +161,6 @@ None knows units, buildings or a tight move between two of them.
 ## Not in this version
 
 The iPhone widget reading My Day (it would need a readable copy online; Jose
-decides after the alerts are proven), cases on more than one phone, repeating
+decides after the alerts are proven; "Open the Hub here" stands in for now), cases on more than one phone, repeating
 cases, walking times, a link to the hospital's scheduling system, and patient
 or room details, which will never be added.

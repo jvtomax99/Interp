@@ -26,7 +26,7 @@ function mydState(){
   if(!MYD.s || raw !== MYD.raw){
     MYD.raw = raw;
     // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
-    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, alerts: true, used: false, hideCard: false });
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false });
     s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
     s.learned = Array.isArray(s.learned) ? s.learned : [];
     MYD.s = s;
@@ -188,6 +188,8 @@ function mydBody(){
     <div class="myd-bar"><button type="button" class="myd-send" onclick="mydOpenShot()">${mydIcon('camera')}<span>Send screenshot to<br>set up schedule</span></button>
       <button type="button" class="myd-bell${on ? '' : ' is-off'}" onclick="mydOpenAlerts()" aria-label="${on ? `Alerts are on, ${s.lead} minutes before` : 'Alerts are off'}">${mydIcon(on ? 'bell' : 'belloff')}</button>
       <button type="button" class="myd-plus" onclick="mydOpenCase()" aria-label="Add case">${mydIcon('plus')}</button></div>
+    <button type="button" class="ta-switchrow myd-start" role="switch" aria-checked="${s.start ? 'true' : 'false'}" onclick="mydSetStart(this.getAttribute('aria-checked') !== 'true')"><span><b>Open the Hub here</b><br><small>On days you have cases</small></span>
+      <span class="ta-switch is-calm" aria-checked="${s.start ? 'true' : 'false'}" aria-hidden="true"></span></button>
     <p class="myd-note">Your own reminders, on this phone only. Not the official HMH schedule.</p>`;
 }
 function renderMyDay(){
@@ -201,6 +203,14 @@ function mydHomeHtml(){
   if((next && next.at - now < 7 * 24 * MYD_HOUR) || mydOn(s.cases, mydDayOf(now)).some(c => mydDone(c, now))) return `<section class="home-sec myd myd-home" id="mydHome" aria-label="My Day">${mydSign(now, true)}</section>`;
   if(!s.used && s.hideCard) return '<section id="mydHome" hidden></section>';
   return `<section class="home-sec myd myd-home" id="mydHome" aria-label="My Day"><div class="myd-slim"><button type="button" class="myd-open" onclick="setCategory('myday')"><b>My Day</b><span>${s.used ? 'No cases yet today' : 'Today’s cases, with an alert before each one'}</span></button>${s.used ? '' : `<button type="button" class="myd-turn" onclick="mydHideCard()" aria-label="Hide this">${mydIcon('close')}</button>`}</div></section>`;
+}
+// "Open the Hub here": the Hub starts on My Day, but only on a day with cases,
+// so a day off still opens on Home. Read once at launch (index.html's Init).
+function mydStartsHere(){ const s = mydState(); return !!s.start && mydOn(s.cases, mydDayOf(Date.now())).length > 0; }
+function mydSetStart(on){
+  mydState().start = on; mydKeep() || showToast('This phone won’t save My Day. Its storage may be full.');
+  mydRefresh();
+  showToast(on ? 'The Hub will open on My Day on days you have cases.' : 'The Hub will open on Home.');
 }
 function mydHideCard(){ mydState().hideCard = true; mydKeep(); mydRefresh(); showToast('Hidden. My Day is under More.'); }
 
@@ -381,7 +391,7 @@ async function mydReadShot(file){
 function mydDrawHits(found){
   const lengths = h => [...new Set([...MYD_LENGTHS, h.mins])].sort((a, b) => a - b).map(m => `<option value="${m}"${m === h.mins ? ' selected' : ''}>${mydLen(m)}${m === h.mins && !h.sure ? '?' : ''}</option>`).join('');
   mydSheet('shot', `${mydMany(found.cases.length, 'case')} found`, `
-    <p class="myd-safe">${mydIcon('check')}<span>Read on your phone.${found.dropped ? ' Record numbers, patient names and other words were left out.' : ''}${found.cases.some(h => h.provider) ? ' The provider is taken from its column: make sure it isn’t a patient’s name.' : ''} Check each case before you save.</span></p>
+    <p class="myd-safe">${mydIcon('check')}<span>Read on your phone.${found.dropped ? ' Record numbers, patient names and other words were left out.' : ''}${mydTakenNote(found.cases)} Check each case before you save.</span></p>
     ${found.cases.some(h => !h.sure) ? '<p class="myd-soft">A length with a ? was not in the picture, so it is set to 1 hour.</p>' : ''}
     <div class="field"><label for="fMydShotDay">Day</label><input id="fMydShotDay" type="date" required value="${mydDateValue(found.day)}"></div>
     ${found.cases.map((h, i) => `<fieldset class="myd-hit"><legend>Case ${i + 1}</legend>
@@ -393,6 +403,12 @@ function mydDrawHits(found){
     <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button><button type="button" class="btn btn-primary" id="mydSaveShot" onclick="mydSaveShot()"></button></div>`);
   document.getElementById('mydOverlay').querySelector('.modal').scrollTop = 0;
   mydCountHits();
+}
+// The two things kept as written, with the reminder to look at them.
+function mydTakenNote(hits){
+  const who = hits.some(h => h.provider), where = hits.some(h => h.placeRead);
+  if(!who && !where) return '';
+  return who && where ? ' The provider and the place are taken from the email as written: make sure neither is a patient’s name.' : ` The ${who ? 'provider' : 'place'} is taken from the email as written: make sure it isn’t a patient’s name.`;
 }
 const mydPicked = () => [...document.querySelectorAll('.myd-hit')].filter(h => h.querySelector('[type=checkbox]').checked);
 function mydCountHits(){ const b = document.getElementById('mydSaveShot'), n = mydPicked().length; b.textContent = n ? `Save ${mydMany(n, 'case')}` : 'Save'; b.disabled = !n; }
@@ -466,8 +482,11 @@ function mydAlertAt(c, lead, now){
   const m = [lead, ...MYD_LEADS.slice().reverse().filter(x => x < lead)].find(x => c.at - x * MYD_MIN > now + 30000);
   return m ? { at: c.at - m * MYD_MIN, lead: m } : null;
 }
+// How many times an alert buzzes, 1 to 4, for this phone's own cases only (sw.js, 'push'). 1 says nothing.
+const mydBuzzes = () => [2, 3, 4].includes(mydState().buzz) ? mydState().buzz : 1;
+const mydBuzz = () => mydBuzzes() > 1 ? { buzz: mydBuzzes() } : {};
 function mydMessage(c, lead){
-  return { title: `${mydClock(c.at)} ${c.unit || 'Case'}`, body: `${c.place ? c.place + ', ' : ''}${mydLen(c.mins)}. Starts in ${lead} min`, section: 'myday', tag: 'case-' + c.id };
+  return { title: `${mydClock(c.at)} ${c.unit || 'Case'}`, body: `${c.place ? c.place + ', ' : ''}${mydLen(c.mins)}. Starts in ${lead} min`, section: 'myday', tag: 'case-' + c.id, ...mydBuzz() };
 }
 // Brings the server in line with the list. One at a time; a change during one runs it again.
 async function mydSyncAlerts(asked){
@@ -495,7 +514,7 @@ async function mydSyncOnce(){
   const sub = pushSupported() ? await mydSub() : null;
   const s = mydState(), now = Date.now(), a = mydAlerts(), phone = sub ? await pushDocId(sub.endpoint) : '';
   const want = new Map();
-  if(s.alerts) for(const c of s.cases) if(c.done !== true && c.at > now && c.at < now + MYD_AHEAD) want.set(c.id, JSON.stringify([c.at, c.mins, c.unit, c.place, s.lead]));
+  if(s.alerts) for(const c of s.cases) if(c.done !== true && c.at > now && c.at < now + MYD_AHEAD) want.set(c.id, JSON.stringify([c.at, c.mins, c.unit, c.place, s.lead].concat(mydBuzzes() > 1 ? mydBuzzes() : [])));
   // With no subscription nothing can be set, and it may only be unread yet:
   // note that there is a difference, and never cancel on a guess.
   if(!sub && s.alerts){
@@ -561,6 +580,7 @@ function mydOpenAlerts(note){
   if(MYD.server !== true) mydServer().then(r => { if(r !== undefined && mydSheetIs('alerts') && r !== MYD.drawn) mydOpenAlerts(); });
   MYD.drawn = MYD.server;
   const leads = `<div class="field"><label id="mydLeadLabel">Before each case</label><div class="myd-chips" role="group" aria-labelledby="mydLeadLabel">${mydChips(MYD_LEADS.map(m => ({ value: m, label: `${m} min` })), s.lead, 'mydSetLead(+this.dataset.value)')}</div></div>`;
+  const buzz = `<div class="field"><label id="mydBuzzLabel">Buzzes per alert</label><div class="myd-chips" role="group" aria-labelledby="mydBuzzLabel">${mydChips([1, 2, 3, 4].map(n => ({ value: n, label: String(n) })), mydBuzzes(), 'mydSetBuzz(+this.dataset.value)')}</div></div>`;
   const p = text => `<p class="myd-soft">${text}</p>`;
   let body;
   if(MYD.server === false || st === 'server') body = p(isHubOwner() && MYD_STEPS[MYD.step] || 'Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
@@ -569,9 +589,10 @@ function mydOpenAlerts(note){
   else if(st === 'blocked') body = p(pushIsIos() ? 'The Hub’s notifications are blocked. In iPhone Settings, open Notifications, then Interpreter Hub, and turn on Allow Notifications.' : 'The Hub’s notifications are blocked in this browser’s site settings. Allow them there.');
   else if(st === 'off') body = p('You’ll get an alert on your Lock Screen before each case. This turns on the Hub’s notifications for this phone, so Team Chat and training come too. You can switch those off under More, Notifications.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydTurnOn()">Turn on alerts</button>';
   else if(!s.alerts) body = p('Alerts for your cases are off on this phone.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydSetAlerts(true)">Turn on alerts</button>';
-  else body = p('You’ll get an alert on your Lock Screen before each case, with the Hub closed.') + leads + '<button type="button" class="btn btn-primary myd-wide" id="mydTestBtn" onclick="mydTest()">Send a test alert</button><button type="button" class="btn btn-ghost myd-wide" onclick="mydSetAlerts(false)">Turn off alerts for my cases</button>';
+  else body = p('You’ll get an alert on your Lock Screen before each case, with the Hub closed.') + leads + buzz + '<button type="button" class="btn btn-primary myd-wide" id="mydTestBtn" onclick="mydTest()">Send a test alert</button><button type="button" class="btn btn-ghost myd-wide" onclick="mydSetAlerts(false)">Turn off alerts for my cases</button>';
   mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}<button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
 }
+function mydSetBuzz(n){ mydState().buzz = n; mydSave(); mydOpenAlerts(); }
 function mydSetLead(m){ mydState().lead = m; mydSave(); mydOpenAlerts(); }
 function mydSetAlerts(on){ mydState().alerts = on; mydSave(); mydOpenAlerts(); }
 async function mydTurnOn(){ mydState().alerts = true; await pushTurnOn(); mydSave(); if(mydSheetIs('alerts')) mydOpenAlerts(); }
@@ -581,7 +602,7 @@ async function mydTest(){
   let note = 'The test didn’t go out. Try again in a minute.';
   try{
     const sub = PUSH.sub.toJSON ? PUSH.sub.toJSON() : PUSH.sub, at = Date.now() + 15000;
-    const r = await mydPost({ kind: 'set', endpoint: sub.endpoint, items: [{ label: mydId() + mydId(), at, until: at + 5 * MYD_MIN, sealed: await mydSeal(sub, { title: 'My Day test', body: 'This is how your alerts will look.', section: 'myday', tag: 'case-test' }) }] });
+    const r = await mydPost({ kind: 'set', endpoint: sub.endpoint, items: [{ label: mydId() + mydId(), at, until: at + 5 * MYD_MIN, sealed: await mydSeal(sub, { title: 'My Day test', body: 'This is how your alerts will look.', section: 'myday', tag: 'case-test', ...mydBuzz() }) }] });
     if(r.set.length) note = 'Sent. Lock your phone now: it arrives in about 15 seconds.';
   }catch(e){ if(navigator.onLine === false) note = 'You’re offline. Try again with a connection.'; }
   if(mydSheetIs('alerts')) mydOpenAlerts(note);

@@ -208,6 +208,12 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.tap('.myd-bell'); await wait(400); await page.screenshot({ path: O + 'alerts-iphone.png' });
     await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === '30 min').click()); await wait(100); await idle(page);
     ok(open(srv).map(hm).join() === '6:30 PM', '30 minutes before', open(srv));
+    const sealedWith = () => page.evaluate(async () => { const c = mydState().cases.find(x => x.id === 'c5'); return mydMessage(c, 10); });
+    const once = await sealedWith(), n4 = srv.set.length;
+    await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === '4').click()); await wait(100); await idle(page);
+    const four = await sealedWith(), chip = await page.evaluate(() => { const x = [...document.querySelectorAll('.myd-chip')].find(y => y.textContent === '4'); return [x.getAttribute('aria-pressed'), Math.min(x.offsetHeight, x.offsetWidth)]; });
+    ok(!('buzz' in once) && four.buzz === 4 && chip[0] === 'true' && chip[1] >= 44 && srv.set.length === n4 + 1 && open(srv).map(hm).join() === '6:30 PM', '4 buzzes picked: the alert already set is replaced by one that buzzes 4 times', [once, four, chip, open(srv)]);
+    await page.screenshot({ path: O + 'buzz-iphone.png' });
     await page.evaluate(() => mydTest()); await wait(200);
     ok(/Lock your phone/.test(await page.evaluate(() => document.getElementById('mydSheetBody').textContent)) && open(srv).length === 2, 'the test alert goes the same way');
     await page.evaluate(() => goBack(true)); await wait(200); ok(await page.evaluate(() => !document.getElementById('mydOverlay').classList.contains('show') && activeCategory === 'myday'), 'Back closes the sheet, not the screen');
@@ -230,6 +236,42 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.evaluate(() => { setCategory('myday'); mydOpenCase(); document.getElementById('fMydUnit').value = 'Clinic'; document.getElementById('mydSaveCase').click(); }); await wait(500);
     const v = await page.evaluate(() => ({ text: document.getElementById('mydStop').textContent, n: mydState().cases.length }));
     ok(/nothing was saved/.test(v.text) && v.n === 0, 'nothing is saved, and it says why', v); await ctx.close(); }
+
+  console.log('== Open the Hub here: My Day first on a day with cases, Home on a day without, a link still wins');
+  { const seed = (start, hoursAway) => `(() => { const d = new Date(${JSON.stringify(NOW)}).setHours(0, 0, 0, 0);   /* NOW, not Date.now(): the fixed clock starts after this runs */
+      localStorage.setItem('ih_myDay', JSON.stringify({ used: true, start: ${start}, cases: [{ id: 'k1', at: d + ${hoursAway} * 36e5, mins: 60, unit: 'Audiology', place: 'Don Imus Fl 1', done: null }] })); })()`;
+    const first = async (init, query, opening) => { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW, init, query, opening }); const v = await page.evaluate(() => activeCategory); return { ctx, page, v }; };
+    let r = await first(seed(true, 15));
+    ok(r.v === 'myday', 'on, with a case today: the Hub starts on My Day', r.v);
+    await r.page.evaluate(() => history.back()); await wait(600);
+    ok(await r.page.evaluate(() => activeCategory) === 'home', 'and Back goes to Home');
+    await r.ctx.close();
+    r = await first(seed(true, 15 + 24));
+    ok(r.v === 'home', 'on, with nothing today (a case tomorrow): it starts on Home', r.v); await r.ctx.close();
+    r = await first(seed(false, 15));
+    ok(r.v === 'home', 'off: it starts on Home', r.v); await r.ctx.close();
+    r = await first(seed(true, 15), '?open=chat');
+    ok(r.v === 'chat', 'a tapped notification still opens its own screen', r.v); await r.ctx.close();
+    r = await first(seed(true, 15), '', true);
+    await r.page.touchscreen.tap(195, 420); await wait(2300);
+    const hb = await r.page.evaluate(() => { const e = document.querySelector('.op-holder'); if(!e) return null; const q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+    if (hb) await r.page.touchscreen.tap(hb.x, hb.y);
+    await r.page.waitForFunction(() => !document.querySelector('.op'), null, { timeout: 8000 }).catch(() => {});
+    const op = await r.page.evaluate(() => ({ cat: activeCategory, up: !!document.querySelector('.op'), h1: (document.querySelector('#content h1') || {}).textContent }));
+    ok(r.v === 'myday' && !op.up && op.cat === 'myday' && op.h1 === 'My Day' && r.page.__errors.length === 0, 'with the badge opening on, it opens onto My Day, no errors', [r.v, op, r.page.__errors]);
+    await r.page.screenshot({ path: O + 'start-opening.png' }); await r.ctx.close();
+
+    const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW, init: seed(false, 15) });
+    await page.evaluate(() => setCategory('myday')); await wait(600);
+    await page.evaluate(() => document.querySelector('.myd-start').scrollIntoView({ block: 'center' })); await wait(300);
+    const m = await page.evaluate(() => { const row = document.querySelector('.myd-start'), b = row.querySelector('.ta-switch').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, hit = document.elementFromPoint(x, y), t = document.elementFromPoint(row.getBoundingClientRect().left + 30, y);
+      const tb = row.querySelector('b').getBoundingClientRect(); return { sw: Math.round(b.width), inset: Math.round(tb.left - row.getBoundingClientRect().left), h: row.offsetHeight, hit: !!hit && hit.closest('.myd-start') === row, text: !!t && t.closest('.myd-start') === row, on: row.getAttribute('aria-checked'), knob: getComputedStyle(row.querySelector('.ta-switch')).backgroundColor }; });
+    ok(m.hit && m.text && m.h >= 44 && m.sw === 51 && m.inset >= 11 && m.on === 'false', 'the whole row is the switch (44px or more), the switch its own 51px, the words inset, off to start', m);
+    await page.tap('.myd-start .ta-switch'); await wait(400);
+    const v = await page.evaluate(() => ({ on: document.querySelector('.myd-start').getAttribute('aria-checked'), knob: getComputedStyle(document.querySelector('.myd-start .ta-switch')).backgroundColor, kept: JSON.parse(localStorage.getItem('ih_myDay')).start, cases: JSON.parse(localStorage.getItem('ih_myDay')).cases.length }));
+    ok(v.on === 'true' && v.knob !== m.knob && v.kept === true && v.cases === 1, 'a tap turns it on (the switch turns navy) and keeps it on this phone, the cases untouched', [m.knob, v]);
+    await page.screenshot({ path: O + 'start.png' });
+    ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
 
   console.log('== Not set up on the server, dark, small, desktop');
   for (const [device, dark] of [['narrow', true], ['desktop', false]]) {

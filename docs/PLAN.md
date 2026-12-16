@@ -241,11 +241,9 @@ with buttons.
 
 ## Waiting on Jose (nothing to build until he does)
 
-- **My Day's alerts (2026-12-15, `docs/features/my-day.md`):** two
-  switches in the Google console (the note, "Setting it up"). Until then the
-  list works and says alerts aren't set up yet. Then one test alert on his
-  locked iPhone, and one screenshot of his real schedule's layout (neither
-  tried yet).
+- **My Day (2026-12-15, `docs/features/my-day.md`):** alerts work on his
+  locked iPhone, and his real schedule screenshot reads right (#315).
+  Still his to try: the 2 to 4 buzzes.
 - **Documents (2026-12-10, `docs/features/documents.md`):** after its
   pull request is merged, paste `firestore.rules` into the Firebase console
   (the new `hub-documents` line; until then the screen stays empty), then
@@ -349,7 +347,9 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
 
 - **My Day and the iPhone widget**: the widget can't read cases that stay on
   the phone, so this needs a readable copy online. Jose decides once the
-  alerts are proven.
+  alerts are proven. A widget from the Hub itself is impossible (Apple
+  allows them only from App Store apps); the stand-in is My Day's "Open the
+  Hub here" switch (2026-12-15).
 - **Documents extras** (`docs/features/documents.md`, "does not do"):
   offline copy, typed text and search inside a form, English side by side,
   Home's search, teammates suggesting a form. Trigger: Jose asks.

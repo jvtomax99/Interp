@@ -5,6 +5,8 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-15 My Day: 1 to 4 buzzes per alert, picked under the bell, for My Day's alerts only (`sw.js`, 'push';
+  `my-day-buzz.mjs`). iPhone takes no vibration pattern, so there the alert is shown that many times, 2 s apart.
 - 2026-12-15 My Day reads the agency's email screenshot, with providers (#315). Jose's screenshot gave 1, 3, 5
   and 6 AM for afternoon cases, the phone's clock as a case and "1h?" everywhere. Now AM/PM under the time, the
   Duration column, the clock left out, a sharper picture, and the provider from its column (his choice, the one name
