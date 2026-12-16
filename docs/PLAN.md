@@ -369,8 +369,10 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
   alerts are proven. A widget from the Hub itself is impossible (Apple
   allows them only from App Store apps); the stand-in is My Day's "Open the
   Hub here" switch (2026-12-15), with "Your day on the Lock Screen" (first "Your day each morning") and "Add to
-  Calendar" since 2026-12-16. Also later: Reminders through an Apple
-  Shortcut (`docs/features/my-day.md`, "Your day on the Lock Screen").
+  Calendar" since 2026-12-16; since the subscription (2026-12-16, 2b) the
+  phone's own Calendar widgets show the cases. Open: Jose times how long
+  iPhone takes to show a change; that decides whether the Shortcut goes.
+  Also later: Reminders through an Apple Shortcut (`docs/features/my-day.md`).
 - **Documents extras** (`docs/features/documents.md`, "does not do"):
   offline copy, typed text and search inside a form, English side by side,
   Home's search, teammates suggesting a form. Trigger: Jose asks.

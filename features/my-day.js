@@ -2,8 +2,10 @@
    cases, with an alert before each one. Screen 'myday', and a card on Home.
 
    The rules that must hold:
-   - The list lives on this phone only (ih_myDay). Never in Firestore, never
-     in account-sync, never in what Dr. Smiley is sent.
+   - The list lives on this phone (ih_myDay). Never in Firestore from the
+     phone, never in account-sync, never in what Dr. Smiley is sent. The one
+     exception the person turns on: Subscribe keeps unit, place and times on
+     the server for their calendar (api/my-day.js, my-day-feeds), until Stop.
    - Nothing typed is saved before myday/guard.js has looked at it. If that
      file can't be loaded, nothing is saved.
    - A screenshot is read here (myday/scan.js), never sent.
@@ -28,7 +30,7 @@ function mydState(){
   if(!MYD.s || raw !== MYD.raw){
     MYD.raw = raw;
     // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
-    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, lockShow: 'day', morningAuto: true, lockDay: '' });
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, feedToken: '', feedSig: '', feedAt: 0, feedBehind: false, feedDrop: '', lockShow: 'day', morningAuto: true, lockDay: '' });
     s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
     s.learned = Array.isArray(s.learned) ? s.learned : [];
     MYD.s = s;
@@ -42,6 +44,7 @@ function mydSave(){
   if(!mydKeep()) showToast('This phone won’t save My Day. Its storage may be full.');
   mydRefresh();
   mydSyncAlerts();
+  mydFeedSoon();
 }
 function mydKeep(){
   const good = mydWrite(MYD_KEY, MYD.s);
@@ -188,7 +191,7 @@ function mydBody(){
     <div class="myd-list"><div class="myd-head"><h2>${title}</h2>
       <button type="button" class="myd-turn" onclick="mydTurn(-1)" aria-label="Day before">${mydIcon('left')}</button><button type="button" class="myd-turn" onclick="mydTurn(1)" aria-label="Next day">${mydIcon('right')}</button></div>
       ${rows.length ? `<ul>${rows.map(c => mydRow(c, list, now)).join('')}</ul>` : `<p class="myd-none">${list.length ? 'No other cases' : 'No cases on this day'}</p>`}
-      ${list.length ? `<button type="button" class="myd-cal" onclick="mydCalendar()">${mydIcon('cal')}<span>Add to Calendar</span></button>` : ''}</div>
+      ${list.length ? `<button type="button" class="myd-cal" onclick="mydCalendar()">${mydIcon('cal')}<span>${mydFeedOn(mydState()) ? 'Your calendar' : 'Add to Calendar'}</span></button>` : ''}</div>
     <div class="myd-bar"><button type="button" class="myd-send" onclick="mydOpenShot()">${mydIcon('camera')}<span>Send screenshot to<br>set up schedule</span></button>
       <button type="button" class="myd-bell${on ? '' : ' is-off'}" onclick="mydOpenAlerts()" aria-label="${on ? `Alerts are on, ${s.lead} minutes before` : 'Alerts are off'}">${mydIcon(on ? 'bell' : 'belloff')}</button>
       <button type="button" class="myd-plus" onclick="mydOpenCase()" aria-label="Add case">${mydIcon('plus')}</button></div>
@@ -630,9 +633,9 @@ async function mydSyncOnce(){
 // On launch (after this phone's push sign-up), when the signal is back, and when the Hub is opened again.
 function mydWake(){
   if(MYD.server !== true && activeCategory === 'myday') mydServer();   // it may have been set up since
-  if(MYD.view !== null && MYD.view < mydDayOf(Date.now())) MYD.view = null; mydRefresh(); mydSyncAlerts();
+  if(MYD.view !== null && MYD.view < mydDayOf(Date.now())) MYD.view = null; mydRefresh(); mydSyncAlerts(); mydFeedSoon();
 }
-window.addEventListener('online', () => { if(typeof hubAuthReady !== 'undefined') mydSyncAlerts(); });
+window.addEventListener('online', () => { if(typeof hubAuthReady !== 'undefined'){ mydSyncAlerts(); mydFeedSoon(); } });
 // Another tab changed the list.
 window.addEventListener('storage', e => { if(e.key === MYD_KEY && typeof hubAuthReady !== 'undefined') mydRefresh(); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden && typeof hubAuthReady !== 'undefined') mydWake(); });
@@ -662,7 +665,7 @@ function mydOpenAlerts(note){
   else if(st === 'off') body = p('You’ll get an alert on your Lock Screen before each case. This turns on the Hub’s notifications for this phone, so Team Chat and training come too. You can switch those off under More, Notifications.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydTurnOn()">Turn on alerts</button>';
   else if(!s.alerts) body = p('Alerts for your cases are off on this phone.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydSetAlerts(true)">Turn on alerts</button>' + morning;
   else body = p('You’ll get an alert on your Lock Screen before each case, with the Hub closed.') + leads + buzz + morning + '<button type="button" class="btn btn-primary myd-wide" id="mydTestBtn" onclick="mydTest()">Send a test alert</button><button type="button" class="btn btn-ghost myd-wide" onclick="mydSetAlerts(false)">Turn off alerts for my cases</button>';
-  mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}${typeof pushIsIos === 'function' && pushIsIos() ? '<button type="button" class="btn btn-ghost myd-wide" onclick="mydOpenCalendarSetup()">Set up Add to Calendar</button>' : ''}<button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
+  mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}<button type="button" class="btn btn-ghost myd-wide" onclick="mydOpenCalendar()">${mydFeedOn(s) ? 'Your calendar' : 'Add to Calendar'}</button><button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
 }
 function mydSetMorning(on){ mydState().morning = on; mydSave(); mydOpenAlerts(); }
 // A picker can report several times while it is turned: the time is kept once it settles,
@@ -716,63 +719,155 @@ async function mydLockNow(){
   if(b) b.disabled = false;
   showToast(note);
 }
-// Add to Calendar: the shown day's cases as a calendar file, made here and handed to the phone. Never through a server.
-// No provider, no alarm of its own (the Hub alerts). Times in UTC, so no time zone table is needed.
-function mydIcs(list, now){
-  const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-  // Lines of 75 bytes at most (RFC 5545); counted in bytes, so accented letters fold in time too.
-  const te = new TextEncoder(), fold = line => { const out = []; let cur = '', n = 0; for(const ch of line){ const b = te.encode(ch).length; if(n + b > 74){ out.push(cur); cur = ' '; n = 1; } cur += ch; n += b; } out.push(cur); return out.join('\r\n'); };
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Interpreter Hub//My Day//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
-  for(const c of list) lines.push('BEGIN:VEVENT', `UID:myday-${c.id}@interp-six.vercel.app`, `DTSTAMP:${z(now)}`, `DTSTART:${z(c.at)}`, `DTEND:${z(mydEnd(c))}`,
-    `SUMMARY:${esc(c.unit || 'Case')}`, ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), 'DESCRIPTION:Your own reminder from the Interpreter Hub. Not the official HMH schedule.', 'END:VEVENT');
-  lines.push('END:VCALENDAR');
-  return lines.map(fold).join('\r\n') + '\r\n';
+/* ---------- The calendar that updates itself (2026-12-16) ----------
+   Subscribe once: the Hub keeps this person's list (unit, place, times; done: false
+   left out) on the server under a private link, and Calendar apps fetch it on their
+   own schedule (api/my-day.js, ?feed=). The link is a 32-byte random token made
+   here; the server keeps only its hash. After each change the list goes up again,
+   a few seconds later, and again on opening if it didn't arrive or is a week old
+   (the server deletes a list untouched for 45 days). */
+const MYD_FEED_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const mydFeedOn = s => MYD_FEED_TOKEN.test(s.feedToken || '');
+function mydFeedNewToken(){ return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function mydFeedLink(s, scheme){ return `${scheme || location.protocol}//${location.host}/api/my-day?feed=${s.feedToken}`; }
+const mydFeedCases = s => s.cases.filter(c => c.done !== false).map(c => ({ id: c.id, at: c.at, mins: c.mins, unit: c.unit || '', place: c.place || '' }));
+function mydFeedSoon(){
+  clearTimeout(MYD.feedWait);
+  const s = mydState();
+  if(mydFeedOn(s) || s.feedDrop) MYD.feedWait = setTimeout(() => mydFeedSync(), 2500);
 }
-// On iPhone, Calendar takes no file from a web app (2026-12-16, Jose's share sheet had no Calendar), so the Hub hands
-// every case still to come to an Apple Shortcut the person sets up once, "Hub to Calendar". It removes the events it
-// added last time (their notes say MYD_CAL_MARK) and adds these, so an edit or a deleted case is followed too.
-// The text goes from the Hub to the Shortcuts app on the phone; no server sees it. Elsewhere: the shown day as a file.
-const MYD_SHORTCUT = 'Hub to Calendar', MYD_CAL_MARK = 'Added by the Interpreter Hub';
-const MYD_SHORTCUT_LINK = '';   // the iCloud link to Jose's finished Shortcut, once he shares it; until then the steps show
+const mydFeedIdle = async () => { while(MYD.feedBusy) await new Promise(r => setTimeout(r, 100)); };
+async function mydFeedSync(force){
+  if(force) await mydFeedIdle();          // a tap waits for the upload under way, rather than failing
+  const s = mydState();
+  if(!mydFeedOn(s)) return mydFeedDrop();
+  const token = s.feedToken, cases = mydFeedCases(s), sig = JSON.stringify(cases), now = Date.now();
+  if(s.feedDrop) mydFeedDrop();
+  if(!force && sig === s.feedSig && !s.feedBehind && now - (s.feedAt || 0) < 7 * 24 * 3600 * 1000) return true;
+  if(MYD.feedBusy){ MYD.feedAgain = true; return false; }
+  MYD.feedBusy = true;
+  let good = false;
+  try{ await mydPost({ kind: 'feed', token, cases }); good = true; }catch(e){}
+  finally{ MYD.feedBusy = false; }
+  const t = mydState();
+  if(t.feedToken === token){
+    if(good){ t.feedSig = sig; t.feedAt = now; t.feedBehind = false; } else t.feedBehind = true;
+    mydKeep();
+  }
+  if(MYD.feedAgain){ MYD.feedAgain = false; mydFeedSoon(); }
+  if(mydSheetIs('calendar')) mydOpenCalendar();
+  return good;
+}
+function mydGo(url){ location.href = url; }
+// iPhone, Mac and Outlook open a webcal link as "subscribe"; Android has no app for it, so Google Calendar's own page.
+function mydFeedOpen(s){
+  const webcal = mydFeedLink(s, 'webcal:');
+  mydGo(/Android/i.test(navigator.userAgent) ? `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}` : webcal);
+}
+async function mydSubscribe(btn){
+  const s = mydState();
+  if(!mydFeedOn(s)){ s.feedToken = mydFeedNewToken(); s.feedSig = ''; s.feedAt = 0; mydKeep(); }
+  if(btn) btn.disabled = true;
+  const good = await mydFeedSync(true);
+  if(btn) btn.disabled = false;
+  mydRefresh();
+  if(!good) return showToast(navigator.onLine === false ? 'You’re offline. Subscribe once you’re connected.' : 'The Hub’s server didn’t answer. Try again in a minute.');
+  mydFeedOpen(mydState());
+}
+function mydCalendar(){ mydOpenCalendar(); }
+function mydOpenCalendar(){
+  const s = mydState(), b = t => `<b>${t}</b>`, ios = typeof pushIsIos === 'function' && pushIsIos();
+  const android = /Android/i.test(navigator.userAgent);
+  const app = ios ? 'iPhone checks for changes on its own schedule, often within the hour' : android ? 'Google Calendar checks for changes on its own schedule, which can take several hours' : 'Your calendar app checks for changes on its own schedule, from minutes to hours';
+  const copy = `<button type="button" class="btn btn-ghost myd-wide" onclick="mydFeedCopy(this)">Copy the link</button>`;
+  const steps = `<p class="myd-soft">If nothing opens: tap ${b('Copy the link')}. ${ios ? `In the ${b('Calendar')} app, tap ${b('Calendars')}, then ${b('Add Calendar')}, then ${b('Add Subscription Calendar')}. Paste the link and tap ${b('Subscribe')}.`
+    : `In your calendar, add a calendar from a link (in Google Calendar on a computer: ${b('Other calendars')}, ${b('+')}, ${b('From URL')}) and paste it.`}</p>`;
+  const privacy = `<p class="field-hint">The link is private: anyone who has it can see the unit, place and time of your cases, never more. The Hub’s server keeps that list for your calendar; ${b('Stop the calendar')} deletes it.</p>`;
+  if(!mydFeedOn(s)){
+    const shortcut = !ios ? '' : s.calendarReady
+      ? `<button type="button" class="btn btn-ghost myd-wide" onclick="mydShortcutSend()">Send with my Shortcut instead</button>`
+      : `<button type="button" class="btn btn-ghost myd-wide" onclick="mydOpenCalendarSetup()">Use a Shortcut instead</button>`;
+    return mydSheet('calendar', 'Add to Calendar', `<p class="myd-soft">Subscribe once, and your cases go to a calendar called ${b('My Day')} by themselves. Add, change or delete a case here and the calendar follows, its widgets too. ${app}.</p>
+      <button type="button" class="btn btn-primary myd-wide" onclick="mydSubscribe(this)">Subscribe</button>${steps}${copy}${privacy}${shortcut}`);
+  }
+  const when = s.feedAt ? `Last sent to the server at ${mydClock(s.feedAt)}${mydDayOf(s.feedAt) === mydDayOf(Date.now()) ? '' : ', ' + new Date(s.feedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.` : '';
+  const state = s.feedBehind ? `<p class="myd-stop" role="status">Your last change hasn’t reached the server yet. It tries again when you’re online.</p><button type="button" class="btn btn-primary myd-wide" onclick="mydFeedSync(true)">Try again</button>`
+    : `<p class="field-hint">${when}</p>`;
+  const twice = s.calendarReady ? `<p class="myd-soft">You used the Shortcut before: in Calendar, delete the ${b('Interpreter Hub')} calendar, or each case shows twice.</p>` : '';
+  mydSheet('calendar', 'Your calendar', `<p class="myd-soft">Your cases go to your ${b('My Day')} calendar by themselves. ${app}.</p>${state}${twice}
+    <button type="button" class="btn btn-ghost myd-wide" onclick="mydSubscribe(this)">Subscribe again</button>${copy}${privacy}
+    <button type="button" class="btn btn-ghost myd-wide" onclick="mydFeedNewLink(this)">Make a new private link</button>
+    <button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydFeedStop(this)">Stop the calendar</button>`);
+}
+function mydFeedCopy(btn){
+  const s = mydState();
+  if(!mydFeedOn(s)){ s.feedToken = mydFeedNewToken(); s.feedSig = ''; s.feedAt = 0; mydKeep(); }
+  mydFeedSync(true).then(good => { if(!good) showToast('The Hub’s server didn’t answer. The link works once your cases reach it.'); });
+  copyText(btn, mydFeedLink(mydState()));
+}
+// Stop and a new link forget the old link here first, after any upload under way, so nothing can
+// save it again after the server deletes it. A delete that doesn't arrive waits in feedDrop and goes
+// with the next upload, or when the Hub is opened.
+async function mydFeedDrop(){
+  const s = mydState(), token = s.feedDrop;
+  if(!token) return true;
+  try{ await mydPost({ kind: 'feed-stop', token }); }catch(e){ return false; }
+  const t = mydState(); if(t.feedDrop === token){ t.feedDrop = ''; mydKeep(); }
+  return true;
+}
+async function mydFeedForget(btn){
+  clearTimeout(MYD.feedWait);
+  if(btn) btn.disabled = true;
+  await mydFeedIdle();
+  const s = mydState();
+  if(mydFeedOn(s)) s.feedDrop = s.feedToken;
+  s.feedToken = ''; s.feedSig = ''; s.feedAt = 0; s.feedBehind = false; mydKeep();
+  const good = await mydFeedDrop();
+  if(btn) btn.disabled = false;
+  mydRefresh(); mydOpenCalendar();
+  return good;
+}
+async function mydFeedStop(btn){
+  if(!confirm('Stop the calendar? Your list is deleted from the Hub’s server and the My Day calendar empties. Then remove it in Calendar.')) return;
+  showToast(await mydFeedForget(btn) ? 'Stopped. In Calendar, remove the My Day calendar.' : 'Stopped here. The server’s copy is deleted once you’re connected.');
+}
+async function mydFeedNewLink(btn){
+  if(!confirm('Make a new private link? The old one stops working. Then subscribe again, and remove the old My Day calendar in Calendar.')) return;
+  showToast(await mydFeedForget(btn) ? 'The old link is off. Tap Subscribe for the new one.' : 'The old link goes off once you’re connected. Tap Subscribe for the new one.');
+}
+
+/* The Shortcut, for anyone who'd rather not keep a list on the server (2026-12-16).
+   Calendar takes no file from a web app on iPhone, so the Hub hands every case still to
+   come to an Apple Shortcut, "Hub to Calendar" (Jose's, shared by iCloud link). It finds
+   the events in the next 365 days in the calendar named MYD_CALENDAR, removes them and
+   adds these. Its Find matches the calendar by name; Notes and "Start Date is after
+   Current Date" filters found nothing on Jose's iPhone. Updates only on a tap. */
+const MYD_SHORTCUT = 'Hub to Calendar', MYD_CALENDAR = 'Interpreter Hub';
+const MYD_SHORTCUT_LINK = 'https://www.icloud.com/shortcuts/e76030bc40ac4b8fb6eb807f6985993c';
 function mydCalendarLines(cases, now){
   const when = ms => `${new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} ${mydClock(ms)}`;
   const clean = t => String(t || '').replace(/\s+/g, ' ').trim();
   return cases.filter(c => c.at > now && c.done !== true).sort((a, b) => a.at - b.at)
     .map(c => JSON.stringify({ title: clean(c.unit) || 'Case', start: when(c.at), end: when(mydEnd(c)), place: clean(c.place) }));
 }
-function mydGo(url){ location.href = url; }
-async function mydCalendar(){
-  const s = mydState(), now = Date.now();
-  if(typeof pushIsIos === 'function' && pushIsIos()){
-    if(!s.calendarReady) return mydOpenCalendarSetup();
-    const lines = mydCalendarLines(s.cases, now);
-    if(!lines.length) return showToast('No cases coming up to send.');
-    return mydGo(`shortcuts://run-shortcut?name=${encodeURIComponent(MYD_SHORTCUT)}&input=text&text=${encodeURIComponent(lines.join('\n'))}`);
-  }
-  const day = mydShown(now), list = mydOn(s.cases, day);
-  if(!list.length) return;
-  const name = `my-day-${mydDateValue(day)}.ics`, file = new File([mydIcs(list, now)], name, { type: 'text/calendar' });
-  const url = URL.createObjectURL(file), a = document.createElement('a');
-  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+function mydShortcutSend(){
+  const s = mydState();
+  if(!s.calendarReady) return mydOpenCalendarSetup();
+  const lines = mydCalendarLines(s.cases, Date.now());
+  if(!lines.length) return showToast('No cases coming up to send.');
+  return mydGo(`shortcuts://run-shortcut?name=${encodeURIComponent(MYD_SHORTCUT)}&input=text&text=${encodeURIComponent(lines.join('\n'))}`);
 }
 function mydOpenCalendarSetup(){
   const s = mydState(), b = t => `<b>${t}</b>`;
-  const get = MYD_SHORTCUT_LINK
-    ? `<a class="btn btn-ghost myd-wide" href="${escapeAttr(MYD_SHORTCUT_LINK)}" target="_blank" rel="noopener">Get the Shortcut</a><ol class="myd-steps"><li>Tap ${b('Get the Shortcut')}, then ${b('Add Shortcut')}</li><li>Pick your calendar when it asks</li><li>Come back here and tap the button below</li></ol>`
-    : `<ol class="myd-steps">
-        <li>Open the ${b('Shortcuts')} app, tap ${b('+')}, and name it ${b(MYD_SHORTCUT)}, spelled just like that</li>
-        <li>Add ${b('Find Calendar Events')}. Set its filters to ${b('Notes')} contains ${b(MYD_CAL_MARK)}, and ${b('Start Date')} is after ${b('Current Date')}</li>
-        <li>Add ${b('Remove Events')}</li>
-        <li>Add ${b('Split Text')}: its text is ${b('Shortcut Input')}, split by ${b('New Lines')}</li>
-        <li>Add ${b('Repeat with Each')}, and inside it ${b('Get Dictionary from Input')} with ${b('Repeat Item')}</li>
-        <li>Inside the repeat, add ${b('Add New Event')}. For Title, Start Date, End Date and Location (under Show More), insert ${b('Dictionary')}, tap it, and type the key: ${b('title')}, ${b('start')}, ${b('end')}, ${b('place')}. Notes: type ${b(MYD_CAL_MARK)}. Pick your calendar; no alert</li>
-        <li>Tap ${b('Done')}, then come back here</li></ol>`;
-  mydSheet('calendar', 'Add to Calendar', `<p class="myd-soft">iPhone only takes calendar events from an app, so the Hub hands your cases to a Shortcut that puts them in your calendar. Set it up once. After that, one tap sends every case coming up and replaces what it sent before.</p>${get}
+  mydSheet('calendar', 'Add to Calendar', `<p class="myd-soft">iPhone only takes calendar events from an app, so the Hub hands your cases to a Shortcut that puts them in a calendar of their own. Set it up once. After that, one tap sends every case coming up and replaces what it sent before.</p>
+    <ol class="myd-steps">
+      <li>Open the ${b('Calendar')} app, tap ${b('Calendars')}, then ${b('Add Calendar')}. Name it ${b(MYD_CALENDAR)}, spelled just like that</li>
+      <li>Tap ${b('Get the Shortcut')} below, then ${b('Add Shortcut')}. Keep its name, ${b(MYD_SHORTCUT)}</li>
+      <li>Come back here and tap ${b('Send my cases')}. From the second time on, iPhone asks before the Shortcut deletes the old copies: check they’re your Hub cases and tap ${b('Delete')}</li></ol>
+    <a class="btn btn-ghost myd-wide" href="${escapeAttr(MYD_SHORTCUT_LINK)}" target="_blank" rel="noopener">Get the Shortcut</a>
     <button type="button" class="btn btn-primary myd-wide" onclick="mydCalendarDone()">${s.calendarReady ? 'Send my cases' : 'It’s set up. Send my cases'}</button>`);
 }
-function mydCalendarDone(){ mydState().calendarReady = true; mydKeep(); mydClose(); mydCalendar(); }
+function mydCalendarDone(){ mydState().calendarReady = true; mydKeep(); mydClose(); mydShortcutSend(); }
 function mydErase(){
   if(!confirm('Delete all your cases from this phone and cancel their alerts?')) return;
   const s = mydState(); s.cases = []; s.learned = []; MYD.view = null;

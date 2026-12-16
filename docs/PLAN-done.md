@@ -5,6 +5,12 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day: a calendar that updates itself, and the Shortcut fixed. On Jose's iPhone the "Hub to Calendar"
+  Shortcut doubled every case (its Find matched nothing by notes or "after now"); "in the next 365 days" in an
+  Interpreter Hub calendar fixed it, and the sheet links his shared copy. Then, for "automatic and easy" for the
+  team: Subscribe keeps a private link's list (unit, place, times) on the server, `my-day-feeds`, served as
+  iCalendar at `/api/my-day?feed=`; Stop and a new link; the Shortcut stays as the choice that keeps nothing there.
+  Cold review: unescaped semicolons, Stop racing an upload, a busy Subscribe; fixed. Not proven: iPhone's refresh time.
 - 2026-12-16 My Day Lock Screen, compact lines (#325). His Lock Screen showed 2 of 8 cases, each repeating the
   long clinic name; a place is now written only when it changes. Full set passed but for one campus-3d clock
   flake at a minute's turn (passed on rerun; in Later).

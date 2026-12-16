@@ -102,8 +102,10 @@ He OK'd both on 2026-12-15, handled this way:
   also a name (Ray, Hall, West on its own), asks
   "Is this a patient's name?"; "It's a unit or building" teaches the phone
   that word. The app cannot know if that answer is true.
-- **The list lives on that phone only** (`ih_myDay`). Never in Firestore, never
-  in `account-sync`, never sent with a question to Dr. Smiley.
+- **The list lives on that phone** (`ih_myDay`). Never in Firestore from the
+  phone, never in `account-sync`, never sent with a question to Dr. Smiley.
+  The one exception the person turns on (2026-12-16): Subscribe keeps unit,
+  place and times on the server for their calendar until Stop (section 2b).
 - **Alerts are sealed on the phone.** The phone encrypts each notification to
   its own push key, so Vercel and Google carry the time but cannot read the
   unit or the place.
@@ -223,27 +225,104 @@ A tap opens My Day. No day, no notification.
   (Apple's documented form, support.apple.com/guide/shortcuts/apd624386f42/ios)
   with one JSON line per case still to come, on every day: `title` (unit),
   `start`, `end` ("December 16, 2026 3:00 PM"), `place`. No provider, nothing
-  checked off. The Shortcut, built once by hand (the steps are in the sheet,
-  `mydOpenCalendarSetup`), finds the future events whose notes say "Added by
-  the Interpreter Hub", removes them, then adds one event per line with that
-  note. So a tap is a full resend: edits and deleted cases are followed.
+  checked off. The Shortcut finds the events in the next 365 days in the
+  Interpreter Hub calendar, removes them, then adds one event per line there
+  (see below for why a calendar of its own). So a tap is a full resend: edits and deleted cases are followed.
   The text goes from the Hub to the Shortcuts app on the phone; no server.
 - The first tap shows the steps; "It's set up. Send my cases" remembers that
-  (`calendarReady` in `ih_myDay`) and sends. The steps stay under the bell
-  ("Set up Add to Calendar"). `MYD_SHORTCUT_LINK`: once Jose shares his
-  finished Shortcut's iCloud link, teammates get a "Get the Shortcut" button
-  in place of the steps.
-- Other phones and computers: the shown day as a calendar file (.ics),
-  downloaded (`mydIcs`: UTC times, 75-byte lines, no `VALARM`, the note
-  "Not the official HMH schedule"; a copy, not followed).
-- **Not proven, Jose tries it first:** that the Home Screen Hub can open the
-  Shortcuts app by its link; that the steps build a working Shortcut on his
-  iOS (inserting the Dictionary variable and typing its key); that Shortcuts
-  reads "December 16, 2026 3:00 PM" as a date; whether Remove Events asks
-  each time. The Shortcuts app stays open after; there is no way back to a
-  Home Screen app, so the person swipes back.
-- The calendar the person picks (iCloud, Google, a work account) holds the
-  unit, place and time; the guide says so.
+  (`calendarReady` in `ih_myDay`) and sends. Since 2b, the Shortcut is
+  "Use a Shortcut instead" on the Add to Calendar sheet.
+- **What Jose's iPhone taught (2026-12-16, same day):** the Shortcut, built
+  with the Shortcuts app's own "describe a shortcut" help and fixed by hand,
+  added the events, but its Find never matched them, so every tap doubled the
+  calendar. "Notes contains Added by the Interpreter Hub" found nothing;
+  "Start Date is after (Current Date)" with "Calendar is Interpreter Hub"
+  found nothing either (calendar permission was not it: Shortcuts isn't
+  even on that Settings list). "Start Date is in the next 365 days" plus
+  "Calendar is Interpreter Hub" found the 14 copies, and two taps in a row
+  gave each case once. So the events go in a calendar of their own, named
+  `MYD_CALENDAR`, "Interpreter Hub". Removing a Find line in the editor
+  resets the last one left to "in the next 7 days" across every calendar:
+  add a line first, never run it with one line.
+- **Shared by link** (`MYD_SHORTCUT_LINK`, Jose's iCloud link). The sheet's
+  three steps: add a calendar named Interpreter Hub, Get the Shortcut, Send
+  my cases. Read from the shared file: Find stores the calendar by its name
+  (so on another phone it matches their Interpreter Hub calendar, and none
+  if they have none); Add New Event stores Jose's calendar's id and its
+  name, and it is not proven whether another phone falls back to the name or
+  to its default calendar. If it is the default, that teammate gets
+  doubles on every tap; then add an import question for the calendar.
+  iPhone asks before each delete and lists the events, which is the safety
+  net: the guide says to check they're Hub cases. One teammate tries it
+  before the team is told.
+- Other phones and computers got the shown day as a downloaded calendar file
+  (`mydIcs`) until 2b replaced it with the subscription everywhere.
+- **Proven on Jose's iPhone (2026-12-16):** the Home Screen Hub opens the
+  Shortcuts app by its link; Shortcuts reads "December 16, 2026 3:00 PM" as
+  a date; a second tap gives each case once. Remove Events asks before it
+  deletes. The Shortcuts app stays open after; there is no way back to a
+  Home Screen app, so the person swipes back. **Not proven:** a teammate's
+  phone (see "Shared by link").
+- The Interpreter Hub calendar lives in the account the person makes it in
+  (iCloud by default) and holds the unit, place and time; the guide says so.
+
+**2b. The calendar that updates itself (2026-12-16, same day).** Jose:
+"others will use this as well so it has to be automatic and easy." The
+Shortcut updates only on a tap, a web app can't start a Shortcut by itself,
+and a Shortcut can't read the Hub's cases. He picked a calendar
+subscription knowing the trade: the server now keeps each person's list
+readable (unit, place, times), where My Day had kept it sealed.
+
+- **What others do:** Google Calendar's "secret address in iCal format"
+  ("only you should know" it, with Reset); When I Work and Sling give a
+  link per person and say the calendar app decides when to update, "from
+  several minutes to several hours". Ours: one tap from the app, only the
+  person's own cases, Stop truly deletes, an untouched list goes in 45 days.
+- **Phone** (`features/my-day.js`, "The calendar that updates itself"):
+  "Add to Calendar" (under the day, and under the bell) opens one sheet.
+  **Subscribe** makes a 32-byte random token (`feedToken` in `ih_myDay`),
+  sends the list, then opens `webcal://<host>/api/my-day?feed=<token>`
+  (Android: Google Calendar's `?cid=` page). **Copy the link** with the
+  Calendar app's own steps if nothing opens. On: "Your calendar", last sent,
+  Subscribe again, Make a new private link (stops the old one), Stop the
+  calendar (deletes it on the server). Each change sends the whole list
+  2.5 s later, once (`mydFeedSoon`, `mydFeedSync`); a case marked "didn't
+  happen" is left out; opening the Hub sends it again only if it changed,
+  failed, or is a week old (`feedSig`, `feedBehind`, `feedAt`).
+- **Server** (`api/my-day.js`): `POST {kind:'feed'|'feed-stop', token,
+  cases}` behind the team lock (and 400 a day); `GET ?feed=` with no
+  sign-in, since Calendar apps can't sign in. Kept in
+  `my-day-feeds/{sha256 of the token}` with the service login; the rules
+  refuse every phone. Only id, time, length, unit and place are stored, 300
+  cases, two days back to 400 ahead. The feed is iCalendar: UTC times,
+  75-byte lines, the calendar named "My Day", REFRESH-INTERVAL and
+  X-PUBLISHED-TTL of 15 minutes (a hint; whether iPhone honours it is not
+  known), the "Not the official HMH schedule" note, no alarm, no provider.
+  An unknown token gets an empty calendar; a database error gets a 503, so
+  Calendar keeps what it had. The push keys and the timer aren't needed.
+- **The Shortcut stays** as "Use a Shortcut instead" (iPhone) for anyone who
+  wants the server to keep nothing. Using both shows every case twice; the
+  sheet says so to someone who had the Shortcut. The plan had it as an
+  "update right now" button beside the subscription, which would double
+  every case in two calendars, so it's an alternative instead.
+- **Races closed (independent review):** Stop and a new link cancel the
+  waiting upload, wait for one under way, and forget the link on the phone
+  before asking the server to delete it (`mydFeedForget`); a delete that
+  doesn't arrive waits in `feedDrop`. A tap of Subscribe waits for an upload
+  under way rather than failing. The 45-day delete only happens if nobody
+  saved the list since it was read (a Firestore precondition).
+- **Known, accepted:** the feed address has no rate limit of its own (a
+  wrong token reads nothing; a right one is that person's); the token is in
+  the address, so Vercel's request logs may hold it; a calendar with no
+  cases has no events, which Apple accepts.
+- **Not proven, Jose tries it first:** that the Home Screen Hub hands a
+  webcal link to Calendar's "Subscribe" question; how long iPhone takes to
+  show a change; whether Google Calendar's `?cid=` page subscribes from a
+  phone. That time decides whether the Shortcut goes.
+- **Who can read a list:** anyone holding that person's link, and the
+  Firebase project's owner. Not teammates. The privacy check that refuses
+  names, record numbers and rooms runs before a case is saved, so the list
+  holds what My Day shows.
 
 **3. Kept up to date, the whole day or the next case (2026-12-16).** Jose: "the option ... to see the whole schedule or the next case.
 Again, I want the user to have the option to do this." He picked "Silent update

@@ -112,7 +112,8 @@ the bell and Notifications screen.
   phone.
 
 **My Day** (`docs/features/my-day.md`). A personal list of today's cases, on
-that phone only: the next one counting down, the gaps between them, a day
+that phone (its unit, place and times go to the server only if the person
+subscribes a calendar to it): the next one counting down, the gaps between them, a day
 filled in from a screenshot the phone reads itself, and an alert before each
 case. Not the official HMH schedule, and no patient details.
 - Done when (Open the Hub here, 2026-12-15): with the switch on, the Hub
@@ -135,6 +136,13 @@ case. Not the official HMH schedule, and no patient details.
   one-time Shortcut, one tap of "Add to Calendar" puts every case to come in
   Calendar, replacing what it sent before, with no provider and nothing sent
   to a server.
+- Done when (2026-12-16, calendar that updates itself): on iPhone, one tap of
+  "Subscribe" puts a "My Day" calendar in Calendar, and a case added,
+  changed or deleted in the Hub shows there without opening the Hub again
+  (when is iPhone's choice), with nothing on the server but unit, place and
+  times under a private link the person can renew or stop. (It replaced
+  the one-day calendar file other devices downloaded; the Shortcut stays on
+  iPhone as the choice that keeps nothing on the server.)
 - Done when (2026-12-16, kept up to date): with "Your day on the Lock Screen"
   on, the notification is replaced quietly after each case ends with what's
   left, showing the whole day or only the next case as that person picked, and

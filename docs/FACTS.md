@@ -954,3 +954,21 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   On Jose's second email (2026-12-16) all 9 cases came out with the place as
   written and the right day; a place OCR reads with a stray number
   ("1ISTFL") is dropped by the room check and falls back to known pieces.
+- Apple Shortcuts on Jose's iPhone (2026-12-16): Find Calendar Events with
+  "Notes contains ..." or "Start Date is after (Current Date)" found nothing;
+  "Start Date is in the next N days" plus "Calendar is <name>" works. Find
+  stores the calendar by name, Add New Event by id plus name (read from the
+  shared file: `https://www.icloud.com/shortcuts/api/records/<id>` gives a
+  download URL for the plist). Deleting a Find line can reset the last one
+  to "in the next 7 days" across every calendar. Remove Events asks before
+  it deletes and lists the events. Shortcuts has no entry under Settings,
+  Privacy, Calendars.
+- Calendar subscriptions (2026-12-16, read from Apple's and vendors' pages):
+  Apple publishes no refresh interval for a subscribed calendar on iPhone;
+  vendors say it follows Settings, Calendar, Accounts, Fetch New Data, and
+  When I Work says "several minutes to several hours". RFC 7986's
+  REFRESH-INTERVAL is a suggestion; X-PUBLISHED-TTL is Microsoft's; which
+  of them iPhone honours is unknown. Google Calendar is said to refresh in
+  8 to 24 hours. The feed lives inside `api/my-day.js` rather than a new
+  file: 10 `api/*.js` functions are in use, and Vercel's Hobby plan has had a
+  12-function cap (not re-checked on 2026-12-16).
