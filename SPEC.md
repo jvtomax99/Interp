@@ -129,7 +129,7 @@ case. Not the official HMH schedule, and no patient details.
   email's Location columns as written ("Reuten Clinic Outpatient Pediatric
   Oncology"), with no room or record number, its unit the most specific one,
   and the day read when the date is over two lines.
-- Done when (2026-12-16, Lock Screen, planned): with "Your day each morning"
+- Done when (2026-12-16, Lock Screen): with "Your day each morning"
   on, a locked iPhone shows that day's cases in one notification at the
   chosen time, matching the list after any change; and "Add to Calendar" puts
   the day's cases into the iPhone's Calendar with no provider and nothing

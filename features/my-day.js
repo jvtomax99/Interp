@@ -13,6 +13,7 @@
 const MYD_MIN = 60000, MYD_HOUR = 60 * MYD_MIN;
 const MYD_KEY = 'ih_myDay', MYD_ALERTS_KEY = 'ih_myDayAlerts';
 const MYD_LENGTHS = [15, 30, 45, 60, 90, 120], MYD_LEADS = [5, 10, 15, 30];
+const MYD_MORNINGS = [360, 390, 420, 450, 480];  // "Your day each morning": minutes after midnight, 6:00 to 8:00 AM
 const MYD_KEEP = 14 * 24 * MYD_HOUR;              // older cases are dropped
 const MYD_AHEAD = 29 * 24 * MYD_HOUR;             // how far ahead the server takes an alert (api/my-day.js)
 const MYD = { s: null, view: null, edit: null, mins: 60, run: 0, server: undefined, synced: false, busy: false, again: false, next: 0 };
@@ -26,7 +27,7 @@ function mydState(){
   if(!MYD.s || raw !== MYD.raw){
     MYD.raw = raw;
     // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
-    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false });
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390 });
     s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
     s.learned = Array.isArray(s.learned) ? s.learned : [];
     MYD.s = s;
@@ -108,7 +109,8 @@ const MYD_IC = {
   bell: '<path d="M7 10.500a5 5 0 0110 0c0 4 1.6 5 1.6 5H5.400S7 14.5 7 10.500zM10.2 18.500h3.600M3.5 8.500a8 8 0 012.6-4M20.5 8.500a8 8 0 00-2.6-4"/>',
   belloff: '<path d="M7 10.500a5 5 0 0110 0c0 4 1.6 5 1.6 5H5.400S7 14.5 7 10.500zM10.2 18.500h3.600M4.5 4.500l15 15"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M14.5 6l-6 6 6 6"/>', right: '<path d="M9.5 6l6 6-6 6"/>',
-  check: '<path d="M5 12.500l4.5 4.500L19 7.5"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>'
+  check: '<path d="M5 12.500l4.5 4.500L19 7.5"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.500v5M9.500 15h5"/>'
 };
 const mydIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MYD_IC[k]}</svg>`;
 
@@ -184,7 +186,8 @@ function mydBody(){
   return `${mydNotice()}${mydSign(now, false)}${mydStrip(list, now)}
     <div class="myd-list"><div class="myd-head"><h2>${title}</h2>
       <button type="button" class="myd-turn" onclick="mydTurn(-1)" aria-label="Day before">${mydIcon('left')}</button><button type="button" class="myd-turn" onclick="mydTurn(1)" aria-label="Next day">${mydIcon('right')}</button></div>
-      ${rows.length ? `<ul>${rows.map(c => mydRow(c, list, now)).join('')}</ul>` : `<p class="myd-none">${list.length ? 'No other cases' : 'No cases on this day'}</p>`}</div>
+      ${rows.length ? `<ul>${rows.map(c => mydRow(c, list, now)).join('')}</ul>` : `<p class="myd-none">${list.length ? 'No other cases' : 'No cases on this day'}</p>`}
+      ${list.length ? `<button type="button" class="myd-cal" onclick="mydCalendar()">${mydIcon('cal')}<span>Add to Calendar</span></button>` : ''}</div>
     <div class="myd-bar"><button type="button" class="myd-send" onclick="mydOpenShot()">${mydIcon('camera')}<span>Send screenshot to<br>set up schedule</span></button>
       <button type="button" class="myd-bell${on ? '' : ' is-off'}" onclick="mydOpenAlerts()" aria-label="${on ? `Alerts are on, ${s.lead} minutes before` : 'Alerts are off'}">${mydIcon(on ? 'bell' : 'belloff')}</button>
       <button type="button" class="myd-plus" onclick="mydOpenCase()" aria-label="Add case">${mydIcon('plus')}</button></div>
@@ -488,6 +491,14 @@ const mydBuzz = () => mydBuzzes() > 1 ? { buzz: mydBuzzes() } : {};
 function mydMessage(c, lead){
   return { title: `${mydClock(c.at)} ${c.unit || 'Case'}`, body: `${c.place ? c.place + ', ' : ''}${mydLen(c.mins)}. Starts in ${lead} min`, section: 'myday', tag: 'case-' + c.id, ...mydBuzz() };
 }
+// "Your day each morning": one notification at the chosen time on each day with cases, the day's list in it.
+// Sealed like the alerts; the server may hold one for an hour at most (api/my-day.js), so it counts as late after 55 min.
+const MYD_MORNING_LATE = 55 * MYD_MIN;
+function mydMorningAt(day, s){ const d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, MYD_MORNINGS.includes(s.morningAt) ? s.morningAt : 390).getTime(); }
+const mydMorningList = (cases, day) => mydOn(cases.filter(c => c.done !== true), day);
+function mydMorningMessage(list, day){
+  return { title: `Today: ${mydMany(list.length, 'case')}`, body: list.map(c => `${mydClock(c.at)} ${c.unit || 'Case'}${c.place ? ', ' + c.place : ''}`).join('\n'), section: 'myday', tag: 'day-' + mydDateValue(day) };
+}
 // Brings the server in line with the list. One at a time; a change during one runs it again.
 async function mydSyncAlerts(asked){
   if(MYD.busy){ MYD.again = true; return; }
@@ -515,9 +526,14 @@ async function mydSyncOnce(){
   const s = mydState(), now = Date.now(), a = mydAlerts(), phone = sub ? await pushDocId(sub.endpoint) : '';
   const want = new Map();
   if(s.alerts) for(const c of s.cases) if(c.done !== true && c.at > now && c.at < now + MYD_AHEAD) want.set(c.id, JSON.stringify([c.at, c.mins, c.unit, c.place, s.lead].concat(mydBuzzes() > 1 ? mydBuzzes() : [])));
+  // The morning list: its fingerprint is the day's list, so any change to that day seals it again.
+  if(s.morning) for(const day of new Set(s.cases.map(c => mydDayOf(c.at)))){
+    const at = mydMorningAt(day, s), list = mydMorningList(s.cases, day);
+    if(list.length && at > now + 30000 && at < now + MYD_AHEAD) want.set('day-' + day, JSON.stringify(['day', at, list.map(c => [c.at, c.unit, c.place])]));
+  }
   // With no subscription nothing can be set, and it may only be unread yet:
   // note that there is a difference, and never cancel on a guess.
-  if(!sub && s.alerts){
+  if(!sub && (s.alerts || s.morning)){
     const differs = [...want].some(([id, sig]) => !a.set[id] || a.set[id].sig !== sig) || Object.entries(a.set).some(([id, x]) => x.at > now && x.label && !want.has(id));
     if(differs && !a.behind){ a.behind = true; mydWrite(MYD_ALERTS_KEY, a); }
     return;
@@ -532,6 +548,12 @@ async function mydSyncOnce(){
   const items = [];
   for(const [id, sig] of want){
     if(a.set[id]) continue;
+    if(id.startsWith('day-')){
+      const day = +id.slice(4), at = mydMorningAt(day, s), label = mydId() + mydId();
+      a.set[id] = { sig, phone, at: at + MYD_MORNING_LATE, label };
+      items.push({ label, at, until: at + MYD_MORNING_LATE, sealed: await mydSeal(sub, mydMorningMessage(mydMorningList(s.cases, day), day)) });
+      continue;
+    }
     const c = s.cases.find(x => x.id === id), when = mydAlertAt(c, s.lead, now);
     a.set[id] = { sig, phone, at: c.at };
     if(!when) continue;                          // starts too soon for an alert
@@ -582,16 +604,20 @@ function mydOpenAlerts(note){
   const leads = `<div class="field"><label id="mydLeadLabel">Before each case</label><div class="myd-chips" role="group" aria-labelledby="mydLeadLabel">${mydChips(MYD_LEADS.map(m => ({ value: m, label: `${m} min` })), s.lead, 'mydSetLead(+this.dataset.value)')}</div></div>`;
   const buzz = `<div class="field"><label id="mydBuzzLabel">Buzzes per alert</label><div class="myd-chips" role="group" aria-labelledby="mydBuzzLabel">${mydChips([1, 2, 3, 4].map(n => ({ value: n, label: String(n) })), mydBuzzes(), 'mydSetBuzz(+this.dataset.value)')}</div></div>`;
   const p = text => `<p class="myd-soft">${text}</p>`;
+  const morning = `<button type="button" class="ta-switchrow myd-morning" role="switch" aria-checked="${s.morning ? 'true' : 'false'}" onclick="mydSetMorning(this.getAttribute('aria-checked') !== 'true')"><span><b>Your day each morning</b><br><small>One notification with the day’s cases, on days you have them</small></span>
+      <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field"><label id="mydMorningLabel">At</label><div class="myd-chips" role="group" aria-labelledby="mydMorningLabel">${mydChips(MYD_MORNINGS.map(m => ({ value: m, label: mydClock(new Date(2026, 0, 1, 0, m).getTime()).replace(' AM', '') })), MYD_MORNINGS.includes(s.morningAt) ? s.morningAt : 390, 'mydSetMorningAt(+this.dataset.value)')}</div></div>` : ''}`;
   let body;
   if(MYD.server === false || st === 'server') body = p(isHubOwner() && MYD_STEPS[MYD.step] || 'Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
   else if(st === 'install') body = p('iPhone only lets the Hub send alerts once it’s on your Home Screen.') + '<ol class="myd-steps"><li>In Safari, tap Share</li><li>Tap Add to Home Screen, then Add</li><li>Open the Hub from your Home Screen, then My Day, and tap the bell</li></ol>';
   else if(st === 'unsupported') body = p('This browser can’t show alerts with the Hub closed. Try Chrome, Edge or Safari, or the Home Screen app.');
   else if(st === 'blocked') body = p(pushIsIos() ? 'The Hub’s notifications are blocked. In iPhone Settings, open Notifications, then Interpreter Hub, and turn on Allow Notifications.' : 'The Hub’s notifications are blocked in this browser’s site settings. Allow them there.');
   else if(st === 'off') body = p('You’ll get an alert on your Lock Screen before each case. This turns on the Hub’s notifications for this phone, so Team Chat and training come too. You can switch those off under More, Notifications.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydTurnOn()">Turn on alerts</button>';
-  else if(!s.alerts) body = p('Alerts for your cases are off on this phone.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydSetAlerts(true)">Turn on alerts</button>';
-  else body = p('You’ll get an alert on your Lock Screen before each case, with the Hub closed.') + leads + buzz + '<button type="button" class="btn btn-primary myd-wide" id="mydTestBtn" onclick="mydTest()">Send a test alert</button><button type="button" class="btn btn-ghost myd-wide" onclick="mydSetAlerts(false)">Turn off alerts for my cases</button>';
+  else if(!s.alerts) body = p('Alerts for your cases are off on this phone.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydSetAlerts(true)">Turn on alerts</button>' + morning;
+  else body = p('You’ll get an alert on your Lock Screen before each case, with the Hub closed.') + leads + buzz + morning + '<button type="button" class="btn btn-primary myd-wide" id="mydTestBtn" onclick="mydTest()">Send a test alert</button><button type="button" class="btn btn-ghost myd-wide" onclick="mydSetAlerts(false)">Turn off alerts for my cases</button>';
   mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}<button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
 }
+function mydSetMorning(on){ mydState().morning = on; mydSave(); mydOpenAlerts(); }
+function mydSetMorningAt(m){ mydState().morningAt = m; mydSave(); mydOpenAlerts(); }
 function mydSetBuzz(n){ mydState().buzz = n; mydSave(); mydOpenAlerts(); }
 function mydSetLead(m){ mydState().lead = m; mydSave(); mydOpenAlerts(); }
 function mydSetAlerts(on){ mydState().alerts = on; mydSave(); mydOpenAlerts(); }
@@ -606,6 +632,30 @@ async function mydTest(){
     if(r.set.length) note = 'Sent. Lock your phone now: it arrives in about 15 seconds.';
   }catch(e){ if(navigator.onLine === false) note = 'You’re offline. Try again with a connection.'; }
   if(mydSheetIs('alerts')) mydOpenAlerts(note);
+}
+// Add to Calendar: the shown day's cases as a calendar file, made here and handed to the phone. Never through a server.
+// No provider, no alarm of its own (the Hub alerts). Times in UTC, so no time zone table is needed.
+function mydIcs(list, now){
+  const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const fold = line => { const out = []; let rest = [...line]; while(rest.length > 60){ out.push(rest.slice(0, 60).join('')); rest = [' ', ...rest.slice(60)]; } out.push(rest.join('')); return out.join('\r\n'); };
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Interpreter Hub//My Day//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  for(const c of list) lines.push('BEGIN:VEVENT', `UID:myday-${c.id}@interp-six.vercel.app`, `DTSTAMP:${z(now)}`, `DTSTART:${z(c.at)}`, `DTEND:${z(mydEnd(c))}`,
+    `SUMMARY:${esc(c.unit || 'Case')}`, ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), 'DESCRIPTION:Your own reminder from the Interpreter Hub. Not the official HMH schedule.', 'END:VEVENT');
+  lines.push('END:VCALENDAR');
+  return lines.map(fold).join('\r\n') + '\r\n';
+}
+async function mydCalendar(){
+  const day = mydShown(Date.now()), list = mydOn(mydState().cases, day);
+  if(!list.length) return;
+  const name = `my-day-${mydDateValue(day)}.ics`, file = new File([mydIcs(list, Date.now())], name, { type: 'text/calendar' });
+  // iPhone: the share sheet (a Home Screen app can't download a file). Elsewhere: a download, which opens in the calendar app.
+  if(typeof pushIsIos === 'function' && pushIsIos() && navigator.canShare && navigator.canShare({ files: [file] })){
+    try{ await navigator.share({ files: [file] }); return; }catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(file), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 function mydErase(){
   if(!confirm('Delete all your cases from this phone and cancel their alerts?')) return;

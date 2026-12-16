@@ -8577,6 +8577,14 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 .myd-start .ta-switch{ flex:none; }
 .myd-start b{ font-weight:650; }
 .myd-start small{ font-size:var(--fs-foot); color:var(--ink-soft); }
+/* Add to Calendar (the day's cases as a calendar file) and "Your day each morning" (alerts sheet) */
+.myd .myd-list .myd-cal{ width:100%; min-height:48px; display:flex; align-items:center; justify-content:center; gap:9px; margin:0; padding:0; border:0; border-top:1px solid var(--line-soft); background:none; color:var(--accent); font-family:var(--sans); font-size:var(--fs-sub); font-weight:650; letter-spacing:var(--tr-body); cursor:pointer; transition:transform .15s var(--ease); }
+.myd .myd-list .myd-cal:active, .myd .myd-list .myd-cal.is-pressed{ transform:scale(.97); }
+.myd-sheet button.myd-morning{ width:100%; min-height:52px; margin:4px 0 13px; padding:11px 13px; border:0; border-radius:var(--r-lg); background:var(--bg-hi); box-shadow:inset 0 0 0 1px var(--line); font-family:var(--sans); text-align:left; cursor:pointer; transition:transform .15s var(--ease); }
+.myd-sheet button.myd-morning:active, .myd-sheet button.myd-morning.is-pressed{ transform:scale(.98); }
+.myd-morning .ta-switch{ flex:none; }
+.myd-morning b{ font-weight:650; }
+.myd-morning small{ font-size:var(--fs-foot); color:var(--ink-soft); }
 .myd-note{ margin:13px 4px 0; font-size:var(--fs-foot); line-height:1.45; color:var(--ink-soft); text-align:center; }
 .myd button.myd-notice{ display:block; width:100%; margin-bottom:11px; padding:11px 15px; border-radius:var(--r-md); background:var(--warn-soft); color:var(--ink); text-align:left; font-size:var(--fs-sub); line-height:1.35; transition:transform .15s var(--ease); }
 .myd-notice:active, .myd-notice.is-pressed{ transform:scale(.98); }

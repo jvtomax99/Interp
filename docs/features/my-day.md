@@ -173,12 +173,12 @@ Hub's "Not building" list. He picked the closest thing instead:
   screen every day. Ours opens on My Day only on a working day, so a day off
   still starts on Home.
 
-## Your day on the Lock Screen (plan, 2026-12-16, waiting on Jose's OK)
+## Your day on the Lock Screen (2026-12-16)
 
 Jose: "Having to open the hub to see the schedule is annoying." A Hub widget
 is impossible (see above). He picked, from four options, a morning list plus
 an optional "Add to Calendar" ("I like calendar but more as an option to
-add"). Left for later: Reminders through an Apple Shortcut, and his Claude
+add"). Plan OK'd the same day ("Build it"). Left for later: Reminders through an Apple Shortcut, and his Claude
 widget reading My Day (needs a copy of the cases online).
 
 **1. Morning list.** A switch under the bell's settings, "Your day each
@@ -197,8 +197,12 @@ A tap opens My Day. No day, no notification.
   use. Its `tag` is per day, so a re-sent one replaces the old one.
 - A case already started or done by the morning time is still listed (it is
   the day's list); a case added after the morning time gets no list that day.
-- `until` (api/my-day.js: when it is no use any more) is the first case's
-  start.
+- `until` is the morning time plus 55 minutes (`MYD_MORNING_LATE`):
+  api/my-day.js takes an `until` at most an hour after `at`, so a list held
+  up longer than that is dropped as late, not sent at noon.
+- Off unless turned on, on each phone. Works with the case alerts off too.
+- Code: `mydMorningAt`, `mydMorningList`, `mydMorningMessage`, the `day-`
+  entries in `mydSyncOnce`; the switch and the times in `mydOpenAlerts`.
 
 **2. Add to Calendar.** A button on My Day's day view, "Add to Calendar",
 shown on a day with cases. It makes a calendar file (.ics) on the phone, one
@@ -213,8 +217,10 @@ Screen widgets.
 - It is a copy. An edit afterwards is not followed; adding the day again
   may give two of a case (each event carries the case's id, but whether
   Calendar treats that as the same event is not known yet).
-- **Not proven, tested first:** that a Hub installed on the Home Screen can
-  hand a calendar file to the iPhone's Calendar. If it can't, stop and ask
+- Code: `mydIcs` (UTC times, lines folded, no `VALARM`), `mydCalendar`. On
+  iPhone it opens the share sheet with the file; elsewhere it downloads it.
+- **Not proven, Jose tries it first:** that a Hub installed on the Home Screen can
+  hand a calendar file to the iPhone's Calendar through the share sheet. If it can't, stop and ask
   Jose before any other way (the only other one sends the cases through the
   Hub's server for a moment, which this feature has never done).
 
