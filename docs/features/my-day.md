@@ -322,8 +322,9 @@ readable (unit, place, times), where My Day had kept it sealed.
   has a **Calendar alert** choice (Off, 5, 10, 15, 30 min; `calAlert`, sent
   as `alert`): each event carries a VALARM that many minutes before. Buzz
   only is iPhone's own setting (Sounds and Haptics, Calendar Alerts, None);
-  through a Focus, Calendar's Time Sensitive; the subscription's Remove
-  Alerts must be off. Default Off, so nobody gets two alerts unasked. A
+  through a Focus, Calendar's Time Sensitive; the subscription's Event
+  Alerts must be on (Jose's iPhone, 2026-12-16; older iPhones call it Remove
+  Alerts, off). Default Off, so nobody gets two alerts unasked. A
   **loud alarm** needs the Clock app: a web app can't set one; an automatic
   Shortcut reading the My Day calendar might. Jose tests that first.
 - **Not proven, Jose tries it first:** that the Home Screen Hub hands a
