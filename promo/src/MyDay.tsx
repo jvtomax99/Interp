@@ -368,7 +368,7 @@ const Privacy = () => { const tall = useTall(); return (
     </Copy>
     <Card at={40} i={0} tone={C.cyan} title="It follows your email" lines={['Sign in with your email and the same cases are on every phone you use.', 'Not signed in, they stay on that phone. Teammates never see your list.']} />
     <Card at={70} i={1} tone={C.bad} title="Patient details are refused" lines={['Names, record numbers, birth dates and room numbers are left out of a screenshot and refused when typed.', 'Only the provider\u2019s name is kept.']} />
-    <Card at={100} i={2} tone={C.navy} title="The calendar is your choice" lines={['Only if you subscribe does the unit, place, provider and time go to the Hub\u2019s server, for your calendar alone.', 'Stop, and it\u2019s deleted.']} />
+    <Card at={100} i={2} tone={C.navy} title="The calendar is your choice" lines={['Subscribe, and the Hub\u2019s server keeps the unit, place, provider and time for your calendar.', 'Stop, and it\u2019s deleted.']} />
   </Scene>
 ); };
 
