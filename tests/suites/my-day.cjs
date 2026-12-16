@@ -230,7 +230,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     // Since 2026-12-16 (Jose) an account carries the cases, through a view of ih_myDay: never the phone's alert settings or calendar link.
     const view = await page.evaluate(() => { const s = mydState(); s.feedToken = 'k'.repeat(43); s.lead = 30; s.start = true; mydKeep();
       return { listed: SYNC_KEYS.includes('ih_myDay'), v: JSON.parse(syncLocalGet('ih_myDay')) }; });
-    ok(view.listed && Object.keys(view.v).sort().join() === 'cases,gone,learned,learnedCleared' && !JSON.stringify(view.v).includes('kkkk') && Object.keys(view.v.gone).length > 0 && view.v.learnedCleared > 0,
+    ok(view.listed && Object.keys(view.v).sort().join() === 'cases,casesCleared,gone,learned,learnedCleared' && !JSON.stringify(view.v).includes('kkkk') && Object.keys(view.v.gone).length > 0 && view.v.learnedCleared > 0 && view.v.casesCleared > 0,
       'an account carries only the cases, the deleted ones and the taught words (never the alert settings or the calendar link); Delete all marks every case deleted', view);
     ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
 

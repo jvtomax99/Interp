@@ -21,7 +21,7 @@ const MYD_LENGTHS = [15, 30, 45, 60, 90, 120], MYD_LEADS = [5, 10, 15, 30];
 // "Your day on the Lock Screen" (first "Your day each morning"): minutes after midnight, any time the person picks; 6:30 AM until then.
 const mydMorningMin = s => Number.isInteger(s.morningAt) && s.morningAt >= 0 && s.morningAt < 1440 ? s.morningAt : 390;
 const MYD_KEEP = 14 * 24 * MYD_HOUR;              // older cases are dropped
-const MYD_GONE_KEEP = 45 * 24 * MYD_HOUR;         // how long a deleted case is remembered, so another phone doesn't bring it back
+const MYD_GONE_KEEP = 45 * 24 * MYD_HOUR;         // a deleted case is remembered this long after the delete, and until it would have aged out, so another phone doesn't bring it back
 const MYD_AHEAD = 29 * 24 * MYD_HOUR;             // how far ahead the server takes an alert (api/my-day.js)
 const MYD = { s: null, view: null, edit: null, mins: 60, run: 0, server: undefined, synced: false, busy: false, again: false, next: 0 };
 
@@ -34,7 +34,7 @@ function mydState(){
   if(!MYD.s || raw !== MYD.raw){
     MYD.raw = raw;
     // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
-    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, gone: {}, learnedCleared: 0, feedToken: '', feedSig: '', feedAt: 0, feedBehind: false, feedDrop: '', lockShow: 'day', morningAuto: true, lockDay: '' });
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, gone: {}, casesCleared: 0, learnedCleared: 0, feedToken: '', feedSig: '', feedAt: 0, feedBehind: false, feedDrop: '', lockShow: 'day', morningAuto: true, lockDay: '' });
     s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
     s.learned = Array.isArray(s.learned) ? s.learned : [];
     s.gone = s.gone && typeof s.gone === 'object' && !Array.isArray(s.gone) ? s.gone : {};
@@ -59,8 +59,9 @@ function mydKeep(){
 }
 /* On every phone signed in as you (account-sync's join, ACCT_SYNC_MERGE.ih_myDay):
    each change carries its time. Compared with what was stored before, a new or
-   changed case gets ed (edited at); one that's gone, other than by age, goes
-   into gone, so a phone that still has it doesn't bring it back. */
+   changed case gets ed (edited at), an unchanged one keeps its own; one that's
+   gone, other than by age, goes into gone as [deleted at, its time], so a phone
+   that still has it doesn't bring it back. */
 function mydStamp(s){
   let prev = [];
   try{ const p = JSON.parse(MYD.raw || '{}'); prev = p && Array.isArray(p.cases) ? p.cases : []; }catch(e){}
@@ -68,11 +69,13 @@ function mydStamp(s){
   const plain = c => { const { ed, ...rest } = c; return JSON.stringify(rest); };
   s.cases = s.cases.map(c => {
     const p = was.get(c.id); was.delete(c.id);
-    return !p || plain(p) !== plain(c) ? Object.assign({}, c, { ed: now }) : c;
+    if(!p || plain(p) !== plain(c)) return Object.assign({}, c, { ed: now });
+    return p.ed && c.ed !== p.ed ? Object.assign({}, c, { ed: p.ed }) : c;
   });
-  was.forEach((c, id) => { if(c.at > now - MYD_KEEP) s.gone[id] = now; });
-  Object.keys(s.gone).forEach(id => { if(!(+s.gone[id] > now - MYD_GONE_KEEP)) delete s.gone[id]; });
+  was.forEach((c, id) => { if(c.at > now - MYD_KEEP) s.gone[id] = [now, c.at]; });
+  Object.keys(s.gone).forEach(id => { const g = mydGoneOf(s.gone[id]); if(!(g[0] > now - MYD_GONE_KEEP || g[1] > now - MYD_KEEP)) delete s.gone[id]; });
 }
+const mydGoneOf = g => Array.isArray(g) ? [+g[0] || 0, +g[1] || 0] : [+g || 0, 0];
 const mydSynced = () => typeof accountNow === 'function' && !!accountNow();
 function mydId(){ return [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join(''); }
 function mydLearned(kind){ return mydState().learned.filter(l => !kind || l.kind === kind).map(l => l.name); }
@@ -710,7 +713,8 @@ function mydSetLockShow(v){ mydState().lockShow = v === 'next' ? 'next' : 'day';
 function mydSetBuzz(n){ mydState().buzz = n; mydSave(); mydOpenAlerts(); }
 function mydSetLead(m){ mydState().lead = m; mydSave(); mydOpenAlerts(); }
 function mydSetAlerts(on){ mydState().alerts = on; mydSave(); mydOpenAlerts(); }
-async function mydTurnOn(){ mydState().alerts = true; await pushTurnOn(); mydSave(); if(mydSheetIs('alerts')) mydOpenAlerts(); }
+// Read again after the wait: a sync that lands meanwhile writes ih_myDay, and mydSave would read that instead.
+async function mydTurnOn(){ mydState().alerts = true; await pushTurnOn(); mydState().alerts = true; mydSave(); if(mydSheetIs('alerts')) mydOpenAlerts(); }
 // The whole way: sealed here, held by the timer, sent back to this phone.
 async function mydTest(){
   const b = document.getElementById('mydTestBtn'); if(b) b.disabled = true;
@@ -735,7 +739,7 @@ async function mydLockNow(){
     const { quiet, ...msg } = mydLockMessage(mydOn(s.cases, day), day, now, mydLockShow(s), now >= mydMorningAt(day, s));
     if(sub){
       const r = await mydPost({ kind: 'set', endpoint: sub.endpoint, items: [{ label: mydId() + mydId(), at, until: at + 5 * MYD_MIN, sealed: await mydSeal(sub, { ...msg, due: now }) }] });
-      if(r.set.length){ note = 'Sent. It’s on your Lock Screen in a few seconds, and stays up to date after each case.'; s.lockDay = mydDateValue(day); mydSave(); }
+      if(r.set.length){ note = 'Sent. It’s on your Lock Screen in a few seconds, and stays up to date after each case.'; mydState().lockDay = mydDateValue(day); mydSave(); }
     }
   }catch(e){ if(navigator.onLine === false) note = 'You’re offline. Try again with a connection.'; }
   // A toast, not the sheet's note: the sync that follows redraws the sheet.
@@ -893,7 +897,7 @@ function mydOpenCalendarSetup(){
 function mydCalendarDone(){ mydState().calendarReady = true; mydKeep(); mydClose(); mydShortcutSend(); }
 function mydErase(){
   if(!confirm(mydSynced() ? 'Delete all your cases from every phone signed in as you, and cancel their alerts?' : 'Delete all your cases from this phone and cancel their alerts?')) return;
-  const s = mydState(); s.cases = []; s.learned = []; s.learnedCleared = Date.now(); MYD.view = null;
+  const s = mydState(); s.cases = []; s.learned = []; s.casesCleared = s.learnedCleared = Date.now(); MYD.view = null;
   mydClose(); mydSave();
   showToast('Your cases were deleted.');
 }

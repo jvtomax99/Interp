@@ -171,17 +171,32 @@ const sync = (page, why) => page.evaluate(w => accountSync(w), why || 'test');
       const er = J(day({ learnedCleared: NOW - 2 * H }), day({ learned: [{ kind: 'unit', name: 'Old', at: NOW - 3 * H }, { kind: 'unit', name: 'New', at: NOW - H }, { kind: 'unit', name: 'Bare' }] }));
       // The view: what travels and what stays.
       localStorage.setItem('ih_myDay', JSON.stringify({ cases: [c1], learned: [], lead: 5, feedToken: 'f'.repeat(43), start: true, morningAt: 420 }));
+      // Delete all on phone A, before A had seen a case phone B added earlier: that case goes too; one B adds after stays.
+      const cl = J(day({ casesCleared: NOW - H }), day({ cases: [Object.assign({}, c3, { ed: NOW - 2 * H }), Object.assign({}, c1, { ed: NOW - 0.5 * H })] }));
+      // A case 60 days ahead, deleted 50 days ago: still remembered (until 14 days after its own day), so it stays deleted.
+      const far = J(day({ gone: { f1: [NOW - 50 * 24 * H, NOW + 60 * 24 * H] } }), day({ cases: [{ id: 'f1', at: NOW + 60 * 24 * H, mins: 30, ed: NOW - 60 * 24 * H }] }));
+      // The same word taught on both phones at different times: the same answer either way round.
+      const w1 = day({ learned: [{ kind: 'unit', name: 'Reuten', at: 5 }] }), w2 = day({ learned: [{ kind: 'unit', name: 'Reuten', at: 9 }] });
+      const words = [JSON.stringify(J(w1, w2)), JSON.stringify(J(w2, w1))];
       const v = JSON.parse(syncLocalGet('ih_myDay'));
       syncLocalSet('ih_myDay', JSON.stringify(day({ cases: [c3] })));
       const kept = JSON.parse(localStorage.getItem('ih_myDay'));
-      return { j, same: JSON.stringify(j) === JSON.stringify(j2), again: again === JSON.stringify(j), back, er, v, kept };
+      // An unchanged case keeps its edit time when the phone saves (a screenshot read again rebuilds it without one).
+      localStorage.setItem('ih_myDay', JSON.stringify({ cases: [Object.assign({}, c3, { ed: NOW - 7 * H })], learned: [] }));
+      MYD.s = null; const st = mydState(); st.cases = st.cases.map(x => { const { ed, ...rest } = x; return rest; }); mydSave();
+      const keptEd = mydState().cases[0].ed;
+      return { j, same: JSON.stringify(j) === JSON.stringify(j2), again: again === JSON.stringify(j), back, er, v, kept, cl, far, words, keptEd, edWas: NOW - 7 * H };
     }, { NOW, H, cases: [c('c1', 2, NOW - 3 * H, { unit: 'Oncology' }), c('c1', 2, NOW - 2 * H, { unit: 'Cardiology' }), c('c2', 4, NOW - 4 * H), c('c3', 6, NOW - H), c('old', -15 * 24, NOW - 20 * 24 * H)] });
     const ids = r.j.cases.map(x => x.id).join();
     ok(ids === 'c1,c3' && r.j.cases[0].unit === 'Cardiology' && r.j.cases[0].provider === 'Dr. Lee', 'join: the later edit of a case wins (provider included), cases from both phones kept, a case deleted on one phone stays deleted, a case over 14 days old drops off', r.j.cases);
     ok(r.same && r.again, 'join: the same answer whichever phone runs it, and joining again changes nothing');
     ok(r.back.cases.length === 1, 'join: a case edited after it was deleted on the other phone comes back with the edit', r.back);
     ok(r.j.learned.length === 2 && r.er.learned.map(x => x.name).join() === 'New', 'join: taught words from both phones; Delete all on one phone clears the other\'s words from before it', [r.j.learned, r.er.learned]);
-    ok(Object.keys(r.v).sort().join() === 'cases,gone,learned,learnedCleared' && !JSON.stringify(r.v).includes('ffff'), 'what travels: the cases, the deleted ones and the taught words, never the alert settings or the calendar link', r.v);
+    ok(r.cl.cases.map(x => x.id).join() === 'c1', 'join: Delete all on one phone also clears a case the other phone added before it, unseen; one added after stays', r.cl.cases);
+    ok(!r.far.cases.length && r.far.gone.f1, 'join: a case months ahead, deleted 50 days ago, stays deleted', r.far);
+    ok(r.words[0] === r.words[1] && JSON.parse(r.words[0]).learned[0].at === 9, 'join: the same taught word on both phones gives the same answer either way round', r.words);
+    ok(r.keptEd === r.edWas, 'a case saved unchanged keeps its edit time', [r.keptEd, r.edWas]);
+    ok(Object.keys(r.v).sort().join() === 'cases,casesCleared,gone,learned,learnedCleared' && !JSON.stringify(r.v).includes('ffff'), 'what travels: the cases, the deleted ones and the taught words, never the alert settings or the calendar link', r.v);
     ok(r.kept.cases.length === 1 && r.kept.cases[0].id === 'c3' && r.kept.lead === 5 && r.kept.feedToken === 'f'.repeat(43) && r.kept.start === true && r.kept.morningAt === 420,
       'what arrives replaces the cases and keeps this phone\'s own settings and calendar link', r.kept);
     await page.context().close();
@@ -199,7 +214,7 @@ const sync = (page, why) => page.evaluate(w => accountSync(w), why || 'test');
     // Phone 2 deletes it and adds another; phone 1 gets both changes.
     await p2.evaluate(NOW => { const st = mydState(); st.cases = [{ id: 'k2', at: NOW + 5 * 3600e3, mins: 30, unit: 'Radiology', place: '', provider: '', done: null }]; mydSave(); }, NOW);
     m2 = await get(p2, 'ih_myDay');
-    ok(m2.gone.k1 > 0 && m2.cases[0].ed > 0, 'phone 2: the delete is remembered and the new case carries its time', m2);
+    ok(Array.isArray(m2.gone.k1) && m2.gone.k1[0] > 0 && m2.cases[0].ed > 0, 'phone 2: the delete is remembered and the new case carries its time', m2);
     s = await sync(p2, 'changed'); await putRemote(p1, await remote(p2)); s = await sync(p1, 'back');
     const m1 = await get(p1, 'ih_myDay');
     ok(m1.cases.map(x => x.id).join() === 'k2' && m1.lead === 5 && m1.start === true, 'phone 1: the case deleted on phone 2 is gone, the new one is there, its own settings kept', m1);

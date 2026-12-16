@@ -55,11 +55,11 @@ const syncMaxNum = (a, b) => Math.max(+a || 0, +b || 0);
 
 /* A key that also holds what belongs to this phone alone is synced through a
    view: get gives the part that travels, set puts an arriving part back and
-   keeps the rest. ih_myDay: cases, gone (deleted cases), learned (words taught
-   as units or buildings) and learnedCleared travel; alerts, the calendar link,
+   keeps the rest. ih_myDay: cases, gone (deleted cases), casesCleared, learned
+   (words taught as units or buildings) and learnedCleared travel; alerts, the calendar link,
    "Open the Hub here" and the like stay (features/my-day.js). */
 const SYNC_MYDAY_PART = s => ({
-  cases: Array.isArray(s.cases) ? s.cases : [], gone: syncObj(s.gone) ? s.gone : {},
+  cases: Array.isArray(s.cases) ? s.cases : [], gone: syncObj(s.gone) ? s.gone : {}, casesCleared: +s.casesCleared || 0,
   learned: Array.isArray(s.learned) ? s.learned : [], learnedCleared: +s.learnedCleared || 0 });
 const SYNC_VIEW = {
   ih_myDay: {
@@ -71,28 +71,35 @@ const SYNC_VIEW = {
 /* The joins. Each gets the two texts (neither null) and returns one text. */
 const ACCT_SYNC_MERGE = {
   // My Day: per case, the later edit (ed) wins; a case deleted at or after its
-  // last edit stays deleted; taught words from both, less those from before an
-  // "erase everything". Old cases (14 days) and deletes (45 days) drop off, as on the phone.
+  // last edit stays deleted, and so does one last edited before a "Delete all"
+  // (casesCleared) on either phone; taught words from both, less those from
+  // before a Delete all. Old cases (14 days) and deletes (45 days after the
+  // delete and 14 after the case's own day) drop off, as on the phone.
   ih_myDay(a, b){
     const A = syncParse(a, {}), B = syncParse(b, {}), now = Date.now(), DAY = 864e5;
+    const pair = g => Array.isArray(g) ? [+g[0] || 0, +g[1] || 0] : [+g || 0, 0];
     const gone = {}, byId = new Map();
-    [A.gone, B.gone].forEach(g => { if(syncObj(g)) Object.keys(g).forEach(id => { gone[id] = syncMaxNum(gone[id], g[id]); }); });
-    Object.keys(gone).forEach(id => { if(!(gone[id] > now - 45 * DAY)) delete gone[id]; });
+    [A.gone, B.gone].forEach(g => { if(syncObj(g)) Object.keys(g).forEach(id => {
+      const x = pair(g[id]), y = gone[id] || [0, 0]; gone[id] = [Math.max(x[0], y[0]), Math.max(x[1], y[1])]; }); });
+    Object.keys(gone).forEach(id => { if(!(gone[id][0] > now - 45 * DAY || gone[id][1] > now - 14 * DAY)) delete gone[id]; });
+    const casesCleared = syncMaxNum(A.casesCleared, B.casesCleared);
     [].concat(Array.isArray(A.cases) ? A.cases : [], Array.isArray(B.cases) ? B.cases : []).forEach(c => {
       if(!syncObj(c) || !c.id) return;
       const o = byId.get(c.id), ec = +c.ed || 0, eo = o ? (+o.ed || 0) : -1;
       // The same edit time on both: the same answer whichever phone runs the join.
       if(!o || ec > eo || (ec === eo && JSON.stringify(c) > JSON.stringify(o))) byId.set(c.id, c);
     });
-    const cases = [...byId.values()].filter(c => !(gone[c.id] >= (+c.ed || 0)) && +c.at > now - 14 * DAY).sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
-    const cleared = syncMaxNum(A.learnedCleared, B.learnedCleared), seen = new Set(), learned = [];
+    const cases = [...byId.values()].filter(c => !(gone[c.id] && gone[c.id][0] >= (+c.ed || 0)) && !(casesCleared && (+c.ed || 0) <= casesCleared) && +c.at > now - 14 * DAY).sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
+    // The same word taught on both phones: the later one, so the answer doesn't depend on which phone joins.
+    const cleared = syncMaxNum(A.learnedCleared, B.learnedCleared), byKey = new Map();
     [].concat(Array.isArray(A.learned) ? A.learned : [], Array.isArray(B.learned) ? B.learned : []).forEach(l => {
       if(!syncObj(l) || !l.name || (cleared && (+l.at || 0) <= cleared)) return;
-      const k = l.kind + '|' + l.name;
-      if(!seen.has(k)){ seen.add(k); learned.push(l); }
+      const k = l.kind + '|' + l.name, o = byKey.get(k), la = +l.at || 0, oa = o ? (+o.at || 0) : -1;
+      if(!o || la > oa || (la === oa && JSON.stringify(l) > JSON.stringify(o))) byKey.set(k, l);
     });
+    const learned = [...byKey.values()];
     learned.sort((x, y) => (+x.at || 0) - (+y.at || 0) || (x.kind + '|' + x.name < y.kind + '|' + y.name ? -1 : 1));
-    return JSON.stringify({ cases, gone, learned, learnedCleared: cleared });
+    return JSON.stringify({ cases, gone, casesCleared, learned, learnedCleared: cleared });
   },
   // CoreCHI practice, one record per question: the newer answer's place on the
   // ladder (step, due, streak), and its counts never lower than either phone's.

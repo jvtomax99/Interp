@@ -438,12 +438,19 @@ phone. The calendar feed still leaves the provider out.
   syncs: opening the Hub, coming back to it, and every 2 minutes after a
   change; Sync now on More's account card.
 - **Edits and deletes carry a time** (`mydStamp`, called by `mydSave`): a
-  new or changed case gets `ed`, a deleted one goes into `gone` (kept 45
-  days). The join: per case, the later edit wins; a case deleted at or after
-  its last edit stays deleted (one edited after the delete comes back);
-  "Delete all my cases" on one phone stamps `learnedCleared`, which clears
-  the other phones' taught words from before it. Same answer whichever phone
-  joins, and joining again changes nothing.
+  new or changed case gets `ed` (an unchanged one keeps its own); a deleted
+  one goes into `gone` as [deleted at, its own time], kept 45 days after the
+  delete and until 14 days after the case's day, so a case months ahead can't
+  come back. The join: per case, the later edit wins; a case deleted at or
+  after its last edit stays deleted (one edited after the delete comes back).
+  "Delete all my cases" stamps `casesCleared` and `learnedCleared`, so every
+  case and taught word from before it goes on every phone, including one
+  another phone added that this one hadn't seen yet. The same word taught on
+  both phones keeps the later one. Same answer whichever phone joins, and
+  joining again changes nothing.
+- **Settings changed across a wait** (turning alerts on waits for the
+  permission; "Show it now" for the server): the change is made again after
+  the wait, since a sync landing meanwhile rewrites `ih_myDay`.
 - **After cases arrive** (`syncRefresh`): My Day and Home's card redraw, the
   phone's alerts are booked again, and its calendar is sent if it has one.
 - **Wording:** "Your own reminders, on every phone signed in as you" at the
