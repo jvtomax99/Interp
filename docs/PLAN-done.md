@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day: the Alerts screen in three cards (Jose: "chaotic ... a clear distinction between the app
+  notification and the calendar notification"). Hub alert, Calendar alert and Your day on the Lock Screen each get
+  a card with its icon, who sends it, its choices and its own action; the Hub card's switch replaces "Turn off
+  alerts"; Delete all my cases is a quiet line under the cards; the Calendar card warns when both ring at the same
+  minute. Picked from two mockups (cards over tabs). PR #330.
 - 2026-12-16 My Day: notes on each case (#328, build b1216.1752; undo: revert #328). A free-text Notes box per
   case (500 letters, line breaks kept), on the case's line in My Day and first in the subscribed calendar event's
   Details; never in alerts, the Lock Screen or Calendar's alarm. Unchecked for patient details: Jose's pick after

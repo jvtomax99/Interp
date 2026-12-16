@@ -8582,11 +8582,38 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 /* Add to Calendar (the day's cases as a calendar file) and "Your day each morning" (alerts sheet) */
 .myd .myd-list .myd-cal{ width:100%; min-height:48px; display:flex; align-items:center; justify-content:center; gap:9px; margin:0; padding:0; border:0; border-top:1px solid var(--line-soft); background:none; color:var(--accent); font-family:var(--sans); font-size:var(--fs-sub); font-weight:650; letter-spacing:var(--tr-body); cursor:pointer; transition:transform .15s var(--ease); }
 .myd .myd-list .myd-cal:active, .myd .myd-list .myd-cal.is-pressed{ transform:scale(.97); }
-.myd-sheet button.myd-morning{ width:100%; min-height:52px; margin:4px 0 13px; padding:11px 13px; border:0; border-radius:var(--r-lg); background:var(--bg-hi); box-shadow:inset 0 0 0 1px var(--line); font-family:var(--sans); text-align:left; cursor:pointer; transition:transform .15s var(--ease); }
-.myd-sheet button.myd-morning:active, .myd-sheet button.myd-morning.is-pressed{ transform:scale(.98); }
-.myd-morning .ta-switch{ flex:none; }
-.myd-morning b{ font-weight:650; }
-.myd-morning small{ font-size:var(--fs-foot); color:var(--ink-soft); }
+/* The Alerts sheet: one card for each thing that can remind you (Hub, Calendar, Lock Screen),
+   each headed by its icon, its name and who sends it (Jose, 2026-12-16). */
+.myd-ac{ margin:0 0 var(--sp-3); padding:var(--sp-3) var(--sp-3) 0; border-radius:var(--r-lg); background:var(--bg-hi); box-shadow:inset 0 0 0 1px var(--line); }
+.myd-ac > :last-child:not(.myd-ac-row){ margin-bottom:var(--sp-3); }
+.myd-ac-head{ display:flex; align-items:center; gap:var(--sp-3); width:100%; min-height:44px; margin:0; padding:0; border:0; background:none; color:var(--ink); font-family:var(--sans); text-align:left; }
+.myd-sheet button.myd-ac-head{ cursor:pointer; transition:transform .15s var(--ease); }
+.myd-sheet button.myd-ac-head:active, .myd-sheet button.myd-ac-head.is-pressed{ transform:scale(.98); }
+.myd-ac-head .ta-switch{ flex:none; }
+.myd-ac-t{ flex:1; min-width:0; }
+.myd-ac-t b{ display:block; font-size:var(--fs-head); font-weight:650; line-height:1.3; }
+.myd-ac-t small{ display:block; margin-top:2px; font-size:var(--fs-foot); line-height:1.35; color:var(--ink-soft); }
+.myd-ac-ico{ width:40px; height:40px; display:grid; place-items:center; flex:none; border-radius:var(--r-sm); }
+.myd-sheet .myd-ac-ico svg{ width:22px; height:22px; }
+.myd-ac-ico.is-bell{ background:var(--accent); color:var(--paper); }
+.myd-ac-ico.is-cal{ background:var(--paper); box-shadow:inset 0 0 0 1px var(--line); color:var(--danger); }
+.myd-ac-ico.is-phone{ background:var(--navy); color:var(--paper); }
+.myd-ac .field{ margin:var(--sp-3) 0 0; }
+.myd-ac .myd-soft{ margin:var(--sp-2) 0 0; }
+.myd-ac .myd-steps{ margin:var(--sp-2) 0 var(--sp-3); }
+.myd-ac .btn.myd-wide{ margin:var(--sp-3) 0; }
+.myd-chips.myd-fit{ flex-wrap:nowrap; }
+.myd-chips.myd-fit .myd-chip{ flex:1 1 0; min-width:0; padding:0 4px; }
+/* An action that belongs to its card: a full-width line along the card's foot. */
+.myd-sheet button.myd-ac-row{ display:flex; align-items:center; justify-content:space-between; width:100%; min-height:48px; margin:var(--sp-3) 0 0; padding:0; border:0; border-top:1px solid var(--line); background:none; color:var(--accent); font-family:var(--sans); font-size:var(--fs-call); font-weight:650; text-align:left; cursor:pointer; transition:transform .15s var(--ease); }
+/* A row that opens another sheet gets the arrow; a row that acts at once (a test, Show it now) does not. */
+.myd-sheet button.myd-ac-row.is-go::after{ content:"\203A"; font-size:var(--fs-t3); font-weight:400; color:var(--ink-faint); }
+.myd-sheet button.myd-ac-row:active, .myd-sheet button.myd-ac-row.is-pressed{ transform:scale(.98); }
+.myd-sheet button.myd-ac-row:disabled{ opacity:.5; }
+.field.myd-cal-alert{ margin-top:var(--sp-4); }
+.myd-clash{ margin:var(--sp-2) 0 0; padding:var(--sp-2) 11px; border-radius:var(--r-sm); background:var(--warn-soft); color:var(--ink); font-size:var(--fs-foot); line-height:1.4; }
+.myd-sheet button.myd-erase{ display:block; width:100%; min-height:44px; margin:var(--sp-2) 0 0; border:0; background:none; color:var(--danger); font-family:var(--sans); font-size:var(--fs-sub); font-weight:650; cursor:pointer; }
+.myd-sheet button.myd-erase:active, .myd-sheet button.myd-erase.is-pressed{ opacity:.6; }
 .myd-note{ margin:13px 4px 0; font-size:var(--fs-foot); line-height:1.45; color:var(--ink-soft); text-align:center; }
 .myd button.myd-notice{ display:block; width:100%; margin-bottom:11px; padding:11px 15px; border-radius:var(--r-md); background:var(--warn-soft); color:var(--ink); text-align:left; font-size:var(--fs-sub); line-height:1.35; transition:transform .15s var(--ease); }
 .myd-notice:active, .myd-notice.is-pressed{ transform:scale(.98); }
@@ -8628,7 +8655,6 @@ a.btn.myd-wide{ text-align:center; text-decoration:none; }
 .btn.myd-delete{ color:var(--danger); }
 .myd-progress{ display:block; width:100%; height:8px; margin:4px 0 22px; accent-color:var(--accent); }
 .myd-steps{ margin:0 0 17px; padding-left:22px; font-size:var(--fs-call); line-height:1.6; }
-.myd-cal-alert{ margin-top:var(--sp-4); }
 .myd-hit{ min-width:0; margin:0 0 11px; padding:9px 11px 11px; border:1px solid var(--line); border-radius:var(--r-md); }
 .myd-hit legend{ padding:0 5px; font-size:var(--fs-cap); font-weight:550; color:var(--ink-soft); }
 .myd-line{ display:flex; align-items:center; gap:7px; }

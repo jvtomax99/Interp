@@ -159,6 +159,31 @@ it: that iPhone buzzes for each, and that the extra ones go away.
 
 The first alert to a locked iPhone arrived on 2026-12-15 (Jose: "It works").
 
+## The Alerts screen: one card for each source (2026-12-16)
+
+Jose, from his iPhone's screenshots: "It's a little chaotic and disorganized
+... Make a clear distinction between the app notification and the calendar
+notification." Three things were drawn the same way (a grey label over a row
+of pills), with five full-width buttons stacked under them. He picked, from
+two mockups, three cards over one tab per source.
+
+- **Hub alert** (blue bell), **Calendar alert** (red calendar), **Your day on
+  the Lock Screen** (navy phone): each card has its icon, name, one line on
+  who sends it, its own choices and, along its foot, its own action (Send a
+  test alert, Your calendar or Add to Calendar, Show it now).
+- The Hub card's switch replaces "Turn off alerts for my cases". "Delete all
+  my cases" is a quiet red line under the cards: it isn't an alert setting.
+- The Calendar card's pills read Off, 5, 10, 15, 30 under "Minutes before
+  each case", so all five fit on one line (the Your calendar sheet keeps
+  "5 min").
+- **Two at once.** With the Hub's alerts on, the calendar subscribed and both
+  set to the same minute, the Calendar card says the phone will get two
+  alerts at once (Jose's own phone had both at 10). It only warns; nothing is
+  changed for him.
+- Tabs were turned down: shorter, but the Calendar and Lock Screen settings
+  would hide behind them, and a teammate moving fast would never find the
+  double buzz.
+
 ## Open the Hub here (2026-12-15)
 
 Jose asked for My Day as a Home Screen widget, like his own "Next Assignment"
