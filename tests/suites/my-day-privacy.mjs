@@ -113,6 +113,21 @@ console.log('== An agency email: AM or PM under the time, a Duration column, the
     'the day under "December", 180 is 3 hours, the most specific unit, the location as written');
   eq(r3.cases.map(c => c.number), [false, true], 'a room number in a Location column is left out, and said');
   ok(!/105716904|100094199|412/.test(JSON.stringify(r3)), 'no record or room number comes out');
+  // The reviewer's ways for a patient's name to pass as a place or a provider (2026-12-16): none may.
+  const tabled = (head, cells) => read([[0, 0, 'Time'], [34, 0, 'Unit'], ...head, [0, 6, '9:00 AM'], [34, 6, 'GI'], ...cells]);
+  const leaks = [
+    read([[14, 0, 'Location'], [0, 3, 'Time'], [14, 3, 'Patient'], [34, 3, 'Unit'], [0, 8, '9:00 AM'], [14, 8, 'Maria Delgado'], [34, 8, 'GI']]),
+    read([[10, 0, 'Assignment Location'], [0, 3, 'Time'], [14, 3, 'Patient'], [34, 3, 'Unit'], [0, 8, '9:00 AM'], [14, 8, 'Maria Delgado'], [34, 8, 'GI']]),
+    read([[10, 0, 'Your location'], [0, 3, 'Time'], [14, 3, 'Name'], [34, 3, 'Unit'], [0, 8, '9:00 AM'], [14, 8, 'Maria Delgado'], [34, 8, 'GI']]),
+    read([[10, 0, 'Your Doctor'], [0, 3, 'Time'], [14, 3, 'Name'], [34, 3, 'Unit'], [0, 8, '9:00 AM'], [14, 8, 'Maria Delgado'], [34, 8, 'GI']]),
+    tabled([[14, 0, 'Patient Name /'], [14, 2, 'Location']], [[14, 6, 'DELGADO MARIA'], [14, 8, 'AUDIOLOGY']]),
+    tabled([[14, 0, 'Patient Location']], [[14, 6, 'DELGADO MARIA']]),
+    tabled([[14, 0, 'Patient / Location']], [[14, 6, 'DELGADO MARIA']]),
+    tabled([[14, 0, 'Location'], [14, 2, 'Patient']], [[14, 6, 'DON IMUS'], [14, 8, 'MARIA DELGADO']]),
+    read([[0, 0, 'Location'], [30, 0, 'Hackensack Meridian'], [0, 6, 'DELGADO MARIA'], [60, 6, '9:00 AM'], [0, 12, 'ORTEGA KEVIN'], [60, 12, '1:00 PM']])];
+  eq(leaks.map(r => r.cases.filter(c => /maria|delgado|kevin|ortega/i.test(c.place + ' ' + c.provider + ' ' + c.unit) || c.placeRead).length), leaks.map(() => 0),
+    'a title, a Patient heading or a label over cards never makes a name the place or the provider');
+  eq(read([[0, 0, 'December 16, 2026'], [0, 4, '9:00 AM'], [12, 4, 'JANETH'], [12, 6, '5 West']]).day, new Date(2026, 11, 16).getTime(), 'a first name over "5 West" is no date');
   const tallHead = [{ text: 'Time', x0: 0, x1: 40, y0: 0, y1: 30 }, { text: 'Patient', x0: 60, x1: 110, y0: 5, y1: 20 }, { text: 'Provider', x0: 120, x1: 200, y0: 5, y1: 20 }, { text: '9:00', x0: 0, x1: 40, y0: 22, y1: 42 }, { text: 'AM', x0: 48, x1: 68, y0: 22, y1: 42 }, { text: 'Rivers', x0: 120, x1: 180, y0: 22, y1: 42 }];
   let threw = null; try { readSchedule(tallHead, { today }); } catch (e) { threw = e.message; }
   eq(threw, null, 'a heading line that runs into the first time does not stop the picture being read');

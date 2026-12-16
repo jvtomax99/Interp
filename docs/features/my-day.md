@@ -63,7 +63,13 @@ He OK'd both on 2026-12-15, handled this way:
   2026-12-16: "Can it just extract the locations?", after the reader turned
   "Reuten Clinic" into nothing because it isn't a known building). Under a
   heading whose word is Location (LS Location, Location / Room # Details),
-  inside that column's edges, the words are kept as written, title-cased,
+  inside that column's edges, the words are kept as written. The heading
+  must stand in a table's heading row with a Time or Date heading; its cell
+  may hold no word about a person (Patient, Name, Your...), so "Patient
+  Location" or "Your location" is no column; and a heading alone on its line
+  may only join words that go on from it ("/ Room # Details"), never a title
+  over another column's heading. The Provider heading is held to the same
+  two rules (Name allowed there). Kept text is title-cased,
   lone dashes dropped, at most 60 characters. A column with a record number,
   date or room number is dropped whole and the sheet says a number was left
   out. The unit is taken from that place first, the most specific name
@@ -72,7 +78,9 @@ He OK'd both on 2026-12-15, handled this way:
   place input's `data-read`); changed by hand, it is checked like any typed
   place. The risk that stays is the provider's: a name the agency puts in a
   Location column would be kept.
-- **A date over two lines** ("December" over "16, 2026") is read as one.
+- **A date over two lines** ("December" over "16, 2026") is read as one,
+  only with a whole month name over a day and a year. A month and its day
+  must be on one line otherwise, so "JANETH" over "5 West" is no date.
 - **Typing**: record numbers, birth dates, phone numbers, and room or bed
   numbers are refused, with no way round. It works from the numbers that are
   allowed (a floor, a suite, one small unit number such as West 5); any other

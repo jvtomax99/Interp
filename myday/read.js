@@ -53,7 +53,8 @@ export function dayIn(text, today) {
   };
   for (const m of text.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/g)) add(+(m[3] ?? 0), m[1] - 1, +m[2]);
   for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) add(+m[1], m[2] - 1, +m[3]);
-  for (const m of text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b/gi)) add(+(m[3] ?? 0), MONTHS.indexOf(m[1].toLowerCase()), +m[2]);
+  // A whole month name and its day on one line: "JANETH" over "5 West" is no January 5th.
+  for (const m of text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?\.?[ \t]+(\d{1,2})(?:st|nd|rd|th)?(?:,?[ \t]+(\d{4}))?\b/gi)) add(+(m[3] ?? 0), MONTHS.indexOf(m[1].toLowerCase()), +m[2]);
   return found.size === 1 ? [...found][0] : null;
 }
 
@@ -63,8 +64,11 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   const clean = words.filter((w) => w.text.trim()), tall = middle(clean.map((w) => w.y1 - w.y0)) || 1;
   const lines = linesOf(clean), all = lines.map((l) => piecesOf(l, tall).map((p) => p.text).join("   "));
   // A table can write "December" over "16, 2026": the month is read with what stands right under it.
-  const stacked = clean.filter((w) => /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?$/i.test(w.text)).map((w) => [w.text, ...clean
-    .filter((v) => v.y0 >= w.y1 - tall * 0.3 && v.y0 - w.y1 < tall * 1.2 && v.x0 < w.x1 + tall && v.x1 > w.x0 - tall).sort((a, b) => a.x0 - b.x0).slice(0, 2).map((v) => v.text)].join(" "));
+  // A date over two lines ("December" over "16, 2026"): a whole month name, a day and a year under it, nothing else,
+  // so a first name like Janeth or May over "5 West" is never a date.
+  const stacked = clean.filter((w) => /^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?,?$/i.test(w.text)).map((w) => [w.text, ...clean
+    .filter((v) => v.y0 >= w.y1 - tall * 0.3 && v.y0 - w.y1 < tall * 1.2 && v.x0 < w.x1 + tall && v.x1 > w.x0 - tall).sort((a, b) => a.x0 - b.x0).slice(0, 2).map((v) => v.text)])
+    .filter((t) => t.length === 3 && /^\d{1,2},?$/.test(t[1]) && /^(?:19|20)\d\d\.?$/.test(t[2])).map((t) => t.join(" "));
   const day = dayIn([...all, ...stacked].join("\n"), today) ?? fallback;
 
   // A table cell can put AM or PM on the line under its time ("01:00" over "PM"). Without it, 01:00 reads as 1 at night.
@@ -167,18 +171,36 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   // never if that heading's cell is also the Patient heading. Letters only, at most 4 words. Everything else in the
   // picture still never comes out.
   const PROVIDER = /^(?:provider|apn|physician|doctor|attending|clinician)s?$/i, bare = (w) => w.text.replace(/[^a-z]/gi, "");
+  // Every word in a heading's cell, over the lines of the heading row ("Provider or APN" over "Name").
+  const cellWords = (h) => { const { own } = headCells(h); return own ? headLines(h).flatMap((l) => l.words).filter((w) => w.x0 < own.x1 && w.x1 > own.x0).map(bare).filter(Boolean) : null; };
+  // A heading cell with a word about a person ("Patient Location", "Your location") is no column of ours. Name is
+  // fine for the provider ("Provider or APN Name"), never for the place.
+  const PERSON = /^(?:patients?|pts?|members?|clients?|persons?|people|who|contacts?|guardians?|parents?|family|callers?|your|my|mrn|dob|birth|records?|interpreters?)$/i;
+  const noPerson = (h, more) => { const ws = cellWords(h); return !!ws && !ws.some((w) => PERSON.test(w) || (more && more.test(w))); };
+  // A heading alone on its line ("Location" set higher) may only join a cell whose other words go on from it
+  // ("/ Room # Details", or what is left of it when the reading drops letters: "R"), never a title over another
+  // column's heading.
+  const goesOnFrom = (h) => {
+    const line = lineOf.get(h);
+    if (piecesOf(line, tall).length >= 2) return true;
+    const { own } = headCells(h);
+    return headLines(h).filter((l) => l !== line).flatMap((l) => piecesOf(l, tall)).filter((p) => p.x0 < own.x1 && p.x1 > own.x0).every((p) => /^[/#&(+-]|^(?:or|and)\b|^[a-z]{1,2}$/i.test(p.text.trim()));
+  };
+  // A real table has a time heading in the same row: a "Location" label over a list of cards is not a column.
+  const TIME_HEAD = /^(?:time|times|start|starts|appt|appointment|date|hour|hours)$/i;
+  const inTable = (h) => headCells(h).cells.length >= 3 && headLines(h).some((l) => l.words.some((w) => w !== h && TIME_HEAD.test(bare(w))));
   const providerHead = clean.find((w) => mid(w) < starts[0].y0 && !rowStarts.has(lineOf.get(w)) && isHeading(w) && PROVIDER.test(bare(w)));
   let providerCells = providerHead ? under(providerHead) : null;
   if (providerHead) {
     const { own } = headCells(providerHead);
-    if (!own || clean.some((w) => mid(w) < starts[0].y0 && /^patients?$/i.test(bare(w)) && w.x0 < own.x1 && w.x1 > own.x0 && Math.abs(mid(w) - mid(providerHead)) < tall * 3)) providerCells = null;
+    if (!own || !noPerson(providerHead) || !goesOnFrom(providerHead) || clean.some((w) => mid(w) < starts[0].y0 && /^patients?$/i.test(bare(w)) && w.x0 < own.x1 && w.x1 > own.x0 && Math.abs(mid(w) - mid(providerHead)) < tall * 3)) providerCells = null;
   }
   // The location as the schedule writes it (Jose, 2026-12-16: "Can it just extract the locations?"): every column
   // under a heading with the word Location ("LS Location", "Location / Room # Details"), the same way as the provider.
   // A column with a record number or a possible room number in it is left out, and said.
   const locationHeads = [];
   for (const w of clean) {
-    if (!(mid(w) < starts[0].y0 && !rowStarts.has(lineOf.get(w)) && /^location$/i.test(bare(w)) && isHeading(w))) continue;
+    if (!(mid(w) < starts[0].y0 && !rowStarts.has(lineOf.get(w)) && /^location$/i.test(bare(w)) && isHeading(w) && inTable(w) && noPerson(w, /^names?$/i) && goesOnFrom(w))) continue;
     const { own } = headCells(w);
     if (own && !locationHeads.some((h) => headCells(h).own?.x0 === own.x0)) locationHeads.push(w);
   }
