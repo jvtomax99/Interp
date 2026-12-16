@@ -357,7 +357,9 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
   the phone, so this needs a readable copy online. Jose decides once the
   alerts are proven. A widget from the Hub itself is impossible (Apple
   allows them only from App Store apps); the stand-in is My Day's "Open the
-  Hub here" switch (2026-12-15).
+  Hub here" switch (2026-12-15), with "Your day each morning" and "Add to
+  Calendar" since 2026-12-16. Also later: Reminders through an Apple
+  Shortcut (`docs/features/my-day.md`, "Your day on the Lock Screen").
 - **Documents extras** (`docs/features/documents.md`, "does not do"):
   offline copy, typed text and search inside a form, English side by side,
   Home's search, teammates suggesting a form. Trigger: Jose asks.

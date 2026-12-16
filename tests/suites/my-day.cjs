@@ -228,6 +228,72 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(await page.evaluate(() => ![...SYNC_SETTINGS, ...SYNC_PROGRESS].some(k => /myDay/.test(k))), 'the list is not among what an account carries');
     ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
 
+  console.log('== Your day each morning, and Add to Calendar');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
+    const srv = await fakeServer(page);
+    await page.evaluate(cases);
+    // Tomorrow: two cases, so tomorrow morning has a list (today's 6:30 has passed).
+    await page.evaluate(() => { const s = mydState(), D = mydAddDays(mydDayOf(Date.now()), 1), H = 36e5;
+      s.cases.push({ id: 't1', at: D + 9 * H, mins: 60, unit: 'Audiology', place: 'Don Imus Fl 1', done: null, provider: 'Jessica Onorati' }, { id: 't2', at: D + 15 * H, mins: 30, unit: 'GI', place: '', done: null }); mydSave(); });
+    await page.evaluate(() => { setCategory('myday'); return mydSyncAlerts(); }); await idle(page);
+    const before = open(srv).length;
+    await page.tap('.myd-bell'); await wait(400);
+    await page.evaluate(() => document.querySelector('.myd-morning').click()); await wait(100); await idle(page);
+    const dayKey = x => new Date(x.at).toLocaleString('en-US', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+    const morn = () => open(srv).filter(x => x.until - x.at === 55 * 60000);
+    ok(morn().map(dayKey).join() === '12/16, 6:30 AM' && open(srv).length === before + 1, 'turned on: one morning list, tomorrow at 6:30 (today\'s time has passed), the case alerts as they were', open(srv).map(dayKey));
+    ok(!srv.bodies.some(x => /Audiology|Imus|Onorati|Rehab|Sanzari/i.test(x)), 'nothing readable in what is sent', srv.bodies.at(-1).slice(0, 200));
+    const msg = await page.evaluate(() => { const D = mydAddDays(mydDayOf(Date.now()), 1); return mydMorningMessage(mydMorningList(mydState().cases, D), D); });
+    ok(msg.title === 'Today: 2 cases' && msg.body === '9:00 AM Audiology, Don Imus Fl 1\n3:00 PM GI' && msg.section === 'myday' && msg.tag === 'day-2026-12-16' && !('buzz' in msg), 'the list: one line a case, no provider, opens My Day, one buzz', msg);
+    const pick = await page.evaluate(() => { const x = document.getElementById('fMydMorning'), r = x.getBoundingClientRect(); return { type: x.type, value: x.value, font: parseFloat(getComputedStyle(x).fontSize), h: r.height, label: document.querySelector('label[for=fMydMorning]').textContent }; });
+    ok(pick.type === 'time' && pick.value === '06:30' && pick.font >= 16 && pick.h >= 44 && pick.label === 'Send it at', 'a time picker, 6:30 until changed, 16px or more so iPhone doesn\'t zoom', pick);
+    const sheet = await page.evaluate(() => { const r = document.querySelector('.myd-morning'); r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return { h: b.height, own: r.contains(e), on: r.getAttribute('aria-checked'), wide: document.querySelector('.myd-sheet').scrollWidth > document.querySelector('.myd-sheet').clientWidth + 1 }; });
+    ok(sheet.h >= 44 && sheet.own && sheet.on === 'true' && !sheet.wide, 'the switch is a 44px+ target of its own, on, nothing overflows', sheet);
+    await page.screenshot({ path: O + 'morning-iphone.png' });
+    await page.evaluate(() => { const x = document.getElementById('fMydMorning'); x.value = '05:15'; x.dispatchEvent(new Event('change')); }); await wait(1000); await idle(page);
+    ok(morn().map(dayKey).join() === '12/16, 5:15 AM', 'any time: a new one replaces it', morn().map(dayKey));
+    await page.evaluate(() => { const x = document.getElementById('fMydMorning'); x.value = ''; x.dispatchEvent(new Event('change')); }); await wait(1000); await idle(page);
+    ok(morn().map(dayKey).join() === '12/16, 5:15 AM' && await page.evaluate(() => mydState().morningAt === 315), 'a cleared picker keeps the time it had', morn().map(dayKey));
+    await page.evaluate(() => { const x = document.getElementById('fMydMorning'); x.value = '07:00'; x.dispatchEvent(new Event('change')); }); await wait(1000); await idle(page);
+    await page.evaluate(() => { const x = document.getElementById('fMydMorning'); for(const v of ['06:00', '06:10', '06:20']){ x.value = v; x.dispatchEvent(new Event('change')); } }); await wait(1000); await idle(page);
+    ok(morn().map(dayKey).join() === '12/16, 6:20 AM' && srv.set.filter(x => x.until - x.at === 55 * 60000).length === 4, 'a picker that reports three times while turning: kept once, when it settles', morn().map(dayKey));
+    await page.evaluate(() => { const x = document.getElementById('fMydMorning'); x.value = '07:00'; x.dispatchEvent(new Event('change')); }); await wait(1000); await idle(page);
+    await page.evaluate(() => mydClose());
+    await page.evaluate(() => mydChange('t2', c => ({ unit: 'Oncology' }))); await idle(page);
+    ok(morn().length === 1 && srv.set.filter(x => x.until - x.at === 55 * 60000).length === 6, 'a changed case seals that morning\'s list again, the old one cancelled', morn().map(dayKey));
+    await page.evaluate(() => { const s = mydState(); s.cases = s.cases.filter(c => !/^t/.test(c.id)); mydSave(); }); await idle(page);
+    ok(morn().length === 0, 'no cases that day: no list', morn().map(dayKey));
+    await page.evaluate(() => { const s = mydState(), D = mydAddDays(mydDayOf(Date.now()), 2); s.cases.push({ id: 't3', at: D + 10 * 36e5, mins: 60, unit: 'GI', place: '', done: null }); s.alerts = false; mydSave(); }); await idle(page);
+    ok(morn().map(dayKey).join() === '12/17, 7:00 AM' && open(srv).length === 1, 'case alerts off: the morning list still comes, alone', open(srv).map(dayKey));
+    await page.evaluate(() => mydSetMorning(false)); await idle(page); await page.evaluate(() => mydClose());
+    ok(open(srv).length === 0, 'turned off: cancelled', open(srv));
+    // Add to Calendar: today's five cases, as a file made on the phone and handed to the share sheet.
+    const sent = []; page.on('request', q => { if (!/\/api\/my-day$/.test(q.url())) sent.push(q.url()); });
+    await page.evaluate(() => { window.pushIsIos = () => true; navigator.canShare = () => true; navigator.share = async d => { window.__shared = { name: d.files[0].name, type: d.files[0].type, text: await d.files[0].text() }; }; MYD.view = null; mydRefresh(); });
+    const cal = await page.evaluate(() => { const x = document.querySelector('.myd-cal'); x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { text: x.textContent.trim(), h: r.height, w: r.width, own: x.contains(e), color: getComputedStyle(x).color }; });
+    ok(cal.text === 'Add to Calendar' && cal.h >= 44 && cal.own, 'Add to Calendar under the day, a 44px+ target of its own', cal);
+    await page.screenshot({ path: O + 'calendar-iphone.png' });
+    const nReq = sent.length;
+    await page.tap('.myd-cal'); await wait(300);
+    const f = await page.evaluate(() => window.__shared);
+    const ev = f && f.text.split('BEGIN:VEVENT').length - 1;
+    ok(f && f.name === 'my-day-2026-12-15.ics' && f.type === 'text/calendar' && ev === 5 && /DTSTART:20261215T180000Z\r\nDTEND:20261215T190000Z\r\nSUMMARY:Phys Rehab\r\nLOCATION:Sanzari Suite 202/.test(f.text), 'the file: each of the day\'s cases, its time and place', f && f.text.slice(0, 600));
+    ok(f && !/Onorati|Jessica/.test(f.text) && !/VALARM/.test(f.text) && /Not the official HMH schedule/.test(f.text.replace(/\r\n /g, '')) && f.text.split('\r\n').every(l => l.length <= 75), 'no provider, no alarm of its own, says it is not the official schedule, lines folded', f && f.text);
+    ok(sent.length === nReq, 'nothing sent to any server', sent.slice(nReq));
+    const fold = await page.evaluate(() => { const t = mydIcs([{ id: 'x', at: Date.now(), mins: 30, unit: 'Pediatría', place: 'Clínica de Hematología y Oncología Pediátrica, Edificio Sanzari, Piso 2, Suite 202' }], Date.now()), te = new TextEncoder();
+      return { long: t.split('\r\n').filter(l => te.encode(l).length > 75), back: t.replace(/\r\n /g, '').includes('LOCATION:Clínica de Hematología y Oncología Pediátrica\\, Edificio Sanzari\\, Piso 2\\, Suite 202') }; });
+    ok(!fold.long.length && fold.back, 'accented letters: every line 75 bytes or less, and it unfolds to the place as written', fold);
+    await page.evaluate(() => { MYD.view = mydAddDays(mydDayOf(Date.now()), 3); mydRefresh(); });
+    ok(!(await page.evaluate(() => document.querySelector('.myd-cal'))), 'a day with no cases has no button');
+    // Opened 15 seconds before the list is due (case alerts off by now): the sync must not cancel it.
+    await page.evaluate(() => mydSetMorning(true)); await idle(page); await page.evaluate(() => mydClose());
+    const nC = srv.cancelled.length, due = morn().map(dayKey).join();
+    await page.evaluate(() => { const at = mydMorningAt(mydAddDays(mydDayOf(Date.now()), 2), mydState()) - 15000, real = Date.now; Date.now = () => at; return mydSyncAlerts().then(() => { Date.now = real; }); }); await idle(page);
+    ok(due === '12/17, 7:00 AM' && srv.cancelled.length === nC && morn().length === 1, 'the Hub opened 15 seconds before the list is due leaves it alone', [due, srv.cancelled.slice(nC)]);
+    ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
+
   console.log('== The reader\'s files don\'t arrive');
   { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
     let cut = true; await page.route('**/myday/ocr7/eng.traineddata.gz', r => cut ? r.abort() : r.fallback());
