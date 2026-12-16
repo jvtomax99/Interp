@@ -514,7 +514,7 @@ async function mydSyncAlerts(asked){
   }catch(e){
     if(e && e.code === 'not_set_up') MYD.server = false;
     else{ const a = mydAlerts(); a.behind = true; mydWrite(MYD_ALERTS_KEY, a); if(asked) showToast(navigator.onLine === false ? 'You’re offline. Alerts catch up once you’re connected.' : 'The alerts didn’t go through. Try again in a minute.'); }
-  }finally{ MYD.busy = false; mydRefresh(); if(mydSheetIs('alerts')) mydOpenAlerts(); }
+  }finally{ MYD.busy = false; mydRefresh(); if(mydSheetIs('alerts') && !(document.activeElement && document.activeElement.id === 'fMydMorning')) mydOpenAlerts(); }
 }
 async function mydSub(){
   if(Notification.permission !== 'granted') return null;
@@ -540,6 +540,8 @@ async function mydSyncOnce(){
     return;
   }
   for(const [id, x] of Object.entries(a.set)){
+    // A morning list due within 30 seconds, or already sent, is left alone until it is late: a cancel now could stop it.
+    if(x.send && x.send <= now + 30000 && x.at > now && x.sent) continue;
     // Kept: the same case, on this phone's address, and the server said yes (or it starts too soon for one).
     if(want.get(id) === x.sig && x.phone === phone && (x.sent || !x.label)) continue;
     if(x.label && x.at > now) a.cancel.push({ label: x.label, at: x.at });
@@ -551,7 +553,7 @@ async function mydSyncOnce(){
     if(a.set[id]) continue;
     if(id.startsWith('day-')){
       const day = +id.slice(4), at = mydMorningAt(day, s), label = mydId() + mydId();
-      a.set[id] = { sig, phone, at: at + MYD_MORNING_LATE, label };
+      a.set[id] = { sig, phone, at: at + MYD_MORNING_LATE, send: at, label };
       items.push({ label, at, until: at + MYD_MORNING_LATE, sealed: await mydSeal(sub, mydMorningMessage(mydMorningList(s.cases, day), day)) });
       continue;
     }
@@ -618,11 +620,17 @@ function mydOpenAlerts(note){
   mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}<button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
 }
 function mydSetMorning(on){ mydState().morning = on; mydSave(); mydOpenAlerts(); }
+// A picker can report several times while it is turned: the time is kept once it settles,
+// since each new time seals every day's list again.
 function mydSetMorningAt(value){
+  clearTimeout(MYD.morningWait);
   const [h, m] = String(value || '').split(':').map(Number);
   if(!Number.isInteger(h) || !Number.isInteger(m)) return;          // a cleared picker keeps the time it had
-  mydState().morningAt = h * 60 + m; mydSave();
-  showToast(`Your day’s list will come at ${mydClock(new Date(2026, 0, 1, h, m).getTime())}.`);
+  MYD.morningWait = setTimeout(() => {
+    if(mydState().morningAt === h * 60 + m) return;
+    mydState().morningAt = h * 60 + m; mydSave();
+    showToast(`Your day’s list will come at ${mydClock(new Date(2026, 0, 1, h, m).getTime())}.`);
+  }, 800);
 }
 function mydSetBuzz(n){ mydState().buzz = n; mydSave(); mydOpenAlerts(); }
 function mydSetLead(m){ mydState().lead = m; mydSave(); mydOpenAlerts(); }
@@ -644,7 +652,8 @@ async function mydTest(){
 function mydIcs(list, now){
   const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-  const fold = line => { const out = []; let rest = [...line]; while(rest.length > 60){ out.push(rest.slice(0, 60).join('')); rest = [' ', ...rest.slice(60)]; } out.push(rest.join('')); return out.join('\r\n'); };
+  // Lines of 75 bytes at most (RFC 5545); counted in bytes, so accented letters fold in time too.
+  const te = new TextEncoder(), fold = line => { const out = []; let cur = '', n = 0; for(const ch of line){ const b = te.encode(ch).length; if(n + b > 74){ out.push(cur); cur = ' '; n = 1; } cur += ch; n += b; } out.push(cur); return out.join('\r\n'); };
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Interpreter Hub//My Day//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   for(const c of list) lines.push('BEGIN:VEVENT', `UID:myday-${c.id}@interp-six.vercel.app`, `DTSTAMP:${z(now)}`, `DTSTART:${z(c.at)}`, `DTEND:${z(mydEnd(c))}`,
     `SUMMARY:${esc(c.unit || 'Case')}`, ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), 'DESCRIPTION:Your own reminder from the Interpreter Hub. Not the official HMH schedule.', 'END:VEVENT');
@@ -659,6 +668,8 @@ async function mydCalendar(){
   if(typeof pushIsIos === 'function' && pushIsIos() && navigator.canShare && navigator.canShare({ files: [file] })){
     try{ await navigator.share({ files: [file] }); return; }catch(e){ if(e && e.name === 'AbortError') return; }
   }
+  // A Home Screen app on iPhone can't download a file, so say so rather than seem to do nothing.
+  if(typeof pushIsIos === 'function' && pushIsIos() && typeof pushIsInstalled === 'function' && pushIsInstalled()) return showToast('This iPhone couldn’t hand the file to Calendar.');
   const url = URL.createObjectURL(file), a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);

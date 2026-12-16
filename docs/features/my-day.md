@@ -202,6 +202,12 @@ A tap opens My Day. No day, no notification.
 - `until` is the morning time plus 55 minutes (`MYD_MORNING_LATE`):
   api/my-day.js takes an `until` at most an hour after `at`, so a list held
   up longer than that is dropped as late, not sent at noon.
+- Review (2026-12-16) fixes: a list due within 30 seconds, or sent and not
+  yet late, is never cancelled by a sync (`send` in its entry), or opening
+  the Hub at 6:29:45 cancelled 6:30's list; a new time is kept once the
+  picker settles (800 ms), since it seals every day again; the sheet isn't
+  redrawn while the picker has focus. iPhone shows about 4 lines of a
+  notification until it is held open.
 - Off unless turned on, on each phone. Works with the case alerts off too.
 - Code: `mydMorningAt`, `mydMorningList`, `mydMorningMessage`, the `day-`
   entries in `mydSyncOnce`; the switch and the picker in `mydOpenAlerts`, `mydSetMorningAt` (a cleared
@@ -215,10 +221,14 @@ schedule." No provider and no alert of its own (the Hub already alerts).
 The iPhone's Calendar then shows it in its own Lock Screen, StandBy and Home
 Screen widgets.
 
-- Nothing goes to a server: the file is made in the browser and handed to
-  the phone.
-- It is a copy. An edit afterwards is not followed; adding the day again
-  may give two of a case (each event carries the case's id, but whether
+- Nothing goes to the Hub's server: the file is made in the browser and
+  handed to the phone. The calendar the person picks (iCloud, Google, a work
+  account) then holds the unit, place and time; the guide says so.
+- In a Home Screen app on iPhone that can't share the file, it says so
+  (a download does nothing there).
+- It is a copy. An edit or a deleted case afterwards is not followed (no
+  `SEQUENCE`, no cancel); the guide says to delete the old event first.
+  Adding the day again may give two of a case (each event carries the case's id, but whether
   Calendar treats that as the same event is not known yet).
 - Code: `mydIcs` (UTC times, lines folded, no `VALARM`), `mydCalendar`. On
   iPhone it opens the share sheet with the file; elsewhere it downloads it.
