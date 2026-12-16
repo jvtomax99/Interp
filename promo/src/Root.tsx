@@ -12,6 +12,6 @@ export const Root = () => (
     {/* The same video cut to 60 seconds (the timeline's SHORT). */}
     <Composition id="BetweenAssignments60" component={BetweenAssignments60} durationInFrames={BETWEEN60_FRAMES} fps={30} width={1920} height={1080} />
     {/* "My Day, explained": my-day/SCRIPT.md. */}
-    <Composition id="MyDay" component={MyDay} durationInFrames={MYDAY_FRAMES} fps={30} width={1920} height={1080} defaultProps={{sound: true}} />
+    <Composition id="MyDay" component={MyDay} durationInFrames={MYDAY_FRAMES} fps={30} width={1920} height={1080} defaultProps={{sound: 'music' as const}} />
   </>
 );

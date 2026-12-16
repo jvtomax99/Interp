@@ -20,8 +20,8 @@ and Subscribe doing the rest.
   bars, never words, even invented ones: a viewer can't tell an invented
   name from a real one. The film script stops if anything from those three
   columns is on the "cases found" sheet.
-- **No voice.** Captions carry it. A narrator would be a made voice on
-  Jose's ElevenLabs credits: his call, not yet asked for.
+- **Two sounds, one picture.** Captions and music alone, or with a narrator
+  (Jose picked "Add a narrator", 2026-12-16). See "The narrator".
 - **The sound is written in code** (`my-day/sound.cjs`): a pad, a plucked
   line, and effects on the picture's beats. It owes nothing to anyone.
 
@@ -36,6 +36,25 @@ and Subscribe doing the rest.
 | 4 | Calendar | 500 | Subscribe once; a changed case follows by itself, "often within the hour" (iPhone decides when); a private link, Stop deletes it. |
 | 5 | Privacy | 330 | The list lives on the phone; patient details refused; the server holds unit, place, provider and time only after Subscribe. |
 | 6 | End | 240 | Home and More; "Your own reminders. Not the official HMH schedule." |
+
+## The narrator
+
+Seven clips, one per scene, made 2026-12-16 with ElevenLabs' text to speech
+(`eleven_multilingual_v2`) on Jose's own plan, in the library voice
+"Steven - Warm Explainer & Narrator" (`8Ilp640GtgxrL0NkxiUv`), one take
+each, 1,124 characters in all. Bought, so the clips stay in
+`out/myday-voice/` (`0title.mp3` to `6end.mp3`) and are not in the repo;
+`my-day/voice.py` holds the words and where each sentence starts, cuts the
+clips at their pauses and lays them over the music, which steps down while
+he speaks. Nobody has listened to it here: a cloud session can't hear.
+
+0. This is My Day. Your cases, on your own phone.
+1. The sign on top counts down to your next case, with the unit, the place and the provider. Under it is your whole day, with a warning when back-to-back cases are in different buildings.
+2. To set it up, send a screenshot of your assignment email. Your phone reads the picture by itself. It goes to no server, and no A.I. Patient names, record numbers and birth dates are left out. The provider's name is kept. You check each case, tap save, and your day is in.
+3. Then it keeps you on time. Each morning, your day is on your Lock Screen. Before every case you get an alert, five to thirty minutes ahead, even with the Hub closed. Alerts are sealed on your phone, so the server can't read them.
+4. Want it in your calendar? Tap Subscribe, once. Your cases appear in your phone's Calendar. And when you add, move or delete a case in the Hub, the calendar follows by itself.
+5. Your list lives on your phone. Nobody else sees it. Only if you subscribe does it go to the Hub's server, for your calendar alone.
+6. My Day. It's on Home, and under More. Your own reminders, not the official H M H schedule.
 
 ## One correction to the ask
 
@@ -57,6 +76,8 @@ cd tests && npm install && cd ../promo && npm install
 node my-day/film.cjs       # the app's screens and words, into public/myday/ (about a minute)
 node my-day/sound.cjs      # public/myday/sound.wav
 npx remotion render MyDay out/my-day.mp4 --concurrency=4 --crf=18
+python3 my-day/voice.py    # with the clips in out/myday-voice/: public/myday/sound-voice.wav
+npx remotion render MyDay out/my-day-narrated.mp4 --props='{"sound":"voice"}' --concurrency=4 --crf=18
 node my-day/stills.cjs /tmp/look 0.5 800 2120    # single frames, to check a change
 ```
 

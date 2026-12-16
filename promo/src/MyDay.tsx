@@ -383,7 +383,8 @@ const End = () => {
   );
 };
 
-export const MyDay: React.FC<{sound?: boolean}> = ({sound = true}) => {
+// sound: 'voice' = the narrator over the music (my-day/voice.py), 'music' = the coded sound alone, false = silent.
+export const MyDay: React.FC<{sound?: 'voice' | 'music' | false}> = ({sound = 'music'}) => {
   const f = useCurrentFrame();
   const S = MYDAY_SCENES, at = {title: 0, sign: S.title, shot: S.title + S.sign, alerts: S.title + S.sign + S.shot, calendar: S.title + S.sign + S.shot + S.alerts, privacy: S.title + S.sign + S.shot + S.alerts + S.calendar, end: MYDAY_FRAMES - S.end};
   const dark = Math.min(ease(f, at.alerts - 6, at.alerts + 14), 1 - ease(f, at.calendar - 14, at.calendar + 6));
@@ -398,7 +399,7 @@ export const MyDay: React.FC<{sound?: boolean}> = ({sound = true}) => {
       <Sequence from={at.calendar} durationInFrames={S.calendar}><Calendar /></Sequence>
       <Sequence from={at.privacy} durationInFrames={S.privacy}><Privacy /></Sequence>
       <Sequence from={at.end} durationInFrames={S.end}><End /></Sequence>
-      {sound ? <Audio src={staticFile('myday/sound.wav')} /> : null}
+      {sound ? <Audio src={staticFile(sound === 'voice' ? 'myday/sound-voice.wav' : 'myday/sound.wav')} /> : null}
     </AbsoluteFill>
   );
 };
