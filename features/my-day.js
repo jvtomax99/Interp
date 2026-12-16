@@ -165,7 +165,7 @@ function mydSign(now, home){
       <span class="myd-unit">${escapeHtml(next.unit || 'Case')}</span>
       <span class="myd-meta">${mydIcon('pin')}${escapeHtml(next.place || 'No place yet')}</span>${next.provider ? `
       <span class="myd-meta">${mydIcon('person')}${escapeHtml(next.provider)}</span>` : ''}${live ? `
-      <span class="myd-bar" data-from="${next.at}" data-until="${until}"><i style="width:${mydPart(next, now)}%"></i></span>
+      <span class="myd-prog" data-from="${next.at}" data-until="${until}"><i style="width:${mydPart(next, now)}%"></i></span>
       <span class="myd-ends"><span>${mydClock(next.at).slice(0, -3)}</span><span>${mydClock(until)}</span></span>` : ''}${home ? `
       <span class="myd-after"><i>${mydIcon('go')}</i>${after ? `<b>Next</b> <span>${mydClock(after.at)} · ${escapeHtml(after.unit || 'Case')}</span>` : '<span>Last case of the day</span>'} <em>${day.length} left</em></span>` : ''}
     </button>
@@ -258,7 +258,7 @@ function mydTick(){
   if(now >= MYD.next) return mydRefresh();
   // Every sign on screen: Home's and My Day's can both be in the page.
   document.querySelectorAll('.myd-until').forEach(el => { el.textContent = mydCount(el.dataset.until - now); el.classList.toggle('is-long', el.textContent.length > 5); });
-  document.querySelectorAll('.myd-bar').forEach(el => { const a = +el.dataset.from, b = +el.dataset.until; el.firstElementChild.style.width = Math.min(100, Math.max(0, (now - a) / (b - a) * 100)).toFixed(2) + '%'; });
+  document.querySelectorAll('.myd-prog').forEach(el => { const a = +el.dataset.from, b = +el.dataset.until; el.firstElementChild.style.width = Math.min(100, Math.max(0, (now - a) / (b - a) * 100)).toFixed(2) + '%'; });
 }
 setInterval(mydTick, 1000);
 

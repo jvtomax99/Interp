@@ -169,9 +169,9 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await live('2026-12-15T13:30:00-05:00'); fits.push(await fit());
     const shown = [await page.evaluate(() => document.querySelector('#mydHome strong').textContent.trim())];
     await page.setViewportSize({ width: 320, height: 759 }); await wait(200); fits.push(await fit());
-    await live('2026-12-15T17:02:00-05:00'); await wait(200); fits.push(await fit());   // a 3-hour case: the number shows hours
+    await page.evaluate(() => { mydState().cases.find(c => c.id === 'c2').mins = 180; }); await live('2026-12-15T13:30:00-05:00'); await wait(200); fits.push(await fit());   // the same case as a 3-hour one, in memory only: the number shows hours
     shown.push(await page.evaluate(() => document.querySelector('#mydHome strong').textContent.trim()));
-    await page.evaluate(() => { Date.now = window.__now; delete window.__now; }); await page.setViewportSize({ width: 393, height: 759 }); await page.evaluate(() => mydRefresh()); await wait(200);
+    await page.evaluate(() => { mydState().cases.find(c => c.id === 'c2').mins = 60; Date.now = window.__now; delete window.__now; }); await page.setViewportSize({ width: 393, height: 759 }); await page.evaluate(() => mydRefresh()); await wait(200);
     ok(shown[0] === '30:00 left' && /^\d:\d\d:00 left$/.test(shown[1]) && fits.every(f => f.hero >= 8 && f.top >= 8 && !f.wide), 'the sign: the number clears its buttons and the label clears the times, waiting, running, on a 320px phone, and there with hours showing', [shown, fits]);
     await page.evaluate(() => document.querySelector('#mydHome').scrollIntoView({ block: 'center' })); await wait(300); await page.screenshot({ path: O + 'home-iphone.png' });
     await page.tap('#mydHome .myd-open'); await wait(900);
@@ -183,10 +183,10 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(taps === 0, 'each check and arrow takes its own tap', taps);
     await page.evaluate(() => scrollTo(0, 0)); await wait(200); await page.screenshot({ path: O + 'day-iphone.png' });
     const t = await page.evaluate(() => { const go = iso => { const at = Date.parse(iso); Date.now = () => at; mydRefresh(); }, sign = () => document.querySelector('.myd-sign').textContent.replace(/\s+/g, ' ').trim(), out = {};
-      go('2026-12-15T13:30:00-05:00'); out.live = sign(); out.green = document.querySelector('.myd-sign').classList.contains('is-live') && !!document.querySelector('.myd-sign .myd-dot'); out.bar = document.querySelector('.myd-bar i').style.width; document.querySelector('.myd-more').click(); out.more = sign(); out.bar2 = document.querySelector('.myd-bar i').style.width; out.clash = document.querySelector('.myd-row em').textContent;
+      go('2026-12-15T13:30:00-05:00'); out.live = sign(); out.green = document.querySelector('.myd-sign').classList.contains('is-live') && !!document.querySelector('.myd-sign .myd-dot'); out.bar = document.querySelector('.myd-prog i').style.width; document.querySelector('.myd-more').click(); out.more = sign(); out.bar2 = document.querySelector('.myd-prog i').style.width; out.clash = document.querySelector('.myd-row em').textContent;
       go('2026-12-15T14:20:00-05:00'); const c = mydState().cases[1]; out.auto = mydDone(c, Date.now()); mydToggle(c.id); out.not = [...document.querySelectorAll('.myd-row')].find(r => /Phys Rehab/.test(r.textContent) && /1:00/.test(r.textContent)).textContent; mydToggle(c.id); out.again = mydDone(mydState().cases.find(x => x.id === c.id), Date.now());
       go('2026-12-15T21:00:00-05:00'); out.end = sign(); return out; });
-    ok(t.green && /^In session 1:00 – 2:00 PM 30:00 left/.test(t.live) && t.bar === '50.00%' && /1:00 – 2:15 PM 45:00 left/.test(t.more) && t.bar2 === '40.00%' && t.clash === 'Overlaps', 'running: the live dot, the time left over a bar half way along, +15, and the next one now overlaps', t);
+    ok(t.green && /^In session 1:00 – 2:00 PM 30:00 left/.test(t.live) && parseFloat(t.bar) === 50 && /1:00 – 2:15 PM 45:00 left/.test(t.more) && parseFloat(t.bar2) === 40 && t.clash === 'Overlaps', 'running: the live dot, the time left over a bar half way along, +15, and the next one now overlaps', t);
     ok(t.auto && /Not done/.test(t.not) && t.again, 'a case checks itself off; a tap says it did not happen, another undoes it', t);
     ok(/All done today 5 cases/.test(t.end), 'the end of the day', t.end);
     const r = await page.evaluate(() => { const D = new Date(2026, 11, 20).getTime(), H = 36e5, c = (id, h, mins, place) => ({ id, at: D + h * H, mins, unit: 'GI', place, done: null }), now = D;

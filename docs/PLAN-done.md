@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day: the next-case card becomes "the sign". Jose asked for a better looking card and picked, from
+  mockups, the layout with the time left as the big number, then a white panel like the hospital's sign in the Home
+  banner over green, navy and photo versions. A live dot, a bar in the logo's blues, Done and +15 beside the number,
+  a "Next" row on Home. A reviewer caught a clipped focus ring; the checks caught the new bar taking the action
+  row's class name (`.myd-bar`), now `.myd-prog`. Branch `claude/nifty-wright-006e9q`.
 - 2026-12-16 My Day: a calendar that updates itself, and the Shortcut fixed. On Jose's iPhone the "Hub to Calendar"
   Shortcut doubled every case (its Find matched nothing by notes or "after now"); "in the next 365 days" in an
   Interpreter Hub calendar fixed it, and the sheet links his shared copy. Then, for "automatic and easy" for the

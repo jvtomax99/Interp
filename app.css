@@ -8544,9 +8544,9 @@ html[data-theme="dark"] .myd-mark{ opacity:.05; filter:brightness(0) invert(1); 
 .myd-sign.is-empty .myd-unit{ font-size:var(--fs-sub); font-weight:500; letter-spacing:var(--tr-body); color:var(--ink-soft); }
 .myd-meta{ display:flex; align-items:flex-start; gap:7px; margin-top:3px; font-size:var(--fs-sub); font-weight:500; letter-spacing:var(--tr-body); line-height:1.3; color:var(--ink-soft); overflow-wrap:anywhere; }
 .myd .myd-meta svg{ width:15px; height:15px; margin-top:2px; }
-.myd-bar{ display:block; position:relative; height:3px; margin-top:13px; border-radius:999px; background:var(--line); }
-.myd-bar i{ position:absolute; left:0; top:0; bottom:0; min-width:3px; border-radius:999px; background:linear-gradient(90deg, var(--cyan), var(--accent-2) 55%, var(--navy)); transition:width 1s linear; }
-.myd-bar i::after{ content:""; position:absolute; right:-4px; top:-3px; width:9px; height:9px; border-radius:50%; background:var(--navy); box-shadow:0 0 0 4px var(--accent-soft); }
+.myd-prog{ display:block; position:relative; height:3px; margin-top:13px; border-radius:999px; background:var(--line); }
+.myd-prog i{ position:absolute; left:0; top:0; bottom:0; min-width:3px; border-radius:999px; background:linear-gradient(90deg, var(--cyan), var(--accent-2) 55%, var(--navy)); transition:width 1s linear; }
+.myd-prog i::after{ content:""; position:absolute; right:-4px; top:-3px; width:9px; height:9px; border-radius:50%; background:var(--navy); box-shadow:0 0 0 4px var(--accent-soft); }
 .myd-ends{ display:flex; justify-content:space-between; margin-top:7px; font-size:var(--fs-cap); font-weight:550; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
 /* "Next", written like a row of the sign, with its arrow. Home only. */
 .myd-after{ display:flex; align-items:center; gap:var(--sp-2); margin:13px -17px -13px; padding:10px 17px; border-top:1px solid var(--line); font-size:var(--fs-sub); font-weight:650; letter-spacing:var(--tr-body); line-height:1.3; }
