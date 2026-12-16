@@ -173,6 +173,61 @@ Hub's "Not building" list. He picked the closest thing instead:
   screen every day. Ours opens on My Day only on a working day, so a day off
   still starts on Home.
 
+## Your day on the Lock Screen (plan, 2026-12-16, waiting on Jose's OK)
+
+Jose: "Having to open the hub to see the schedule is annoying." A Hub widget
+is impossible (see above). He picked, from four options, a morning list plus
+an optional "Add to Calendar" ("I like calendar but more as an option to
+add"). Left for later: Reminders through an Apple Shortcut, and his Claude
+widget reading My Day (needs a copy of the cases online).
+
+**1. Morning list.** A switch under the bell's settings, "Your day each
+morning", with a time (6:00, 6:30, 7:00, 7:30, 8:00; 6:30 unless changed).
+On a day with cases, at that time, one notification lists the day:
+title "Today: 3 cases", body one line a case ("3:00 PM Phys Rehab, Sanzari").
+A tap opens My Day. No day, no notification.
+
+- Built on the case alerts, nothing new on the server: `mydSyncOnce` adds one
+  wanted item per day with cases (`day-<ms>`), its fingerprint the day's
+  list, so adding, moving or deleting a case seals that morning's list again
+  and cancels the old one. It is never stale while the change was made in
+  this Hub: the list only changes in the Hub.
+- Sealed on the phone like the alerts: the server sees a time only. The
+  provider is left out, as in the alerts. One buzz, whatever the case alerts
+  use. Its `tag` is per day, so a re-sent one replaces the old one.
+- A case already started or done by the morning time is still listed (it is
+  the day's list); a case added after the morning time gets no list that day.
+- `until` (api/my-day.js: when it is no use any more) is the first case's
+  start.
+
+**2. Add to Calendar.** A button on My Day's day view, "Add to Calendar",
+shown on a day with cases. It makes a calendar file (.ics) on the phone, one
+event per case: the unit as the title, the place as the location, the case's
+start and length, the note "Your own reminder. Not the official HMH
+schedule." No provider and no alert of its own (the Hub already alerts).
+The iPhone's Calendar then shows it in its own Lock Screen, StandBy and Home
+Screen widgets.
+
+- Nothing goes to a server: the file is made in the browser and handed to
+  the phone.
+- It is a copy. An edit afterwards is not followed; adding the day again
+  may give two of a case (each event carries the case's id, but whether
+  Calendar treats that as the same event is not known yet).
+- **Not proven, tested first:** that a Hub installed on the Home Screen can
+  hand a calendar file to the iPhone's Calendar. If it can't, stop and ask
+  Jose before any other way (the only other one sends the cases through the
+  Hub's server for a moment, which this feature has never done).
+
+**What others do.** When I Work gives each worker a calendar link the phone
+checks on its own schedule ("several minutes to several hours", their help
+page, help.wheniwork.com/articles/calendar-sync-iphoneipad); that needs the
+schedule online at an address, which My Day never puts there. Google
+Calendar's "Daily agenda" is an email at a fixed early hour. Ours: the list
+on the Lock Screen, at the person's time, and nothing readable online.
+
+**Not in this version:** a calendar link that updates itself, Reminders,
+the Claude widget, a list for tomorrow sent the night before.
+
 ## Others we looked at (2026-12-15)
 
 Interpreter apps in the App Store (AMN Interpreter Scheduler, FluentWorks)
