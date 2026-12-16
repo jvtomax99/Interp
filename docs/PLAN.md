@@ -242,8 +242,8 @@ with buttons.
 ## Waiting on Jose (nothing to build until he does)
 
 - **My Day (2026-12-15, `docs/features/my-day.md`):** alerts work on his
-  locked iPhone. Still his to try: the 2 to 4 buzzes, and one screenshot of his
-  real schedule's layout.
+  locked iPhone, and his real schedule screenshot reads right (#315).
+  Still his to try: the 2 to 4 buzzes.
 - **Documents (2026-12-10, `docs/features/documents.md`):** after its
   pull request is merged, paste `firestore.rules` into the Firebase console
   (the new `hub-documents` line; until then the screen stays empty), then
