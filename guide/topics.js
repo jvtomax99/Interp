@@ -454,8 +454,8 @@ const GUIDE_TOPICS = [
   { id:'add', section:'change', k:'add new create enter put in word term', q:'How do I add a word?', a:`
     <ol>
       <li>Open the domain it belongs to and tap <b>+ Add</b>, beside the search box at the bottom of its colored banner. Or tap <b>Add Term</b> on Home.</li>
-      <li>Fill in the English, the Spanish, and a short definition.</li>
-      <li>Check the domain is right, then tap <b>Save</b>.</li>
+      <li>Check the <b>Domain</b> at the top of the form. It starts on the domain you were in; change it if the word belongs somewhere else.</li>
+      <li>Fill in the English, the Spanish, and a short definition, then tap <b>Save term</b>.</li>
     </ol>
     <p>Everyone on the team sees it within a few seconds. You don't need to tell them.</p>` },
 
