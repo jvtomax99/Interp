@@ -5,7 +5,7 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
-- 2026-12-16 The 1-minute film on the opening. The logo (a light crosses it every 6 s; no circle, Jose's call) and
+- 2026-12-16 The 1-minute film on the opening (#318). The logo (a light crosses it every 6 s; no circle, Jose's call) and
   the line "Tap the logo: what the Hub is about · 1 min" open a player for the promo film over the opening
   (anywhere else still enters); Enter the Hub, the X, Sound, Full screen (the phone's own player), Watch again;
   also in More. On a phone with a home bar the opening rises above it. The film is in Firebase storage `tour/`
