@@ -519,6 +519,16 @@ function mydLockMessage(cases, day, at, show, update){
   }
   return { ...base, title: `Today: ${mydMany(left.length, 'case')}${update ? ' left' : ''}`, body: left.map(c => `${mydClock(c.at)} ${c.unit || 'Case'}${c.place ? ', ' + c.place : ''}`).join('\n') };
 }
+// When the next Lock Screen list comes: the first day with cases whose time is still over 30 seconds away,
+// the same rule mydSyncOnce sets it by. Words for the sheet and the toast.
+function mydMorningNext(s, now){
+  const days = [...new Set(s.cases.filter(c => c.done !== true).map(c => mydDayOf(c.at)))].sort((a, b) => a - b);
+  const day = days.find(d => mydMorningAt(d, s) > now + 30000), today = mydDayOf(now), clock = mydClock(mydMorningAt(today, s));
+  if(day === undefined) return `It comes at ${clock} on days you have cases.`;
+  const when = day === today ? 'today' : day === mydAddDays(today, 1) ? 'tomorrow' : new Date(day).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  const passed = day !== today && days.includes(today) ? ` (today’s ${clock} has passed)` : '';
+  return `Next one: ${when} at ${clock}${passed}.`;
+}
 function mydMorningMessage(list, day, s = mydState()){ return mydLockMessage(list, day, mydMorningAt(day, s), mydLockShow(s), false); }
 const mydUpdateMessage = (list, day, at, s = mydState()) => mydLockMessage(list, day, at, mydLockShow(s), true);
 // Brings the server in line with the list. One at a time; a change during one runs it again.
@@ -634,7 +644,7 @@ function mydOpenAlerts(note){
   const p = text => `<p class="myd-soft">${text}</p>`;
   const show = `<div class="field myd-lock-show"><label id="mydShowLabel">Show</label><div class="myd-chips" role="group" aria-labelledby="mydShowLabel">${mydChips([{ value: 'day', label: 'Whole day' }, { value: 'next', label: 'Next case only' }], mydLockShow(s), 'mydSetLockShow(this.dataset.value)')}</div></div>`;
   const morning = `<button type="button" class="ta-switchrow myd-morning" role="switch" aria-checked="${s.morning ? 'true' : 'false'}" onclick="mydSetMorning(this.getAttribute('aria-checked') !== 'true')"><span><b>Your day on the Lock Screen</b><br><small>One notification with your cases, kept up to date quietly after each one</small></span>
-      <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"></div>${show}` : ''}`;
+      <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"><p class="field-hint" id="mydMorningNext">${escapeHtml(mydMorningNext(s, Date.now()))}</p></div>${show}<button type="button" class="btn btn-ghost myd-wide" id="mydLockNowBtn" onclick="mydLockNow()">Show it now</button>` : ''}`;
   let body;
   if(MYD.server === false || st === 'server') body = p(isHubOwner() && MYD_STEPS[MYD.step] || 'Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
   else if(st === 'install') body = p('iPhone only lets the Hub send alerts once it’s on your Home Screen.') + '<ol class="myd-steps"><li>In Safari, tap Share</li><li>Tap Add to Home Screen, then Add</li><li>Open the Hub from your Home Screen, then My Day, and tap the bell</li></ol>';
@@ -655,7 +665,9 @@ function mydSetMorningAt(value){
   MYD.morningWait = setTimeout(() => {
     if(mydState().morningAt === h * 60 + m) return;
     mydState().morningAt = h * 60 + m; mydSave();
-    showToast(`Your day’s list will come at ${mydClock(new Date(2026, 0, 1, h, m).getTime())}.`);
+    const next = mydMorningNext(mydState(), Date.now()), hint = document.getElementById('mydMorningNext');
+    if(hint) hint.textContent = next;
+    showToast(next);
   }, 800);
 }
 function mydSetLockShow(v){ mydState().lockShow = v === 'next' ? 'next' : 'day'; mydSave(); mydOpenAlerts(); }
@@ -671,6 +683,23 @@ async function mydTest(){
     const sub = PUSH.sub.toJSON ? PUSH.sub.toJSON() : PUSH.sub, at = Date.now() + 15000;
     const r = await mydPost({ kind: 'set', endpoint: sub.endpoint, items: [{ label: mydId() + mydId(), at, until: at + 5 * MYD_MIN, sealed: await mydSeal(sub, { title: 'My Day test', body: 'This is how your alerts will look.', section: 'myday', tag: 'case-test', ...mydBuzz() }) }] });
     if(r.set.length) note = 'Sent. Lock your phone now: it arrives in about 15 seconds.';
+  }catch(e){ if(navigator.onLine === false) note = 'You’re offline. Try again with a connection.'; }
+  if(mydSheetIs('alerts')) mydOpenAlerts(note);
+}
+// "Show it now": today's Lock Screen notification as it stands, through the same sealed way, in about
+// 15 seconds and with its sound, so it can be tried without waiting for the morning time. Later updates replace it.
+async function mydLockNow(){
+  const s = mydState(), now = Date.now(), day = mydDayOf(now), b = document.getElementById('mydLockNowBtn');
+  if(!mydMorningList(s.cases, day).length){ if(mydSheetIs('alerts')) mydOpenAlerts('No cases today, so there’s nothing to show. Add a case for today, then try again.'); return; }
+  if(b) b.disabled = true;
+  let note = 'It didn’t go out. Try again in a minute.';
+  try{
+    const sub = await mydSub(), at = now + 15000;
+    const { quiet, ...msg } = mydLockMessage(mydOn(s.cases, day), day, now, mydLockShow(s), now >= mydMorningAt(day, s));
+    if(sub){
+      const r = await mydPost({ kind: 'set', endpoint: sub.endpoint, items: [{ label: mydId() + mydId(), at, until: at + 5 * MYD_MIN, sealed: await mydSeal(sub, { ...msg, due: now }) }] });
+      if(r.set.length) note = 'Sent. Lock your phone now: your day arrives in about 15 seconds.';
+    }
   }catch(e){ if(navigator.onLine === false) note = 'You’re offline. Try again with a connection.'; }
   if(mydSheetIs('alerts')) mydOpenAlerts(note);
 }

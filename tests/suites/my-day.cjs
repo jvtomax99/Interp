@@ -257,9 +257,25 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     const sheet = await page.evaluate(() => { const r = document.querySelector('.myd-morning'); r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
       return { h: b.height, own: r.contains(e), on: r.getAttribute('aria-checked'), wide: document.querySelector('.myd-sheet').scrollWidth > document.querySelector('.myd-sheet').clientWidth + 1 }; });
     ok(sheet.h >= 44 && sheet.own && sheet.on === 'true' && !sheet.wide, 'the switch is a 44px+ target of its own, on, nothing overflows', sheet);
+    // Jose, 2026-12-16: picked the minute he was in, nothing came, and the toast said only the time.
+    const nextLine = () => page.evaluate(() => document.getElementById('mydMorningNext').textContent);
+    ok(await nextLine() === 'Next one: tomorrow at 6:30 AM (today’s 6:30 AM has passed).', 'under the picker: when the next one really comes', await nextLine());
+    const box = await page.evaluate(() => { const x = document.getElementById('fMydMorning').getBoundingClientRect(), b = document.getElementById('mydLockNowBtn').getBoundingClientRect(), sh = document.querySelector('.myd-sheet').getBoundingClientRect();
+      return { right: Math.round(x.right), btnRight: Math.round(b.right), left: Math.round(x.left), btnLeft: Math.round(b.left), sheet: Math.round(sh.right) }; });
+    ok(box.right <= box.btnRight + 1 && box.left === box.btnLeft && box.right < box.sheet, 'the time box keeps to the sheet, as wide as the buttons', box);
+    const today = await page.evaluate(() => { window.__sealed = []; const real = mydSeal; window.mydSeal = (sub, m) => { window.__sealed.push(m); return real(sub, m); }; return Date.now(); });
+    const nNow = srv.set.length;
+    await page.tap('#mydLockNowBtn'); await wait(300); await idle(page);
+    const now1 = srv.set.slice(nNow), sealedNow = await page.evaluate(() => window.__sealed.at(-1)), said = await page.evaluate(() => document.getElementById('mydSheetBody').textContent);
+    ok(now1.length === 1 && Math.abs(now1[0].at - today - 15000) < 3000 && now1[0].until - now1[0].at === 5 * 60000 && /Lock your phone now/.test(said), 'Show it now: one sent, in about 15 seconds', [now1, said.slice(0, 120)]);
+    ok(sealedNow && sealedNow.title === 'Today: 3 cases left' && sealedNow.day === '2026-12-15' && !sealedNow.quiet && Math.abs(sealedNow.due - today) < 3000, 'today as it stands, with its sound, dated so a later update replaces it', sealedNow);
+    srv.cancelled.push(now1[0].id);   // on its way already: kept out of the counts below
+    const nextLines = await page.evaluate(() => { const D = mydDayOf(Date.now()), H = 36e5; return [mydMorningNext({ cases: [], morningAt: 390 }, Date.now()), mydMorningNext({ cases: [{ at: D + 15 * H, mins: 60 }], morningAt: 13 * 60 }, Date.now()), mydMorningNext({ cases: [{ at: D + 4 * 24 * H, mins: 60 }], morningAt: 390 }, Date.now())]; });
+    ok(nextLines[0] === 'It comes at 6:30 AM on days you have cases.' && nextLines[1] === 'Next one: today at 1:00 PM.' && nextLines[2] === 'Next one: Saturday, Dec 19 at 6:30 AM.', 'no cases yet, later today, a day further on', nextLines);
     await page.screenshot({ path: O + 'morning-iphone.png' });
     await page.evaluate(() => { const x = document.getElementById('fMydMorning'); x.value = '05:15'; x.dispatchEvent(new Event('change')); }); await wait(1000); await idle(page);
     ok(morn().map(dayKey).join() === '12/16, 5:15 AM', 'any time: a new one replaces it', morn().map(dayKey));
+    ok(await nextLine() === 'Next one: tomorrow at 5:15 AM (today’s 5:15 AM has passed).', 'and the line under it follows', await nextLine());
     await page.evaluate(() => { const x = document.getElementById('fMydMorning'); x.value = ''; x.dispatchEvent(new Event('change')); }); await wait(1000); await idle(page);
     ok(morn().map(dayKey).join() === '12/16, 5:15 AM' && await page.evaluate(() => mydState().morningAt === 315), 'a cleared picker keeps the time it had', morn().map(dayKey));
     await page.evaluate(() => { const x = document.getElementById('fMydMorning'); x.value = '07:00'; x.dispatchEvent(new Event('change')); }); await wait(1000); await idle(page);
