@@ -521,7 +521,11 @@ function mydLockMessage(cases, day, at, show, update){
     const c = left[0], more = left.length - 1;
     return { ...base, title: `Next: ${mydClock(c.at)} ${c.unit || 'Case'}`, body: `${c.place ? c.place + ', ' : ''}${mydLen(c.mins)}. ${more ? `Then ${more} more today.` : 'Last case today.'}` };
   }
-  return { ...base, title: `Today: ${mydMany(left.length, 'case')}${update ? ' left' : ''}`, body: left.map(c => `${mydClock(c.at)} ${c.unit || 'Case'}${c.place ? ', ' + c.place : ''}`).join('\n') };
+  // A place is written only when it changes (Jose's Lock Screen, 2026-12-16: eight cases at one long clinic
+  // name showed two before iPhone cut it off), so more of the day fits at a glance.
+  let was = '';
+  const lines = left.map(c => { const p = c.place && c.place !== was ? ', ' + c.place : ''; was = c.place || was; return `${mydClock(c.at)} ${c.unit || 'Case'}${p}`; });
+  return { ...base, title: `Today: ${mydMany(left.length, 'case')}${update ? ' left' : ''}`, body: lines.join('\n') };
 }
 // When the next Lock Screen list comes: the first day with cases whose time is still over 30 seconds away,
 // the same rule mydSyncOnce sets it by. Words for the sheet and the toast.
