@@ -361,8 +361,8 @@ service cloud.firestore {
         && request.resource.data.endpoint is string && request.resource.data.endpoint.size() < 1024
         && (request.resource.data.uid == '' || (signedIn() && request.resource.data.uid == request.auth.uid));
     }
-    // My Day's calendar feed (api/my-day.js): one person's unit, place and
-    // times, under the hash of a private link. Only the server's own key
+    // My Day's calendar feed (api/my-day.js): one person's unit, place,
+    // times and notes, under the hash of a private link. Only the server's own key
     // reads or writes it; every phone, owner included, is refused.
     match /my-day-feeds/{docId} {
       allow read, write: if false;

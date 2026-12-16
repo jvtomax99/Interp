@@ -8519,7 +8519,7 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
   border-radius:var(--r-lg); color:#fff; background:linear-gradient(135deg, #2778B8, #0F5FA6 75%); box-shadow:var(--sh-2);
 }
 .myd-sign.is-live{ background:linear-gradient(135deg, #24805A, #14613F 75%); }
-.myd-sign .myd-open{ flex:1; }
+.myd-sign .myd-open{ flex:1; min-width:0; }   /* lets a note's one line end in ... */
 .myd-sign button:focus-visible{ outline-color:#fff; outline-offset:-2px; }
 .myd-state, .myd-unit{ display:block; font-size:var(--fs-sub); font-weight:650; letter-spacing:var(--tr-body); line-height:1.3; }
 .myd-state b{ margin-right:9px; font-size:var(--fs-cap); font-weight:650; letter-spacing:var(--tr-caps); text-transform:uppercase; }
@@ -8560,6 +8560,8 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 .myd-u{ flex:1; min-width:0; overflow-wrap:anywhere; }
 .myd-row em{ flex:none; align-self:flex-end; font-style:normal; font-size:var(--fs-foot); font-weight:400; letter-spacing:var(--tr-sm); color:var(--ink-soft); }
 .myd-row em.is-warn{ color:var(--danger); font-weight:650; }
+.myd-casenote{ display:block; margin-top:2px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }   /* a case's own note: one line; the whole note is in the case */
+.myd-sign .myd-casenote{ margin-top:3px; font-size:var(--fs-foot); font-weight:400; letter-spacing:var(--tr-sm); line-height:1.35; opacity:.88; }
 .myd-row.is-over .myd-open{ color:var(--ink-soft); font-weight:500; }
 .myd-none{ margin:0; padding:13px 0 17px; border-top:1px solid var(--line-soft); font-size:var(--fs-sub); color:var(--ink-soft); }
 
@@ -8635,6 +8637,8 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 /* iPhone draws a date or time box at its own width, wider than the sheet
    (Jose's screenshot, 2026-12-16): plain look, held to its field. */
 .myd-sheet .field{ min-width:0; }
+.myd-sheet .field textarea.myd-note-box{ display:block; width:100%; box-sizing:border-box; min-height:84px; font-size:var(--fs-call); line-height:1.4; }   /* iPhone zooms under 16px */
+.myd-sheet .myd-note-hint{ margin:6px 2px 0; font-size:var(--fs-foot); }
 .myd-sheet .field input[type=time], .myd-sheet .field input[type=date]{ display:block; width:100%; max-width:100%; min-width:0; box-sizing:border-box; -webkit-appearance:none; appearance:none; }
 .myd-sheet .field input[type=time]::-webkit-date-and-time-value, .myd-sheet .field input[type=date]::-webkit-date-and-time-value{ text-align:left; }
 .myd-chips.is-row{ flex-wrap:nowrap; margin:7px -28px 0; padding:2px 28px; overflow-x:auto; scrollbar-width:none; }
