@@ -8060,7 +8060,7 @@ html.op-cover[data-op-look="evening"]::after, .op.op-evening, .op.op-evening.is-
 .op.op-evening .op-holder::after, .op.op-evening .op-purp::after{ content:""; position:absolute; inset:0; border-radius:inherit; z-index:5; pointer-events:none; background:rgba(56,78,170,.2); mix-blend-mode:multiply; }
 .op-bg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .3s linear; pointer-events:none; }
 .op-bg.is-on{ opacity:1; }
-.op-stage{ position:absolute; left:50%; top:50%; width:390px; height:844px; transform:translate(-50%,-50%) scale(var(--op-k,1)); color:#fff; }
+.op-stage{ position:absolute; left:50%; top:calc(50% - max(0px, var(--op-sb, 0px) - 4px)); width:390px; height:844px; transform:translate(-50%,-50%) scale(var(--op-k,1)); color:#fff; }
 .op-stage > *{ position:absolute; }
 .op-ttl{ left:0; right:0; bottom:40px; display:flex; justify-content:center; align-items:center; gap:13px; opacity:0; }
 .op-logo{ display:block; width:44px; height:37px; opacity:0; background:url(./hmh-mark.png) center/contain no-repeat; filter:drop-shadow(0 0 7px rgba(255,255,255,.55)) drop-shadow(0 2px 8px rgba(10,14,40,.5)); }
@@ -8191,6 +8191,83 @@ html.op-cover[data-op-look="evening"]::after, .op.op-evening, .op.op-evening.is-
 .op-more-title{ display:flex; flex-direction:column; gap:6px; font-size:var(--fs-sub); color:var(--ink); }
 .op-more-title input{ font-size:var(--fs-call); padding:9px 13px; border-radius:var(--r-sm); border:1px solid var(--line); background:var(--bg-hi); color:var(--ink); font-family:inherit; }
 .op-more-title input:focus-visible{ outline:2px solid var(--accent-2); outline-offset:1px; }
+/* Opening: the tour (the 1-minute video). features/opening.js (openingTourOpen); docs/features/hub-tour.md.
+   On the stage (scaled with it): a light that passes over the logo, a 60px tap circle with nothing
+   drawn on it, and the line under the name. The player is not on the stage: real pixels, on the
+   tokens, inside .op (or, from More, fixed over the app). The video is in Firebase storage; nothing
+   here is kept offline. */
+/* The home bar: on a phone that has one (the installed app runs under it) the whole stage rises by
+   its height, less 4px, so the line under the name stays clear of it. 0 everywhere else. */
+.op{ --op-sb:env(safe-area-inset-bottom, 0px); }
+.op-logo{ position:relative; }
+.op-tour{ position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px 0 0 -30px; padding:0; border:0; border-radius:50%;
+  background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+/* The light: cut to the mark's own shape (the mark as a mask), it crosses left to right in about
+   1.4s, the way the opening's sheen crosses the name, then the logo rests for the rest of 6s. Off
+   in Still, with reduced motion, and once the badge is tapped. A press lights the whole mark. */
+.op-tour::before{ content:""; position:absolute; inset:11.5px 8px; pointer-events:none;
+  background:linear-gradient(105deg, transparent 40%, rgba(255,255,255,.9) 50%, transparent 60%) 100% 0/300% 100% no-repeat;
+  -webkit-mask:url(./hmh-mark.png) center/contain no-repeat; mask:url(./hmh-mark.png) center/contain no-repeat;
+  animation:opTourGlint 6s cubic-bezier(.45,0,.25,1) infinite; transition:background-color .2s var(--ease); }
+@keyframes opTourGlint{ 0%, 62%{ background-position:100% 0; } 86%, 100%{ background-position:0% 0; } }
+.op.is-still .op-tour::before, .op.is-tapped .op-tour::before{ animation:none; }
+.op-tour:active::before, .op-tour.is-pressed::before{ background-color:rgba(255,255,255,.45); }
+.op-tour:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+.op-tourline{ left:50%; top:814px; transform:translateX(-50%); white-space:nowrap; padding:4px 10px; border:0; border-radius:999px; background:transparent; opacity:0;
+  color:rgba(255,255,255,.78); font:550 var(--fs-cap)/1.25 var(--sans); letter-spacing:var(--tr-sm); text-shadow:0 1px 6px rgba(0,0,0,.5);
+  cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.op-tourline b{ font-weight:650; color:#fff; }
+.op-tourline::before{ content:""; position:absolute; inset:-8px -6px; }
+.op-tourline:active, .op-tourline.is-pressed{ background-color:rgba(255,255,255,.14); color:#fff; }
+.op-tourline:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+/* the player */
+.op-tv{ position:absolute; inset:0; z-index:6; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:calc(env(safe-area-inset-top, 0px) + 66px) var(--sp-3) calc(env(safe-area-inset-bottom, 0px) + 96px);
+  background:rgba(6,9,22,.86); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); color:#fff; font-family:var(--sans);
+  cursor:default; touch-action:manipulation; animation:opPcIn .3s var(--ease) backwards; }
+.op-tv.is-solo{ position:fixed; z-index:2147483000; }
+.op-tv svg{ display:block; width:18px; height:18px; flex:none; }
+.op-tv-x{ position:absolute; top:calc(env(safe-area-inset-top, 0px) + var(--sp-3)); right:var(--sp-3); width:44px; height:44px; display:grid; place-items:center; padding:0;
+  border-radius:50%; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.14); color:#fff; cursor:pointer; }
+.op-tv-box{ width:100%; max-width:560px; display:flex; flex-direction:column; align-items:center; }
+.op-tv-k{ margin:0; font-size:var(--fs-cap2); font-weight:650; letter-spacing:var(--tr-caps); text-transform:uppercase; opacity:.8; }
+.op-tv-t{ margin:var(--sp-1) 0 var(--sp-4); font-size:var(--fs-t2); font-weight:650; letter-spacing:var(--tr-title); line-height:1.2; text-align:center; }
+.op-tv-frame{ position:relative; width:100%; aspect-ratio:16/9; border-radius:var(--r-md); overflow:hidden; background:#000; cursor:pointer;
+  box-shadow:0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.1); }
+.op-tv-v{ display:block; width:100%; height:100%; object-fit:contain; background:#000; }
+.op-tv-play{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:flex; align-items:center; gap:var(--sp-2); min-height:48px; padding:0 var(--sp-4) 0 8px;
+  border:0; border-radius:999px; background:rgba(255,255,255,.94); color:#18244f; font:650 var(--fs-sub) var(--sans); letter-spacing:var(--tr-body);
+  box-shadow:0 8px 24px rgba(0,0,0,.4); cursor:pointer; opacity:0; pointer-events:none; transition:opacity .2s var(--ease); }
+.op-tv-play i{ display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:#18244f; color:#fff; }
+.op-tv-play i svg{ width:20px; height:20px; margin-left:2px; }
+.op-tv[data-st="paused"] .op-tv-play, .op-tv[data-st="held"] .op-tv-play, .op-tv[data-st="ended"] .op-tv-play{ opacity:1; pointer-events:auto; }
+.op-tv-wait{ position:absolute; left:50%; top:50%; width:34px; height:34px; margin:-17px 0 0 -17px; border-radius:50%;
+  border:3px solid rgba(255,255,255,.25); border-top-color:#fff; opacity:0; pointer-events:none; }
+.op-tv[data-st="loading"] .op-tv-wait, .op-tv.is-wait[data-st="playing"] .op-tv-wait{ opacity:1; animation:opTvSpin .9s linear infinite; }
+@keyframes opTvSpin{ to{ transform:rotate(360deg); } }
+.op-tv-msg{ position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:var(--sp-3); padding:var(--sp-4);
+  background:rgba(6,9,22,.78); text-align:center; cursor:default; }
+.op-tv-msg p{ margin:0; max-width:300px; font-size:var(--fs-sub); font-weight:550; letter-spacing:var(--tr-body); line-height:1.35; }
+.op-tv[data-st="error"] .op-tv-msg{ display:flex; }
+.op-tv.no-retry .op-tv-retry{ display:none; }
+.op-tv-retry, .op-tv-b{ display:flex; align-items:center; gap:var(--sp-1); min-height:44px; padding:0 var(--sp-4); border-radius:999px; border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.12); color:#fff; font:650 var(--fs-sub) var(--sans); letter-spacing:var(--tr-body); cursor:pointer; }
+.op-tv-bar{ width:100%; height:3px; margin-top:var(--sp-3); border-radius:999px; background:rgba(255,255,255,.18); overflow:hidden; }
+.op-tv-bar i{ display:block; height:100%; background:#fff; transform:scaleX(0); transform-origin:0 50%; transition:transform .25s linear; }
+.op-tv-time{ width:100%; display:flex; justify-content:space-between; margin-top:var(--sp-1); font-size:var(--fs-cap2); font-weight:550; opacity:.6; font-variant-numeric:tabular-nums; }
+.op-tv-row{ display:flex; gap:var(--sp-2); margin-top:var(--sp-3); }
+.op-tv-snd .op-tv-off, .op-tv-snd.is-off .op-tv-on{ display:none; }
+.op-tv-snd.is-off .op-tv-off{ display:inline; }
+.op-tv-full[aria-disabled="true"]{ opacity:.45; cursor:default; }
+.op-tv-hint{ display:flex; align-items:center; gap:var(--sp-2); margin:var(--sp-4) 0 0; font-size:var(--fs-foot); font-weight:500; letter-spacing:var(--tr-sm); opacity:.72; }
+.op-tv-hint svg{ width:20px; height:20px; }
+.op-tv-go{ position:absolute; left:var(--sp-4); right:var(--sp-4); bottom:calc(env(safe-area-inset-bottom, 0px) + var(--sp-5)); max-width:560px; margin:0 auto; min-height:50px;
+  border:0; border-radius:999px; background:#fff; color:#18244f; font:650 var(--fs-call) var(--sans); letter-spacing:var(--tr-body); cursor:pointer;
+  box-shadow:0 10px 30px rgba(0,0,0,.35); }
+.op-tv-x:active, .op-tv-x.is-pressed, .op-tv-b:active, .op-tv-b.is-pressed, .op-tv-retry:active, .op-tv-retry.is-pressed{ background-color:rgba(255,255,255,.26); }
+.op-tv-play:active, .op-tv-play.is-pressed, .op-tv-go:active, .op-tv-go.is-pressed{ background-color:#dfe6f5; }
+.op-tv button:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+@media (prefers-reduced-motion: reduce){ .op-tour::before{ animation:none; } .op-tv{ animation:none; } .op-tv-wait{ animation:none; border-color:#fff; border-top-color:rgba(255,255,255,.25); } .op-tv-bar i{ transition:none; } }
 
 /* ---------- Tool banners (features/tool-banners.js) ----------
    Translate, Term Review, Ask the Hub and Doctor Directory under the glossary

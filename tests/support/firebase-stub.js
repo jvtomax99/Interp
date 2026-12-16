@@ -357,6 +357,14 @@
             cancel(){ cancelled = true; return true; } };
         },
         delete(){ U.deletes.push(path); return Promise.resolve(); },
+        // A stored file's link (the opening's tour, docs/features/hub-tour.md): window.__DOWNLOADS
+        // maps a path to a URL, or to { fail: '<code>' }; a path not in it is not found.
+        getDownloadURL(){
+          const D = window.__DOWNLOADS || {}, v = D[path];
+          (window.__DOWNLOADS_ASKED = window.__DOWNLOADS_ASKED || []).push(path);
+          if (v && v.fail) return Promise.reject(Object.assign(new Error(v.fail), { code: v.fail }));
+          return v ? Promise.resolve(v) : Promise.reject(Object.assign(new Error('not found'), { code: 'storage/object-not-found' }));
+        },
         child: (p2) => child(path + '/' + p2),
       });
       return { ref: () => ({ child }) };

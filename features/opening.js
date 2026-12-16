@@ -169,7 +169,7 @@ function openingHtml(look){
       <video class="op-bg" muted playsinline loop preload="auto" disablepictureinpicture aria-hidden="true" poster="${clip}webp">
         <source src="${clip}mp4" type="video/mp4"><source src="${clip}webm" type="video/webm"></video>
       <div class="op-stage">
-        <div class="op-ttl"><span class="op-logo"></span><span class="op-wm"><b><em>Interpreter</em> <strong>Hub</strong></b><small>HUMC LANGUAGE SERVICES</small></span></div>
+        <div class="op-ttl"><span class="op-logo"><button class="op-tour" type="button" aria-label="What the Hub is about: a 1-minute video" onclick="openingTourTap(event)"></button></span><span class="op-wm"><b><em>Interpreter</em> <strong>Hub</strong></b><small>HUMC LANGUAGE SERVICES</small></span></div>
         <div class="op-reader"><span class="op-lr"></span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8.5 8.5a5 5 0 0 1 0 7M11.5 6a8.5 8.5 0 0 1 0 12M14.5 3.5a12 12 0 0 1 0 17"/><circle cx="5.5" cy="12" r="1.3" fill="#fff"/></svg></div>
         <div class="op-ring"></div>
         <div class="op-rig">
@@ -194,6 +194,7 @@ function openingHtml(look){
         </div>
         ${photo ? opDrHtml() : ''}
         ${openingAcctShow() ? `<button class="op-acct" type="button" onclick="openingAccount(event)">Log in or link your account</button>` : ''}
+        <button class="op-tourline" type="button" onclick="openingTourTap(event)">Tap the logo: <b>what the Hub is about</b> · 1 min</button>
         <div class="op-cta">Tap your badge to begin</div>
         <div class="op-wel">${n.first ? 'Welcome in, ' + esc(n.first) : 'Welcome in'}</div>
       </div>
@@ -234,7 +235,7 @@ function openingStart(replay){
     window.addEventListener('resize', opFit);
     el.addEventListener('click', openingTap);
     el.addEventListener('keydown', e => {
-      if(e.target && e.target.closest && e.target.closest('.op-acct, .op-pinhit')) return;   // their own Enter is a click
+      if(e.target && e.target.closest && e.target.closest('.op-acct, .op-pinhit, .op-tour, .op-tourline, .op-tv')) return;   // their own Enter is a click
       if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openingTap(); }
       else if(e.key === 'Escape'){ e.preventDefault(); openingFinish(true); }
     });
@@ -278,6 +279,7 @@ function openingTap(){
   // Before the badge has arrived: straight to Home.
   if(!OP.still && t - OP.wait < OP_BADGE_AT){ openingFinish(true); return; }
   OP.tap = t;
+  OP.el.classList.add('is-tapped');   // the light on the logo stops: it no longer opens the film
   opAudio(); opMusicPlay();
   if(OP.still){
     // Still: straight to green, then Home fades in.
@@ -374,7 +376,7 @@ function opFrame(t){
   if(still){
     // Everything already in place; the tap's green is a class (openingTap).
     $('.op-ttl b').style.setProperty('--r', '100%');
-    o($('.op-ttl small'), 1); o($('.op-rig'), 1); o($('.op-reader'), 1); o($('.op-cta'), tap === null ? 1 : 0); o($('.op-wel'), tap === null ? 0 : 1); opAcctFade(tap === null ? 1 : 0);
+    o($('.op-ttl small'), 1); o($('.op-tourline'), tap === null ? 1 : 0); o($('.op-rig'), 1); o($('.op-reader'), 1); o($('.op-cta'), tap === null ? 1 : 0); o($('.op-wel'), tap === null ? 0 : 1); opAcctFade(tap === null ? 1 : 0);
     $('.op-lr').style.setProperty('--lc', tap === null ? '#ff8fa3' : '#5de3a0');
     if(tap !== null) opFace('wink');
     opDrStill(tap === null ? 'wave' : 'grin');
@@ -394,6 +396,7 @@ function opFrame(t){
   tb.style.setProperty('--ls', `${((1 - opOut(opSpan(t, .55, 2.1))) * .08).toFixed(3)}em`);
   tb.style.setProperty('--sh', `${(100 - 100 * opSine(opSpan(t, 2.0, 3.4))).toFixed(1)}%`);
   o($('.op-ttl small'), opSpan(t, 1.3, 1.9)); o($('.op-ttl'), 1 - gone);
+  o($('.op-tourline'), opSpan(t, 1.3, 1.9) * (tap === null ? 1 : 1 - opSpan(a, 0, .2)));
   // The badge drops in, swings, catches the light; the tap lowers it onto the reader for a scan.
   const d = bt - 1.3, drop = opOut(opSpan(d, 0, .75));
   const sw = d > .5 ? Math.exp(-(d - .5) * 1.6) * Math.sin((d - .5) * 5.4) : 0;
@@ -499,6 +502,7 @@ function openingFinish(fade){
   opMusicStop(OP.tap === null ? .4 : OP_MUSIC_FADE);
   opPinsRemember();
   const pc = el.querySelector('.op-pincard'); if(pc) pc.remove();
+  if(OP_TOUR.el && el.contains(OP_TOUR.el)) openingTourClose();
   const end = () => {
     opDrStop();
     el.remove();
@@ -608,6 +612,191 @@ function opDrStop(){
   for(const k in dr.v){ try{ dr.v[k].pause(); dr.v[k].removeAttribute('src'); dr.v[k].innerHTML = ''; dr.v[k].load(); }catch(e){} }
 }
 
+/* ---------- The tour: the 1-minute video, from the logo ----------
+   Jose, 2026-12-16; docs/features/hub-tour.md. A play badge on the logo and the line under the name
+   ("Tap the logo: what the Hub is about · 1 min", always there) open a player over the opening;
+   a tap anywhere else still enters. The video is the promo's 60-second cut, kept in the Hub's
+   Firebase storage under tour/ (storage.rules: joined phones read it; it is uploaded in the
+   console, never from the app), asked for only on the tap and never kept offline (sw.js lets
+   Firebase pass). Sound starts with the tap; with the opening's Sound off it starts muted. Enter
+   the Hub goes straight in (a skip); the X goes back to the opening as it was. More's Opening
+   card opens the same player over the app, without Enter the Hub. Nothing is stored. */
+const OP_TOUR_PATH = 'tour/hub-tour.mp4', OP_TOUR_POSTER = './opening/tour-poster.webp', OP_TOUR_WAIT = 12000;
+const OP_TOUR = { el: null, v: null, url: null, tok: null, music: false, bg: false, from: null, visBound: false };
+const OP_TOUR_ICON = {
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.2v9.6c0 .6.7 1 1.2.6l7.1-4.8c.4-.3.4-.9 0-1.2l-7.1-4.8C9.7 6.2 9 6.6 9 7.2z" fill="currentColor"/></svg>',
+  close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  sound: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path class="op-tv-on" d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/><path class="op-tv-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+  full: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  turn: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="11" rx="2.2"/><path d="M18.5 14.5h.01"/><path d="M7 6.5A7 7 0 0117 5.5M15 3.2l2 2.3-2.4 1.8"/></svg>',
+};
+const opTourTime = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const opShown = n => !n || parseFloat(getComputedStyle(n).opacity) > .5;
+
+// The logo's button and the line: the player only while they show and before the badge is
+// tapped; otherwise the tap is left to the opening (it carries on to openingTap).
+function openingTourTap(e){
+  const el = OP.el, n = e && e.currentTarget;
+  if(!el || OP.leaving || OP.tap !== null || !n) return;
+  if(n.classList.contains('op-tour') ? !(opShown(n.parentElement) && opShown(el.querySelector('.op-ttl'))) : !opShown(n)) return;
+  openingTourOpen(e);
+}
+
+function openingTourOpen(e){
+  if(e){ e.stopPropagation(); e.preventDefault(); }
+  if(OP_TOUR.el) return;
+  const host = OP.el && !OP.leaving ? OP.el : null, I = OP_TOUR_ICON;
+  const d = document.createElement('div');
+  d.className = 'op-tv' + (host ? '' : ' is-solo');
+  d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'opTvTitle');
+  d.innerHTML = `<button class="op-tv-x" type="button" aria-label="Close the video">${I.close}</button>
+    <div class="op-tv-box">
+      <p class="op-tv-k">Interpreter Hub · 1 min</p>
+      <h2 class="op-tv-t" id="opTvTitle">What the Hub is about</h2>
+      <div class="op-tv-frame">
+        <video class="op-tv-v" playsinline preload="none" poster="${OP_TOUR_POSTER}" disablepictureinpicture></video>
+        <button class="op-tv-play" type="button"><i>${I.play}</i><span>Play</span></button>
+        <div class="op-tv-wait" aria-hidden="true"></div>
+        <div class="op-tv-msg" role="status"><p></p><button class="op-tv-retry" type="button">Try again</button></div>
+      </div>
+      <div class="op-tv-bar" aria-hidden="true"><i></i></div>
+      <div class="op-tv-time" aria-hidden="true"><span class="op-tv-now">0:00</span><span class="op-tv-len">1:12</span></div>
+      <div class="op-tv-row">
+        <button class="op-tv-b op-tv-snd" type="button" aria-pressed="false">${I.sound}<span>Sound on</span></button>
+        <button class="op-tv-b op-tv-full" type="button" aria-disabled="true">${I.full}<span>Full screen</span></button>
+      </div>
+      <p class="op-tv-hint">${I.turn}Full screen, then turn your phone sideways</p>
+    </div>
+    ${host ? '<button class="op-tv-go" type="button">Enter the Hub</button>' : ''}`;
+  const v = d.querySelector('video'), $ = s => d.querySelector(s);
+  OP_TOUR.el = d; OP_TOUR.v = v; OP_TOUR.from = host ? null : document.activeElement;
+  v.muted = !openingSoundOn();
+  opTourSound();
+  // Its own taps and keys stay its own: the opening under it never sees them.
+  d.addEventListener('click', ev => ev.stopPropagation());
+  d.addEventListener('keydown', ev => { ev.stopPropagation(); if(ev.key === 'Escape'){ ev.preventDefault(); openingTourClose(); } });
+  $('.op-tv-x').addEventListener('click', () => openingTourClose());
+  $('.op-tv-frame').addEventListener('click', ev => { if(!ev.target.closest('.op-tv-msg')) opTourToggle(); });
+  $('.op-tv-retry').addEventListener('click', () => { OP_TOUR.url = null; opTourLoad(); });
+  $('.op-tv-snd').addEventListener('click', () => { v.muted = !v.muted; opTourSound(); });
+  $('.op-tv-full').addEventListener('click', opTourFull);
+  if(host) $('.op-tv-go').addEventListener('click', () => { openingTourClose(); openingFinish(true); });
+  v.addEventListener('playing', () => { d.classList.remove('is-wait'); opTourState('playing'); });
+  v.addEventListener('pause', () => { if(!v.ended && v.getAttribute('src')) opTourState('paused'); });
+  v.addEventListener('ended', () => opTourState('ended'));
+  v.addEventListener('waiting', () => d.classList.add('is-wait'));
+  v.addEventListener('canplay', () => d.classList.remove('is-wait'));
+  v.addEventListener('loadedmetadata', () => { $('.op-tv-full').removeAttribute('aria-disabled'); if(isFinite(v.duration)) $('.op-tv-len').textContent = opTourTime(v.duration); });
+  v.addEventListener('timeupdate', () => {
+    const k = v.duration > 0 ? Math.min(1, v.currentTime / v.duration) : 0;
+    $('.op-tv-bar i').style.transform = `scaleX(${k.toFixed(4)})`; $('.op-tv-now').textContent = opTourTime(v.currentTime);
+  });
+  v.addEventListener('error', () => { if(v.getAttribute('src')) opTourFail('op/media'); });
+  if(!OP_TOUR.visBound){ OP_TOUR.visBound = true; document.addEventListener('visibilitychange', () => { if(document.hidden && OP_TOUR.v) OP_TOUR.v.pause(); }); }
+  (host || document.body).appendChild(d);
+  // The opening behind it rests: its music fades out, its loop holds (it is under the blur).
+  if(host){
+    if(OP.mus){ opMusicStop(.15); OP_TOUR.music = true; }
+    const bg = host.querySelector('.op-bg'); if(bg && !bg.paused){ bg.pause(); OP_TOUR.bg = true; }
+  }
+  // A play() inside the tap, before the address arrives: on an iPhone the tap's permission for
+  // sound stays with this video, so the play() once it has its address can have sound.
+  try{ const p = v.play(); if(p && p.catch) p.catch(() => {}); }catch(err){}
+  try{ $('.op-tv-x').focus({ preventScroll: true }); }catch(err){}
+  opTourLoad();
+}
+
+// The video's address, from Firebase storage, asked for only now; kept for the rest of this run.
+function opTourLoad(){
+  const v = OP_TOUR.v; if(!v) return;
+  const tok = OP_TOUR.tok = {};
+  opTourState('loading');
+  const url = OP_TOUR.url ? Promise.resolve(OP_TOUR.url) : new Promise((ok, no) => {
+    const timer = setTimeout(() => no({ code: 'op/timeout' }), OP_TOUR_WAIT);
+    const ready = typeof hubAuthReady !== 'undefined' ? hubAuthReady : Promise.resolve();
+    ready.then(() => {
+      if(typeof storage === 'undefined' || !storage) throw { code: 'op/no-storage' };
+      return storage.ref().child(OP_TOUR_PATH).getDownloadURL();
+    }).then(u => { clearTimeout(timer); ok(u); }, err => { clearTimeout(timer); no(err); });
+  });
+  url.then(u => {
+    if(OP_TOUR.tok !== tok || OP_TOUR.v !== v) return;
+    OP_TOUR.url = u;
+    v.src = u;
+    const p = v.play();
+    // Held back (the phone wants a tap of its own for sound): the Play button on the title picture.
+    if(p && p.catch) p.catch(err => { if(OP_TOUR.tok === tok && OP_TOUR.v === v && v.paused && err && err.name !== 'AbortError') opTourState(err.name === 'NotAllowedError' ? 'held' : 'paused'); });
+  }, err => { if(OP_TOUR.tok === tok && OP_TOUR.v === v) opTourFail(err && err.code); });
+}
+
+function opTourFail(code){
+  const d = OP_TOUR.el; if(!d) return;
+  const team = code === 'storage/unauthorized', none = code === 'storage/object-not-found';
+  d.querySelector('.op-tv-msg p').textContent = team ? 'The tour plays once this phone has joined the team.'
+    : none ? 'The tour isn\'t uploaded yet.'
+    : code === 'op/media' && navigator.onLine !== false ? 'The video didn\'t load. Try again.'
+    : 'The tour needs a connection. Try again when you\'re online.';
+  d.classList.toggle('no-retry', team || none);
+  d.classList.remove('is-wait');
+  opTourState('error');
+}
+
+// loading, playing, paused, held (the phone held it back), ended, error.
+function opTourState(st){
+  const d = OP_TOUR.el; if(!d) return;
+  // A file that can't load also fires pause and rejects its play() after its error: the message
+  // stays until Try again (loading).
+  if(d.dataset.st === 'error' && st !== 'loading') return;
+  d.dataset.st = st;
+  const b = d.querySelector('.op-tv-play'), label = st === 'ended' ? 'Watch again' : 'Play';
+  b.querySelector('span').textContent = label; b.setAttribute('aria-label', label === 'Play' ? 'Play the video' : 'Watch it again');
+}
+
+function opTourToggle(){
+  const v = OP_TOUR.v, d = OP_TOUR.el; if(!v || !d) return;
+  const st = d.dataset.st;
+  if(st === 'playing'){ v.pause(); return; }
+  if(st === 'paused' || st === 'held' || st === 'ended'){
+    if(st === 'ended') v.currentTime = 0;
+    const p = v.play(); if(p && p.catch) p.catch(() => {});
+  }
+}
+
+function opTourSound(){
+  const v = OP_TOUR.v, b = OP_TOUR.el && OP_TOUR.el.querySelector('.op-tv-snd'); if(!v || !b) return;
+  b.setAttribute('aria-pressed', v.muted ? 'false' : 'true');
+  b.classList.toggle('is-off', v.muted);
+  b.querySelector('span').textContent = v.muted ? 'Sound off' : 'Sound on';
+}
+
+// Full screen: an iPhone's own player (turn the phone sideways for the wide picture, as the hint
+// says); elsewhere the page's full screen, turned sideways where the phone allows it.
+function opTourFull(){
+  const v = OP_TOUR.v; if(!v || v.readyState < 1) return;
+  if(v.paused && !v.ended){ const p = v.play(); if(p && p.catch) p.catch(() => {}); }
+  try{
+    if(!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && v.webkitEnterFullscreen){ v.webkitEnterFullscreen(); return; }
+    const r = v.requestFullscreen ? v.requestFullscreen() : v.webkitRequestFullscreen ? v.webkitRequestFullscreen() : null;
+    if(r && r.then) r.then(() => { try{ const q = screen.orientation.lock('landscape'); if(q && q.catch) q.catch(() => {}); }catch(err){} }).catch(() => {});
+  }catch(err){}
+}
+
+function openingTourClose(){
+  const d = OP_TOUR.el, v = OP_TOUR.v; if(!d) return;
+  OP_TOUR.el = OP_TOUR.v = OP_TOUR.tok = null;
+  try{ if(document.fullscreenElement === v) document.exitFullscreen(); }catch(err){}
+  try{ screen.orientation.unlock(); }catch(err){}
+  try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(err){}
+  d.remove();
+  const host = OP.el && !OP.leaving ? OP.el : null;
+  if(host){
+    if(OP_TOUR.bg){ const bg = host.querySelector('.op-bg'); if(bg){ const p = bg.play(); if(p && p.catch) p.catch(() => {}); } }
+    if(OP_TOUR.music) opMusicPlay();
+    try{ host.focus({ preventScroll: true }); }catch(err){}
+  }else if(OP_TOUR.from && OP_TOUR.from.isConnected){ try{ OP_TOUR.from.focus({ preventScroll: true }); }catch(err){} }
+  OP_TOUR.music = OP_TOUR.bg = false; OP_TOUR.from = null;
+}
+
 /* ---------- More's Opening card: on / off, Sound, the badge photo, the badge title, Replay ---------- */
 function openingMoreHtml(){
   const on = openingOn(), snd = openingSoundOn(), t = opGet(OP_TITLE_KEY) || '';
@@ -624,6 +813,7 @@ function openingMoreHtml(){
       <label class="op-more-title"><b>Badge title</b>
         <input id="opTitleInput" type="text" maxlength="${OP_TITLE_MAX}" placeholder="${OP_TITLE_DEFAULT}" value="${t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" autocomplete="off" onchange="openingSetTitle(this.value)"></label>
       <button class="btn btn-ghost" type="button" onclick="openingReplay()">Replay the opening</button>
+      <button class="btn btn-ghost" type="button" onclick="openingTourOpen(event)">Watch the 1-minute tour</button>
     </div>
   </div>`;
 }

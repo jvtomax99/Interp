@@ -37,6 +37,12 @@ CPA app... not with the train moving"). **Status: built 2026-11-05**
    itself). Then the hello on Home runs as it does today, the name pen
    included.
 
+**The 1-minute film (2026-12-16).** The logo (a light passes over it) and the line
+"Tap the logo: what the Hub is about · 1 min" under the name open a player
+for the promo film over the opening; anywhere else still enters. On a
+phone with a home bar the whole stage rises by the bar's height less 4 px,
+so nothing sits under the bar. `docs/features/hub-tour.md`.
+
 **When it plays: every time the app really starts** (Jose, 2026-11-05:
 "always triggers every time the app is opened"; this replaces "first open
 of the day"). On iPhone, coming back to the Hub from another app resumes

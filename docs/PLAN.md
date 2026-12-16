@@ -241,6 +241,14 @@ with buttons.
 
 ## Waiting on Jose (nothing to build until he does)
 
+- **The 1-minute film on the opening (2026-12-16, `docs/features/hub-tour.md`):**
+  before its pull request is merged (merging is going live on every phone),
+  paste `storage.rules` into the Firebase console (Storage, Rules, Publish:
+  the new `tour/` part) and upload the phone copy as `tour/hub-tour.mp4`
+  (Storage, folder `tour`). Without the rules every joined phone is told it
+  hasn't joined; without the file, "The tour isn't uploaded yet." Then three
+  checks on his iPhone: sound on the first tap, Full screen, and (curl) that
+  the link answers part-of-file requests.
 - **My Day (2026-12-15, `docs/features/my-day.md`):** alerts work on his
   locked iPhone, and his real schedule screenshot reads right (#315).
   Still his to try: the 2 to 4 buzzes.
