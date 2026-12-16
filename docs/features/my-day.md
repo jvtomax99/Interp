@@ -223,27 +223,47 @@ A tap opens My Day. No day, no notification.
   (Apple's documented form, support.apple.com/guide/shortcuts/apd624386f42/ios)
   with one JSON line per case still to come, on every day: `title` (unit),
   `start`, `end` ("December 16, 2026 3:00 PM"), `place`. No provider, nothing
-  checked off. The Shortcut, built once by hand (the steps are in the sheet,
-  `mydOpenCalendarSetup`), finds the future events whose notes say "Added by
-  the Interpreter Hub", removes them, then adds one event per line with that
-  note. So a tap is a full resend: edits and deleted cases are followed.
+  checked off. The Shortcut finds the events in the next 365 days in the
+  Interpreter Hub calendar, removes them, then adds one event per line there
+  (see below for why a calendar of its own). So a tap is a full resend: edits and deleted cases are followed.
   The text goes from the Hub to the Shortcuts app on the phone; no server.
 - The first tap shows the steps; "It's set up. Send my cases" remembers that
   (`calendarReady` in `ih_myDay`) and sends. The steps stay under the bell
-  ("Set up Add to Calendar"). `MYD_SHORTCUT_LINK`: once Jose shares his
-  finished Shortcut's iCloud link, teammates get a "Get the Shortcut" button
-  in place of the steps.
+  ("Set up Add to Calendar").
+- **What Jose's iPhone taught (2026-12-16, same day):** the Shortcut, built
+  with the Shortcuts app's own "describe a shortcut" help and fixed by hand,
+  added the events, but its Find never matched them, so every tap doubled the
+  calendar. "Notes contains Added by the Interpreter Hub" found nothing;
+  "Start Date is after (Current Date)" with "Calendar is Interpreter Hub"
+  found nothing either (calendar permission was not it: Shortcuts isn't
+  even on that Settings list). "Start Date is in the next 365 days" plus
+  "Calendar is Interpreter Hub" found the 14 copies, and two taps in a row
+  gave each case once. So the events go in a calendar of their own, named
+  `MYD_CALENDAR`, "Interpreter Hub". Removing a Find line in the editor
+  resets the last one left to "in the next 7 days" across every calendar:
+  add a line first, never run it with one line.
+- **Shared by link** (`MYD_SHORTCUT_LINK`, Jose's iCloud link). The sheet's
+  three steps: add a calendar named Interpreter Hub, Get the Shortcut, Send
+  my cases. Read from the shared file: Find stores the calendar by its name
+  (so on another phone it matches their Interpreter Hub calendar, and none
+  if they have none); Add New Event stores Jose's calendar's id and its
+  name, and it is not proven whether another phone falls back to the name or
+  to its default calendar. If it is the default, that teammate gets
+  doubles on every tap; then add an import question for the calendar.
+  iPhone asks before each delete and lists the events, which is the safety
+  net: the guide says to check they're Hub cases. One teammate tries it
+  before the team is told.
 - Other phones and computers: the shown day as a calendar file (.ics),
   downloaded (`mydIcs`: UTC times, 75-byte lines, no `VALARM`, the note
   "Not the official HMH schedule"; a copy, not followed).
-- **Not proven, Jose tries it first:** that the Home Screen Hub can open the
-  Shortcuts app by its link; that the steps build a working Shortcut on his
-  iOS (inserting the Dictionary variable and typing its key); that Shortcuts
-  reads "December 16, 2026 3:00 PM" as a date; whether Remove Events asks
-  each time. The Shortcuts app stays open after; there is no way back to a
-  Home Screen app, so the person swipes back.
-- The calendar the person picks (iCloud, Google, a work account) holds the
-  unit, place and time; the guide says so.
+- **Proven on Jose's iPhone (2026-12-16):** the Home Screen Hub opens the
+  Shortcuts app by its link; Shortcuts reads "December 16, 2026 3:00 PM" as
+  a date; a second tap gives each case once. Remove Events asks before it
+  deletes. The Shortcuts app stays open after; there is no way back to a
+  Home Screen app, so the person swipes back. **Not proven:** a teammate's
+  phone (see "Shared by link").
+- The Interpreter Hub calendar lives in the account the person makes it in
+  (iCloud by default) and holds the unit, place and time; the guide says so.
 
 **3. Kept up to date, the whole day or the next case (2026-12-16).** Jose: "the option ... to see the whole schedule or the next case.
 Again, I want the user to have the option to do this." He picked "Silent update

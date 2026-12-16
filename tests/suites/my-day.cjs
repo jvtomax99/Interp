@@ -331,8 +331,12 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.screenshot({ path: O + 'calendar-iphone.png' });
     const nReq = sent.length;
     await page.tap('.myd-cal'); await wait(400);
-    const setup = await page.evaluate(() => ({ open: mydSheetIs('calendar'), text: document.getElementById('mydSheetBody').textContent, went: window.__went.length, wide: document.querySelector('.myd-sheet').scrollWidth > document.querySelector('.myd-sheet').clientWidth + 1 }));
-    ok(setup.open && /Hub to Calendar/.test(setup.text) && /Added by the Interpreter Hub/.test(setup.text) && /Remove Events/.test(setup.text) && setup.went === 0 && !setup.wide, 'first tap: the one-time steps, nothing opened yet', setup);
+    const setup = await page.evaluate(() => { const get = [...document.querySelectorAll('#mydSheetBody a')].find(x => x.textContent === 'Get the Shortcut'), r = get && get.getBoundingClientRect();
+      return { open: mydSheetIs('calendar'), text: document.getElementById('mydSheetBody').textContent, went: window.__went.length, wide: document.querySelector('.myd-sheet').scrollWidth > document.querySelector('.myd-sheet').clientWidth + 1,
+        link: get && get.href, blank: get && get.target, tall: r && r.height, hit: r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === get }; });
+    await page.screenshot({ path: O + 'calendar-setup.png' });
+    ok(setup.open && /Hub to Calendar/.test(setup.text) && /Name it Interpreter Hub/.test(setup.text) && /Delete/.test(setup.text) && setup.went === 0 && !setup.wide, 'first tap: the one-time steps, nothing opened yet', setup);
+    ok(/^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/.test(setup.link || '') && setup.blank === '_blank' && setup.tall >= 44 && setup.hit, 'Get the Shortcut opens Jose\'s shared Shortcut, a full-size tap target', setup);
     await page.screenshot({ path: O + 'calendar-setup-iphone.png' });
     await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].find(x => /Send my cases/.test(x.textContent)).click()); await wait(300);
     const went = await page.evaluate(() => window.__went.slice());

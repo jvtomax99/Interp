@@ -726,11 +726,13 @@ function mydIcs(list, now){
   return lines.map(fold).join('\r\n') + '\r\n';
 }
 // On iPhone, Calendar takes no file from a web app (2026-12-16, Jose's share sheet had no Calendar), so the Hub hands
-// every case still to come to an Apple Shortcut the person sets up once, "Hub to Calendar". It removes the events it
-// added last time (their notes say MYD_CAL_MARK) and adds these, so an edit or a deleted case is followed too.
-// The text goes from the Hub to the Shortcuts app on the phone; no server sees it. Elsewhere: the shown day as a file.
-const MYD_SHORTCUT = 'Hub to Calendar', MYD_CAL_MARK = 'Added by the Interpreter Hub';
-const MYD_SHORTCUT_LINK = '';   // the iCloud link to Jose's finished Shortcut, once he shares it; until then the steps show
+// every case still to come to an Apple Shortcut, "Hub to Calendar" (Jose's, shared by iCloud link). It finds the events
+// in the next 365 days in the calendar named MYD_CALENDAR, removes them, and adds these there, so an edit or a deleted
+// case is followed too. Its Find matches the calendar by name; Notes and "Start Date is after Current Date" filters found
+// nothing on Jose's iPhone, hence a calendar of its own. The text goes to the Shortcuts app on the phone; no server sees it.
+// Elsewhere: the shown day as a file.
+const MYD_SHORTCUT = 'Hub to Calendar', MYD_CALENDAR = 'Interpreter Hub';
+const MYD_SHORTCUT_LINK = 'https://www.icloud.com/shortcuts/e76030bc40ac4b8fb6eb807f6985993c';
 function mydCalendarLines(cases, now){
   const when = ms => `${new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} ${mydClock(ms)}`;
   const clean = t => String(t || '').replace(/\s+/g, ' ').trim();
@@ -755,17 +757,12 @@ async function mydCalendar(){
 }
 function mydOpenCalendarSetup(){
   const s = mydState(), b = t => `<b>${t}</b>`;
-  const get = MYD_SHORTCUT_LINK
-    ? `<a class="btn btn-ghost myd-wide" href="${escapeAttr(MYD_SHORTCUT_LINK)}" target="_blank" rel="noopener">Get the Shortcut</a><ol class="myd-steps"><li>Tap ${b('Get the Shortcut')}, then ${b('Add Shortcut')}</li><li>Pick your calendar when it asks</li><li>Come back here and tap the button below</li></ol>`
-    : `<ol class="myd-steps">
-        <li>Open the ${b('Shortcuts')} app, tap ${b('+')}, and name it ${b(MYD_SHORTCUT)}, spelled just like that</li>
-        <li>Add ${b('Find Calendar Events')}. Set its filters to ${b('Notes')} contains ${b(MYD_CAL_MARK)}, and ${b('Start Date')} is after ${b('Current Date')}</li>
-        <li>Add ${b('Remove Events')}</li>
-        <li>Add ${b('Split Text')}: its text is ${b('Shortcut Input')}, split by ${b('New Lines')}</li>
-        <li>Add ${b('Repeat with Each')}, and inside it ${b('Get Dictionary from Input')} with ${b('Repeat Item')}</li>
-        <li>Inside the repeat, add ${b('Add New Event')}. For Title, Start Date, End Date and Location (under Show More), insert ${b('Dictionary')}, tap it, and type the key: ${b('title')}, ${b('start')}, ${b('end')}, ${b('place')}. Notes: type ${b(MYD_CAL_MARK)}. Pick your calendar; no alert</li>
-        <li>Tap ${b('Done')}, then come back here</li></ol>`;
-  mydSheet('calendar', 'Add to Calendar', `<p class="myd-soft">iPhone only takes calendar events from an app, so the Hub hands your cases to a Shortcut that puts them in your calendar. Set it up once. After that, one tap sends every case coming up and replaces what it sent before.</p>${get}
+  mydSheet('calendar', 'Add to Calendar', `<p class="myd-soft">iPhone only takes calendar events from an app, so the Hub hands your cases to a Shortcut that puts them in a calendar of their own. Set it up once. After that, one tap sends every case coming up and replaces what it sent before.</p>
+    <ol class="myd-steps">
+      <li>Open the ${b('Calendar')} app, tap ${b('Calendars')}, then ${b('Add Calendar')}. Name it ${b(MYD_CALENDAR)}, spelled just like that</li>
+      <li>Tap ${b('Get the Shortcut')} below, then ${b('Add Shortcut')}. Keep its name, ${b(MYD_SHORTCUT)}</li>
+      <li>Come back here and tap ${b('Send my cases')}. From the second time on, iPhone asks before the Shortcut deletes the old copies: check they’re your Hub cases and tap ${b('Delete')}</li></ol>
+    <a class="btn btn-ghost myd-wide" href="${escapeAttr(MYD_SHORTCUT_LINK)}" target="_blank" rel="noopener">Get the Shortcut</a>
     <button type="button" class="btn btn-primary myd-wide" onclick="mydCalendarDone()">${s.calendarReady ? 'Send my cases' : 'It’s set up. Send my cases'}</button>`);
 }
 function mydCalendarDone(){ mydState().calendarReady = true; mydKeep(); mydClose(); mydCalendar(); }
