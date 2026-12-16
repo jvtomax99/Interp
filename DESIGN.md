@@ -173,6 +173,7 @@ box-shadow:
 - **Color mesh:** the soft background behind everything.
 - **Paper:** cards and sheets.
 
+- **My Day's (i) (2026-12-16):** at the right end of the title's rule, a line icon at `--ic-row` in `--accent`, no ground of its own, in a 44px tap target; pressed, the icon shrinks to 82% like the day arrows. It plays the video that explains My Day.
 - **The sign (My Day's card, 2026-12-16):** paper to `--bg-hi`, a cyan glow in the top right corner, the finish shadow with a 1px `--line` edge, lettering in `--navy`, the label in `--accent`, `hmh-mark.png` at 7% in the corner (in the dark theme turned white, at 5%). The countdown is a display numeral, 46px (40px under 360px wide; `--fs-large` once it shows hours). Its bar runs `--cyan` to `--accent-2` to `--navy`. The **+15** button is the navy gradient (`#313C8C` to `#252E6D`, one step lighter in the dark theme so it stands off the panel). `--good` appears once, as the live dot.
 
 ## Icons and imagery

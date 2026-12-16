@@ -62,6 +62,25 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     const v = await page.evaluate(() => ({ cat: activeCategory, h1: document.querySelector('#content h1').textContent, title: document.title, text: document.querySelector('#myd').textContent }));
     ok(v.cat === 'myday' && v.h1 === 'My Day' && v.title.startsWith('My Day') && /None yet/.test(v.text) && /Not the official HMH schedule/.test(v.text), 'More opens it, empty, and it says it is not the official schedule', v);
 
+    console.log('== The (i): the video that explains My Day');
+    const info = await page.evaluate(() => { const x = document.querySelector('.section-head .myd-info'), r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), h = document.querySelector('.section-head').getBoundingClientRect(), svg = x.querySelector('svg').getBoundingClientRect();
+      return { label: x.getAttribute('aria-label'), w: r.width, h: r.height, own: x.contains(e), inside: r.right <= innerWidth && r.left >= h.left, head: h.height, icon: svg.width, colour: getComputedStyle(x).color, wide: document.documentElement.scrollWidth > innerWidth }; });
+    ok(/video/.test(info.label) && info.w >= 44 && info.h >= 44 && info.own && info.inside && !info.wide && info.icon === 24, 'an (i) beside the title: named, 44px to tap, its own tap, inside the phone', info);
+    ok(info.head < 44, 'and the title row is no taller for it', info.head);
+    await page.evaluate(() => { window.__played = 0; HTMLMediaElement.prototype.play = function(){ window.__played++; return Promise.resolve(); }; });
+    await page.tap('.myd-info'); await wait(600);
+    const film = await page.evaluate(() => { const v = document.querySelector('#guideSheet .gd-video video'), sh = document.getElementById('guideSheet');
+      return { open: sh.classList.contains('show'), src: v && v.getAttribute('src'), poster: v && v.getAttribute('poster'), inline: v && v.playsInline, own: v && !v.controls && !!document.querySelector('#guideSheet .pp-bar'), played: window.__played, cat: activeCategory, pressed: getComputedStyle(document.querySelector('.myd-info')).cursor }; });
+    ok(film.open && film.src === 'media/my-day.mp4' && film.poster === 'media/my-day.jpg' && film.inline && film.own && film.played === 1 && film.cat === 'myday', 'a tap opens the video over My Day, with the Hub\u2019s own player, and starts it', film);
+    await page.screenshot({ path: O + 'video-iphone.png' });
+    await page.evaluate(() => document.querySelector('#guideSheet .gd-video video').dispatchEvent(new Event('ended'))); await wait(150);
+    ok(await page.evaluate(() => localStorage.getItem('ih_promoSeen')) !== '1', 'watching it does not mark the Hub\u2019s 1-minute video as watched');
+    await page.evaluate(() => smSheetClose('guideSheet')); await wait(400);
+    ok(await page.evaluate(() => activeCategory === 'myday' && !document.getElementById('guideSheet').classList.contains('show')), 'closing it is back on My Day');
+    { const files = ['media/my-day.mp4', 'media/my-day.jpg'].map(f => [f, fs.existsSync(L.ROOT + f) ? fs.statSync(L.ROOT + f).size : 0]);
+      ok(files.every(([, n]) => n > 10000) && files[0][1] < 12e6, 'the video and its still are there, and the video is under 12 MB', files); }
+    await page.evaluate(() => scrollTo(0, 0)); await wait(100); await page.screenshot({ path: O + 'info-iphone.png' });
+
     console.log('== A case by hand');
     await page.tap('.myd-plus'); await wait(400);
     const fit = await page.evaluate(() => { const m = document.querySelector('#mydOverlay .modal').getBoundingClientRect();

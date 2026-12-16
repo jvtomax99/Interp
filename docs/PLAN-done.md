@@ -5,6 +5,10 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day: a video that explains it, and an (i) to watch it. Jose asked for a video for his peers and
+  boss, then for an (i) on My Day. Made in code in `promo/my-day/` from the app's own screens, wide for a meeting and
+  tall for the app (`media/my-day.mp4`); the (i) beside the title opens it in the Hub's own player; a guide answer
+  and a "New lately" card. Branch `claude/elegant-sagan-seg09u`.
 - 2026-12-16 My Day on every phone signed in with the same email (Jose: "every phone with the same email can get the
   same schedule"). Through account sync, one more field, no rules change: a view of `ih_myDay` carries the cases
   (provider and the free-text note included, his picks after the risk), deleted cases and taught words; alerts, calendar link and the rest stay

@@ -118,6 +118,9 @@ server if the person subscribes a calendar to it): the next one counting down, t
 filled in from a screenshot the phone reads itself, and an alert before each
 case. Not the official HMH schedule, and no patient details (a case's note
 is the one field nothing checks: Jose's choice, 2026-12-16).
+- Done when (2026-12-16, the video): a tap on the (i) beside My Day's title
+  plays the video that explains My Day, over My Day, with sound, and closing
+  it is back on My Day.
 - Done when (2026-12-16, notes): a note typed on a case shows on My Day under
   that case, and after Subscribe in that event's Details in Calendar above the
   "Not the official HMH schedule" line, with its line breaks; it is in no alert,

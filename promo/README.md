@@ -23,6 +23,20 @@ npm run render
 3-second starter title card in the app's colours, 1280 x 720 at 30 fps
 like `media/hub-promo.mp4`.
 
+## My Day, explained
+
+`src/MyDay.tsx` is a 95-second wide video that explains My Day to the team:
+the sign, a schedule from a screenshot, the notifications, the calendar
+and what stays private. Its phone screens are the app itself, filmed by
+`my-day/film.cjs` with the checks' Playwright; its sound is written in code
+(`my-day/sound.cjs`). What it claims, and how to make it, is in
+`my-day/SCRIPT.md`.
+
+```
+node my-day/film.cjs && node my-day/sound.cjs
+npx remotion render MyDay out/my-day.mp4 --concurrency=4 --crf=18
+```
+
 ## Between assignments
 
 `src/BetweenAssignments.tsx` is "Between assignments", a wide (1920 x 1080)
@@ -168,7 +182,7 @@ Credits for what the video shows and plays:
   the repo; `between-assignments/SCRIPT.md`, "The made sound effects", has
   the rest. Without them the coded effects play.
 
-`public/` holds what the videos load. The fonts are Big Shoulders (the big
+`public/` holds what the videos load. "My Day, explained" uses the app's own face, Inter (`@fontsource-variable/inter` 5.2.8, SIL Open Font Licence 1.1, `public/fonts/inter-OFL.txt`). The other fonts are Big Shoulders (the big
 words and labels), Fraunces (the name, and the Hub's voice) and Geist Mono
 (what the interpreter types, and the small print): one variable file each,
 two for Fraunces (upright and italic), from the npm packages

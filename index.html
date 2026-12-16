@@ -6323,9 +6323,9 @@ function closeGuideSection(){ guideSection = null; refreshGuideList(); }
 const GUIDE_POPULAR = ['name', 'notfound', 'offline', 'edit'];
 // Newest first. A new feature gets a card here; the oldest drops off (its answer stays).
 const GUIDE_NEWS = [
-  { id:'myday-notes',   tone:'gd-n1', pin:'pins/locations.webp',    eyebrow:'Something to remember before a case?', title:'My Day: write a note on any case. It shows under the case and in your calendar\'s Details' },
-  { id:'myday',       tone:'gd-n3', pin:'pins/updates.webp',          eyebrow:'A phone and an iPad?', title:'My Day follows your email: sign in on both and every phone shows the same cases' },
-  { id:'myday-start',   tone:'gd-n2', pin:'pins/events.webp',       eyebrow:'Tired of opening the Hub to see your day?', title:'My Day: subscribe once and a My Day calendar fills itself, so your phone\'s Calendar widgets show your cases. Your day on the Lock Screen too' },
+  { id:'myday-video',   tone:'gd-n1', pin:'pins/education.webp',       eyebrow:'New to My Day?', title:'My Day has a video: tap the (i) beside its title for a minute and a half on the sign, the screenshot, the alerts and the calendar' },
+  { id:'myday',       tone:'gd-n2', pin:'pins/updates.webp',          eyebrow:'A phone and an iPad?', title:'My Day follows your email: sign in on both and every phone shows the same cases' },
+  { id:'myday-notes',   tone:'gd-n3', pin:'pins/locations.webp',    eyebrow:'Something to remember before a case?', title:'My Day: write a note on any case. It shows under the case and in your calendar\'s Details' },
 ];
 // The "Asking Dr. Smiley" tile shows the Hub's mark, not his face: one Dr.
 // Smiley at a time, and the one on this page is in the search box.
@@ -6588,8 +6588,9 @@ function promoPlayer(vid, ov){
     mo.observe(ov, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
   }
   state(); sync();
+  // Only the Hub's own 1-minute video stops the Watch ring: another video in an answer (My Day's) is not it.
   const done = () => {
-    if(promoSeen()) return;
+    if(promoSeen() || !/hub-promo/.test(vid.getAttribute('src') || '')) return;
     try{ localStorage.setItem('ih_promoSeen', '1'); }catch(e){}
     document.querySelectorAll('.home-promo-btn').forEach(b => b.classList.add('is-seen'));
   };
@@ -11497,7 +11498,7 @@ const MOTIVATIONAL_QUOTES = [
 // simple touch, without needing to press and hold. Pointer events cover touch
 // and stylus; mouse still uses :hover.
 (function(){
-  const LIFTS = '.op-tour, .op-tourline, .op-tv-x, .op-tv-b, .op-tv-retry, .op-tv-play, .op-tv-go, .myd-open, .myd-start, .myd-cal, .myd-morning, .myd-ac-head, .myd-ac-row, .myd-erase, .myd-ring, .myd-turn, .myd-send, .myd-bell, .myd-plus, .myd-more, .myd-notice, .myd-chip, .myd-x, .dcm-remove, .cls-card, .cls-nav, .cls-listen, .cls-wordlink, .cls-w-open, .cls-w-speak, .cls-btn, .lc-btn, .lc-use, .more-sub-back, .acct-pick-opt, .tg-back, .tg-brand, .tg-icon-btn, .tg-avatar, .link-pill, .ff-mode, .ff-chip, .sa-all, .ethics-filter-pill, .cp-tag, .activity-delete, .icon-btn, .dl-prep, .dd-detail-close, .home-sec-more, .home-sec-add, .gd-tour, .gd-face-btn, .gd-week-hide, .gd-show, .ask-mem-link, .ask-chip, .chat-reaction, .tc-attach, .sa-pair-say, .group-mark, .card-more, .domain-banner-more, .domain-add, .tr-swap, .home-feed-row, .tc-pinned-bar, .chat-quote, .head-action, .group-toggle, summary, .chat-link, ' + /* the small controls given press feedback 2026-11-04 (feel audit, phase 5; the rule is beside .tg-sync:active in app.css) */
+  const LIFTS = '.op-tour, .op-tourline, .op-tv-x, .op-tv-b, .op-tv-retry, .op-tv-play, .op-tv-go, .myd-open, .myd-start, .myd-cal, .myd-morning, .myd-ac-head, .myd-ac-row, .myd-erase, .myd-ring, .myd-turn, .myd-info, .myd-send, .myd-bell, .myd-plus, .myd-more, .myd-notice, .myd-chip, .myd-x, .dcm-remove, .cls-card, .cls-nav, .cls-listen, .cls-wordlink, .cls-w-open, .cls-w-speak, .cls-btn, .lc-btn, .lc-use, .more-sub-back, .acct-pick-opt, .tg-back, .tg-brand, .tg-icon-btn, .tg-avatar, .link-pill, .ff-mode, .ff-chip, .sa-all, .ethics-filter-pill, .cp-tag, .activity-delete, .icon-btn, .dl-prep, .dd-detail-close, .home-sec-more, .home-sec-add, .gd-tour, .gd-face-btn, .gd-week-hide, .gd-show, .ask-mem-link, .ask-chip, .chat-reaction, .tc-attach, .sa-pair-say, .group-mark, .card-more, .domain-banner-more, .domain-add, .tr-swap, .home-feed-row, .tc-pinned-bar, .chat-quote, .head-action, .group-toggle, summary, .chat-link, ' + /* the small controls given press feedback 2026-11-04 (feel audit, phase 5; the rule is beside .tg-sync:active in app.css) */
     '.cp-play, .cp-3d, .cp-exam, .cp-key, .cp-folk, .cp-folk-no, .mastery-go, .study-mode, .quiz-option, .conf-btn, .mem-chunk, .mem-seg button, .mem-flag-chip, .home-tile, .qa-tile, .qa-card, .card, .domain-family, .folder-tile, .domain-chip, .home-search, .subgroup-pill, .subgroup-pill-all, .crumb-up, .smw, .sec-fold-toggle, .sec-fold-open, .dt-tile, .tg-sync, .tc-icon-btn, .tc-send, .tc-photo, .ask-do-btn, .ask-stop, .ds-mode-seg button, .mem-opts button, .tc-chan, .place-row, .place-row-edit, .place-field, .group-icon-pick, .dp-ib, .dp-go, .dp-rb, .dp-say, .dp-wide, .dp-navy-btn, .dp-tip, .home-promo-btn, .dt-act, .dl-card, .dl-add, .dl-tidy, .dl-need, .dl-sortmenu, .dl-recent-btn, .dl-mine button, .dp-gl, .kb-mini, .credit-tag, .credit-btn';
   const HOLD_MS = 260;
   document.addEventListener('pointerdown', (e) => {

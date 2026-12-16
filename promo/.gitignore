@@ -19,3 +19,5 @@ public/between/brain/
 public/between/smiley/
 # the ED shot of round 19 (not used since round 20), made by Kling on Jose's Higgsfield account: bought, so never in the repo
 public/between/kling/
+# made by `node my-day/film.cjs` from the app's own My Day (screens of invented cases)
+public/myday/
