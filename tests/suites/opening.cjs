@@ -368,5 +368,116 @@ const gate = page => page.evaluate(() => ({ gate: OP.gate, cta: document.querySe
     ok(await page.evaluate(() => !!document.querySelector('.op') && !document.querySelector('.op-acct')), 'signed in to an account: no pill');
     await ctx.close();
   }
+
+  console.log('== the tour: the 1-minute video from the logo (docs/features/hub-tour.md)');
+  {
+    // The video's stand-in: the opening's own loop (WebM, which this browser plays).
+    const TOUR = "window.__DOWNLOADS = { 'tour/hub-tour.mp4': '/opening/pavilion-1.webm' };";
+    const look = page => page.evaluate(() => {
+      const q = s => document.querySelector(s), box = s => { const r = q(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top, bottom: r.bottom, w: r.width, h: r.height }; };
+      const at = (x, y) => { const e = document.elementFromPoint(x, y); return e ? e.className + '' : ''; };
+      const t = box('.op-tour'), l = box('.op-tourline'), c = box('.op-cta');
+      return { gate: OP.gate, t, l, c, line: q('.op-tourline').textContent, lineOp: +getComputedStyle(q('.op-tourline')).opacity, logoOp: +getComputedStyle(q('.op-logo')).opacity,
+        hitT: at(t.x, t.y), hitL: at(l.x, l.y), above: at(t.x, t.top - 6), asked: (window.__DOWNLOADS_ASKED || []).length };
+    });
+    {
+      const { ctx, page } = await L.boot(b, { device: 'iphone', opening: true, name: 'Jose Vazquez', settle: 700, init: TOUR });
+      await wait(2600);
+      const g = await look(page);
+      ok(g.gate && g.line === 'Tap the logo: what the Hub is about · 1 min' && g.lineOp > .95 && g.logoOp > .95, 'at Tap to enter: the logo and the line "Tap the logo: what the Hub is about · 1 min" show', g);
+      ok(g.hitT === 'op-tour' && g.hitL === 'op-tourline' && !/op-tour/.test(g.above), 'the logo\'s centre and the line take their own taps; just above the logo\'s circle is the opening\'s', g);
+      ok(g.t.w >= 44 && g.t.h >= 44 && g.t.top - g.c.bottom >= 20, 'the logo\'s tap circle is 44 px or more, and 20 px or more below Tap to enter', { w: g.t.w, gap: g.t.top - g.c.bottom });
+      ok(g.asked === 0, 'nothing about the video is asked for before the tap');
+      await page.screenshot({ path: O + 'tour-line.png' });
+      await page.touchscreen.tap(g.t.x, g.t.y); await wait(1500);
+      const p = await page.evaluate(() => { const v = document.querySelector('.op-tv-v'); return { tv: !!document.querySelector('.op .op-tv'), up: !!document.querySelector('.op'), st: document.querySelector('.op-tv').dataset.st,
+        src: v.getAttribute('src'), muted: v.muted, played: v.currentTime > 0, asked: window.__DOWNLOADS_ASKED, bg: document.querySelector('.op-bg').paused, music: !!OP.mus }; });
+      ok(p.tv && p.up && p.src === '/opening/pavilion-1.webm' && p.asked.join() === 'tour/hub-tour.mp4', 'tapping the logo opens the player over the opening (not Home), and only then asks for the video', p);
+      ok(p.st === 'playing' && p.played && !p.muted, 'it plays, with sound (the tap allows it)', p);
+      ok(p.bg && !p.music, 'the opening rests under it: its loop holds and its music is off', p);
+      await page.screenshot({ path: O + 'tour-player.png' });
+      await page.keyboard.press('Escape'); await wait(300);
+      const e = await page.evaluate(() => ({ tv: !!document.querySelector('.op-tv'), up: !!document.querySelector('.op'), bg: document.querySelector('.op-bg').paused }));
+      ok(!e.tv && e.up && !e.bg, 'Escape closes only the player: the opening is still up, its loop playing again', e);
+      await page.touchscreen.tap(g.l.x, g.l.y); await wait(300);
+      ok(await page.evaluate(() => !!document.querySelector('.op-tv')), 'the line opens it too');
+      await page.click('.op-tv-x'); await wait(300);
+      ok(await page.evaluate(() => !document.querySelector('.op-tv') && !!document.querySelector('.op')), 'the X brings back the opening');
+      await page.evaluate(() => { window.__tourDone = 0; addEventListener('hub-opening-done', () => window.__tourDone++); });
+      await page.touchscreen.tap(g.t.x, g.t.y); await wait(400);
+      await page.click('.op-tv-go');
+      await page.waitForFunction(() => !document.querySelector('.op'), null, { timeout: 3000 }).catch(() => {});
+      await wait(400);
+      ok(await page.evaluate(() => window.__tourDone === 1 && !document.querySelector('.op-tv')), 'Enter the Hub goes straight into Home (the opening ends once)');
+      const h = await homeReached(page);
+      ok(h.found && h.hit, 'nothing is left over Home', h);
+      ok(!page.__errors.length, 'no page errors', page.__errors);
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await L.boot(b, { device: 'iphone', opening: true, name: 'Jose Vazquez', settle: 700, init: "window.__DOWNLOADS = { 'tour/hub-tour.mp4': { fail: 'storage/unauthorized' } };" });
+      await wait(2600);
+      const g = await look(page);
+      await page.touchscreen.tap(g.t.x, g.t.y); await wait(800);
+      const m = await page.evaluate(() => { const d = document.querySelector('.op-tv'); return { st: d.dataset.st, msg: d.querySelector('.op-tv-msg p').textContent,
+        shown: getComputedStyle(d.querySelector('.op-tv-msg')).display !== 'none', retry: getComputedStyle(d.querySelector('.op-tv-retry')).display }; });
+      ok(m.st === 'error' && m.shown && m.msg === 'The tour plays once this phone has joined the team.' && m.retry === 'none', 'a phone the storage refuses: "The tour plays once this phone has joined the team."', m);
+      await page.screenshot({ path: O + 'tour-team.png' });
+      await page.click('.op-tv-x'); await wait(300);
+      await page.evaluate(() => { if (OP.gate) openingTap(); }); await wait(2600);
+      await page.evaluate(() => openingTap());
+      const tapped = await page.evaluate(() => OP.tap !== null);
+      await page.touchscreen.tap(g.t.x, g.t.y); await wait(300);
+      ok(tapped && await page.evaluate(() => !document.querySelector('.op-tv')), 'once the badge is tapped, the logo no longer opens it');
+      await ctx.close();
+    }
+    {
+      // A phone that holds the sound back until a tap of its own (as an iPhone may): the Play button, then one more tap plays it.
+      // At the end: Watch again, from the top.
+      const HOLD = "window.__DOWNLOADS = { 'tour/hub-tour.mp4': '/__tour.webm' }; window.__holdTour = 1; const _play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function(){ if (this.classList.contains('op-tv-v') && this.getAttribute('src') && window.__holdTour > 0) { window.__holdTour--; return Promise.reject(new DOMException('held', 'NotAllowedError')); } return _play.call(this); };";
+      const { ctx, page } = await L.boot(b, { device: 'iphone', opening: true, name: 'Jose Vazquez', settle: 700, init: HOLD });
+      // Served in parts, as Firebase storage serves it, so the player can skip to the end.
+      const clip = require('fs').readFileSync(L.ROOT + 'opening/pavilion-1.webm');
+      await page.route('**/__tour.webm', r => { const m = /bytes=(\d+)-(\d*)/.exec(r.request().headers()['range'] || ''), H = { 'accept-ranges': 'bytes', 'content-type': 'video/webm' };
+        if (!m) return r.fulfill({ status: 200, headers: H, body: clip });
+        const a = +m[1], z = m[2] ? Math.min(+m[2], clip.length - 1) : clip.length - 1;
+        return r.fulfill({ status: 206, headers: { ...H, 'content-range': `bytes ${a}-${z}/${clip.length}` }, body: clip.subarray(a, z + 1) }); });
+      await wait(2600);
+      const g = await look(page);
+      await page.touchscreen.tap(g.t.x, g.t.y); await wait(900);
+      const btn = () => page.evaluate(() => { const d = document.querySelector('.op-tv'), b = d.querySelector('.op-tv-play'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { st: d.dataset.st, label: b.textContent.trim(), op: +getComputedStyle(b).opacity, hit: !!e && b.contains(e), x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      const h1 = await btn();
+      ok(h1.st === 'held' && h1.label === 'Play' && h1.op > .95 && h1.hit, 'held back: a Play button on the title picture', h1);
+      await page.touchscreen.tap(h1.x, h1.y); await wait(700);
+      ok(await page.evaluate(() => document.querySelector('.op-tv').dataset.st === 'playing'), 'one more tap plays it');
+      await page.evaluate(() => { const v = document.querySelector('.op-tv-v'); v.currentTime = Math.max(0, v.duration - .3); });
+      await page.waitForFunction(() => document.querySelector('.op-tv').dataset.st === 'ended', null, { timeout: 4000 }).catch(() => {});
+      await wait(350);   // its fade in (.2 s)
+      const h2 = await btn();
+      ok(h2.st === 'ended' && h2.label === 'Watch again' && h2.op > .95 && h2.hit, 'at the end: Watch again', h2);
+      await page.touchscreen.tap(h2.x, h2.y); await wait(700);
+      const h3 = await page.evaluate(() => ({ st: document.querySelector('.op-tv').dataset.st, t: document.querySelector('.op-tv-v').currentTime }));
+      ok(h3.st === 'playing' && h3.t < 2, 'Watch again plays it from the top', h3);
+      ok(!page.__errors.length, 'no page errors', page.__errors);
+      await ctx.close();
+    }
+    {
+      // The opening off (the harness's default): More's card opens the same player over the app. Sound off: it starts muted.
+      const { ctx, page } = await L.boot(b, { device: 'iphone', name: 'Jose Vazquez', settle: 700, init: TOUR + " localStorage.setItem('ih_openingSound', 'off');" });
+      await page.evaluate(() => { openMoreSheet(); moreSubOpen('opening'); }); await wait(500);
+      await page.click('text=Watch the 1-minute tour'); await wait(1200);
+      const m = await page.evaluate(() => { const d = document.querySelector('.op-tv'), r = d && d.getBoundingClientRect(), v = d && d.querySelector('video');
+        return { solo: !!d && d.classList.contains('is-solo') && d.parentElement === document.body, full: !!r && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight,
+          go: !!document.querySelector('.op-tv-go'), st: d && d.dataset.st, muted: v && v.muted, snd: d && d.querySelector('.op-tv-snd').textContent }; });
+      ok(m.solo && m.full && !m.go && m.st === 'playing', 'More\'s "Watch the 1-minute tour" opens the same player over the app, without Enter the Hub', m);
+      ok(m.muted && m.snd === 'Sound off', 'with the opening\'s Sound off it starts muted, and says so', m);
+      await page.screenshot({ path: O + 'tour-more.png' });
+      await page.click('.op-tv-x'); await wait(300);
+      ok(await page.evaluate(() => !document.querySelector('.op-tv') && document.getElementById('moreSubOverlay').classList.contains('show')), 'its X goes back to More');
+      ok(!page.__errors.length, 'no page errors', page.__errors);
+      await ctx.close();
+    }
+  }
   await b.close();
 })();
