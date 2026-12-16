@@ -36,7 +36,7 @@ const PAGE_WAIT = 1000;
 // Pages that opened from the saved copy (their client ids), so their code
 // comes from the same saved version, never newer code under an older page.
 const fromSaved = new Set();
-const CACHE_VERSION = 'interpreter-hub-v413-b1215.2348';
+const CACHE_VERSION = 'interpreter-hub-v414-b1216.0020';
 const PRECACHE = [
   './',
   './index.html',
@@ -221,7 +221,29 @@ self.addEventListener('activate', event => {
 /* A push from the server (api/push.js): Team Chat, new training, a message
  * from the team's owners. Arrives with the app closed. Every push must show a
  * notification (iPhone stops delivering to apps that don't), so even an
- * unreadable one shows something. The app icon's badge counts what's waiting. */
+ * unreadable one shows something. The app icon's badge counts what's waiting.
+ *
+ * My Day's alerts alone can buzz 2 to 4 times (d.buzz, the person's own choice,
+ * docs/features/my-day.md). Where the browser takes a pattern (Chrome), it is
+ * one notification with one. iPhone takes none, so there the alert is shown
+ * again every 2 seconds and the one before it is closed. Each has a tag of its
+ * own: an iPhone may not buzz for one that replaces another. */
+const BUZZ_GAP = 2000;
+const answered = new Set();   // alerts tapped while they were still buzzing
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function buzzAgain(title, options, times) {
+  for (let n = 2; n <= times; n++) {
+    await pause(BUZZ_GAP);
+    // Tapped, or the Hub is open in front of them: they know.
+    if (answered.has(options.tag)) break;
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (open.some(c => c.visibilityState === 'visible')) break;
+    const tag = `${options.tag}~${n}`;
+    await self.registration.showNotification(title, { ...options, tag });
+    for (const x of await self.registration.getNotifications()) if (x.tag !== tag && x.tag.split('~')[0] === options.tag) x.close();
+  }
+  answered.delete(options.tag);
+}
 self.addEventListener('push', event => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
@@ -235,8 +257,12 @@ self.addEventListener('push', event => {
     timestamp: Date.now(),
     data: { section: d.section || 'chat' }
   };
+  const times = d.section === 'myday' && d.tag && [2, 3, 4].includes(d.buzz) ? d.buzz : 1;
+  const pattern = times > 1 && 'vibrate' in Notification.prototype;
+  if (pattern) options.vibrate = Array.from({ length: times * 2 - 1 }, (_, i) => i % 2 ? 200 : 400);
   event.waitUntil(
     self.registration.showNotification(title, options)
+      .then(() => { if (times > 1 && !pattern) return buzzAgain(title, options, times); })
       .then(() => self.registration.getNotifications())
       .then(list => { if (self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(list.length); })
       .catch(() => {})
@@ -258,6 +284,7 @@ self.addEventListener('message', event => {
  * notification's screen (?open=, read at startup in index.html). */
 self.addEventListener('notificationclick', event => {
   event.notification.close();
+  if ((event.notification.data || {}).section === 'myday') answered.add(String(event.notification.tag || '').split('~')[0]);
   const section = (event.notification.data && event.notification.data.section) || 'chat';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {

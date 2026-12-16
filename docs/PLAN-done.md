@@ -5,11 +5,14 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
-- 2026-12-16 The 1-minute film on the opening. A play badge on the logo and the line "Tap the logo: what the
-  Hub is about · 1 min" open a player for the promo film over the opening (anywhere else still enters); Enter the
-  Hub, the X, Sound, Full screen (the phone's own player), Watch again; also in More. The film is in Firebase
-  storage `tour/` (paid footage, so not in the public repo), asked for only on the tap. Kept apart from the Guide's
-  older 3D film and its player, Jose's call. Checks in `opening.cjs`. `docs/features/hub-tour.md`.
+- 2026-12-16 The 1-minute film on the opening. The logo (a light crosses it every 6 s; no circle, Jose's call) and
+  the line "Tap the logo: what the Hub is about · 1 min" open a player for the promo film over the opening
+  (anywhere else still enters); Enter the Hub, the X, Sound, Full screen (the phone's own player), Watch again;
+  also in More. On a phone with a home bar the opening rises above it. The film is in Firebase storage `tour/`
+  (paid footage, so not in the public repo), asked for only on the tap. Kept apart from the Guide's older 3D film
+  and its player, Jose's call. Checks in `opening.cjs`. `docs/features/hub-tour.md`.
+- 2026-12-15 My Day: 1 to 4 buzzes per alert, picked under the bell, for My Day's alerts only (`sw.js`, 'push';
+  `my-day-buzz.mjs`). iPhone takes no vibration pattern, so there the alert is shown that many times, 2 s apart.
 - 2026-12-15 My Day reads the agency's email screenshot, with providers (#315). Jose's screenshot gave 1, 3, 5
   and 6 AM for afternoon cases, the phone's clock as a case and "1h?" everywhere. Now AM/PM under the time, the
   Duration column, the clock left out, a sharper picture, and the provider from its column (his choice, the one name

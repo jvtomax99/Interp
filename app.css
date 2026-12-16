@@ -8594,7 +8594,7 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 .myd-chips{ display:flex; flex-wrap:wrap; gap:7px; }
 .myd-chips.is-row{ flex-wrap:nowrap; margin:7px -28px 0; padding:2px 28px; overflow-x:auto; scrollbar-width:none; }
 .myd-chips.is-row::-webkit-scrollbar{ display:none; }
-.myd-chip{ flex:none; min-height:44px; padding:0 13px; border:0; border-radius:999px; background:var(--bg-hi); box-shadow:inset 0 0 0 1px var(--line); color:var(--ink); font-family:var(--sans); font-size:var(--fs-sub); font-weight:500; cursor:pointer; transition:transform .15s var(--ease); }
+.myd-chip{ flex:none; min-width:52px; min-height:44px; padding:0 13px; border:0; border-radius:999px; background:var(--bg-hi); box-shadow:inset 0 0 0 1px var(--line); color:var(--ink); font-family:var(--sans); font-size:var(--fs-sub); font-weight:500; cursor:pointer; transition:transform .15s var(--ease); }
 .myd-chip:active, .myd-chip.is-pressed{ transform:scale(.95); }
 .myd-chip[aria-pressed="true"]{ background:var(--accent-soft); box-shadow:inset 0 0 0 1.5px var(--accent); color:var(--accent); font-weight:650; }
 .myd-soft{ margin:0 0 13px; font-size:var(--fs-sub); line-height:1.45; color:var(--ink-soft); }
