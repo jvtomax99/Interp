@@ -662,6 +662,14 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   the full suite then passed. Never `playwright install` here. A lasting
   fix is Jose's call (`docs/PLAN.md`, Waiting on Jose).
 
+## My Day on every phone (2026-12-16)
+
+- Account sync's fingerprint and join see `ih_myDay` only through
+  `SYNC_VIEW` (cases, gone, learned, learnedCleared), so a phone-only field
+  changing (feedSig, feedAt, lead) never triggers a sync or travels.
+- The 2026-11-11 browser link (1194 to 1243) was needed again before any
+  suite would start.
+
 ## The 2026-11-24 "does it look thrown together" audit
 
 - Measured clean, so don't re-check without a reason: no sideways scroll

@@ -24,6 +24,8 @@
    2026-11-06). ih_memFlags (unsent "flag this line" reports; two
    phones would send them twice), caches, drafts, collapsed sections, the
    outbox, the smoothness meter. Term Review and Team Chat titles: phase E3.
+   My Day (2026-12-16): only its cases and taught words, through SYNC_VIEW;
+   its alert settings and calendar link stay on each phone.
    Loaded before index.html's script; it only declares, and reads index.html's
    names (db, hubAuthReady, loadPractice, ...) when called. */
 
@@ -31,7 +33,10 @@ const SYNC_DOC = 'account-sync', SYNC_BASE_KEY = 'ih_syncBase', SYNC_EVERY_MS = 
 const SYNC_SETTINGS = ['ih_theme', 'ih_region', 'ih_opening', 'ih_openingSound', 'ih_badgeTitle', 'ih_badgePhoto'];
 const SYNC_PROGRESS = ['ih_practice_v1', 'ih_practice_streak_v1', 'ih_practice_badges_v1', 'ih_memory', 'ih_warmup',
   'ih_campusLv', 'ih_campusDone', 'ih_campusSky', 'ih_knowledgeLog'];
-const SYNC_KEYS = SYNC_PROGRESS.concat(SYNC_SETTINGS);
+// My Day (Jose, 2026-12-16): the cases and the taught words, never the phone's own
+// alert settings or calendar link. Synced through a view of ih_myDay (SYNC_VIEW).
+const SYNC_MYDAY = ['ih_myDay'];
+const SYNC_KEYS = SYNC_PROGRESS.concat(SYNC_SETTINGS, SYNC_MYDAY);
 // Firestore field names can't hold every character; ours are plain, but keep them safe.
 const syncField = k => k.replace(/[^A-Za-z0-9_]/g, '_');
 const SYNC = { busy: null, again: false, timer: 0, lastLocal: '', last: 0, took: 0 };
@@ -48,8 +53,54 @@ function syncDay(s){ const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s || 
 const syncObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const syncMaxNum = (a, b) => Math.max(+a || 0, +b || 0);
 
+/* A key that also holds what belongs to this phone alone is synced through a
+   view: get gives the part that travels, set puts an arriving part back and
+   keeps the rest. ih_myDay: cases, gone (deleted cases), casesCleared, learned
+   (words taught as units or buildings) and learnedCleared travel; alerts, the calendar link,
+   "Open the Hub here" and the like stay (features/my-day.js). */
+const SYNC_MYDAY_PART = s => ({
+  cases: Array.isArray(s.cases) ? s.cases : [], gone: syncObj(s.gone) ? s.gone : {}, casesCleared: +s.casesCleared || 0,
+  learned: Array.isArray(s.learned) ? s.learned : [], learnedCleared: +s.learnedCleared || 0 });
+const SYNC_VIEW = {
+  ih_myDay: {
+    get(raw){ if(raw == null) return null; const s = syncParse(raw, null); return s ? JSON.stringify(SYNC_MYDAY_PART(s)) : null; },
+    set(raw, v){ return JSON.stringify(Object.assign(syncParse(raw, {}), SYNC_MYDAY_PART(syncParse(v, {})))); },
+  },
+};
+
 /* The joins. Each gets the two texts (neither null) and returns one text. */
 const ACCT_SYNC_MERGE = {
+  // My Day: per case, the later edit (ed) wins; a case deleted at or after its
+  // last edit stays deleted, and so does one last edited before a "Delete all"
+  // (casesCleared) on either phone; taught words from both, less those from
+  // before a Delete all. Old cases (14 days) and deletes (45 days after the
+  // delete and 14 after the case's own day) drop off, as on the phone.
+  ih_myDay(a, b){
+    const A = syncParse(a, {}), B = syncParse(b, {}), now = Date.now(), DAY = 864e5;
+    const pair = g => Array.isArray(g) ? [+g[0] || 0, +g[1] || 0] : [+g || 0, 0];
+    const gone = {}, byId = new Map();
+    [A.gone, B.gone].forEach(g => { if(syncObj(g)) Object.keys(g).forEach(id => {
+      const x = pair(g[id]), y = gone[id] || [0, 0]; gone[id] = [Math.max(x[0], y[0]), Math.max(x[1], y[1])]; }); });
+    Object.keys(gone).forEach(id => { if(!(gone[id][0] > now - 45 * DAY || gone[id][1] > now - 14 * DAY)) delete gone[id]; });
+    const casesCleared = syncMaxNum(A.casesCleared, B.casesCleared);
+    [].concat(Array.isArray(A.cases) ? A.cases : [], Array.isArray(B.cases) ? B.cases : []).forEach(c => {
+      if(!syncObj(c) || !c.id) return;
+      const o = byId.get(c.id), ec = +c.ed || 0, eo = o ? (+o.ed || 0) : -1;
+      // The same edit time on both: the same answer whichever phone runs the join.
+      if(!o || ec > eo || (ec === eo && JSON.stringify(c) > JSON.stringify(o))) byId.set(c.id, c);
+    });
+    const cases = [...byId.values()].filter(c => !(gone[c.id] && gone[c.id][0] >= (+c.ed || 0)) && !(casesCleared && (+c.ed || 0) <= casesCleared) && +c.at > now - 14 * DAY).sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
+    // The same word taught on both phones: the later one, so the answer doesn't depend on which phone joins.
+    const cleared = syncMaxNum(A.learnedCleared, B.learnedCleared), byKey = new Map();
+    [].concat(Array.isArray(A.learned) ? A.learned : [], Array.isArray(B.learned) ? B.learned : []).forEach(l => {
+      if(!syncObj(l) || !l.name || (cleared && (+l.at || 0) <= cleared)) return;
+      const k = l.kind + '|' + l.name, o = byKey.get(k), la = +l.at || 0, oa = o ? (+o.at || 0) : -1;
+      if(!o || la > oa || (la === oa && JSON.stringify(l) > JSON.stringify(o))) byKey.set(k, l);
+    });
+    const learned = [...byKey.values()];
+    learned.sort((x, y) => (+x.at || 0) - (+y.at || 0) || (x.kind + '|' + x.name < y.kind + '|' + y.name ? -1 : 1));
+    return JSON.stringify({ cases, gone, casesCleared, learned, learnedCleared: cleared });
+  },
   // CoreCHI practice, one record per question: the newer answer's place on the
   // ladder (step, due, streak), and its counts never lower than either phone's.
   ih_practice_v1(a, b){
@@ -153,8 +204,13 @@ function syncReadBase(uid){
   const b = acctRead(SYNC_BASE_KEY);
   return b && b.uid === uid && syncObj(b.h) ? b.h : {};
 }
-function syncLocalGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-function syncLocalSet(k, v){ try{ if(v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} }
+function syncLocalGet(k){ try{ const raw = localStorage.getItem(k); return SYNC_VIEW[k] ? SYNC_VIEW[k].get(raw) : raw; }catch(e){ return null; } }
+function syncLocalSet(k, v){
+  try{
+    if(SYNC_VIEW[k]){ if(v != null) localStorage.setItem(k, SYNC_VIEW[k].set(localStorage.getItem(k), v)); return; }
+    if(v == null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+  }catch(e){}
+}
 function syncLocalPrint(){ return SYNC_KEYS.map(k => syncHash(syncLocalGet(k))).join(','); }
 
 /* The sync itself. Reads the account's copy first, then writes back only the
@@ -249,6 +305,15 @@ function syncRefresh(keys){
       if(typeof doctorRegionPick !== 'undefined') doctorRegionPick = null;
       if(typeof syncRegionControls === 'function') syncRegionControls();
       if(typeof pushSync === 'function') pushSync();
+    }
+  }catch(e){}
+  // My Day: drawn again, this phone's alerts booked for the cases as they are now, and its calendar sent (if it has one).
+  // Not through mydSave, so nothing that arrived counts as an edit made here.
+  try{
+    if(has('ih_myDay') && typeof mydState === 'function'){
+      mydState(); mydRefresh();
+      if(typeof mydSyncAlerts === 'function') mydSyncAlerts();
+      if(typeof mydFeedSoon === 'function') mydFeedSoon();
     }
   }catch(e){}
   // Redraw only a screen that shows what changed; never mid-typing.
