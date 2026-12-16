@@ -131,9 +131,10 @@ case. Not the official HMH schedule, and no patient details.
   and the day read when the date is over two lines.
 - Done when (2026-12-16, Lock Screen): with "Your day each morning"
   on, a locked iPhone shows that day's cases in one notification at the
-  time they pick, matching the list after any change; and "Add to Calendar" puts
-  the day's cases into the iPhone's Calendar with no provider and nothing
-  sent to a server.
+  time they pick, matching the list after any change; and on iPhone, after a
+  one-time Shortcut, one tap of "Add to Calendar" puts every case to come in
+  Calendar, replacing what it sent before, with no provider and nothing sent
+  to a server.
 
 **Training and Events.** A daily check of CE feeds (`api/check-events.js`).
 - Done when: a new CE event shows in the app within a day of being posted.

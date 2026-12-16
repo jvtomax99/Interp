@@ -28,7 +28,7 @@ function mydState(){
   if(!MYD.s || raw !== MYD.raw){
     MYD.raw = raw;
     // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
-    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390 });
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false });
     s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
     s.learned = Array.isArray(s.learned) ? s.learned : [];
     MYD.s = s;
@@ -617,7 +617,7 @@ function mydOpenAlerts(note){
   else if(st === 'off') body = p('You’ll get an alert on your Lock Screen before each case. This turns on the Hub’s notifications for this phone, so Team Chat and training come too. You can switch those off under More, Notifications.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydTurnOn()">Turn on alerts</button>';
   else if(!s.alerts) body = p('Alerts for your cases are off on this phone.') + leads + '<button type="button" class="btn btn-primary myd-wide" onclick="mydSetAlerts(true)">Turn on alerts</button>' + morning;
   else body = p('You’ll get an alert on your Lock Screen before each case, with the Hub closed.') + leads + buzz + morning + '<button type="button" class="btn btn-primary myd-wide" id="mydTestBtn" onclick="mydTest()">Send a test alert</button><button type="button" class="btn btn-ghost myd-wide" onclick="mydSetAlerts(false)">Turn off alerts for my cases</button>';
-  mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}<button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
+  mydSheet('alerts', 'Alerts', `${note ? `<p class="myd-safe" role="status"><span>${escapeHtml(note)}</span></p>` : ''}${body}${typeof pushIsIos === 'function' && pushIsIos() ? '<button type="button" class="btn btn-ghost myd-wide" onclick="mydOpenCalendarSetup()">Set up Add to Calendar</button>' : ''}<button type="button" class="btn btn-ghost myd-wide myd-delete" onclick="mydErase()">Delete all my cases</button>`);
 }
 function mydSetMorning(on){ mydState().morning = on; mydSave(); mydOpenAlerts(); }
 // A picker can report several times while it is turned: the time is kept once it settles,
@@ -660,20 +660,50 @@ function mydIcs(list, now){
   lines.push('END:VCALENDAR');
   return lines.map(fold).join('\r\n') + '\r\n';
 }
+// On iPhone, Calendar takes no file from a web app (2026-12-16, Jose's share sheet had no Calendar), so the Hub hands
+// every case still to come to an Apple Shortcut the person sets up once, "Hub to Calendar". It removes the events it
+// added last time (their notes say MYD_CAL_MARK) and adds these, so an edit or a deleted case is followed too.
+// The text goes from the Hub to the Shortcuts app on the phone; no server sees it. Elsewhere: the shown day as a file.
+const MYD_SHORTCUT = 'Hub to Calendar', MYD_CAL_MARK = 'Added by the Interpreter Hub';
+const MYD_SHORTCUT_LINK = '';   // the iCloud link to Jose's finished Shortcut, once he shares it; until then the steps show
+function mydCalendarLines(cases, now){
+  const when = ms => `${new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} ${mydClock(ms)}`;
+  const clean = t => String(t || '').replace(/\s+/g, ' ').trim();
+  return cases.filter(c => c.at > now && c.done !== true).sort((a, b) => a.at - b.at)
+    .map(c => JSON.stringify({ title: clean(c.unit) || 'Case', start: when(c.at), end: when(mydEnd(c)), place: clean(c.place) }));
+}
+function mydGo(url){ location.href = url; }
 async function mydCalendar(){
-  const day = mydShown(Date.now()), list = mydOn(mydState().cases, day);
-  if(!list.length) return;
-  const name = `my-day-${mydDateValue(day)}.ics`, file = new File([mydIcs(list, Date.now())], name, { type: 'text/calendar' });
-  // iPhone: the share sheet (a Home Screen app can't download a file). Elsewhere: a download, which opens in the calendar app.
-  if(typeof pushIsIos === 'function' && pushIsIos() && navigator.canShare && navigator.canShare({ files: [file] })){
-    try{ await navigator.share({ files: [file] }); return; }catch(e){ if(e && e.name === 'AbortError') return; }
+  const s = mydState(), now = Date.now();
+  if(typeof pushIsIos === 'function' && pushIsIos()){
+    if(!s.calendarReady) return mydOpenCalendarSetup();
+    const lines = mydCalendarLines(s.cases, now);
+    if(!lines.length) return showToast('No cases coming up to send.');
+    return mydGo(`shortcuts://run-shortcut?name=${encodeURIComponent(MYD_SHORTCUT)}&input=text&text=${encodeURIComponent(lines.join('\n'))}`);
   }
-  // A Home Screen app on iPhone can't download a file, so say so rather than seem to do nothing.
-  if(typeof pushIsIos === 'function' && pushIsIos() && typeof pushIsInstalled === 'function' && pushIsInstalled()) return showToast('This iPhone couldn’t hand the file to Calendar.');
+  const day = mydShown(now), list = mydOn(s.cases, day);
+  if(!list.length) return;
+  const name = `my-day-${mydDateValue(day)}.ics`, file = new File([mydIcs(list, now)], name, { type: 'text/calendar' });
   const url = URL.createObjectURL(file), a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
+function mydOpenCalendarSetup(){
+  const s = mydState(), b = t => `<b>${t}</b>`;
+  const get = MYD_SHORTCUT_LINK
+    ? `<a class="btn btn-ghost myd-wide" href="${escapeAttr(MYD_SHORTCUT_LINK)}" target="_blank" rel="noopener">Get the Shortcut</a><ol class="myd-steps"><li>Tap ${b('Get the Shortcut')}, then ${b('Add Shortcut')}</li><li>Pick your calendar when it asks</li><li>Come back here and tap the button below</li></ol>`
+    : `<ol class="myd-steps">
+        <li>Open the ${b('Shortcuts')} app, tap ${b('+')}, and name it ${b(MYD_SHORTCUT)}, spelled just like that</li>
+        <li>Add ${b('Find Calendar Events')}. Set its filters to ${b('Notes')} contains ${b(MYD_CAL_MARK)}, and ${b('Start Date')} is after ${b('Current Date')}</li>
+        <li>Add ${b('Remove Events')}</li>
+        <li>Add ${b('Split Text')}: its text is ${b('Shortcut Input')}, split by ${b('New Lines')}</li>
+        <li>Add ${b('Repeat with Each')}, and inside it ${b('Get Dictionary from Input')} with ${b('Repeat Item')}</li>
+        <li>Inside the repeat, add ${b('Add New Event')}. For Title, Start Date, End Date and Location (under Show More), insert ${b('Dictionary')}, tap it, and type the key: ${b('title')}, ${b('start')}, ${b('end')}, ${b('place')}. Notes: type ${b(MYD_CAL_MARK)}. Pick your calendar; no alert</li>
+        <li>Tap ${b('Done')}, then come back here</li></ol>`;
+  mydSheet('calendar', 'Add to Calendar', `<p class="myd-soft">iPhone only takes calendar events from an app, so the Hub hands your cases to a Shortcut that puts them in your calendar. Set it up once. After that, one tap sends every case coming up and replaces what it sent before.</p>${get}
+    <button type="button" class="btn btn-primary myd-wide" onclick="mydCalendarDone()">${s.calendarReady ? 'Send my cases' : 'It’s set up. Send my cases'}</button>`);
+}
+function mydCalendarDone(){ mydState().calendarReady = true; mydKeep(); mydClose(); mydCalendar(); }
 function mydErase(){
   if(!confirm('Delete all your cases from this phone and cancel their alerts?')) return;
   const s = mydState(); s.cases = []; s.learned = []; MYD.view = null;

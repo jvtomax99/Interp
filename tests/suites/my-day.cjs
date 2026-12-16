@@ -268,20 +268,37 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(morn().map(dayKey).join() === '12/17, 7:00 AM' && open(srv).length === 1, 'case alerts off: the morning list still comes, alone', open(srv).map(dayKey));
     await page.evaluate(() => mydSetMorning(false)); await idle(page); await page.evaluate(() => mydClose());
     ok(open(srv).length === 0, 'turned off: cancelled', open(srv));
-    // Add to Calendar: today's five cases, as a file made on the phone and handed to the share sheet.
+    // Add to Calendar on iPhone: set up once, then every case to come goes to the "Hub to Calendar" Shortcut on the phone.
     const sent = []; page.on('request', q => { if (!/\/api\/my-day$/.test(q.url())) sent.push(q.url()); });
-    await page.evaluate(() => { window.pushIsIos = () => true; navigator.canShare = () => true; navigator.share = async d => { window.__shared = { name: d.files[0].name, type: d.files[0].type, text: await d.files[0].text() }; }; MYD.view = null; mydRefresh(); });
+    await page.evaluate(() => { window.pushIsIos = () => true; window.__went = []; window.mydGo = u => window.__went.push(u); MYD.view = null; mydRefresh(); });
     const cal = await page.evaluate(() => { const x = document.querySelector('.myd-cal'); x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { text: x.textContent.trim(), h: r.height, w: r.width, own: x.contains(e), color: getComputedStyle(x).color }; });
+      return { text: x.textContent.trim(), h: r.height, w: r.width, own: x.contains(e) }; });
     ok(cal.text === 'Add to Calendar' && cal.h >= 44 && cal.own, 'Add to Calendar under the day, a 44px+ target of its own', cal);
     await page.screenshot({ path: O + 'calendar-iphone.png' });
     const nReq = sent.length;
+    await page.tap('.myd-cal'); await wait(400);
+    const setup = await page.evaluate(() => ({ open: mydSheetIs('calendar'), text: document.getElementById('mydSheetBody').textContent, went: window.__went.length, wide: document.querySelector('.myd-sheet').scrollWidth > document.querySelector('.myd-sheet').clientWidth + 1 }));
+    ok(setup.open && /Hub to Calendar/.test(setup.text) && /Added by the Interpreter Hub/.test(setup.text) && /Remove Events/.test(setup.text) && setup.went === 0 && !setup.wide, 'first tap: the one-time steps, nothing opened yet', setup);
+    await page.screenshot({ path: O + 'calendar-setup-iphone.png' });
+    await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].find(x => /Send my cases/.test(x.textContent)).click()); await wait(300);
+    const went = await page.evaluate(() => window.__went.slice());
+    const u = went[0] && new URL(went[0]), lines = u ? u.searchParams.get('text').split('\n').map(x => JSON.parse(x)) : [];
+    ok(u && u.protocol === 'shortcuts:' && u.searchParams.get('name') === 'Hub to Calendar' && u.searchParams.get('input') === 'text', 'then it opens the Shortcut by name, with the cases as its text', went);
+    ok(JSON.stringify(lines[0]) === '{"title":"Phys Rehab","start":"December 15, 2026 1:00 PM","end":"December 15, 2026 2:00 PM","place":"Sanzari Suite 202"}' && lines.length === 4 && lines.at(-1).start === 'December 17, 2026 10:00 AM',
+      'every case still to come, in order, none checked off, the days ahead too', lines);
+    ok(!/Onorati|Jessica/.test(went[0] || 'x') && sent.length === nReq, 'no provider, and nothing sent to any server', sent.slice(nReq));
     await page.tap('.myd-cal'); await wait(300);
-    const f = await page.evaluate(() => window.__shared);
-    const ev = f && f.text.split('BEGIN:VEVENT').length - 1;
-    ok(f && f.name === 'my-day-2026-12-15.ics' && f.type === 'text/calendar' && ev === 5 && /DTSTART:20261215T180000Z\r\nDTEND:20261215T190000Z\r\nSUMMARY:Phys Rehab\r\nLOCATION:Sanzari Suite 202/.test(f.text), 'the file: each of the day\'s cases, its time and place', f && f.text.slice(0, 600));
-    ok(f && !/Onorati|Jessica/.test(f.text) && !/VALARM/.test(f.text) && /Not the official HMH schedule/.test(f.text.replace(/\r\n /g, '')) && f.text.split('\r\n').every(l => l.length <= 75), 'no provider, no alarm of its own, says it is not the official schedule, lines folded', f && f.text);
-    ok(sent.length === nReq, 'nothing sent to any server', sent.slice(nReq));
+    ok(await page.evaluate(() => window.__went.length === 2 && !mydSheetIs('calendar')), 'after that, one tap goes straight to the Shortcut');
+    await page.evaluate(() => mydOpenAlerts()); await wait(200);
+    ok(await page.evaluate(() => [...document.querySelectorAll('#mydSheetBody button')].some(x => x.textContent === 'Set up Add to Calendar')), 'the steps can be found again from the bell'); await page.evaluate(() => mydClose());
+    // Not an iPhone: the shown day as a calendar file, downloaded.
+    await page.evaluate(() => { window.pushIsIos = () => false; });
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.tap('.myd-cal')]);
+    const ftext = fs.readFileSync(await dl.path(), 'utf8'), f = { name: dl.suggestedFilename(), text: ftext };
+    const ev = f.text.split('BEGIN:VEVENT').length - 1;
+    ok(f.name === 'my-day-2026-12-15.ics' && ev === 5 && /DTSTART:20261215T180000Z\r\nDTEND:20261215T190000Z\r\nSUMMARY:Phys Rehab\r\nLOCATION:Sanzari Suite 202/.test(f.text), 'elsewhere: a file with each of the day\'s cases, its time and place', f.text.slice(0, 600));
+    ok(!/Onorati|Jessica/.test(f.text) && !/VALARM/.test(f.text) && /Not the official HMH schedule/.test(f.text.replace(/\r\n /g, '')) && f.text.split('\r\n').every(l => l.length <= 75), 'no provider, no alarm of its own, says it is not the official schedule, lines folded', f.text);
+
     const fold = await page.evaluate(() => { const t = mydIcs([{ id: 'x', at: Date.now(), mins: 30, unit: 'Pediatría', place: 'Clínica de Hematología y Oncología Pediátrica, Edificio Sanzari, Piso 2, Suite 202' }], Date.now()), te = new TextEncoder();
       return { long: t.split('\r\n').filter(l => te.encode(l).length > 75), back: t.replace(/\r\n /g, '').includes('LOCATION:Clínica de Hematología y Oncología Pediátrica\\, Edificio Sanzari\\, Piso 2\\, Suite 202') }; });
     ok(!fold.long.length && fold.back, 'accented letters: every line 75 bytes or less, and it unfolds to the place as written', fold);
