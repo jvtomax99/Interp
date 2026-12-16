@@ -228,7 +228,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(await page.evaluate(() => ![...SYNC_SETTINGS, ...SYNC_PROGRESS].some(k => /myDay/.test(k))), 'the list is not among what an account carries');
     ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
 
-  console.log('== Your day each morning, and Add to Calendar');
+  console.log('== Your day on the Lock Screen, and Add to Calendar');
   { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
     const srv = await fakeServer(page);
     await page.evaluate(cases);
@@ -240,11 +240,18 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.tap('.myd-bell'); await wait(400);
     await page.evaluate(() => document.querySelector('.myd-morning').click()); await wait(100); await idle(page);
     const dayKey = x => new Date(x.at).toLocaleString('en-US', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
-    const morn = () => open(srv).filter(x => x.until - x.at === 55 * 60000);
-    ok(morn().map(dayKey).join() === '12/16, 6:30 AM' && open(srv).length === before + 1, 'turned on: one morning list, tomorrow at 6:30 (today\'s time has passed), the case alerts as they were', open(srv).map(dayKey));
+    const morn = () => open(srv).filter(x => x.until - x.at === 55 * 60000), upd = () => open(srv).filter(x => x.until - x.at === 15 * 60000).sort((a, b) => a.at - b.at);
+    ok(morn().map(dayKey).join() === '12/16, 6:30 AM' && open(srv).length === before + 1 + upd().length, 'turned on: one morning list, tomorrow at 6:30 (today\'s time has passed), the case alerts as they were', open(srv).map(dayKey));
+    ok(upd().map(dayKey).join() === '12/15, 2:00 PM,12/15, 3:00 PM,12/15, 5:45 PM,12/15, 7:00 PM,12/16, 10:00 AM,12/16, 3:30 PM', 'and an update as each case ends, today\'s (from now) and tomorrow\'s, a case checked off early by hand too (5:45 PM); none for a case already over', upd().map(dayKey));
+    const ups = await page.evaluate(() => { const D = mydDayOf(Date.now()), L = mydOn(mydState().cases, D), H = 36e5; return [mydUpdateMessage(L, D, D + 14 * H), mydUpdateMessage(L, D, D + 19 * H), mydUpdateMessage(L, D, D + 17.75 * H)]; });
+    ok(ups[0].title === 'Today: 2 cases left' && ups[0].body === '2:00 PM Oncology, John Theurer Fl 4\n6:00 PM Phys Rehab, Sanzari' && ups[0].quiet === true && ups[0].day === '2026-12-15' && ups[0].tag === 'day-2026-12-15' && ups[0].section === 'myday', 'an update: the cases still ahead, quiet, the same day and tag', ups[0]);
+    ok(ups[1].title === 'Your day is done' && ups[1].body === '5 cases today. Nothing left.' && ups[1].quiet, 'after the last case: the day is done, the one checked off early counted', ups[1]);
+    ok(ups[2].title === 'Today: 1 case left' && ups[2].body === '6:00 PM Phys Rehab, Sanzari', 'a case checked off early is not listed', ups[2]);
+    const sentDue = await page.evaluate(() => Object.keys(mydAlerts().set).filter(k => k.startsWith('upd-')).length);
+    ok(sentDue === 6, 'each update is kept on the phone, to cancel it later', sentDue);
     ok(!srv.bodies.some(x => /Audiology|Imus|Onorati|Rehab|Sanzari/i.test(x)), 'nothing readable in what is sent', srv.bodies.at(-1).slice(0, 200));
     const msg = await page.evaluate(() => { const D = mydAddDays(mydDayOf(Date.now()), 1); return mydMorningMessage(mydMorningList(mydState().cases, D), D); });
-    ok(msg.title === 'Today: 2 cases' && msg.body === '9:00 AM Audiology, Don Imus Fl 1\n3:00 PM GI' && msg.section === 'myday' && msg.tag === 'day-2026-12-16' && !('buzz' in msg), 'the list: one line a case, no provider, opens My Day, one buzz', msg);
+    ok(msg.title === 'Today: 2 cases' && msg.body === '9:00 AM Audiology, Don Imus Fl 1\n3:00 PM GI' && msg.section === 'myday' && msg.tag === 'day-2026-12-16' && msg.day === '2026-12-16' && !('buzz' in msg) && !msg.quiet, 'the list: one line a case, no provider, opens My Day, one buzz, with its sound', msg);
     const pick = await page.evaluate(() => { const x = document.getElementById('fMydMorning'), r = x.getBoundingClientRect(); return { type: x.type, value: x.value, font: parseFloat(getComputedStyle(x).fontSize), h: r.height, label: document.querySelector('label[for=fMydMorning]').textContent }; });
     ok(pick.type === 'time' && pick.value === '06:30' && pick.font >= 16 && pick.h >= 44 && pick.label === 'Send it at', 'a time picker, 6:30 until changed, 16px or more so iPhone doesn\'t zoom', pick);
     const sheet = await page.evaluate(() => { const r = document.querySelector('.myd-morning'); r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
@@ -262,10 +269,27 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.evaluate(() => mydClose());
     await page.evaluate(() => mydChange('t2', c => ({ unit: 'Oncology' }))); await idle(page);
     ok(morn().length === 1 && srv.set.filter(x => x.until - x.at === 55 * 60000).length === 6, 'a changed case seals that morning\'s list again, the old one cancelled', morn().map(dayKey));
+    ok(upd().length === 6, 'and its updates stay one per case end', upd().map(dayKey));
+    // Show: Next case only. Every notification whose words change is sealed again; "Your day is done" reads the same, so stays.
+    await page.tap('.myd-bell'); await wait(400);
+    const nSet = srv.set.length;
+    await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === 'Next case only').click()); await wait(100); await idle(page);
+    const nx = await page.evaluate(() => { const D = mydAddDays(mydDayOf(Date.now()), 1), T = mydDayOf(Date.now()), H = 36e5, x = [...document.querySelectorAll('.myd-chip')].find(y => y.textContent === 'Next case only'), r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { kept: mydState().lockShow, pressed: x.getAttribute('aria-pressed'), h: r.height, own: x.contains(e), label: x.closest('.field').querySelector('label').textContent,
+        morning: mydMorningMessage(mydMorningList(mydState().cases, D), D), at2: mydUpdateMessage(mydMorningList(mydState().cases, T), T, T + 14 * H), at3: mydUpdateMessage(mydMorningList(mydState().cases, T), T, T + 15 * H) }; });
+    ok(nx.kept === 'next' && nx.pressed === 'true' && nx.h >= 44 && nx.own && nx.label === 'Show', 'Show: Next case only, a 44px+ target of its own, kept on this phone', nx);
+    ok(nx.morning.title === 'Next: 9:00 AM Audiology' && nx.morning.body === 'Don Imus Fl 1, 1h. Then 1 more today.', 'next case only, in the morning: the first case and how many after', nx.morning);
+    ok(nx.at2.title === 'Next: 2:00 PM Oncology' && nx.at2.body === 'John Theurer Fl 4, 1h. Then 1 more today.' && nx.at3.title === 'Next: 6:00 PM Phys Rehab' && nx.at3.body === 'Sanzari, 1h. Last case today.', 'and after each case, the one after it', [nx.at2, nx.at3]);
+    ok(srv.set.length === nSet + 5 && upd().length === 6 && morn().length === 1, 'switching seals again only what reads differently (2 PM, 3 PM, 5:45 PM, 10 AM, the morning one)', srv.set.length - nSet);
+    await page.screenshot({ path: O + 'lock-next-iphone.png' });
+    await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === 'Whole day').click()); await wait(100); await idle(page);
+    ok(await page.evaluate(() => mydState().lockShow === 'day') && srv.set.length === nSet + 10, 'and back to the whole day');
+    await page.evaluate(() => mydClose());
     await page.evaluate(() => { const s = mydState(); s.cases = s.cases.filter(c => !/^t/.test(c.id)); mydSave(); }); await idle(page);
     ok(morn().length === 0, 'no cases that day: no list', morn().map(dayKey));
     await page.evaluate(() => { const s = mydState(), D = mydAddDays(mydDayOf(Date.now()), 2); s.cases.push({ id: 't3', at: D + 10 * 36e5, mins: 60, unit: 'GI', place: '', done: null }); s.alerts = false; mydSave(); }); await idle(page);
-    ok(morn().map(dayKey).join() === '12/17, 7:00 AM' && open(srv).length === 1, 'case alerts off: the morning list still comes, alone', open(srv).map(dayKey));
+    ok(morn().map(dayKey).join() === '12/17, 7:00 AM' && open(srv).length === 1 + upd().length, 'case alerts off: the morning list still comes, alone', open(srv).map(dayKey));
+    ok(upd().map(dayKey).join() === '12/15, 2:00 PM,12/15, 3:00 PM,12/15, 5:45 PM,12/15, 7:00 PM', 'two days ahead: no updates set yet (the server takes 120 a day), only today\'s', upd().map(dayKey));
     await page.evaluate(() => mydSetMorning(false)); await idle(page); await page.evaluate(() => mydClose());
     ok(open(srv).length === 0, 'turned off: cancelled', open(srv));
     // Add to Calendar on iPhone: set up once, then every case to come goes to the "Hub to Calendar" Shortcut on the phone.

@@ -13,7 +13,7 @@
 const MYD_MIN = 60000, MYD_HOUR = 60 * MYD_MIN;
 const MYD_KEY = 'ih_myDay', MYD_ALERTS_KEY = 'ih_myDayAlerts';
 const MYD_LENGTHS = [15, 30, 45, 60, 90, 120], MYD_LEADS = [5, 10, 15, 30];
-// "Your day each morning": minutes after midnight, any time the person picks; 6:30 AM until then.
+// "Your day on the Lock Screen" (first "Your day each morning"): minutes after midnight, any time the person picks; 6:30 AM until then.
 const mydMorningMin = s => Number.isInteger(s.morningAt) && s.morningAt >= 0 && s.morningAt < 1440 ? s.morningAt : 390;
 const MYD_KEEP = 14 * 24 * MYD_HOUR;              // older cases are dropped
 const MYD_AHEAD = 29 * 24 * MYD_HOUR;             // how far ahead the server takes an alert (api/my-day.js)
@@ -28,7 +28,7 @@ function mydState(){
   if(!MYD.s || raw !== MYD.raw){
     MYD.raw = raw;
     // learned: units and buildings this person added, { kind: 'unit' | 'place', name }
-    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false });
+    const s = mydRead(MYD_KEY, { cases: [], learned: [], lead: 10, buzz: 1, alerts: true, used: false, hideCard: false, start: false, morning: false, morningAt: 390, calendarReady: false, lockShow: 'day' });
     s.cases = (Array.isArray(s.cases) ? s.cases : []).filter(c => c && c.id && Number.isFinite(c.at) && Number.isFinite(c.mins));
     s.learned = Array.isArray(s.learned) ? s.learned : [];
     MYD.s = s;
@@ -492,14 +492,35 @@ const mydBuzz = () => mydBuzzes() > 1 ? { buzz: mydBuzzes() } : {};
 function mydMessage(c, lead){
   return { title: `${mydClock(c.at)} ${c.unit || 'Case'}`, body: `${c.place ? c.place + ', ' : ''}${mydLen(c.mins)}. Starts in ${lead} min`, section: 'myday', tag: 'case-' + c.id, ...mydBuzz() };
 }
-// "Your day each morning": one notification at the chosen time on each day with cases, the day's list in it.
-// Sealed like the alerts; the server may hold one for an hour at most (api/my-day.js), so it counts as late after 55 min.
-const MYD_MORNING_LATE = 55 * MYD_MIN;
+// "Your day on the Lock Screen": one notification at the chosen time on each day with cases, then the same
+// notification brought up to date, quietly, each time a case ends. Show: the whole day, or the next case only.
+// Sealed like the alerts; the server may hold one for an hour at most (api/my-day.js), so the morning one counts
+// as late after 55 min, an update after 15 (a later update would have replaced it by then).
+const MYD_MORNING_LATE = 55 * MYD_MIN, MYD_UPDATE_LATE = 15 * MYD_MIN;
+// Updates are set for today and tomorrow only: a day of 7 cases is 7 of them, and the server takes 120 a day
+// from one phone. Later days get theirs when the Hub is opened closer to the day; their morning one is set already.
+const MYD_UPDATE_DAYS = 2;
 function mydMorningAt(day, s){ const d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, mydMorningMin(s)).getTime(); }
 const mydMorningList = (cases, day) => mydOn(cases.filter(c => c.done !== true), day);
-function mydMorningMessage(list, day){
-  return { title: `Today: ${mydMany(list.length, 'case')}`, body: list.map(c => `${mydClock(c.at)} ${c.unit || 'Case'}${c.place ? ', ' + c.place : ''}`).join('\n'), section: 'myday', tag: 'day-' + mydDateValue(day) };
+const mydLockShow = s => s.lockShow === 'next' ? 'next' : 'day';
+// When the notification is brought up to date: as each case ends, after the morning time. Every case of the
+// day counts, a case checked off early by hand too, or the notification would keep showing it as next.
+const mydUpdateTimes = (cases, day, s) => [...new Set(cases.map(mydEnd))].filter(t => t > mydMorningAt(day, s)).sort((a, b) => a - b);
+// The words at a moment, from the day's cases. A case checked off by hand is not listed but counts as done;
+// one marked "Not done" is not counted. The whole day in the morning lists every case, started or not (it is
+// the day's list); the next case, and every update, count only the cases not started yet.
+function mydLockMessage(cases, day, at, show, update){
+  const list = cases.filter(c => c.done !== true), date = mydDateValue(day), left = update || show === 'next' ? list.filter(c => c.at >= at) : list;
+  const base = { section: 'myday', tag: 'day-' + date, day: date, ...(update ? { quiet: true } : {}) };
+  if(!left.length) return { ...base, title: 'Your day is done', body: `${mydMany(cases.filter(c => c.done !== false).length, 'case')} today. Nothing left.` };
+  if(show === 'next'){
+    const c = left[0], more = left.length - 1;
+    return { ...base, title: `Next: ${mydClock(c.at)} ${c.unit || 'Case'}`, body: `${c.place ? c.place + ', ' : ''}${mydLen(c.mins)}. ${more ? `Then ${more} more today.` : 'Last case today.'}` };
+  }
+  return { ...base, title: `Today: ${mydMany(left.length, 'case')}${update ? ' left' : ''}`, body: left.map(c => `${mydClock(c.at)} ${c.unit || 'Case'}${c.place ? ', ' + c.place : ''}`).join('\n') };
 }
+function mydMorningMessage(list, day, s = mydState()){ return mydLockMessage(list, day, mydMorningAt(day, s), mydLockShow(s), false); }
+const mydUpdateMessage = (list, day, at, s = mydState()) => mydLockMessage(list, day, at, mydLockShow(s), true);
 // Brings the server in line with the list. One at a time; a change during one runs it again.
 async function mydSyncAlerts(asked){
   if(MYD.busy){ MYD.again = true; return; }
@@ -525,22 +546,26 @@ async function mydSub(){
 async function mydSyncOnce(){
   const sub = pushSupported() ? await mydSub() : null;
   const s = mydState(), now = Date.now(), a = mydAlerts(), phone = sub ? await pushDocId(sub.endpoint) : '';
-  const want = new Map();
+  const want = new Map(), lock = new Map();      // lock: what the Lock Screen notification says, by id
   if(s.alerts) for(const c of s.cases) if(c.done !== true && c.at > now && c.at < now + MYD_AHEAD) want.set(c.id, JSON.stringify([c.at, c.mins, c.unit, c.place, s.lead].concat(mydBuzzes() > 1 ? mydBuzzes() : [])));
-  // The morning list: its fingerprint is the day's list, so any change to that day seals it again.
+  // The Lock Screen list: its fingerprint is its own words, so any change to them seals it again.
   if(s.morning) for(const day of new Set(s.cases.map(c => mydDayOf(c.at)))){
-    const at = mydMorningAt(day, s), list = mydMorningList(s.cases, day);
-    if(list.length && at > now + 30000 && at < now + MYD_AHEAD) want.set('day-' + day, JSON.stringify(['day', at, list.map(c => [c.at, c.unit, c.place])]));
+    const at = mydMorningAt(day, s), all = mydOn(s.cases, day);
+    // due: when it was meant to come, so the phone keeps the latest if two arrive out of order (sw.js).
+    const put = (id, from, until, msg) => { msg = { ...msg, due: from }; want.set(id, JSON.stringify([from, msg])); lock.set(id, { at: from, until, msg }); };
+    if(mydMorningList(s.cases, day).length && at > now + 30000 && at < now + MYD_AHEAD) put('day-' + day, at, at + MYD_MORNING_LATE, mydMorningMessage(all, day, s));
+    if(day < mydAddDays(mydDayOf(now), MYD_UPDATE_DAYS)) for(const t of mydUpdateTimes(all, day, s))
+      if(t > now + 30000) put(`upd-${day}-${t}`, t, t + MYD_UPDATE_LATE, mydUpdateMessage(all, day, t, s));
   }
   // With no subscription nothing can be set, and it may only be unread yet:
   // note that there is a difference, and never cancel on a guess.
   if(!sub && (s.alerts || s.morning)){
-    const differs = [...want].some(([id, sig]) => !a.set[id] || a.set[id].sig !== sig) || Object.entries(a.set).some(([id, x]) => x.at > now && x.label && !want.has(id));
+    const differs = [...want].some(([id, sig]) => !a.set[id] || a.set[id].sig !== sig) || Object.entries(a.set).some(([id, x]) => x.at > now && x.label && !want.has(id) && !(x.send && x.send <= now + 30000));
     if(differs && !a.behind){ a.behind = true; mydWrite(MYD_ALERTS_KEY, a); }
     return;
   }
   for(const [id, x] of Object.entries(a.set)){
-    // A morning list due within 30 seconds, or already sent, is left alone until it is late: a cancel now could stop it.
+    // A Lock Screen list due within 30 seconds, or already sent, is left alone until it is late: a cancel now could stop it.
     if(x.send && x.send <= now + 30000 && x.at > now && x.sent) continue;
     // Kept: the same case, on this phone's address, and the server said yes (or it starts too soon for one).
     if(want.get(id) === x.sig && x.phone === phone && (x.sent || !x.label)) continue;
@@ -551,10 +576,10 @@ async function mydSyncOnce(){
   const items = [];
   for(const [id, sig] of want){
     if(a.set[id]) continue;
-    if(id.startsWith('day-')){
-      const day = +id.slice(4), at = mydMorningAt(day, s), label = mydId() + mydId();
-      a.set[id] = { sig, phone, at: at + MYD_MORNING_LATE, send: at, label };
-      items.push({ label, at, until: at + MYD_MORNING_LATE, sealed: await mydSeal(sub, mydMorningMessage(mydMorningList(s.cases, day), day)) });
+    if(lock.has(id)){
+      const x = lock.get(id), label = mydId() + mydId();
+      a.set[id] = { sig, phone, at: x.until, send: x.at, label };
+      items.push({ label, at: x.at, until: x.until, sealed: await mydSeal(sub, x.msg) });
       continue;
     }
     const c = s.cases.find(x => x.id === id), when = mydAlertAt(c, s.lead, now);
@@ -607,8 +632,9 @@ function mydOpenAlerts(note){
   const leads = `<div class="field"><label id="mydLeadLabel">Before each case</label><div class="myd-chips" role="group" aria-labelledby="mydLeadLabel">${mydChips(MYD_LEADS.map(m => ({ value: m, label: `${m} min` })), s.lead, 'mydSetLead(+this.dataset.value)')}</div></div>`;
   const buzz = `<div class="field"><label id="mydBuzzLabel">Buzzes per alert</label><div class="myd-chips" role="group" aria-labelledby="mydBuzzLabel">${mydChips([1, 2, 3, 4].map(n => ({ value: n, label: String(n) })), mydBuzzes(), 'mydSetBuzz(+this.dataset.value)')}</div></div>`;
   const p = text => `<p class="myd-soft">${text}</p>`;
-  const morning = `<button type="button" class="ta-switchrow myd-morning" role="switch" aria-checked="${s.morning ? 'true' : 'false'}" onclick="mydSetMorning(this.getAttribute('aria-checked') !== 'true')"><span><b>Your day each morning</b><br><small>One notification with the day’s cases, on days you have them</small></span>
-      <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"></div>` : ''}`;
+  const show = `<div class="field myd-lock-show"><label id="mydShowLabel">Show</label><div class="myd-chips" role="group" aria-labelledby="mydShowLabel">${mydChips([{ value: 'day', label: 'Whole day' }, { value: 'next', label: 'Next case only' }], mydLockShow(s), 'mydSetLockShow(this.dataset.value)')}</div></div>`;
+  const morning = `<button type="button" class="ta-switchrow myd-morning" role="switch" aria-checked="${s.morning ? 'true' : 'false'}" onclick="mydSetMorning(this.getAttribute('aria-checked') !== 'true')"><span><b>Your day on the Lock Screen</b><br><small>One notification with your cases, kept up to date quietly after each one</small></span>
+      <span class="ta-switch is-calm" aria-checked="${s.morning ? 'true' : 'false'}" aria-hidden="true"></span></button>${s.morning ? `<div class="field myd-morning-at"><label for="fMydMorning">Send it at</label><input id="fMydMorning" type="time" value="${mydTimeValue(new Date(2026, 0, 1, 0, mydMorningMin(s)).getTime())}" onchange="mydSetMorningAt(this.value)"></div>${show}` : ''}`;
   let body;
   if(MYD.server === false || st === 'server') body = p(isHubOwner() && MYD_STEPS[MYD.step] || 'Your list works now, but alerts need one more setting on the Hub’s server. Until the owner adds it, nothing will ring.') + leads;
   else if(st === 'install') body = p('iPhone only lets the Hub send alerts once it’s on your Home Screen.') + '<ol class="myd-steps"><li>In Safari, tap Share</li><li>Tap Add to Home Screen, then Add</li><li>Open the Hub from your Home Screen, then My Day, and tap the bell</li></ol>';
@@ -632,6 +658,7 @@ function mydSetMorningAt(value){
     showToast(`Your day’s list will come at ${mydClock(new Date(2026, 0, 1, h, m).getTime())}.`);
   }, 800);
 }
+function mydSetLockShow(v){ mydState().lockShow = v === 'next' ? 'next' : 'day'; mydSave(); mydOpenAlerts(); }
 function mydSetBuzz(n){ mydState().buzz = n; mydSave(); mydOpenAlerts(); }
 function mydSetLead(m){ mydState().lead = m; mydSave(); mydOpenAlerts(); }
 function mydSetAlerts(on){ mydState().alerts = on; mydSave(); mydOpenAlerts(); }

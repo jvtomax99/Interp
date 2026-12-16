@@ -257,11 +257,35 @@ self.addEventListener('push', event => {
     timestamp: Date.now(),
     data: { section: d.section || 'chat' }
   };
+  /* My Day's "Your day on the Lock Screen": one notification a day, replaced
+   * through the day. An update comes quiet (d.quiet: no sound, no buzz). iPhone
+   * doesn't replace a notification by its tag, so the one before is closed here,
+   * found by its day once the new one is up (never zero on screen), and so are
+   * earlier days'. One that arrives after a later one (d.due, when it was meant
+   * to come; a phone that was offline) is shown quietly and closed at once: a
+   * push has to show something, but it never covers the newer one. */
+  const day = d.section === 'myday' && typeof d.day === 'string' ? d.day : '';
+  const due = day && Number.isFinite(d.due) ? d.due : 0;
+  const stamp = day ? Date.now() + '.' + Math.random() : '';
+  const later = n => n.data.day > day || (n.data.day === day && (n.data.due || 0) > due);
+  let stale = false;
+  if (day) options.data = { ...options.data, day, stamp, due };
+  if (day && d.quiet) { options.silent = true; options.renotify = false; }
   const times = d.section === 'myday' && d.tag && [2, 3, 4].includes(d.buzz) ? d.buzz : 1;
   const pattern = times > 1 && 'vibrate' in Notification.prototype;
   if (pattern) options.vibrate = Array.from({ length: times * 2 - 1 }, (_, i) => i % 2 ? 200 : 400);
+  const mine = () => self.registration.getNotifications().then(list => list.filter(n => n.data && typeof n.data.day === 'string'));
+  const checkStale = () => !day ? null : mine().then(list => {
+    stale = list.some(later);
+    if (stale) Object.assign(options, { silent: true, renotify: false, tag: options.tag + '~late' });
+  });
+  const closeOlder = () => !day ? null : mine().then(list => {
+    for (const n of list) if (stale ? n.data.stamp === stamp : n.data.stamp !== stamp && n.data.day <= day) n.close();
+  });
   event.waitUntil(
-    self.registration.showNotification(title, options)
+    Promise.resolve(checkStale())
+      .then(() => self.registration.showNotification(title, options))
+      .then(closeOlder)
       .then(() => { if (times > 1 && !pattern) return buzzAgain(title, options, times); })
       .then(() => self.registration.getNotifications())
       .then(list => { if (self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(list.length); })

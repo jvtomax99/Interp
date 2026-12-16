@@ -245,7 +245,60 @@ A tap opens My Day. No day, no notification.
 - The calendar the person picks (iCloud, Google, a work account) holds the
   unit, place and time; the guide says so.
 
-**What others do.** When I Work gives each worker a calendar link the phone
+**3. Kept up to date, the whole day or the next case (2026-12-16).** Jose: "the option ... to see the whole schedule or the next case.
+Again, I want the user to have the option to do this." He picked "Silent update
+after each case" over a swap at each case alert (needs case alerts on) and a
+morning-only style (where "next case" would always be the first).
+
+- The switch is renamed **Your day on the Lock Screen** (`s.morning`, the same
+  setting, so a phone that had it on keeps it). Under it, **Show**: **Whole day**
+  or **Next case only** (`s.lockShow`, `'day'` until changed, on that phone).
+- The morning notification still comes at **Send it at**, with its sound. Then
+  at each case's end (after the morning time) the same notification is replaced,
+  quietly, with what's left: Whole day "Today: 2 cases left" and one line a case
+  still ahead; Next case "Next: 2:00 PM Oncology", "John Theurer Fl 4, 1h. Then 1
+  more today." (or "Last case today."). After the last one: "Your day is done",
+  "4 cases today. Nothing left." A case counts as ahead until it starts.
+- Each update is one more sealed item through the same timer (`upd-<day>-<ms>`
+  in `mydSyncOnce`, until 15 minutes after, `MYD_UPDATE_LATE`); its fingerprint
+  is its own words, so a change seals again only the ones that read differently.
+- **Today and tomorrow only** (`MYD_UPDATE_DAYS`): the server takes 120 items a
+  day from a phone, and a week of 7 cases a day with edits would pass that.
+  Later days get theirs when the Hub is opened closer to the day; their morning
+  one is set up to 29 days ahead as before.
+- **How the worker replaces it** (`sw.js`, `push`): MDN's compatibility data
+  (v8.1.13, read 2026-12-16) says iPhone has no `tag`, `renotify`,
+  `requireInteraction` or `actions`, and has `silent` from iOS 16.6, `data`,
+  `getNotifications` and `close` from 16.4. So the message carries `day` and
+  `quiet`; the worker shows the new one (`silent`, no `renotify` when quiet),
+  then closes the older ones with that `data.day`. Chrome replaces by tag
+  anyway. Only a My Day message can ask for this.
+- **The cold review (2026-12-16) fixes:** a case checked off early by hand keeps
+  its update time and counts as done (it had dropped out, so "Next" could stay on
+  a finished case all afternoon); a new day closes earlier days' notifications;
+  each message carries `due` (when it was meant to come), and one that arrives
+  after a later one (a phone that was offline) is shown quietly and closed at
+  once, since a push must show something; "Alerts are behind" no longer shows for
+  a Lock Screen item already on its way.
+- **Left, its risk known:** the server's 120 a day. Switching Show seals again
+  every morning one up to 29 days ahead (their words differ), about 30 on a busy
+  month, and a phone that had the old setting seals its mornings once more on
+  its first sync. Hitting 120 cancels the old ones before the new are refused, so
+  that day's Lock Screen items and alerts are gone until the next day. In
+  **Later** (`docs/PLAN.md`).
+- **Not proven until Jose's iPhone shows it**: that the old one goes away, and
+  that an update makes no sound.
+- **Not in this version**: a button on the notification to switch between the
+  two (iPhone allows none on a web app's notifications), a notification that
+  can't be swiped away, and Apple's Live Activities (App Store apps only).
+- Code: `mydLockMessage`, `mydMorningMessage`, `mydUpdateMessage`,
+  `mydUpdateTimes`, `mydLockShow`, `mydSetLockShow`.
+
+**What others do.** Android's own notifications buzz "only the first time the
+notification appears and not for later updates" when asked (`setOnlyAlertOnce`,
+developer.android.com/develop/ui/views/notifications/build-notification), and an
+expanded list shows "only the first six" lines (developer.android.com/develop/ui/views/notifications/expanded).
+Ours copies both: quiet updates, and the next case first. When I Work gives each worker a calendar link the phone
 checks on its own schedule ("several minutes to several hours", their help
 page, help.wheniwork.com/articles/calendar-sync-iphoneipad); that needs the
 schedule online at an address, which My Day never puts there. Google

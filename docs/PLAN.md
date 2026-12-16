@@ -353,11 +353,18 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
 
 ## Later (only when the trigger happens)
 
+- **My Day: the server's 120 a day** (found 2026-12-16 by the cold review of
+  "Your day on the Lock Screen"). Switching Show or the morning time seals
+  every morning list again (up to 29 days ahead), and `mydSyncOnce` sends the
+  cancels before the new items, so a refused batch (429) leaves that day with
+  neither until the next UTC day; refused tries count toward the limit too.
+  Trigger: anyone sees "The alerts didn't go through" after changing settings.
+  Fix then: send new items before cancelling, or seal far mornings later.
 - **My Day and the iPhone widget**: the widget can't read cases that stay on
   the phone, so this needs a readable copy online. Jose decides once the
   alerts are proven. A widget from the Hub itself is impossible (Apple
   allows them only from App Store apps); the stand-in is My Day's "Open the
-  Hub here" switch (2026-12-15), with "Your day each morning" and "Add to
+  Hub here" switch (2026-12-15), with "Your day on the Lock Screen" (first "Your day each morning") and "Add to
   Calendar" since 2026-12-16. Also later: Reminders through an Apple
   Shortcut (`docs/features/my-day.md`, "Your day on the Lock Screen").
 - **Documents extras** (`docs/features/documents.md`, "does not do"):
