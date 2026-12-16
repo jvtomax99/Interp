@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-16 My Day: notes on each case (#328, build b1216.1752; undo: revert #328). A free-text Notes box per
+  case (500 letters, line breaks kept), on the case's line in My Day and first in the subscribed calendar event's
+  Details; never in alerts, the Lock Screen or Calendar's alarm. Unchecked for patient details: Jose's pick after
+  being told the risk (`docs/features/my-day.md`, "Notes on a case"). Left: a screenshot case moved by a new
+  screenshot loses its note; the Shortcut doesn't carry notes.
 - 2026-12-16 My Day: a calendar that updates itself, and the Shortcut fixed. On Jose's iPhone the "Hub to Calendar"
   Shortcut doubled every case (its Find matched nothing by notes or "after now"); "in the next 365 days" in an
   Interpreter Hub calendar fixed it, and the sheet links his shared copy. Then, for "automatic and easy" for the
