@@ -1,6 +1,10 @@
 # My Day, explained
 
-A 95-second wide video (1920 x 1080, 30 fps) that walks Jose's peers and his
+A 95-second video, 30 fps, in two cuts of the same scenes and sound: wide
+(1920 x 1080, `MyDay`) for a meeting screen, and tall (1080 x 1920,
+`MyDayTall`) for a phone held upright, which is the one the app plays from
+the (i) on My Day (`media/my-day.mp4`, at 720 x 1280). The tall cut shows
+only the titles of the points; the narrator says the rest. It walks Jose's peers and his
 boss through My Day (`docs/features/my-day.md`). Asked for on 2026-12-16:
 the notifications, the sync, setting up from a screenshot of the assignment
 email, patient names and record numbers taken out with the provider kept,
@@ -78,7 +82,10 @@ node my-day/sound.cjs      # public/myday/sound.wav
 npx remotion render MyDay out/my-day.mp4 --concurrency=4 --crf=18
 python3 my-day/voice.py    # with the clips in out/myday-voice/: public/myday/sound-voice.wav
 npx remotion render MyDay out/my-day-narrated.mp4 --props='{"sound":"voice"}' --concurrency=4 --crf=18
-node my-day/stills.cjs /tmp/look 0.5 800 2120    # single frames, to check a change
+npx remotion render MyDayTall out/my-day-tall.mp4 --concurrency=4 --crf=18     # the tall cut, narrated
+ffmpeg -i out/my-day-tall.mp4 -vf scale=720:1280:flags=lanczos -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart ../media/my-day.mp4
+ffmpeg -ss 4.2 -i out/my-day-tall.mp4 -frames:v 1 -vf scale=720:1280 -q:v 4 ../media/my-day.jpg
+node my-day/stills.cjs /tmp/look 0.5 800 2120    # single frames, to check a change (--tall for the tall cut)
 ```
 
 In a cloud session set `REMOTION_BROWSER` first (README). Scene lengths are

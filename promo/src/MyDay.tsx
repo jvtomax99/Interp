@@ -19,6 +19,11 @@ const ease = (f: number, a: number, b: number, from = 0, to = 1) => interpolate(
 const shot = (name: string) => staticFile(`myday/${name}.png`);
 const PW = 393, PH = 759;   // the filmed phone, in its own pixels
 
+// The tall cut (1080 x 1920) is the one the app plays, on a phone held upright: the same scenes and sound,
+// laid out top to bottom, with only the titles of the points (the narrator says the rest).
+const TallCtx = React.createContext(false);
+const useTall = () => React.useContext(TallCtx);
+
 const Fonts = () => (
   <style>{`@font-face{font-family:'Inter';src:url(${staticFile('fonts/inter-latin-wght-normal.woff2')}) format('woff2');font-weight:100 900;}`}</style>
 );
@@ -81,27 +86,28 @@ const Tap: React.FC<{at: number; x: number; y: number}> = ({at, x, y}) => {
 };
 
 const Kicker: React.FC<{at?: number; n: string; children: React.ReactNode}> = ({at = 6, n, children}) => {
-  const f = useCurrentFrame();
+  const f = useCurrentFrame(), tall = useTall();
   return (
-    <div style={{display: 'flex', alignItems: 'center', gap: 16, opacity: ease(f, at, at + 14), font: `650 26px ${FONT}`, letterSpacing: 3.2, textTransform: 'uppercase', color: C.accent}}>
+    <div style={{display: 'flex', alignItems: 'center', gap: 16, opacity: ease(f, at, at + 14), font: `650 ${tall ? 32 : 26}px ${FONT}`, letterSpacing: 3.2, textTransform: 'uppercase', color: C.accent}}>
       <span style={{display: 'inline-flex', width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', background: C.navy, color: '#fff', letterSpacing: 0, fontSize: 22}}>{n}</span>
       {children}
     </div>
   );
 };
 const Headline: React.FC<{at?: number; size?: number; children: React.ReactNode}> = ({at = 10, size = 78, children}) => {
-  const f = useCurrentFrame();
+  const f = useCurrentFrame(), tall = useTall();
+  if (tall) size = Math.round(size * 1.1);
   return <div style={{marginTop: 22, font: `680 ${size}px/1.04 ${FONT}`, letterSpacing: -2.6, color: C.navy, opacity: ease(f, at, at + 18), transform: `translateY(${(1 - ease(f, at, at + 26)) * 30}px)`}}>{children}</div>;
 };
 const Point: React.FC<{at: number; title: string; sub?: string; tone?: 'good' | 'bad'}> = ({at, title, sub, tone}) => {
-  const f = useCurrentFrame();
+  const f = useCurrentFrame(), tall = useTall();
   const col = tone === 'bad' ? C.bad : tone === 'good' ? C.good : C.accent2;
   return (
     <div style={{display: 'flex', gap: 22, marginTop: 30, opacity: ease(f, at, at + 14), transform: `translateX(${(1 - ease(f, at, at + 22)) * 40}px)`}}>
       <div style={{flex: 'none', width: 8, borderRadius: 4, background: col, transform: `scaleY(${ease(f, at + 4, at + 22)})`, transformOrigin: 'top'}} />
       <div>
-        <div style={{font: `640 38px/1.18 ${FONT}`, letterSpacing: -0.8, color: C.ink}}>{title}</div>
-        {sub ? <div style={{marginTop: 8, font: `450 27px/1.34 ${FONT}`, color: C.soft}}>{sub}</div> : null}
+        <div style={{font: `640 ${tall ? 47 : 38}px/1.18 ${FONT}`, letterSpacing: -0.8, color: C.ink}}>{title}</div>
+        {sub && !tall ? <div style={{marginTop: 8, font: `450 27px/1.34 ${FONT}`, color: C.soft}}>{sub}</div> : null}
       </div>
     </div>
   );
@@ -120,7 +126,7 @@ const Title = () => {
         <div style={{marginTop: 26, font: `600 28px ${FONT}`, letterSpacing: 6, textTransform: 'uppercase', color: C.accent, opacity: ease(f, 16, 30)}}>Interpreter Hub · New</div>
         <div style={{marginTop: 6, font: `700 190px/1 ${FONT}`, letterSpacing: -8, color: C.navy, opacity: ease(f, 22, 40), transform: `translateY(${(1 - ease(f, 22, 52)) * 50}px)`}}>My Day</div>
         <div style={{marginTop: 22, height: 8, width: 240 * ease(f, 40, 70), borderRadius: 4, background: `linear-gradient(90deg,${C.cyan},${C.accent2},${C.navy})`}} />
-        <div style={{marginTop: 34, font: `480 40px ${FONT}`, color: C.soft, opacity: ease(f, 50, 70)}}>Your cases, your alerts, your calendar. On your own phone.</div>
+        <div style={{marginTop: 34, maxWidth: 940, textAlign: 'center', font: `480 40px/1.3 ${FONT}`, color: C.soft, opacity: ease(f, 50, 70)}}>Your cases, your alerts, your calendar. On your own phone.</div>
       </AbsoluteFill>
     </Scene>
   );
@@ -128,14 +134,14 @@ const Title = () => {
 
 /* ---------- 1. The sign ---------- */
 const Sign = () => {
-  const f = useCurrentFrame(), s = data.sign;
+  const f = useCurrentFrame(), s = data.sign, tall = useTall();
   const tick = Math.min(7, Math.max(0, Math.floor((f - 30) / 30)));
   return (
     <Scene len={MYDAY_SCENES.sign}>
-      <Phone x={150} y={76} enter={4} tilt={7} screens={[{name: 'day-on', at: 0}, {name: 'insession', at: 250}]}>
+      <Phone x={tall ? 233 : 150} y={tall ? 730 : 76} h={tall ? 1130 : 900} enter={4} tilt={tall ? 0 : 7} screens={[{name: 'day-on', at: 0}, {name: 'insession', at: 250}]}>
         {f < 262 ? <Img src={shot('tick' + tick)} style={{position: 'absolute', left: s.x, top: s.y, width: s.width, height: s.height, opacity: 1 - ease(f, 250, 262)}} /> : null}
       </Phone>
-      <Copy x={800} w={960}>
+      <Copy x={tall ? 70 : 800} w={tall ? 940 : 960} y={tall ? 80 : 150}>
         <Kicker n="1">Your day at a glance</Kicker>
         <Headline>The next case,<br />counting down.</Headline>
         <Point at={50} title="One sign for the next case" sub="The time left, the unit, the place and the provider." />
@@ -197,21 +203,21 @@ const Mail: React.FC<{scan: number; cut: number}> = ({scan, cut}) => {
   );
 };
 const Shot = () => {
-  const f = useCurrentFrame();
+  const f = useCurrentFrame(), tall = useTall();
   const out = ease(f, 430, 460);   // the email steps back once the phone has the cases
   return (
     <Scene len={MYDAY_SCENES.shot}>
-      <Copy x={90} w={1150} y={70}>
+      <Copy x={tall ? 70 : 90} w={tall ? 960 : 1150} y={tall ? 80 : 70}>
         <Kicker n="2">Set up from a screenshot</Kicker>
-        <Headline size={70}>Send a screenshot of your email.<br />Get your schedule.</Headline>
+        <Headline size={tall ? 56 : 70}>Send a screenshot of your email.<br />Get your schedule.</Headline>
       </Copy>
-      <div style={{opacity: 1 - out, transform: `translateX(${-out * 80}px)`}}><Mail scan={110} cut={215} /></div>
-      <Phone x={1330} y={76} enter={30} tilt={-7} screens={[{name: 'empty', at: 0}, {name: 'setup', at: 60}, {name: 'found', at: 330}, {name: 'found2', at: 420}, {name: 'day', at: 520}]}>
+      <div style={{position: 'absolute', inset: 0, opacity: 1 - out, transform: tall ? `translate(${-45 - out * 80}px, 30px) scale(0.92)` : `translateX(${-out * 80}px)`, transformOrigin: '0 330px'}}><Mail scan={110} cut={215} /></div>
+      <Phone x={tall ? 280 : 1330} y={tall ? 960 : 76} h={tall ? 920 : 900} enter={30} tilt={tall ? 0 : -7} screens={[{name: 'empty', at: 0}, {name: 'setup', at: 60}, {name: 'found', at: 330}, {name: 'found2', at: 420}, {name: 'day', at: 520}]}>
         <Tap at={52} x={98} y={733} />
         <Tap at={104} x={196} y={565} />
         <Tap at={512} x={282} y={718} />
       </Phone>
-      <div style={{position: 'absolute', left: 90, top: 330, width: 1150, opacity: out}}>
+      <div style={{position: 'absolute', left: tall ? 70 : 90, top: tall ? 350 : 330, width: tall ? 940 : 1150, opacity: out}}>
         <Point at={450} title="Read on the phone itself" sub="The picture goes to no server and no AI, and it isn't kept." />
         <Point at={500} title="Patient names, record numbers, birth dates and room numbers are left out" sub="The Hub keeps only words it knows are safe: units, buildings, floors, suites." tone="bad" />
         <Point at={560} title="The provider's name stays" sub="Taken only from under the Provider heading. You check each case before you save." tone="good" />
@@ -237,13 +243,13 @@ const Note: React.FC<{at: number; out?: number; title: string; body: string; y: 
     </div>
   );
 };
-const LockPhone: React.FC<{x: number; y: number}> = ({x, y}) => {
+const LockPhone: React.FC<{x: number; y: number; h?: number}> = ({x, y, h = 900}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const h = 900, k = h / PH, w = PW * k, rise = spring({frame: f - 4, fps, config: {damping: 18}});
+  const tall = useTall(), k = h / PH, w = PW * k, rise = spring({frame: f - 4, fps, config: {damping: 18}});
   const late = f >= 235, a = data.words.alerts[0], m = data.words.morning;
   return (
-    <div style={{position: 'absolute', left: x, top: y + (1 - rise) * 160 + Math.sin(f / 38) * 5, width: w + 28, height: h + 28, borderRadius: 64, background: 'linear-gradient(145deg,#2a3154,#0d1126)', boxShadow: '0 60px 120px rgba(8,12,40,0.6), inset 0 0 0 2px rgba(255,255,255,0.14)', transform: 'perspective(2400px) rotateY(7deg)', opacity: ease(f, 4, 16)}}>
+    <div style={{position: 'absolute', left: x, top: y + (1 - rise) * 160 + Math.sin(f / 38) * 5, width: w + 28, height: h + 28, borderRadius: 64, background: 'linear-gradient(145deg,#2a3154,#0d1126)', boxShadow: '0 60px 120px rgba(8,12,40,0.6), inset 0 0 0 2px rgba(255,255,255,0.14)', transform: tall ? 'none' : 'perspective(2400px) rotateY(7deg)', opacity: ease(f, 4, 16)}}>
       <div style={{position: 'absolute', left: 14, top: 14, width: w, height: h, borderRadius: 52, overflow: 'hidden', background: 'linear-gradient(165deg,#1B2A6B 0%,#0F5FA6 45%,#01B8E6 120%)'}}>
         <div style={{position: 'absolute', left: 0, top: 0, width: PW, height: PH, transform: `scale(${k})`, transformOrigin: '0 0', fontFamily: FONT, color: '#fff'}}>
           <div style={{position: 'absolute', left: -80, top: 380, width: 560, height: 560, borderRadius: '50%', background: 'rgba(37,46,109,0.55)', filter: 'blur(60px)'}} />
@@ -258,46 +264,46 @@ const LockPhone: React.FC<{x: number; y: number}> = ({x, y}) => {
   );
 };
 const DarkPoint: React.FC<{at: number; title: string; sub: string}> = ({at, title, sub}) => {
-  const f = useCurrentFrame();
+  const f = useCurrentFrame(), tall = useTall();
   return (
     <div style={{display: 'flex', gap: 22, marginTop: 28, opacity: ease(f, at, at + 14), transform: `translateX(${(1 - ease(f, at, at + 22)) * 40}px)`}}>
       <div style={{flex: 'none', width: 8, borderRadius: 4, background: C.cyan, transform: `scaleY(${ease(f, at + 4, at + 22)})`, transformOrigin: 'top'}} />
       <div>
-        <div style={{font: `640 37px/1.18 ${FONT}`, letterSpacing: -0.8, color: '#fff'}}>{title}</div>
-        <div style={{marginTop: 8, font: `450 26px/1.34 ${FONT}`, color: '#B9C3E6'}}>{sub}</div>
+        <div style={{font: `640 ${tall ? 47 : 37}px/1.18 ${FONT}`, letterSpacing: -0.8, color: '#fff'}}>{title}</div>
+        <div style={{display: tall ? 'none' : 'block', marginTop: 8, font: `450 26px/1.34 ${FONT}`, color: '#B9C3E6'}}>{sub}</div>
       </div>
     </div>
   );
 };
 const Alerts = () => {
-  const f = useCurrentFrame();
+  const f = useCurrentFrame(), tall = useTall();
   return (
     <Scene len={MYDAY_SCENES.alerts}>
-      <LockPhone x={130} y={76} />
-      <div style={{position: 'absolute', left: 760, top: 110, width: 720}}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 16, opacity: ease(f, 6, 20), font: `650 26px ${FONT}`, letterSpacing: 3.2, textTransform: 'uppercase', color: C.cyan}}>
+      <LockPhone x={tall ? 50 : 130} y={tall ? 760 : 76} h={tall ? 1090 : 900} />
+      <div style={{position: 'absolute', left: tall ? 70 : 760, top: tall ? 80 : 110, width: tall ? 940 : 720}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 16, opacity: ease(f, 6, 20), font: `650 ${tall ? 32 : 26}px ${FONT}`, letterSpacing: 3.2, textTransform: 'uppercase', color: C.cyan}}>
           <span style={{display: 'inline-flex', width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', background: '#fff', color: C.navy, letterSpacing: 0, fontSize: 22}}>3</span>Notifications
         </div>
-        <div style={{marginTop: 22, font: `680 72px/1.04 ${FONT}`, letterSpacing: -2.4, color: '#fff', opacity: ease(f, 10, 28), transform: `translateY(${(1 - ease(f, 10, 36)) * 30}px)`}}>It tells you<br />before each case.</div>
+        <div style={{marginTop: 22, font: `680 ${tall ? 80 : 72}px/1.04 ${FONT}`, letterSpacing: -2.4, color: '#fff', opacity: ease(f, 10, 28), transform: `translateY(${(1 - ease(f, 10, 36)) * 30}px)`}}>It tells you<br />before each case.</div>
         <DarkPoint at={70} title="Your day on the Lock Screen" sub="One list each morning at the time you pick, updated without a sound as cases end." />
         <DarkPoint at={250} title="An alert before every case" sub="5, 10, 15 or 30 minutes ahead, with 1 to 4 buzzes. It arrives with the Hub closed." />
         <DarkPoint at={330} title="Sealed on your phone" sub="The server carries only the time. It can't read the unit or the place, and the provider is never in an alert." />
         <DarkPoint at={400} title="A Focus in the way?" sub="Let your phone's own Calendar ring instead. That's next." />
       </div>
-      <Phone x={1500} y={250} h={640} enter={270} tilt={-9} screens={[{name: 'alerts', at: 0}, {name: 'alerts-lock', at: 400}]} />
+      <Phone x={tall ? 690 : 1500} y={tall ? 1130 : 250} h={tall ? 660 : 640} enter={270} tilt={tall ? 0 : -9} screens={[{name: 'alerts', at: 0}, {name: 'alerts-lock', at: 400}]} />
     </Scene>
   );
 };
 
 /* ---------- 4. Calendar ---------- */
 const Cal: React.FC<{at: number; move: number}> = ({at, move}) => {
-  const f = useCurrentFrame();
+  const f = useCurrentFrame(), tall = useTall();
   const {fps} = useVideoConfig();
   const hours = [9, 10, 11, 12, 13, 14, 15, 16], rowH = 62, top = 96;
   const hourOf = (clock: string) => { const m = /(\d+):(\d+) (AM|PM)/.exec(clock)!; return (Number(m[1]) % 12) + (m[3] === 'PM' ? 12 : 0) + Number(m[2]) / 60; };
   const tones = ['#0F5FA6', '#2E8BD0', '#252E6D', '#01A0C8'];
   return (
-    <div style={{position: 'absolute', left: 1180, top: 330, width: 650, height: 640, borderRadius: 28, background: C.paper, boxShadow: '0 40px 90px rgba(37,46,109,0.22), 0 0 0 1px ' + C.line, overflow: 'hidden', fontFamily: FONT, opacity: ease(f, at - 30, at - 12), transform: `translateY(${(1 - ease(f, at - 30, at)) * 40}px)`}}>
+    <div style={{position: 'absolute', left: tall ? 400 : 1180, top: tall ? 1230 : 330, width: 650, height: 640, borderRadius: 28, background: C.paper, boxShadow: '0 40px 90px rgba(37,46,109,0.30), 0 0 0 1px ' + C.line, overflow: 'hidden', fontFamily: FONT, opacity: ease(f, at - 30, at - 12), transform: `translateY(${(1 - ease(f, at - 30, at)) * 40}px)`}}>
       <div style={{padding: '22px 28px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline'}}>
         <div style={{font: `680 30px ${FONT}`, color: C.ink}}>Wednesday <span style={{color: '#E0453A'}}>16</span></div>
         <div style={{display: 'flex', alignItems: 'center', gap: 9, font: `550 20px ${FONT}`, color: C.soft}}><span style={{width: 13, height: 13, borderRadius: 7, background: C.accent}} />My Day calendar</div>
@@ -323,40 +329,40 @@ const Cal: React.FC<{at: number; move: number}> = ({at, move}) => {
     </div>
   );
 };
-const Calendar = () => (
+const Calendar = () => { const tall = useTall(); return (
   <Scene len={MYDAY_SCENES.calendar}>
-    <Phone x={110} y={76} enter={4} tilt={7} screens={[{name: 'cal', at: 0}, {name: 'cal-on', at: 150}]}>
+    <Phone x={tall ? 40 : 110} y={tall ? 720 : 76} h={tall ? 1000 : 900} enter={4} tilt={tall ? 0 : 7} screens={[{name: 'cal', at: 0}, {name: 'cal-on', at: 150}]}>
       <Tap at={138} x={196} y={419} />
     </Phone>
-    <Copy x={720} w={1120} y={70}>
+    <Copy x={tall ? 70 : 720} w={tall ? 960 : 1120} y={tall ? 80 : 70}>
       <Kicker n="4">In sync with your calendar</Kicker>
       <Headline size={70}>Tap Subscribe once.<br />It does the rest.</Headline>
     </Copy>
-    <div style={{position: 'absolute', left: 720, top: 330, width: 420}}>
+    <div style={{position: 'absolute', left: tall ? 70 : 720, top: tall ? 340 : 330, width: tall ? 940 : 420}}>
       <Point at={160} title="Your cases appear in Calendar" sub="Unit and provider in the title, the place under it." />
       <Point at={270} title="Change a case, the calendar follows" sub="Add, move or delete in the Hub. No second tap. Your phone picks it up on its own, often within the hour." />
       <Point at={380} title="Yours to stop" sub="A private link only you hold. Stop deletes it." />
     </div>
     <Cal at={170} move={290} />
   </Scene>
-);
+); };
 
 /* ---------- 5. What stays private ---------- */
 const Card: React.FC<{at: number; i: number; title: string; lines: string[]; tone: string}> = ({at, i, title, lines, tone}) => {
-  const f = useCurrentFrame();
+  const f = useCurrentFrame(), tall = useTall();
   const {fps} = useVideoConfig();
   const pop = spring({frame: f - at, fps, config: {damping: 15}});
   return (
-    <div style={{position: 'absolute', left: 110 + i * 580, top: 350, width: 540, height: 540, borderRadius: 32, background: C.paper, boxShadow: '0 30px 70px rgba(37,46,109,0.18), 0 0 0 1px ' + C.line, padding: '44px 42px', boxSizing: 'border-box', opacity: ease(f, at, at + 10), transform: `translateY(${(1 - pop) * 80}px)`}}>
+    <div style={{position: 'absolute', left: tall ? 70 : 110 + i * 580, top: tall ? 420 + i * 470 : 350, width: tall ? 940 : 540, height: tall ? 440 : 540, borderRadius: 32, background: C.paper, boxShadow: '0 30px 70px rgba(37,46,109,0.18), 0 0 0 1px ' + C.line, padding: '44px 42px', boxSizing: 'border-box', opacity: ease(f, at, at + 10), transform: `translateY(${(1 - pop) * 80}px)`}}>
       <div style={{width: 74, height: 8, borderRadius: 4, background: tone}} />
       <div style={{marginTop: 26, font: `680 44px/1.1 ${FONT}`, letterSpacing: -1.2, color: C.navy}}>{title}</div>
-      {lines.map((l, k) => <div key={k} style={{marginTop: 20, font: `450 27px/1.36 ${FONT}`, color: C.soft, opacity: ease(f, at + 16 + k * 10, at + 30 + k * 10)}}>{l}</div>)}
+      {lines.map((l, k) => <div key={k} style={{marginTop: 20, font: `450 ${tall ? 33 : 27}px/1.36 ${FONT}`, color: C.soft, opacity: ease(f, at + 16 + k * 10, at + 30 + k * 10)}}>{l}</div>)}
     </div>
   );
 };
-const Privacy = () => (
+const Privacy = () => { const tall = useTall(); return (
   <Scene len={MYDAY_SCENES.privacy}>
-    <Copy x={110} w={1700} y={90}>
+    <Copy x={tall ? 70 : 110} w={tall ? 940 : 1700} y={90}>
       <Kicker n="5">Built around privacy</Kicker>
       <Headline size={74}>No patient information. Ever.</Headline>
     </Copy>
@@ -364,7 +370,7 @@ const Privacy = () => (
     <Card at={70} i={1} tone={C.bad} title="Patient details are refused" lines={['Names, record numbers, birth dates and room numbers are left out of a screenshot and refused when typed.', 'Only the provider\u2019s name is kept.']} />
     <Card at={100} i={2} tone={C.navy} title="The calendar is your choice" lines={['Only if you subscribe does the unit, place, provider and time go to the Hub\u2019s server, for your calendar alone.', 'Stop, and it\u2019s deleted.']} />
   </Scene>
-);
+); };
 
 /* ---------- 6. End ---------- */
 const End = () => {
@@ -376,7 +382,7 @@ const End = () => {
       <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', fontFamily: FONT}}>
         <Img src={shot('home-card')} style={{width: 720, borderRadius: 34, boxShadow: '0 50px 110px rgba(37,46,109,0.30)', transform: `scale(${0.86 + 0.14 * pop}) translateY(${(1 - pop) * 60}px)`, opacity: ease(f, 6, 18)}} />
         <div style={{marginTop: 46, font: `700 96px/1 ${FONT}`, letterSpacing: -3.6, color: C.navy, opacity: ease(f, 30, 48)}}>My Day</div>
-        <div style={{marginTop: 18, font: `500 36px ${FONT}`, color: C.ink, opacity: ease(f, 44, 60)}}>On Home, and under More, in the Interpreter Hub.</div>
+        <div style={{marginTop: 18, maxWidth: 960, textAlign: 'center', font: `500 36px/1.3 ${FONT}`, color: C.ink, opacity: ease(f, 44, 60)}}>On Home, and under More, in the Interpreter Hub.</div>
         <div style={{marginTop: 22, padding: '12px 26px', borderRadius: 999, background: 'rgba(37,46,109,0.08)', font: `550 26px ${FONT}`, color: C.navy, opacity: ease(f, 70, 88)}}>Your own reminders. Not the official HMH schedule.</div>
       </AbsoluteFill>
     </Scene>
@@ -386,9 +392,11 @@ const End = () => {
 // sound: 'voice' = the narrator over the music (my-day/voice.py), 'music' = the coded sound alone, false = silent.
 export const MyDay: React.FC<{sound?: 'voice' | 'music' | false}> = ({sound = 'music'}) => {
   const f = useCurrentFrame();
+  const {width, height} = useVideoConfig(), tall = height > width;
   const S = MYDAY_SCENES, at = {title: 0, sign: S.title, shot: S.title + S.sign, alerts: S.title + S.sign + S.shot, calendar: S.title + S.sign + S.shot + S.alerts, privacy: S.title + S.sign + S.shot + S.alerts + S.calendar, end: MYDAY_FRAMES - S.end};
   const dark = Math.min(ease(f, at.alerts - 6, at.alerts + 14), 1 - ease(f, at.calendar - 14, at.calendar + 6));
   return (
+    <TallCtx.Provider value={tall}>
     <AbsoluteFill>
       <Fonts />
       <Ground dark={dark} />
@@ -401,5 +409,6 @@ export const MyDay: React.FC<{sound?: 'voice' | 'music' | false}> = ({sound = 'm
       <Sequence from={at.end} durationInFrames={S.end}><End /></Sequence>
       {sound ? <Audio src={staticFile(sound === 'voice' ? 'myday/sound-voice.wav' : 'myday/sound.wav')} /> : null}
     </AbsoluteFill>
+    </TallCtx.Provider>
   );
 };

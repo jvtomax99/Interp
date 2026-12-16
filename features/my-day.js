@@ -126,6 +126,7 @@ const MYD_IC = {
   pin: '<path d="M12 21s-7-6.200-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>',
   go: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.600v.1"/>',
   phone: '<rect x="6.5" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.5 5.500h3M9.500 11h5M9.500 14h3.500"/>'
 };
 const mydIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MYD_IC[k]}</svg>`;
@@ -227,7 +228,16 @@ function mydBody(){
 }
 function renderMyDay(){
   if(MYD.server === undefined) mydServer();
-  return `<div class="section-head"><h1>My Day</h1><span class="sub">${mydDate(Date.now())}</span></div><div class="myd" id="myd">${mydBody()}</div>`;
+  return `<div class="section-head"><h1>My Day</h1><span class="sub">${mydDate(Date.now())}</span><button type="button" class="myd-info" onclick="mydWatch()" aria-label="How My Day works: watch the video, 1 and a half minutes">${mydIcon('info')}</button></div><div class="myd" id="myd">${mydBody()}</div>`;
+}
+// The (i) beside the title: the video "My Day, explained" (media/my-day.mp4, made in promo/my-day/), which is the
+// guide's answer 'myday-video'. It opens over My Day and starts with its sound, which the tap allows.
+function mydWatch(){
+  const t = GUIDE_TOPICS.find(x => x.id === 'myday-video');
+  if(!t) return;
+  guideOpenSheet(t);
+  const vid = document.querySelector('#guideSheet .gd-video video');
+  if(vid){ const p = vid.play(); if(p && p.catch) p.catch(() => {}); }
 }
 // Home: the next case, the end of a day, or (until it is used or closed) one line that says it exists.
 function mydHomeHtml(){

@@ -8586,6 +8586,10 @@ html[data-theme="dark"] .myd button.myd-more{ background:linear-gradient(135deg,
 .myd-strip b{ position:absolute; top:0; width:2px; height:18px; background:var(--ink); }
 
 .myd-list{ margin-top:11px; padding:4px 9px 6px 13px; border-radius:var(--r-lg); background:var(--paper); box-shadow:var(--sh-1); }
+/* The (i) at the end of the title's rule: the video that explains My Day. 44px to tap, drawn at --ic-row. */
+.myd-info{ order:2; align-self:center; flex:none; width:44px; height:44px; margin:-12px -10px -12px -6px; display:grid; place-items:center; border:none; background:none; color:var(--accent); cursor:pointer; touch-action:manipulation; }
+.myd-info svg{ width:var(--ic-row); height:var(--ic-row); transition:transform .15s var(--ease); }
+.myd-info:active svg, .myd-info.is-pressed svg{ transform:scale(.82); }
 .myd-head{ display:flex; align-items:center; min-height:44px; }
 .myd-head h2{ flex:1; margin:0; font-family:var(--sans); font-size:var(--fs-head); font-weight:650; letter-spacing:var(--tr-head); }
 .myd-turn{ flex:none; width:44px; height:44px; display:grid; place-items:center; color:var(--ink-soft); }

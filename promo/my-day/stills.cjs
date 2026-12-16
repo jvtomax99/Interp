@@ -15,8 +15,8 @@ const {renderStill, selectComposition, openBrowser} = require('@remotion/rendere
 const root = path.join(__dirname, '..');
 
 (async () => {
-	const short = process.argv.includes('--cut=60');
-	const [outDir, scale, ...frames] = process.argv.slice(2).filter((a) => a !== '--cut=60');
+	const short = process.argv.includes('--tall');
+	const [outDir, scale, ...frames] = process.argv.slice(2).filter((a) => a !== '--tall');
 	if (!outDir || !Number(scale) || !frames.length) {
 		console.error('usage: node my-day/stills.cjs <folder> <scale> <frame> [frame...]');
 		process.exit(1);
@@ -27,7 +27,7 @@ const root = path.join(__dirname, '..');
 	const serveUrl = await bundle({entryPoint: path.join(root, 'src/index.ts'), publicDir: path.join(root, 'public')});
 	const browser = await openBrowser('chrome', {browserExecutable: exe, chromiumOptions});
 	const shared = {serveUrl, puppeteerInstance: browser, browserExecutable: exe, chromiumOptions};
-	const composition = await selectComposition({...shared, id: 'MyDay', inputProps: {sound: false}});
+	const composition = await selectComposition({...shared, id: short ? 'MyDayTall' : 'MyDay', inputProps: {sound: false}});
 	const t0 = Date.now();
 	for (const f of frames) {
 		const output = path.join(outDir, 'f' + String(f).padStart(4, '0') + '.png');

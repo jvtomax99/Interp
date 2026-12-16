@@ -39,6 +39,12 @@ A personal list of today's cases: when, how long, which unit, where.
   row, written like a row of the sign, names the case after it (**Next**, or
   "Last case of the day") and how many are left that day.
 
+- **The (i) beside the title** (2026-12-16; Jose: "a (i) simple in where
+  interp can click on to see this video somewhere on my day"). It opens the
+  video "My Day, explained" over My Day, in the Hub's own player (the guide's
+  answer `myday-video`, `mydWatch`), and starts it with sound. See "The
+  video" below.
+
 ## Who it's for
 
 Any interpreter on the team. Each phone has its own list; nobody sees
@@ -514,6 +520,31 @@ the calendar."
   change to use it; Later), Dr. Smiley, `account-sync`.
 - **What others do:** not compared this time (the look-up was stopped before
   it reported).
+
+## The video (2026-12-16)
+
+A minute and a half (95 s) that explains My Day, made in code in
+`promo/my-day/` (its `SCRIPT.md` has every claim and how it is made). Two
+cuts of one video: a wide one for a meeting screen (not in the app), and a
+tall one (720 x 1280, 5 MB, `media/my-day.mp4`, still `media/my-day.jpg`)
+that the app plays, since the Hub is used on a phone held upright and the
+player's frame is tall.
+
+- **Where:** the (i) at the right of My Day's title (`.myd-info`, 44px to
+  tap, drawn at `--ic-row`, in `--accent`), and the guide's answer "Is there
+  a video that explains My Day?", with a "New lately" card.
+- **The player** is the one the 1-minute video uses (`promoPlayer`): play,
+  seek, sound, full screen with an X. Only the Hub's own 1-minute video
+  stops Home's Watch ring; this one doesn't.
+- **What's in it:** the app's own screens with invented cases; the email's
+  patient columns are grey bars, never words. A made narrator (ElevenLabs,
+  on Jose's plan; allowed in a video, the raw clips are not in the repo).
+- **It says "lives on your phone" and "in sync with your calendar"**, not
+  "syncs with your account": the list is never in `account-sync`.
+- **Kept current by hand.** A change to My Day that the video shows wrong
+  means drawing it again (`promo/my-day/SCRIPT.md`, "Making it").
+- `media/` is never cached by `sw.js`, so the video needs a connection.
+- **What others do:** not compared; it reuses the Hub's own video answer.
 
 ## Others we looked at (2026-12-15)
 
