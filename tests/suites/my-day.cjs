@@ -190,6 +190,8 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
   console.log('== A day, iPhone');
   { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
     await page.evaluate(cases); await wait(500);
+    // One item of the day's list as one line: its kind (row, gap, nowline, fold), then its words.
+    await page.evaluate(() => { window.asLine = li => li.className.split(' ')[0].slice(4) + ': ' + li.textContent.replace(/\s+/g, ' ').trim(); });
     const home = await page.evaluate(() => document.querySelector('#mydHome').textContent.replace(/\s+/g, ' ').trim());
     ok(/^My DayUp next 1:00 – 2:00 PM 27:\d\d to start Phys Rehab Sanzari Suite 202 Jessica Onorati Next 2:00 PM · Oncology 3 left Done$/.test(home), 'Home: the next case, its countdown, its place and provider, the case after it, how many are left', home);
     // The sign's buttons sit beside the big number: neither may cover it, at this phone's width or a small one's.
@@ -207,20 +209,61 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(shown[0] === '30:00 left' && /^\d:\d\d:00 left$/.test(shown[1]) && fits.every(f => f.hero >= 8 && f.top >= 8 && !f.wide), 'the sign: the number clears its buttons and the label clears the times, waiting, running, on a 320px phone, and there with hours showing', [shown, fits]);
     await page.evaluate(() => document.querySelector('#mydHome').scrollIntoView({ block: 'center' })); await wait(300); await page.screenshot({ path: O + 'home-iphone.png' });
     await page.tap('#mydHome .myd-open'); await wait(900);
-    const d = await page.evaluate(() => ({ cat: activeCategory, head: document.querySelector('.myd-head h2').textContent, rows: [...document.querySelectorAll('.myd-row')].map(r => r.textContent.replace(/\s+/g, ' ').trim()),
+    const d = await page.evaluate(() => ({ cat: activeCategory, head: document.querySelector('.myd-head h2').textContent, sum: document.querySelector('.myd-sum').textContent, rows: [...document.querySelectorAll('.myd-list li')].map(asLine),
       low: [...document.querySelectorAll('#myd button')].filter(x => x.offsetHeight < 44 || x.offsetWidth < 44).map(x => x.className), wide: document.documentElement.scrollWidth > innerWidth }));
-    ok(d.cat === 'myday' && d.head === 'Today, 3 of 5 left' && /^2:00 PM.*Oncology.*No gap$/.test(d.rows[0]) && /3h gap$/.test(d.rows[2]), 'the list: a tight move between buildings, a gap', d);
+    // Every case of the day in clock order (2026-12-17): the finished one first, a Now line before the next case (it stands in the
+    // free time it is in), the next case itself (it is on the sign too), then what stands between two cases, on a line of its own.
+    const order = ['row: 9:00 AM1h AudiologyDon Imus Fl 1', 'nowline: 12:32 PMNow', 'row: 1:00 PM1h Phys RehabNextSanzari Suite 202 · Jessica Onorati', 'gap: No gap · to John Theurer', 'row: 2:00 PM1h OncologyJohn Theurer Fl 4', 'row: 5:00 PM45 min GIFl 1', 'gap: 3h gap · until 6:00 PM', 'row: 6:00 PM1h Phys RehabSanzari'];
+    ok(d.cat === 'myday' && d.head === 'Today, 3 of 5 left' && JSON.stringify(d.rows) === JSON.stringify(order), 'the day in clock order: the finished case, Now, the next case, a tight move with the building to get to, a gap', d);
+    ok(d.sum === '4h 45m of interpreting · done by 7:00 PM', 'the day’s sums stand under its title', d.sum);
     ok(!d.low.length && !d.wide, 'every control 44px or more, nothing wider than the phone', d);
-    const taps = await page.evaluate(() => [...document.querySelectorAll('.myd-row .myd-ring, .myd-sign .myd-ring, .myd-turn')].filter(x => { x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !e || !x.contains(e); }).length);
-    ok(taps === 0, 'each check and arrow takes its own tap', taps);
+    const taps = await page.evaluate(() => [...document.querySelectorAll('.myd-row .myd-ring, .myd-sign .myd-ring, .myd-turn, .myd-day, .myd-row .myd-open')].filter(x => { x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !e || !x.contains(e); }).length);
+    ok(taps === 0, 'each check, arrow, day and case takes its own tap', taps);
+    // The check sits on the day's line, over the row's own button: a tap on the case's words must still open the case.
+    const geo = await page.evaluate(() => { const li = document.querySelector('.myd-list li'), s = getComputedStyle(li, '::before'), x = li.getBoundingClientRect().left + parseFloat(s.left) + parseFloat(s.width) / 2;
+      return { off: [...document.querySelectorAll('.myd-row .myd-ring, .myd-nowline i')].map(e => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - x); }).filter(n => n > .5).length,
+        words: [...document.querySelectorAll('.myd-row')].filter(r => { r.scrollIntoView({ block: 'center' }); const u = r.querySelector('.myd-u').getBoundingClientRect(), e = document.elementFromPoint(u.left + 12, u.top + 10); return !e || !r.querySelector('.myd-open').contains(e); }).length,
+        cut: [...document.querySelectorAll('.myd-t, .myd-gap em, .myd-nowline time')].filter(e => e.scrollWidth > e.clientWidth + 1).length }; });
+    ok(geo.off === 0 && geo.words === 0 && geo.cut === 0, 'every check and the Now dot sit on the line, a tap on a case’s words opens it, no time or gap is cut', geo);
     await page.evaluate(() => scrollTo(0, 0)); await wait(200); await page.screenshot({ path: O + 'day-iphone.png' });
+    // The week the shown day is in. 2026-12-15 is a Tuesday.
+    const week = () => page.evaluate(() => { const days = [...document.querySelectorAll('.myd-day')], on = document.querySelector('.myd-day[aria-pressed="true"]'), none = document.querySelector('.myd-none');
+      return { head: document.querySelector('.myd-head h2').textContent, n: days.length, on: on.textContent.trim(), dots: days.filter(x => x.classList.contains('has-cases')).map(x => x.textContent.trim()).join(), today: days.filter(x => x.classList.contains('is-today')).map(x => x.textContent.trim()).join(),
+        label: days[2].getAttribute('aria-label'), pill: !!document.querySelector('.myd-today'), none: none ? none.textContent.trim() : '', focus: document.activeElement === on ? 'day' : document.activeElement.getAttribute('aria-label') || document.activeElement.className,
+        sign: /Phys Rehab/.test(document.querySelector('.myd-sign').textContent), low: [...document.querySelectorAll('#myd button')].filter(x => x.offsetHeight < 44 || x.offsetWidth < 44).map(x => x.className) }; });
+    const w0 = await week();
+    ok(w0.n === 7 && w0.on === 'Tue15' && w0.dots === 'Tue15' && w0.today === 'Tue15' && w0.label === 'Tuesday, December 15, 5 cases' && !w0.pill, 'the week: seven days, today shown, ringed and dotted, and no Today button on today', w0);
+    await page.tap('.myd-day:nth-child(5)'); await wait(250);
+    const w1 = await week();
+    ok(w1.head === 'Thu, Dec 17' && w1.on === 'Thu17' && /^No cases on this day/.test(w1.none) && w1.sign && w1.pill && !w1.low.length, 'a tap on a day shows it: an empty day says so, the sign keeps the next case, Today appears, every control still 44px', w1);
+    ok(w1.focus === 'day', 'the tapped day keeps the keyboard', w1.focus);
+    await page.tap('.myd-today'); await wait(250);
+    const w2 = await week();
+    ok(w2.head === 'Today, 3 of 5 left' && w2.on === 'Tue15' && !w2.pill && w2.focus === 'day', 'Today comes back, and is gone again', w2);
+    // Today is drawn before the arrows only on another day, so a count of buttons would move the keyboard off the arrow.
+    await page.focus('.myd-turn + .myd-turn'); await page.keyboard.press('Enter'); await wait(150); await page.keyboard.press('Enter'); await wait(250);
+    const w3 = await week();
+    ok(w3.head === 'Thu, Dec 17' && w3.focus === 'Next day', 'the Next day arrow keeps the keyboard while Today appears beside it', w3);
+    await page.focus('.myd-turn'); await page.keyboard.press('Enter'); await wait(250);
+    const w4 = await week();
+    ok(w4.head === 'Tomorrow' && w4.focus === 'Day before' && w4.on === 'Wed16', 'and the Day before arrow too', w4);
+    await page.evaluate(() => mydGoDay(mydDayOf(Date.now()))); await wait(200);
+    // A touch: the class the Hub holds on a pressed control (LIFTS in index.html), and what it changes.
+    const press = await page.evaluate(() => ['.myd-day', '.myd-turn', '.myd-row .myd-ring'].map(s => { const el = document.querySelector(s), inner = el.querySelector('b, svg, i'); inner.style.transition = 'none';
+      inner.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); const on = el.classList.contains('is-pressed'), t = getComputedStyle(inner).transform; el.classList.remove('is-pressed'); inner.style.transition = ''; return s + (on && t !== 'none' ? '' : ' no'); }));
+    ok(!press.some(x => / no$/.test(x)), 'a touch on a day, an arrow or a check shows the press', press);
     const t = await page.evaluate(() => { const go = iso => { const at = Date.parse(iso); Date.now = () => at; mydRefresh(); }, sign = () => document.querySelector('.myd-sign').textContent.replace(/\s+/g, ' ').trim(), out = {};
-      go('2026-12-15T13:30:00-05:00'); out.live = sign(); out.green = document.querySelector('.myd-sign').classList.contains('is-live') && !!document.querySelector('.myd-sign .myd-dot'); out.bar = document.querySelector('.myd-prog i').style.width; document.querySelector('.myd-more').click(); out.more = sign(); out.bar2 = document.querySelector('.myd-prog i').style.width; out.clash = document.querySelector('.myd-row em').textContent;
-      go('2026-12-15T14:20:00-05:00'); const c = mydState().cases[1]; out.auto = mydDone(c, Date.now()); mydToggle(c.id); out.not = [...document.querySelectorAll('.myd-row')].find(r => /Phys Rehab/.test(r.textContent) && /1:00/.test(r.textContent)).textContent; mydToggle(c.id); out.again = mydDone(mydState().cases.find(x => x.id === c.id), Date.now());
-      go('2026-12-15T21:00:00-05:00'); out.end = sign(); return out; });
-    ok(t.green && /^In session 1:00 – 2:00 PM 30:00 left/.test(t.live) && parseFloat(t.bar) === 50 && /1:00 – 2:15 PM 45:00 left/.test(t.more) && parseFloat(t.bar2) === 40 && t.clash === 'Overlaps', 'running: the live dot, the time left over a bar half way along, +15, and the next one now overlaps', t);
+      go('2026-12-15T13:30:00-05:00'); out.live = sign(); out.green = document.querySelector('.myd-sign').classList.contains('is-live') && !!document.querySelector('.myd-sign .myd-dot'); out.bar = document.querySelector('.myd-prog i').style.width; document.querySelector('.myd-more').click(); out.more = sign(); out.bar2 = document.querySelector('.myd-prog i').style.width; out.clash = document.querySelector('.myd-gap em').textContent; out.warn = document.querySelector('.myd-gap').classList.contains('is-warn');
+      // Two finished cases at the start of the day, one still ahead: they fold into one line, which a tap opens.
+      go('2026-12-15T14:20:00-05:00'); out.fold = [...document.querySelectorAll('.myd-list li')].slice(0, 2).map(asLine); document.querySelector('.myd-foldbtn').click(); out.open = document.querySelector('.myd-foldbtn').getAttribute('aria-expanded') + ' ' + document.querySelectorAll('.myd-row').length + ' ' + document.querySelectorAll('.myd-row.is-past').length;
+      const c = mydState().cases[1]; out.auto = mydDone(c, Date.now()); mydToggle(c.id); out.not = [...document.querySelectorAll('.myd-row')].find(r => /Phys Rehab/.test(r.textContent) && /1:00/.test(r.textContent)).textContent; document.querySelector('.myd-foldbtn').click(); out.earlier = asLine(document.querySelector('.myd-fold')); mydToggle(c.id); out.again = mydDone(mydState().cases.find(x => x.id === c.id), Date.now());
+      go('2026-12-15T21:00:00-05:00'); out.end = sign(); out.endList = document.querySelectorAll('.myd-row.is-past').length + ' ' + document.querySelectorAll('.myd-fold, .myd-nowline, .myd-gap').length + ' ' + document.querySelector('.myd-sum').textContent; return out; });
+    ok(t.green && /^In session 1:00 – 2:00 PM 30:00 left/.test(t.live) && parseFloat(t.bar) === 50 && /1:00 – 2:15 PM 45:00 left/.test(t.more) && parseFloat(t.bar2) === 40 && t.clash === 'Overlaps' && t.warn, 'running: the live dot, the time left over a bar half way along, +15, and the next one now overlaps', t);
+    ok(t.fold[0] === 'fold: 2 done 9:00 AM – 2:15 PM' && t.fold[1] === 'row: 2:00 PM1h OncologyNowJohn Theurer Fl 4' && t.open === 'true 5 2', 'the finished start of the day folds into one line; the running case says Now; a tap opens the fold', t);
     ok(t.auto && /Not done/.test(t.not) && t.again, 'a case checks itself off; a tap says it did not happen, another undoes it', t);
+    ok(t.earlier === 'fold: 2 earlier 9:00 AM – 2:15 PM', 'a fold holding a case that did not happen says "earlier", not "done"', t.earlier);
     ok(/All done today 5 cases/.test(t.end), 'the end of the day', t.end);
+    ok(t.endList === '5 0 5h of interpreting · ended 7:00 PM', 'the day, over: all five cases in order on a finished line, nothing folded, and the sums say when it ended', t.endList);
     const r = await page.evaluate(() => { const D = new Date(2026, 11, 20).getTime(), H = 36e5, c = (id, h, mins, place) => ({ id, at: D + h * H, mins, unit: 'GI', place, done: null }), now = D;
       const a = [c('a', 9, 180, 'Sanzari'), c('b', 9.5, 30, 'Sanzari'), c('d', 11, 60, 'Sanzari')], w = [c('a', 9, 60, '5 West'), c('b', 10, 60, '6 West')];
       const m = mydMerge([Object.assign(c('h', 9, 45, 'Sanzari Suite 202'), { unit: 'Oncology' })], [{ at: D + 9 * H, mins: 60, unit: '', place: 'Lobby' }], D, now);
@@ -549,6 +592,10 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.evaluate(cases); await page.evaluate(() => setCategory('myday')); await wait(900);
     const v = await page.evaluate(() => ({ text: document.querySelector('.myd-notice').textContent, wide: document.documentElement.scrollWidth > innerWidth, w: document.getElementById('myd').offsetWidth }));
     ok(/aren’t set up yet/.test(v.text) && !v.wide && v.w <= 680, device + ': says the alerts aren’t set up, the list still works', v);
+    const line = await page.evaluate(() => { const li = document.querySelector('.myd-list li'), s = getComputedStyle(li, '::before'), x = li.getBoundingClientRect().left + parseFloat(s.left) + parseFloat(s.width) / 2;
+      return { off: [...document.querySelectorAll('.myd-row .myd-ring, .myd-nowline i')].map(e => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - x); }).filter(n => n > .5).length, rows: document.querySelectorAll('.myd-row').length,
+        low: [...document.querySelectorAll('#myd button')].filter(x => x.offsetHeight < 44 || x.offsetWidth < 44).map(x => x.className), cut: [...document.querySelectorAll('.myd-t, .myd-gap em, .myd-nowline time')].filter(e => e.scrollWidth > e.clientWidth + 1).length }; });
+    ok(line.rows === 5 && line.off === 0 && !line.low.length && line.cut === 0, device + ': the day’s line holds: five cases, each check on it, every control 44px, nothing cut', line);
     const bell = async owner => { await page.evaluate(o => { window.isHubOwner = () => o; mydClose(); mydOpenAlerts(); }, owner); await wait(200); return page.evaluate(() => document.getElementById('mydSheetBody').textContent); };
     const mate = await bell(false), boss = await bell(true); await page.evaluate(() => mydClose());
     ok(/Until the owner adds it/.test(mate) && !/IAM/.test(mate) && /Step 2 of 2/.test(boss) && /Cloud Tasks Admin/.test(boss), device + ': the bell tells the owner which step is left, and a teammate only to wait', [mate, boss]);

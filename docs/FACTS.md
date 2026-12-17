@@ -662,6 +662,23 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   the full suite then passed. Never `playwright install` here. A lasting
   fix is Jose's call (`docs/PLAN.md`, Waiting on Jose).
 
+## My Day's list in clock order (2026-12-17)
+
+- `mydRefresh` draws the card again with `innerHTML` and used to put the
+  keyboard back by counting buttons. A button that comes and goes before
+  others (Today, beside the arrows) moves that count: pressing Enter on
+  "Next day" landed the keyboard on "Day before". A day change or a fold now
+  passes the selector of its own control (`mydRefresh(keep)`).
+- "10:30 AM" at 15px, weight 650, is 66px wide in Inter, so the time column
+  is 70px. At 66px it fit with nothing to spare.
+- Seven days cannot be 44px each inside the card on a 320px phone (the card
+  is 284px). There the week takes the card's whole width, 41px a day, 56px
+  tall.
+- The fold's hours are on a second line because "3 done · 8:00 – 11:30 AM"
+  on one line broke at "AM" at 393px and worse below.
+- A new item of the list is drawn with the same three lengths
+  (`--myd-t`, `--myd-x`, `--myd-in` on `.myd-list`), or it leaves the line.
+
 ## My Day on every phone (2026-12-16)
 
 - Account sync's fingerprint and join see `ih_myDay` only through

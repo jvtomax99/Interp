@@ -241,6 +241,13 @@ with buttons.
 
 ## Waiting on Jose (nothing to build until he does)
 
+- **The My Day video shows the earlier list** (2026-12-17). Its first scene
+  was filmed before the day was put in clock order. The silent picture can
+  be drawn again from the app (`promo/my-day/`, `film.cjs`); the narrated
+  cut needs his narrator's clips, which are not in the repo. Until then the
+  guide's answer says the list in it looks a little different. His call:
+  redraw it, or leave it until the list settles.
+
 - **The 1-minute film on the opening (2026-12-16, `docs/features/hub-tour.md`):**
   before its pull request is merged (merging is going live on every phone),
   paste `storage.rules` into the Firebase console (Storage, Rules, Publish:
@@ -352,6 +359,24 @@ the page, or something on top of it like Dr. Smiley's lean or the tab bar.
 The S-steps and their numbers are in `docs/PLAN-done.md`.
 
 ## Later (only when the trigger happens)
+
+- **My Day: a briefing from a case** (offered 2026-12-17 with the new list;
+  Jose picked the look only). A row on the sign that opens the Hub's own
+  briefing (`renderPrep`: words to have ready, traps, the doctor's page) for
+  the case's unit, naming a doctor only when the provider matches exactly
+  one in the team's directory. A mock-up matched 10 of 16 units to their
+  glossary domain, found none for 5 (they would get the specialty picker)
+  and got 1 wrong (Child Development went to Mental Health). Trigger: he
+  asks for it.
+- **The Hub's red on its pink well is 4.19:1** (measured 2026-12-17 on My
+  Day's "No gap" pill, light theme): `--danger` `#C2485C` on `--danger-soft`
+  `#FBECEF`, used in 23 places in `app.css`. The feel audit lifted `--good`
+  for the same reason (4.4 to 5.0). Fix: a slightly darker `--danger`, which
+  changes every one of them, so it needs Jose's OK and `DESIGN.md`. Trigger:
+  he OKs it, or the next colour pass.
+- **My Day on a 320px phone: "Send screenshot to set up schedule" breaks
+  onto three lines** (seen 2026-12-17, older than the new list). Trigger: a
+  teammate on a small phone, or the next change to that bar.
 
 - **campus-3d's "Now: back on your own clock" can fail at a minute's turn**
   (2026-12-16, once in a full run, passed on rerun): it reads the screen's

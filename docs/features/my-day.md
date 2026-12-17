@@ -680,6 +680,16 @@ A day change or a fold draws the card again and keeps the keyboard on the
 control that was used (`mydRefresh(keep)`): Today comes and goes before the
 arrows, so counting buttons would move it.
 
+**Measured (2026-12-17, test browser).** A day of the week row is 50px wide
+by 56 on a 393px phone, 45px on a 360px one, and 41px on a 320px one, where
+the row takes the card's whole width: the one control under 44px in one
+direction. Every check, the Now dot and the fold's check sit on the line to
+within half a pixel at 393px, 360px, 320px and on a desktop, light and dark.
+Text on its ground is 4.5:1 or more everywhere but one: the red of a tight
+move on its pink well is 4.19:1 in the light theme. That pair is the Hub's
+own (`--danger` on `--danger-soft`, 23 places); it is under Later in
+`docs/PLAN.md`, since changing the color changes all of them.
+
 ## Others we looked at (2026-12-15)
 
 Interpreter apps in the App Store (AMN Interpreter Scheduler, FluentWorks)

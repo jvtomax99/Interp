@@ -5,6 +5,12 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-17 My Day: the day in clock order (Jose: "Make my day more useful and beautiful"; from four pictures of a
+  mock-up he picked the new look and left the briefing link for Later). Every case of the day on one line down the
+  card with its check on it, a Now line, the free time or a tight move between two cases ("No gap · to Sanzari"),
+  the finished start of the day folded into one line, a week row with a dot on days with cases, Today, and the
+  day's sums under the title. The hour strip is gone. A guide answer (`myday-order`) and a "New lately" card.
+  Branch `claude/vigilant-bohr-xakwce`.
 - 2026-12-16 My Day: a video that explains it, and an (i) to watch it. Jose asked for a video for his peers and
   boss, then for an (i) on My Day. Made in code in `promo/my-day/` from the app's own screens, wide for a meeting and
   tall for the app (`media/my-day.mp4`); the (i) beside the title opens it in the Hub's own player; a guide answer
