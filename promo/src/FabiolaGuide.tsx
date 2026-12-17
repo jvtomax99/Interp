@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Easing, Freeze, Img, Loop, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, Easing, Img, Loop, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame} from 'remotion';
 // Made by `python3 fabiola-guide/voice.py`: how long each line is and when its speech starts and ends.
 import voice from '../public/fabiola/voice.json';
 
@@ -89,7 +89,7 @@ const PLAN: Seg[] = [
   {id: 'f7', chapter: ['One Rule.', 'No Patient Information.']},
 ];
 const OPEN = 228;  // the cold open before her hello, in frames
-const END = 276;   // the credits, in frames
+const END = 206;   // the credits, in frames
 // Her clips: half a second before the first word to half a second after the last. The app: the line, and a breath.
 const cut = (s: Seg) => {
   const v = V[s.id];
@@ -321,18 +321,15 @@ const Credit: React.FC<{f: number; at: number; len: number; over: string; name: 
 const ring = {width: 460, height: 460, borderRadius: '50%', overflow: 'hidden', boxShadow: `0 0 0 6px ${C.cyan}, 0 0 90px rgba(25,211,243,0.8), 0 30px 80px rgba(0,0,0,0.7)`, background: C.navy} as const;
 const EndCard: React.FC = () => {
   const f = useCurrentFrame();
-  const T = 196, inn = spring({frame: f - T - 4, fps: FAB_FPS, config: {damping: 12, stiffness: 110}});
+  const T = 126, inn = spring({frame: f - T - 4, fps: FAB_FPS, config: {damping: 12, stiffness: 110}});
   return (
     <AbsoluteFill style={{background: '#000', fontFamily: FONT, color: '#fff'}}>
       <OffthreadVideo src={file('media/hero-night.mp4')} playbackRate={0.5} muted style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [0, END], [1.05, 1.22], clamp)})`, opacity: 0.9 * ease(f, 0, 14)}} />
       <AbsoluteFill style={{background: 'radial-gradient(70% 50% at 50% 50%, rgba(5,8,24,0.5), rgba(5,8,24,0.15))'}} />
-      <Credit f={f} at={0} len={70} over="STARRING" name="Fabiola">
-        <div style={ring}><Freeze frame={70}><OffthreadVideo src={file('media/f0.mp4')} muted style={{width: '100%', height: '178%', objectFit: 'cover', marginTop: '-12%'}} /></Freeze></div>
+      <Credit f={f} at={0} len={70} over="FEATURING" name="Dr. Smiley" under="as himself">
+        <div style={ring}><Sequence from={0} layout="none"><OffthreadVideo src={file('media/hero-bow.mp4')} playbackRate={2} muted style={{width: '100%', height: '178%', objectFit: 'cover', marginTop: '-45%'}} /></Sequence></div>
       </Credit>
-      <Credit f={f} at={70} len={70} over="AND" name="Dr. Smiley" under="as himself">
-        <div style={ring}><Sequence from={70} layout="none"><OffthreadVideo src={file('media/hero-bow.mp4')} playbackRate={2} muted style={{width: '100%', height: '178%', objectFit: 'cover', marginTop: '-45%'}} /></Sequence></div>
-      </Credit>
-      <Credit f={f} at={140} len={56} over="MADE FOR" name="Our Team" under="HUMC Language Services" />
+      <Credit f={f} at={70} len={56} over="MADE FOR" name="Our Team" under="HUMC Language Services" />
       {f >= T ? (
         <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
           <Img src={file('icon-512.png')} style={{width: 280, height: 280, borderRadius: 64, transform: `scale(${0.6 + 0.4 * inn}) rotate(${(1 - inn) * -12}deg)`, opacity: Math.min(1, inn * 2), boxShadow: `0 0 0 4px ${C.cyan}, 0 0 90px rgba(25,211,243,0.8)`}} />
@@ -380,8 +377,8 @@ export const FabiolaGuide: React.FC = () => {
       {CUTS.slice(1).map((p) => <Sequence key={'t' + p} from={p} durationInFrames={30}><Audio src={file('sfx/tick.wav')} volume={0.3} /></Sequence>)}
       {PULLS.map((p) => <Sequence key={'s' + p} from={p} durationInFrames={30}><Audio src={file('sfx/snap.wav')} volume={0.4} /></Sequence>)}
       {HEROES.map((p) => <Sequence key={'h' + p} from={p} durationInFrames={40}><Audio src={file('sfx/success.wav')} volume={0.34} /></Sequence>)}
-      <Sequence from={FAB_FRAMES - END + 200} durationInFrames={70}><Audio src={file('sfx/chime.wav')} volume={0.4} /></Sequence>
-      {[0, 70, 140].map((t) => <Sequence key={'cr' + t} from={FAB_FRAMES - END + t} durationInFrames={40}><Audio src={file('sfx/switch.wav')} volume={0.4} /></Sequence>)}
+      <Sequence from={FAB_FRAMES - END + 130} durationInFrames={70}><Audio src={file('sfx/chime.wav')} volume={0.4} /></Sequence>
+      {[0, 70].map((t) => <Sequence key={'cr' + t} from={FAB_FRAMES - END + t} durationInFrames={40}><Audio src={file('sfx/switch.wav')} volume={0.4} /></Sequence>)}
       <Sequence from={88} durationInFrames={40}><Audio src={file('sfx/counter.wav')} volume={0.35} /></Sequence>
       <Sequence from={124} durationInFrames={40}><Audio src={file('sfx/snap.wav')} volume={0.6} /></Sequence>
       <Sequence from={156} durationInFrames={60}><Audio src={file('sfx/fill.wav')} volume={0.4} /></Sequence>
