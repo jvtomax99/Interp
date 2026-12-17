@@ -617,18 +617,33 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     // Changes follow, a few seconds later, in one go.
     const nF = srv.feeds.length;
     await page.evaluate(() => { const c = mydState().cases.filter(c => c.at > Date.now()); mydExtend(c[0].id); mydExtend(c[0].id); mydChange(c[1].id, () => ({ done: false })); });
-    await wait(1200); const mid = srv.feeds.length; await wait(2500);
+    await wait(400); const mid = srv.feeds.length; await wait(2000);
     const last = srv.feeds.at(-1);
     ok(mid === nF && srv.feeds.length === nF + 1 && last.cases.length === up.cases.length - 1 && last.cases.some(c => c.mins === 90), 'three quick changes: one upload, after a moment, with the new length, and a case that didn’t happen left out', [mid - nF, srv.feeds.length - nF, last.cases.map(c => c.mins)]);
     await page.evaluate(() => mydWake()); await wait(3000);
     ok(srv.feeds.length === nF + 1, 'opening the Hub again with nothing changed sends nothing');
+    // Leaving the Hub right after a change (to check Calendar): iPhone freezes the page and its timer, so the change goes at once.
+    const nL = srv.feeds.length;
+    const lv = await page.evaluate(async () => {
+      const id = mydState().cases.filter(c => c.at > Date.now())[0].id; mydExtend(id);
+      const want = mydState().cases.find(c => c.id === id).mins, f = window.fetch, seen = [];
+      window.fetch = (u, o) => { if(/api\/my-day/.test(u) && /"feed"/.test(o && o.body || '')) seen.push(!!o.keepalive); return f(u, o); };
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(r => setTimeout(r, 300));
+      delete document.hidden; window.fetch = f;
+      return { want, seen, waiting: !!MYD.feedWait };
+    });
+    const sentL = srv.feeds.length - nL, lastL = srv.feeds.at(-1);
+    ok(sentL === 1 && lv.seen.length === 1 && lv.seen[0] === true && !lv.waiting && lastL.cases.some(c => c.mins === lv.want), 'a change, then leaving the Hub at once: it goes up right away, with a request that outlives the page', [sentL, lv]);
+    await wait(1500);
+    ok(srv.feeds.length === nL + 1, 'and the timer it replaced doesn’t send it a second time', srv.feeds.length - nL);
     srv.feedDown = true; await page.evaluate(() => mydExtend(mydState().cases.filter(c => c.at > Date.now())[2].id)); await wait(3200); srv.feedDown = false;
     await page.evaluate(() => mydOpenCalendar()); await wait(200);
     const s2 = await calSheet();
     ok(s2.state.feedBehind === true && /hasn’t reached the server/.test(s2.text), 'a failed upload says so on the sheet', s2.text);
     await page.evaluate(() => mydWake()); await wait(3200);
     const s3 = await calSheet();
-    ok(s3.state.feedBehind === false && srv.feeds.length === nF + 3 && /Last sent/.test(s3.text), 'and it goes again when the Hub is opened', s3.text);
+    ok(s3.state.feedBehind === false && srv.feeds.length === nF + 4 && /Last sent/.test(s3.text), 'and it goes again when the Hub is opened', s3.text);
     // A change waiting to go up, then Stop at once: the waiting upload must not save the list again after the delete.
     const nS = srv.feeds.length;
     await page.evaluate(() => mydExtend(mydState().cases.filter(c => c.at > Date.now())[1].id));

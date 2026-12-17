@@ -353,7 +353,11 @@ readable (unit, place, times), where My Day had kept it sealed.
   Calendar app's own steps if nothing opens. On: "Your calendar", last sent,
   Subscribe again, Make a new private link (stops the old one), Stop the
   calendar (deletes it on the server). Each change sends the whole list
-  2.5 s later, once (`mydFeedSoon`, `mydFeedSync`); a case marked "didn't
+  1 s later, once (`mydFeedSoon`, `mydFeedSync`), or at once when the Hub
+  is left before then (`mydFeedLeaving`, on hiding the page, as a keepalive
+  request: iPhone freezes a Home Screen app and its timers when you switch
+  away, so a change made just before checking Calendar used to wait until
+  the Hub was opened again; Jose, 2026-12-17, "takes a while to sync"); a case marked "didn't
   happen" is left out; opening the Hub sends it again only if it changed,
   failed, or is a week old (`feedSig`, `feedBehind`, `feedAt`).
 - **Server** (`api/my-day.js`): `POST {kind:'feed'|'feed-stop', token,
@@ -395,6 +399,11 @@ readable (unit, place, times), where My Day had kept it sealed.
   Alerts, off). Default Off, so nobody gets two alerts unasked. A
   **loud alarm** needs the Clock app: a web app can't set one; an automatic
   Shortcut reading the My Day calendar might. Jose tests that first.
+- **iCloud or the phone (2026-12-17).** iOS 26's Add Subscription
+  Calendar sheet asks for an Account, iCloud by default. Apple's pages don't
+  say how often either refreshes. With iCloud, Apple's servers fetch the
+  feed and the phone can't make them hurry; on the phone, it fetches the
+  feed itself. Advised the phone for speed; Jose times a change to compare.
 - **Not proven, Jose tries it first:** that the Home Screen Hub hands a
   webcal link to Calendar's "Subscribe" question; how long iPhone takes to
   show a change; whether Google Calendar's `?cid=` page subscribes from a
