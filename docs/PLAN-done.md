@@ -5,7 +5,7 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
-- 2026-12-17 My Day: the day in clock order (Jose: "Make my day more useful and beautiful"; from four pictures of a
+- 2026-12-17 My Day: the day in clock order (#336; Jose: "Make my day more useful and beautiful"; from four pictures of a
   mock-up he picked the new look and left the briefing link for Later). Every case of the day on one line down the
   card with its check on it, a Now line, the free time or a tight move between two cases ("No gap · to Sanzari"),
   the finished start of the day folded into one line, a week row with a dot on days with cases, Today, and the
@@ -21,7 +21,7 @@ top, under this note: the date, a few lines, the PR number.
   already checked off; a long place no longer leaves "· Shah" on its own line. Last, from a picture: the ring the
   title shows with the keyboard on it was as tall as the arrows and as wide as its room, so it ran through the
   sums and into Today; it goes round the title's words now, and the check measures where it is.
-  Branch `claude/vigilant-bohr-xakwce`.
+  Branch `claude/vigilant-bohr-xakwce`. Undo: revert #336.
 - 2026-12-16 My Day: a video that explains it, and an (i) to watch it. Jose asked for a video for his peers and
   boss, then for an (i) on My Day. Made in code in `promo/my-day/` from the app's own screens, wide for a meeting and
   tall for the app (`media/my-day.mp4`); the (i) beside the title opens it in the Hub's own player; a guide answer
