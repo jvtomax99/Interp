@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-17 My Day: numbers in building names, and the third agency email read whole (PR to come; Jose sent a
+  teammate's "Cardiac Surgery - 1 Link" refused as a room, and an email read as "Case, No place yet"). A number in a
+  known building's name ("1 Link", "92 Second St") or a floor before a building ("6 St John") is no room; the reader
+  keeps a row's first and last lines when they overlap by a pixel, drops times above the table's Time heading, reads
+  the Location column with its street number, files a Cancer Center case as Oncology, writes "Dr. Smith" for "DR.SMITH".
 - 2026-12-17 My Day: the day in clock order (#336; Jose: "Make my day more useful and beautiful"; from four pictures of a
   mock-up he picked the new look and left the briefing link for Later). Every case of the day on one line down the
   card with its check on it, a Now line, the free time or a tight move between two cases ("No gap · to Sanzari"),
