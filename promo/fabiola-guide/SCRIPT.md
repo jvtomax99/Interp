@@ -146,6 +146,27 @@ The numbers on screen are ones the code holds (101 False Friends, 45
 Sound-Alikes, 145 CoreCHI questions). The glossary's size is not claimed:
 the screens show the checks' sample glossary, not the team's.
 
+## The sound (2026-12-17, after "the music is bland" and "her voice needs fine tuning")
+
+- **The score is written for this video**: ElevenLabs' music model
+  (`music_v2_5`), one take, a plan of ten parts on the video's own
+  timeline at 112 beats a minute in D (tense cold open, a rise, a warm
+  theme on her hello, a groove, a playful part for Dr. Smiley, a swell for
+  the 3D Body, a driving peak, a warm part for the team, piano alone under
+  "One rule", a finale). Their id for it: `4G9j24IUQlBuhXb3ZCu3`. It is
+  in `out/fabiola/music/` with the request that made it (`req.json`), and
+  not in the repo. Their terms, as read for the tour film
+  (`between-assignments/SCRIPT.md`): an individual's use on the Starter
+  plan; a use by the hospital itself would need a bigger plan.
+- **Cut to the picture** by `hero.sh`: it starts 0.74 s in so its burst is
+  on her hello, and one bar of the finale plays twice so the last chord
+  rings under the name. It dips under her whenever she speaks.
+- **Her voice**: Kling's draft sound is cleaned to the bare voice before it
+  is changed to hers, and every line gets one finish (`master` in
+  `voice.py`). The takes before this are in `out/fabiola/voice-clone-v1/`.
+- None of it was made by ear: a cloud session cannot hear. What was
+  measured is in the chat of that day; how it sounds is Jose's to judge.
+
 Not done yet: the wide cut, and every Kling clip in full quality (all
 still 480p drafts).
 

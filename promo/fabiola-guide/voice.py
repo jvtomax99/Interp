@@ -36,13 +36,25 @@ def heard(mp3):
     w = [x for x in d['words'] if x['type'] == 'word']
     return {'said': d['text'], 'from': w[0]['start'], 'to': w[-1]['end']}
 def secs(f): return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout)
+# Every line gets the same finish, so her on-camera lines and the lines over the app sound like one recording:
+# rumble and hiss out, sharp S's tamed, a little mud out and a little clarity and air in, the level evened,
+# then set to one loudness without the pumping a one-pass loudness filter adds (measured first, then moved).
+TONE = 'highpass=f=85,afftdn=nr=8:nf=-52,deesser=i=0.35,equalizer=f=260:t=q:w=1.1:g=-1.5,equalizer=f=3200:t=q:w=1.0:g=2,highshelf=f=9000:g=2.5,acompressor=threshold=-21dB:ratio=3:attack=8:release=140:makeup=2'
+def master(src, dst):
+    m = subprocess.run(['ffmpeg', '-hide_banner', '-i', src, '-af', TONE + ',loudnorm=I=-16:TP=-1.5:LRA=7:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    j = json.loads(m[m.rindex('{'):m.rindex('}') + 1])
+    norm = f"loudnorm=I=-16:TP=-1.5:LRA=7:linear=true:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}"
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', src, '-af', TONE + ',' + norm + ',alimiter=limit=0.84', '-ar', '48000', '-b:a', '192k', dst], check=True)
 res = {}
 for k, f in CLIPS.items():
     src = os.path.join(out, f); mp3 = os.path.join(vo, k + '.mp3')
     if not os.path.exists(src): print('missing', f); continue
     if not os.path.exists(mp3) or os.path.getmtime(mp3) < os.path.getmtime(src):
         wav = os.path.join(vo, k + '.src.wav'); subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', src, '-vn', '-ac', '1', '-ar', '44100', wav], check=True)
-        open(mp3, 'wb').write(curl('-X', 'POST', f'https://api.elevenlabs.io/v1/speech-to-speech/{VOICE}?output_format=mp3_44100_128', '-F', 'model_id=eleven_multilingual_sts_v2', '-F', 'audio=@' + wav)); os.remove(wav)
+        # Kling's draft sound is rough, so it is cleaned to the bare voice first; the change of voice then has less to copy wrong.
+        clean = os.path.join(vo, k + '.clean.mp3'); open(clean, 'wb').write(curl('-X', 'POST', 'https://api.elevenlabs.io/v1/audio-isolation', '-F', 'audio=@' + wav))
+        open(mp3, 'wb').write(curl('-X', 'POST', f'https://api.elevenlabs.io/v1/speech-to-speech/{VOICE}?output_format=mp3_44100_128', '-F', 'model_id=eleven_multilingual_sts_v2', '-F', 'remove_background_noise=true',
+            '-F', 'voice_settings=' + json.dumps({'stability': 0.55, 'similarity_boost': 0.85, 'style': 0.0, 'use_speaker_boost': True}), '-F', 'audio=@' + clean)); os.remove(wav); os.remove(clean)
     res[k] = {'clip': f, 'secs': secs(src), **heard(mp3)}; print(k, res[k])
 for k, text in LINES.items():
     mp3 = os.path.join(vo, k + '.mp3')
@@ -63,4 +75,4 @@ json.dump(res, open(os.path.join(pub, 'voice.json'), 'w'), indent=1)
 med = os.path.join(pub, 'media'); os.makedirs(med, exist_ok=True)
 for k, v in res.items():
     if 'clip' in v: subprocess.run(['cp', os.path.join(out, v['clip']), os.path.join(med, k + '.mp4')], check=True)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(vo, k + '.mp3'), '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', os.path.join(med, k + '.mp3')], check=True)
+    master(os.path.join(vo, k + '.mp3'), os.path.join(med, k + '.mp3'))

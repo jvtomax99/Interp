@@ -342,19 +342,18 @@ const EndCard: React.FC = () => {
   );
 };
 
-// The promo's own music, quiet under her: 60 seconds long, so it comes round again with a cross between.
-const Music: React.FC = () => {
-  const LOOP = 54 * FAB_FPS, X = 3 * FAB_FPS;
-  return (
-    <>
-      {Array.from({length: Math.ceil(FAB_FRAMES / LOOP)}, (_, k) => (
-        <Sequence key={k} from={k * LOOP} durationInFrames={LOOP + X}>
-          <Audio src={file('music.m4a')} volume={(lf) => { const g = k * LOOP + lf; return 0.22 * interpolate(lf, [0, k ? X : 1, LOOP, LOOP + X], [k ? 0 : 1, 1, 1, 0], clamp) * interpolate(g, [FAB_FRAMES - 60, FAB_FRAMES - 4], [1, 0], clamp) * interpolate(g, [0, 150, OPEN], [0.5, 0.6, 1], clamp); }} />
-        </Sequence>
-      ))}
-    </>
-  );
+// The score, written for this video (fabiola-guide/hero.sh): full under the cold open and the credits,
+// and it dips under her whenever she speaks, a third of a second in and out.
+const TALK: [number, number][] = TIMES.map(({seg, at, from}) => { const v = V[seg.id]; return [at + Math.round(v.from * FAB_FPS) - from, at + Math.round(v.to * FAB_FPS) - from] as [number, number]; });
+const level = (g: number) => {
+  let near = 1e9;
+  for (const [a, b] of TALK) near = Math.min(near, g < a ? a - g : g > b ? g - b : 0);
+  const open = 0.55, under = 0.17, k = Math.min(1, near / 10);
+  const body = under + (open - under) * k;
+  const edge = g < OPEN ? 0.8 : g >= FAB_FRAMES - END ? 0.85 : body;
+  return edge * interpolate(g, [0, 8], [0, 1], clamp) * interpolate(g, [FAB_FRAMES - 14, FAB_FRAMES - 1], [1, 0], clamp);
 };
+const Music: React.FC = () => <Audio src={file('score.m4a')} volume={level} />;
 
 export const FabiolaGuide: React.FC = () => {
   let before = 0, part = 0;
@@ -381,6 +380,7 @@ export const FabiolaGuide: React.FC = () => {
       {[0, 70].map((t) => <Sequence key={'cr' + t} from={FAB_FRAMES - END + t} durationInFrames={40}><Audio src={file('sfx/switch.wav')} volume={0.4} /></Sequence>)}
       <Sequence from={88} durationInFrames={40}><Audio src={file('sfx/counter.wav')} volume={0.35} /></Sequence>
       <Sequence from={124} durationInFrames={40}><Audio src={file('sfx/snap.wav')} volume={0.6} /></Sequence>
+      <Sequence from={123} durationInFrames={70}><Audio src={file('sfx/boom.wav')} volume={0.9} /></Sequence>
       <Sequence from={156} durationInFrames={60}><Audio src={file('sfx/fill.wav')} volume={0.4} /></Sequence>
       <Sequence from={OPEN - 2} durationInFrames={40}><Audio src={file('sfx/success.wav')} volume={0.4} /></Sequence>
     </AbsoluteFill>
