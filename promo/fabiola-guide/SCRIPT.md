@@ -136,7 +136,9 @@ her parts kept. What makes the tour exciting is a story with stakes, so:
 - **Dr. Smiley is her co-star.** A Kling scene of him opens most chapters
   (detective's magnifying glass, a bright idea, the heart, a graduation
   cap, a phone full of messages) and he takes a bow in the credits.
-- **Credits** over the campus at night with fireworks: Starring Fabiola,
+- **Credits** over the campus at night with fireworks (no job title under her
+  name: Jose, 2026-12-17, she is the administrator in the app only, not at
+  the hospital): Starring Fabiola,
   and Dr. Smiley as himself, made for our team.
 - Three flythroughs are cut from the tour film itself (it holds bought
   footage, so the cuts stay out of the repo with the rest).

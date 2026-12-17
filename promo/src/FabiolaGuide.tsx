@@ -326,7 +326,7 @@ const EndCard: React.FC = () => {
     <AbsoluteFill style={{background: '#000', fontFamily: FONT, color: '#fff'}}>
       <OffthreadVideo src={file('media/hero-night.mp4')} playbackRate={0.5} muted style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [0, END], [1.05, 1.22], clamp)})`, opacity: 0.9 * ease(f, 0, 14)}} />
       <AbsoluteFill style={{background: 'radial-gradient(70% 50% at 50% 50%, rgba(5,8,24,0.5), rgba(5,8,24,0.15))'}} />
-      <Credit f={f} at={0} len={70} over="STARRING" name="Fabiola" under="Your Administrator">
+      <Credit f={f} at={0} len={70} over="STARRING" name="Fabiola">
         <div style={ring}><Freeze frame={70}><OffthreadVideo src={file('media/f0.mp4')} muted style={{width: '100%', height: '178%', objectFit: 'cover', marginTop: '-12%'}} /></Freeze></div>
       </Credit>
       <Credit f={f} at={70} len={70} over="AND" name="Dr. Smiley" under="as himself">
