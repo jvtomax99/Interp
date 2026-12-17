@@ -263,7 +263,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   const providerIn = (from, to) => {
     const words = (providerCells?.(from, to) ?? []).sort(reading).map((w) => w.text.replace(/[,;:]+$/, "")).filter(Boolean);
     if (!words.length || words.length > 4 || words.some((w) => !/^[a-záéíóúüñ][a-záéíóúüñ.'-]*$/i.test(w) || hasId(w))) return "";
-    // "DR.FELDMAN" is "Dr. Feldman", "DIAZ-SANCHEZ" is "Diaz-Sanchez".
+    // "DR.SMITH" is "Dr. Smith", "DIAZ-SANCHEZ" is "Diaz-Sanchez".
     return words.map((w) => w.toLowerCase().replace(/(^|[.'-])([a-záéíóúüñ])/g, (m, a, b) => a + b.toUpperCase()).replace(/\.(?=\S)/g, ". ")).join(" ").slice(0, 40);
   };
 
