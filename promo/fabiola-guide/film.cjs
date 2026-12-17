@@ -100,7 +100,9 @@ const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/jso
   // The promo's own film of the app (hub-blend/tools/capture-explode.cjs, capture-kbrain.cjs), its Dr. Smiley, music and effects.
   const HB = path.join(__dirname, '..', 'hub-blend', 'assets') + '/';
   for (const [from, to] of [['layers/explode', 'explode'], ['brain', 'kbrain'], ['sfx', 'sfx']]) fs.cpSync(HB + from, OUT + to, { recursive: true });
-  for (const f of ['drsmiley.png', 'music-60s.m4a']) fs.copyFileSync(HB + f, OUT + f);
+  fs.copyFileSync(HB + 'drsmiley.png', OUT + 'drsmiley.png');
+  // The promo's music file is quiet (it was mixed up at render): brought to a normal level here, the video sets it under her.
+  require('child_process').execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', '2', '-i', HB + 'music-60s.m4a', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', OUT + 'music.m4a']);
   for (const [name, fn] of Object.entries(scenes)) {
     if (only.length && !only.includes(name)) continue;
     const t = Date.now();

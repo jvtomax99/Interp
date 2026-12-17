@@ -233,12 +233,12 @@ const EndCard: React.FC = () => {
 
 // The promo's own music, quiet under her: 60 seconds long, so it comes round again with a cross between.
 const Music: React.FC = () => {
-  const LOOP = 56 * FAB_FPS, X = 3 * FAB_FPS;
+  const LOOP = 54 * FAB_FPS, X = 3 * FAB_FPS;
   return (
     <>
       {Array.from({length: Math.ceil(FAB_FRAMES / LOOP)}, (_, k) => (
         <Sequence key={k} from={k * LOOP} durationInFrames={LOOP + X}>
-          <Audio src={file('music-60s.m4a')} volume={(lf) => { const g = k * LOOP + lf; return 0.2 * interpolate(lf, [0, k ? X : 1, LOOP, LOOP + X], [k ? 0 : 1, 1, 1, 0], clamp) * interpolate(g, [FAB_FRAMES - 60, FAB_FRAMES - 4], [1, 0], clamp); }} />
+          <Audio src={file('music.m4a')} volume={(lf) => { const g = k * LOOP + lf; return 0.22 * interpolate(lf, [0, k ? X : 1, LOOP, LOOP + X], [k ? 0 : 1, 1, 1, 0], clamp) * interpolate(g, [FAB_FRAMES - 60, FAB_FRAMES - 4], [1, 0], clamp); }} />
         </Sequence>
       ))}
     </>
