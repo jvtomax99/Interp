@@ -374,9 +374,26 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
   for the same reason (4.4 to 5.0). Fix: a slightly darker `--danger`, which
   changes every one of them, so it needs Jose's OK and `DESIGN.md`. Trigger:
   he OKs it, or the next colour pass.
+- **My Day: a case marked Not done and then made longer** runs again on the
+  sign and in the list, and counts in the sums, but the calendar feed still
+  leaves it out (`mydFeedCases` drops every `done: false`; found 2026-12-17
+  by the second review of the new list, older than it). Likely fix: changing
+  a case's time clears the mark, so the clock decides again. Trigger: the
+  next change to the case sheet or the calendar.
+- **My Day on a 320px phone: a long line of sums** ends its first line with
+  the dot ("12h 45m of interpreting ·", then "done by 12:45 PM"; seen
+  2026-12-17). Trigger: the next change to that line.
 - **My Day on a 320px phone: "Send screenshot to set up schedule" breaks
   onto three lines** (seen 2026-12-17, older than the new list). Trigger: a
   teammate on a small phone, or the next change to that bar.
+- **Three checks stumble on a busy machine** (2026-12-17, once each in a
+  full run as three shares at once; each passed when its suite ran alone):
+  `guide.cjs`, "Home: Watch sits in the banner" (it read the button 90px
+  tall, before Home had settled); `credits.cjs`, "tag takes taps over a 44px
+  height"; `daily-drill.cjs`, a picture of an element that would not hold
+  still, which ended the suite after 238 passes. Fix: each waits for rest
+  before it measures, as My Day's "Only when I tap" check now does.
+  Trigger: the next failure of one of them, or the next test clean-up.
 
 - **campus-3d's "Now: back on your own clock" can fail at a minute's turn**
   (2026-12-16, once in a full run, passed on rerun): it reads the screen's

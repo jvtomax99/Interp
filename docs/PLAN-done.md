@@ -10,6 +10,17 @@ top, under this note: the date, a few lines, the PR number.
   card with its check on it, a Now line, the free time or a tight move between two cases ("No gap · to Sanzari"),
   the finished start of the day folded into one line, a week row with a dot on days with cases, Today, and the
   day's sums under the title. The hour strip is gone. A guide answer (`myday-order`) and a "New lately" card.
+  A separate reviewer ran the first build and found three bugs before Jose saw it: "Overlaps" drawn in the wrong
+  place for two cases that start together, a gap drawn under a case checked ahead of its time, and the keyboard
+  jumping to another button when the list folded. Fixed with a title that wraps cleanly beside Today, a time
+  column that was 0px short, and `tests/suites/my-day-order.mjs` (8,000 made-up days, no browser). A second
+  reviewer confirmed those and found one more risk: a button that disappears (the day's last case ending) handed
+  the keyboard to whatever stood in its place, and one Space checked off tomorrow's first case. It goes to the
+  list's title now. It also showed the new suite passing with real rules taken out, so the suite now compares
+  every made-up day line for line with the rules written a second time; "done by" no longer waits for a case
+  already checked off; a long place no longer leaves "· Shah" on its own line. Last, from a picture: the ring the
+  title shows with the keyboard on it was as tall as the arrows and as wide as its room, so it ran through the
+  sums and into Today; it goes round the title's words now, and the check measures where it is.
   Branch `claude/vigilant-bohr-xakwce`.
 - 2026-12-16 My Day: a video that explains it, and an (i) to watch it. Jose asked for a video for his peers and
   boss, then for an (i) on My Day. Made in code in `promo/my-day/` from the app's own screens, wide for a meeting and

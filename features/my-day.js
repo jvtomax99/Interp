@@ -109,11 +109,13 @@ const mydBuilding = place => mydPlaceName(place).toLowerCase();
 // What stands before a case: free time (with its minutes), a tight move (with the building to get to), or a clash.
 function mydNote(c, list, now){
   if(mydOver(c, now)) return mydDone(c, now) ? null : { text: 'Not done' };
-  // The earlier case that ends last, which is not always the one that started last.
-  const before = list.filter(x => x.id !== c.id && x.done !== true && x.at <= c.at).sort((a, b) => mydEnd(a) - mydEnd(b)).pop();
+  // The earlier case that ends last, which is not always the one that started last. Of two that start together,
+  // the first in the list is the earlier one, so their clash is said once, between the two.
+  const me = list.findIndex(x => x.id === c.id);
+  const before = list.filter((x, i) => x.done !== true && (x.at < c.at || (x.at === c.at && i < me))).sort((a, b) => mydEnd(a) - mydEnd(b)).pop();
   if(!before || c.at <= now) return null;
   const free = Math.round((c.at - mydEnd(before)) / MYD_MIN), a = mydBuilding(before.place), b = mydBuilding(c.place);
-  if(free < 0) return { text: 'Overlaps', warn: true };
+  if(free < 0) return { text: 'Overlaps', warn: true, clash: true };
   if(free >= 15) return { text: `${mydLen(free)} gap`, free };
   return a && b && a !== b ? { text: free ? `${free} min gap` : 'No gap', warn: true, to: mydPlaceName(c.place) } : null;
 }
@@ -218,26 +220,37 @@ function mydRow(c, now, o){
     <button type="button" class="myd-open" onclick="mydOpenCase('${escapeAttr(c.id)}')"><span class="myd-t">${mydClock(c.at)}<small>${mydLen(c.mins)}</small></span>
       <span class="myd-u">${escapeHtml(c.unit || 'Case')}${tag}<small><span>${escapeHtml(c.place || 'No place yet')}</span>${c.provider ? ` · <span>${escapeHtml(c.provider)}</span>` : ''}</small>${c.note ? `<small class="myd-casenote">${escapeHtml(c.note.replace(/\s+/g, ' '))}</small>` : ''}</span></button>${mydRing(c, mydDone(c, now))}</li>`;
 }
-// The day in clock order (2026-12-17). Finished cases stay in their place; on today, two or more at the start
-// fold into one line while others are still ahead. Between two cases stands what mydNote says of the second.
-// On today a "Now" line stands before the first case still ahead, and takes the place of the free time it is
-// in; while a case runs there is no line, that case says "Now".
+// The day in clock order (2026-12-17). Finished cases stay in their place. On today, two or more at the start
+// of the day that began and are over fold into one line while a case is still ahead; a case checked ahead of
+// its time keeps its place. On today a "Now" line stands above the first case that has not begun; while a
+// case runs there is no line, that case says "Now".
 function mydTimeline(list, now, day){
   const today = mydDayOf(now), next = mydNext(mydState().cases, now), out = [];
-  let lead = 0; while(lead < list.length && mydOver(list[lead], now)) lead++;
-  const fold = day === today && lead > 1 && lead < list.length, shut = fold && MYD.unfold !== day;
+  const ahead = list.filter(c => !mydOver(c, now)), running = ahead.some(c => now >= c.at);
+  let lead = 0; while(lead < list.length && list[lead].at <= now && mydOver(list[lead], now)) lead++;
+  const fold = day === today && lead > 1 && ahead.length > 0, shut = fold && MYD.unfold !== day;
   if(fold){
     const did = list.slice(0, lead);
-    out.push(`<li class="myd-fold is-past"><button type="button" class="myd-foldbtn" aria-expanded="${!shut}" onclick="mydFold(${day})"><i aria-hidden="true">${mydIcon('check')}</i><span>${shut ? `<b>${did.length} ${did.every(c => mydDone(c, now)) ? 'done' : 'earlier'}</b> <small>${mydFromTo(did[0].at, Math.max(...did.map(mydEnd)))}</small>` : '<b>Hide earlier cases</b>'}</span>${mydIcon('down')}</button></li>`);
+    out.push(`<li class="myd-fold is-past"><button type="button" class="myd-foldbtn" aria-expanded="${!shut}" onclick="mydFold(${day})"><i aria-hidden="true">${mydIcon('check')}</i><span>${shut ? `<b>${did.length} ${did.every(c => mydDone(c, now)) ? 'done' : 'earlier'}</b> <small>${mydFromTo(did[0].at, Math.max(...did.map(mydEnd))).replace(/ (?=[AP]M|–)/g, '\u00a0')}</small>` : '<b>Hide earlier cases</b>'}</span>${mydIcon('down')}</button></li>`);
   }
-  let marked = day !== today || lead === list.length;
+  // What stands between two cases (mydNote) is drawn right above the second one. Free time and a tight move
+  // go above any cases checked off by hand that stand directly before it, the finished start of the day
+  // aside: those take no more time, so the free time runs past them, and "3h gap" under a 5:00 case it does
+  // not count would read wrong. On today, "Now" stands in the free time before the next case, in its place.
+  const above = {};
+  ahead.forEach(c => {
+    const note = mydNote(c, list, now);
+    if(!note || (day === today && !running && c === ahead[0] && !note.warn)) return;
+    let i = list.indexOf(c);
+    if(!note.clash) while(i > lead && list[i - 1].done === true) i--;
+    above[list[i].id] = `<li class="myd-gap${note.warn ? ' is-warn' : note.free >= 60 ? ' is-long' : ''}"><em>${note.text}${note.to ? ` · to ${escapeHtml(note.to)}` : note.free >= 60 ? ` · until ${mydClock(c.at)}` : ''}</em></li>`;
+  });
+  let marked = day !== today || running || !ahead.length;
   list.forEach((c, i) => {
     if(shut && i < lead) return;
-    const over = mydOver(c, now), live = !over && now >= c.at, note = over ? null : mydNote(c, list, now);
-    let here = false;
-    if(!over && !marked){ marked = true; here = !live; }
-    if(here) out.push(`<li class="myd-nowline"><time>${mydClock(now)}</time><i aria-hidden="true"></i><span>Now</span></li>`);
-    if(note && (note.warn || !here)) out.push(`<li class="myd-gap${note.warn ? ' is-warn' : note.free >= 60 ? ' is-long' : ''}"><em>${note.text}${note.to ? ` · to ${escapeHtml(note.to)}` : note.free >= 60 ? ` · until ${mydClock(c.at)}` : ''}</em></li>`);
+    const over = mydOver(c, now), live = !over && now >= c.at;
+    if(!marked && c.at > now){ marked = true; out.push(`<li class="myd-nowline"><time>${mydClock(now)}</time><i aria-hidden="true"></i><span>Now</span></li>`); }
+    if(above[c.id]) out.push(above[c.id]);
     out.push(mydRow(c, now, { live, next: !live && !!next && next.id === c.id, past: over && (day < today || i < lead) }));
   });
   return out.join('');
@@ -250,11 +263,16 @@ function mydWeek(day, now){
     return `<button type="button" class="myd-day${list.length ? ' has-cases' : ''}${list.length && list.every(c => mydOver(c, now)) ? ' is-done' : ''}${d === today ? ' is-today' : ''}" aria-pressed="${d === day}" onclick="mydGoDay(${d})" aria-label="${date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length ? mydMany(list.length, 'case') : 'no cases'}"><small>${date.toLocaleDateString('en-US', { weekday: 'short' })}</small><b>${date.getDate()}</b><i></i></button>`;
   }).join('')}</div>`;
 }
-// The day's sums, under its title. A case marked "did not happen" is left out.
+// The day's sums, under its title, in two parts: the hours, and when the day ends. Left out: a case that is
+// over and did not happen. (One marked so and then made longer is running again, and counts.) "Done by" is
+// the end of the last case still to finish: one checked off ahead of its time no longer holds the day open.
+// When every case is checked off before the last one's time, only the hours are said: "ended 6:00 PM" at
+// noon would not be true.
 function mydSum(list, now){
-  const held = list.filter(c => c.done !== false);
-  if(!held.length) return '';
-  return `${mydLen(held.reduce((n, c) => n + c.mins, 0))} of interpreting · ${held.every(c => mydOver(c, now)) ? 'ended' : 'done by'} ${mydClock(Math.max(...held.map(mydEnd)))}`;
+  const held = list.filter(c => !mydOver(c, now) || mydDone(c, now));
+  if(!held.length) return [];
+  const left = held.filter(c => !mydOver(c, now)), last = Math.max(...(left.length ? left : held).map(mydEnd));
+  return [`${mydLen(held.reduce((n, c) => n + c.mins, 0))} of interpreting`].concat(left.length ? `done by ${mydClock(last)}` : last > now ? [] : `ended ${mydClock(last)}`);
 }
 // Why there may be no alert. Silent when all is well, or when the person switched them off.
 function mydNotice(){
@@ -271,13 +289,13 @@ function mydNotice(){
 function mydBody(){
   const now = Date.now(), s = mydState(), day = mydShown(now), today = mydDayOf(now), list = mydOn(s.cases, day);
   const left = list.filter(c => !mydOver(c, now) && c.at > now).length, sum = mydSum(list, now);
-  const title = mydDayName(day) + (!list.length ? '' : left && left < list.length ? `, ${left} of ${list.length} left` : `, ${mydMany(list.length, 'case')}`);
+  const title = `<span>${mydDayName(day)}${list.length ? ',' : ''}</span>${!list.length ? '' : ` <span>${left && left < list.length ? `${left} of ${list.length} left` : mydMany(list.length, 'case')}</span>`}`;
   const on = s.alerts && MYD.server !== false && mydPush() === 'on';
   mydBoundary(now);
   return `${mydNotice()}${mydSign(now, false)}
-    <div class="myd-list"><div class="myd-head"><h2>${title}</h2>${day === today ? '' : `<button type="button" class="myd-today" onclick="mydGoDay(${today})"><span>Today</span></button>`}
-      <button type="button" class="myd-turn" onclick="mydTurn(-1)" aria-label="Day before">${mydIcon('left')}</button><button type="button" class="myd-turn" onclick="mydTurn(1)" aria-label="Next day">${mydIcon('right')}</button></div>${sum ? `
-      <p class="myd-sum">${sum}</p>` : ''}
+    <div class="myd-list"><div class="myd-head"><h2 tabindex="-1">${title}</h2>${day === today ? '' : `<button type="button" class="myd-today" onclick="mydGoDay(${today})"><span>Today</span></button>`}
+      <button type="button" class="myd-turn" onclick="mydTurn(-1)" aria-label="Day before">${mydIcon('left')}</button><button type="button" class="myd-turn" onclick="mydTurn(1)" aria-label="Next day">${mydIcon('right')}</button></div>${sum.length ? `
+      <p class="myd-sum">${sum.map(x => `<span>${x}</span>`).join(' · ')}</p>` : ''}
       ${mydWeek(day, now)}
       ${list.length ? `<ul>${mydTimeline(list, now, day)}</ul>` : `<div class="myd-none"><img src="pins/events.webp" alt="" aria-hidden="true" draggable="false"><p><b>No cases on this day</b>Send a screenshot of your assignments, or tap + to add a case.</p></div>`}
       ${list.length ? `<button type="button" class="myd-cal" onclick="mydCalendar()">${mydIcon('cal')}<span>${mydFeedOn(mydState()) ? 'Your calendar' : 'Add to Calendar'}</span></button>` : ''}</div>
@@ -319,16 +337,33 @@ function mydSetStart(on){
 }
 function mydHideCard(){ mydState().hideCard = true; mydKeep(); mydRefresh(); showToast('Hidden. My Day is under More.'); }
 
-// Drawn again in place: the page keeps its scroll, and the keyboard its spot.
-function mydRefresh(keep){
+// Drawn again in place: the page keeps its scroll, and the keyboard stays on the control it was on. That
+// control is found again by where it is (the sign, the head, the week, the cases), which button it is (its
+// first class) and what it does (its onclick), not by counting buttons: the list's buttons come and go as
+// cases fold, and "Today" stands before the arrows only on another day. When nothing like it is left (its
+// case ended, the list moved on to another day), the keyboard never goes to the button that now stands
+// where it stood, which may check another case: a control that was on the sign hands over to the sign's own
+// button, anything else to `rest` (on My Day the list's title, which says what is shown now).
+function mydRedraw(el, draw, rest){
+  const where = b => { const a = b.closest('.myd-sign, .myd-head, .myd-week, .myd-list ul'); return a ? a.className.split(' ')[0] || 'cases' : ''; };
+  const kind = b => b.className.split(' ')[0];
+  const was = document.activeElement, held = !!was && was.tagName === 'BUTTON' && el.contains(was);
+  const place = held ? where(was) : '', which = held ? kind(was) : '', does = held ? was.getAttribute('onclick') : null;
+  const drawn = draw();
+  if(!held || !drawn) return;
+  const all = [...drawn.querySelectorAll('button')], same = x => !!does && x.getAttribute('onclick') === does;
+  const b = all.find(x => same(x) && where(x) === place && kind(x) === which)                       // the control itself
+    || (place === 'myd-sign' && all.find(x => where(x) === place && kind(x) === which))             // the sign moved on to the next case: its same button
+    || (place === 'cases' && drawn.querySelector('.myd-foldbtn'))                                     // its case went into the fold
+    || all.find(same)                                                                               // "Today" is gone on today: that day in the week does the same
+    || (place === 'myd-sign' && drawn.querySelector('.myd-sign button.myd-open'))                     // +15 after its case: the sign's own button
+    || drawn.querySelector(rest);                                                                     // nothing like it is left
+  if(b) b.focus({ preventScroll: true });
+}
+function mydRefresh(){
   const el = document.getElementById('myd'), home = document.getElementById('mydHome');
-  if(el){
-    const at = [...el.querySelectorAll('button')].indexOf(document.activeElement);
-    el.innerHTML = mydBody();
-    // A day change or a fold names its own control: "Today" comes and goes before the arrows, so a count would move.
-    if(at >= 0){ const b = (keep && el.querySelector(keep)) || el.querySelectorAll('button')[at]; if(b) b.focus({ preventScroll: true }); }
-  }
-  if(home) home.outerHTML = mydHomeHtml();
+  if(el) mydRedraw(el, () => { el.innerHTML = mydBody(); return el; }, '.myd-head h2');
+  if(home) mydRedraw(home, () => { home.outerHTML = mydHomeHtml(); return document.getElementById('mydHome'); }, 'button.myd-open');
 }
 // The next moment the drawing changes by itself: the minute, or a case starting or ending.
 function mydBoundary(now){
@@ -345,9 +380,9 @@ function mydTick(){
 }
 setInterval(mydTick, 1000);
 
-function mydTurn(n){ MYD.view = mydAddDays(mydShown(Date.now()), n); mydRefresh(n < 0 ? '.myd-turn' : '.myd-turn + .myd-turn'); }
-function mydGoDay(day){ MYD.view = day; mydRefresh('.myd-day[aria-pressed="true"]'); }
-function mydFold(day){ MYD.unfold = MYD.unfold === day ? null : day; mydRefresh('.myd-foldbtn'); }
+function mydTurn(n){ MYD.view = mydAddDays(mydShown(Date.now()), n); mydRefresh(); }
+function mydGoDay(day){ MYD.view = day; mydRefresh(); }
+function mydFold(day){ MYD.unfold = MYD.unfold === day ? null : day; mydRefresh(); }
 function mydChange(id, fn){ const s = mydState(); s.cases = s.cases.map(c => c.id === id ? Object.assign({}, c, fn(c)) : c); mydSave(); }
 function mydToggle(id){ mydChange(id, c => ({ done: mydToggled(c, Date.now()) })); }
 function mydExtend(id){ mydChange(id, c => ({ mins: Math.min(720, c.mins + 15) })); }

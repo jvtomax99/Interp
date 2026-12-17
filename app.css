@@ -8513,7 +8513,7 @@ html[data-theme="dark"] .tool-banner .dl-add{ color:#fff; }
 .myd svg, .myd-sheet svg{ width:20px; height:20px; display:block; flex:none; }
 .myd-open{ display:block; min-width:0; text-align:left; transition:opacity .15s var(--ease); }
 .myd-open:active, .myd-open.is-pressed{ opacity:.62; }
-.myd button:focus-visible, .myd-sheet button:focus-visible{ outline:3px solid var(--accent-2); outline-offset:2px; border-radius:var(--r-sm); }
+.myd button:focus-visible, .myd-sheet button:focus-visible, .myd-head h2:focus-visible{ outline:3px solid var(--accent-2); outline-offset:2px; border-radius:var(--r-sm); }
 .myd-sign{
   position:relative; overflow:hidden; border-radius:var(--r-lg); color:var(--navy);
   background:radial-gradient(90% 80% at 100% 0%, rgba(1,184,230,.14), transparent 60%), linear-gradient(180deg, var(--paper), var(--bg-hi));
@@ -8584,8 +8584,13 @@ html[data-theme="dark"] .myd button.myd-more{ background:linear-gradient(135deg,
 .myd-info{ order:2; align-self:center; flex:none; width:44px; height:44px; margin:-12px -10px -12px -6px; display:grid; place-items:center; border:none; background:none; color:var(--accent); cursor:pointer; touch-action:manipulation; }
 .myd-info svg{ width:var(--ic-row); height:var(--ic-row); transition:transform .15s var(--ease); }
 .myd-info:active svg, .myd-info.is-pressed svg{ transform:scale(.82); }
-.myd-head{ display:flex; align-items:center; min-height:44px; }
-.myd-head h2{ flex:1; min-width:0; margin:0; font-family:var(--sans); font-size:var(--fs-head); font-weight:650; letter-spacing:var(--tr-head); }
+/* The title keeps 11px above and below its words, on one line or two: the sums under it sit the same 6px away. That room
+   is a margin and the title is only as wide as its words (the free room is its right margin), so the ring it shows with
+   the keyboard on it goes round the words: off the sums under it, off the card's edge, off Today beside it. */
+.myd-head{ display:flex; align-items:flex-start; min-height:44px; }
+.myd-head h2{ flex:0 1 auto; min-width:0; margin:11px auto 11px 0; font-family:var(--sans); font-size:var(--fs-head); font-weight:650; letter-spacing:var(--tr-head); line-height:22px; }
+.myd-head h2 span, .myd-sum span{ display:inline-block; }   /* the title and the sums break between their parts, never inside one */
+.myd-head h2 span{ white-space:nowrap; }   /* with its ring on, on a 320px phone, the widest date is 2px wider than its room: it runs over, it does not break */
 .myd-turn{ flex:none; width:44px; height:44px; display:grid; place-items:center; color:var(--ink-soft); }
 .myd .myd-turn{ color:var(--ink-soft); }
 .myd-turn svg{ transition:transform .15s var(--ease); }
@@ -8595,6 +8600,11 @@ html[data-theme="dark"] .myd button.myd-more{ background:linear-gradient(135deg,
 .myd-today span{ padding:5px 11px; border-radius:999px; background:var(--accent-soft); color:var(--navy); font-size:var(--fs-foot); font-weight:650; letter-spacing:var(--tr-sm); transition:transform .15s var(--ease); }
 .myd-today:active span, .myd-today.is-pressed span{ transform:scale(.94); }
 html[data-theme="dark"] .myd-today span{ color:var(--ink); }   /* the dark navy is 4.4:1 on this well */
+/* A 320px phone: "Today" gives up its side room so the widest date ("Wed, May 20,", 109px) stays on one line beside it. */
+@media (max-width:359px){ .myd .myd-today{ padding:0; } .myd-today span{ padding:5px 9px; } }
+/* With the keyboard on a title that fills its room (two lines on a phone), Today takes 6px of that room so the title's ring
+   ends a pixel before the pill. The pill itself does not move, and a title with room to spare does not change. */
+.myd-head h2:focus-visible + .myd-today{ padding-left:6px; }
 .myd-sum{ margin:-5px 0 4px; font-size:var(--fs-foot); letter-spacing:var(--tr-sm); line-height:1.35; color:var(--ink-soft); }
 /* The week: seven days across the card. The shown day is filled, today has a ring, a day with cases a dot. */
 .myd-week{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); margin:0 -9px 4px; padding-bottom:4px; border-bottom:1px solid var(--line-soft); }
@@ -8612,7 +8622,7 @@ html[data-theme="dark"] .myd-today span{ color:var(--ink); }   /* the dark navy 
    the first check and ends at the last. */
 .myd-list ul{ list-style:none; margin:0; padding:6px 0 2px; }
 .myd-list li{ position:relative; }
-.myd-list li::before{ content:""; position:absolute; left:calc(var(--myd-x) - 1px); top:0; bottom:0; width:2px; background:var(--line); }
+.myd-list li::before{ content:""; position:absolute; left:calc(var(--myd-x) - 1px); top:0; bottom:0; width:2px; background:var(--line); pointer-events:none; }
 .myd-list li.is-past::before{ background:var(--good); opacity:.45; }
 .myd-list li:first-child::before{ top:20px; }
 .myd-list li.myd-fold:first-child::before{ top:50%; }
@@ -8621,8 +8631,10 @@ html[data-theme="dark"] .myd-today span{ color:var(--ink); }   /* the dark navy 
 .myd-list li:only-child::before{ content:none; }
 .myd-row .myd-open{ display:grid; grid-template-columns:var(--myd-t) minmax(0, 1fr); column-gap:56px; align-items:start; width:100%; min-height:56px; padding:10px 0; box-sizing:border-box; font-size:var(--fs-sub); font-weight:650; letter-spacing:var(--tr-body); line-height:20px; }
 .myd-row small{ display:block; font-size:var(--fs-foot); font-weight:400; letter-spacing:var(--tr-sm); line-height:1.4; color:var(--ink-soft); }
-.myd-row small span{ display:inline-block; max-width:100%; }   /* a place or a provider breaks whole, not in the middle */
-.myd-t{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.myd-row small span + span{ display:inline-block; max-width:100%; }   /* the provider breaks whole, not in the middle of a name; the place wraps like any words, so the dot never starts a line */
+/* The widest times ("10:30 AM") are as wide as their column, so the time's box takes 4px more from the card's
+   own padding: a phone that draws its letters a little wider still keeps the time off the line. */
+.myd-t{ margin-left:-4px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .myd-u{ min-width:0; overflow-wrap:anywhere; }
 .myd-row .myd-ring{ position:absolute; left:calc(var(--myd-x) - 22px); top:-2px; z-index:1; }
 .myd-row .myd-ring i{ background:var(--paper); box-shadow:0 0 0 3px var(--paper); }
@@ -8654,7 +8666,7 @@ html[data-theme="dark"] .myd-row.is-next .myd-tag{ color:var(--accent-2); }   /*
 .myd .myd-foldbtn{ display:grid; grid-template-columns:var(--myd-t) 44px minmax(0, 1fr) 30px; column-gap:6px; align-items:center; width:100%; min-height:48px; padding:3px 0; box-sizing:border-box; text-align:left; color:var(--ink-soft); transition:opacity .15s var(--ease); }
 .myd-foldbtn > span{ grid-column:3; }
 .myd-foldbtn b{ display:block; font-size:var(--fs-sub); font-weight:550; letter-spacing:var(--tr-body); line-height:20px; }
-.myd-foldbtn small{ display:block; font-size:var(--fs-foot); font-weight:400; letter-spacing:var(--tr-sm); line-height:1.4; white-space:nowrap; }
+.myd-foldbtn small{ display:block; font-size:var(--fs-foot); font-weight:400; letter-spacing:var(--tr-sm); line-height:1.4; }   /* its hours break only after the dash (mydTimeline), never under the arrow */
 .myd-foldbtn:active, .myd-foldbtn.is-pressed{ opacity:.62; }
 .myd-foldbtn i{ grid-column:2; position:relative; z-index:1; justify-self:center; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; background:var(--good); color:var(--paper); box-shadow:0 0 0 3px var(--paper); }
 .myd .myd-foldbtn i svg{ width:15px; height:15px; stroke-width:3.2; }
