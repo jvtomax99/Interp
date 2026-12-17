@@ -1,4 +1,4 @@
-# The Hub, explained by Fabiola (draft 4, not approved)
+# The Hub, explained by Fabiola (draft 5, not approved)
 
 Asked for by Jose on 2026-12-17: a guide video of Fabiola, the administrator,
 explaining the app, with her on camera made by Kling 4.5 on Higgsfield.
@@ -116,14 +116,37 @@ brain lighting up, the campus turning to night. They show the idea of the
 feature, not its exact screen: the real body comes apart differently, and
 Kling's Dr. Smiley moves in ways the app's drawn frames do not.
 
-Not done yet: the wide cut, her six clips and the four hero shots in full
-quality (all still 480p drafts).
+## The movie cut (fourth video draft, 2026-12-17)
+
+Jose on the third: the best yet, now "more like a movie", more Dr.
+Smiley, as exciting as the Hub's tour film (`docs/features/hub-tour.md`),
+her parts kept. What makes the tour exciting is a story with stakes, so:
+
+- **A cold open before her hello** (7.6 s, no voice): an ambulance to the
+  emergency entrance, the mother's line from the tour ("Mi hijo está
+  intoxicado."), "Poisoned. Not Drunk.", "One word changes everything."
+  It is the tour's own made-up line: no patient, no name.
+- **Dr. Smiley is her co-star.** A Kling scene of him opens most chapters
+  (detective's magnifying glass, a bright idea, the heart, a graduation
+  cap, a phone full of messages) and he takes a bow in the credits.
+- **Credits** over the campus at night with fireworks: Starring Fabiola,
+  and Dr. Smiley as himself, made for our team.
+- Three flythroughs are cut from the tour film itself (it holds bought
+  footage, so the cuts stay out of the repo with the rest).
+
+The numbers on screen are ones the code holds (101 False Friends, 45
+Sound-Alikes, 145 CoreCHI questions). The glossary's size is not claimed:
+the screens show the checks' sample glossary, not the team's.
+
+Not done yet: the wide cut, and every Kling clip in full quality (all
+still 480p drafts).
 
 ## Cost, as quoted on 2026-12-17
 
 Kling 4.5 Preview on Higgsfield: 10 credits for a 480p draft of 10 seconds,
 27.5 to finish that draft at 1080p. A 5 second draft is 5 credits. Spent so far: 127.5 (the
 intro's six drafts, one blocked and refunded, the finished intro, and the
-six chapter drafts, quoted 35 and charged 40), then 20 for the four hero drafts. 92.5 left.
-Finishing her six in full quality is about 96 and the four hero shots about 55, so full
-quality for everything needs about 60 credits more than there are.
+six chapter drafts, quoted 35 and charged 40), then 20 for the four hero drafts and 40 for
+the movie cut's eight. About 52.5 left. Full quality for everything in the cut (her seven
+clips and fourteen five-second shots) is roughly 300, so it needs a top-up of about 250,
+or a choice of which shots get it.
