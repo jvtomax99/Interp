@@ -118,6 +118,17 @@ server if the person subscribes a calendar to it): the next one counting down, t
 filled in from a screenshot the phone reads itself, and an alert before each
 case. Not the official HMH schedule, and no patient details (a case's note
 is the one field nothing checks: Jose's choice, 2026-12-16).
+- Done when (the day in clock order, 2026-12-17): My Day lists every case of
+  the shown day in clock order, each with its check on one line; on today a
+  Now line stands above the first case that has not begun, the free time or a
+  tight move ("No gap · to Sanzari") stands between two cases, and two or
+  more finished cases at the start fold into one line that a tap opens (while
+  a case is still ahead; a case checked ahead of its time keeps its place); a
+  tap on a day of the week row shows that day and Today comes back; the day's
+  sums stand under the title ("done by" the end of the last case still to
+  finish); when the list is drawn again the keyboard stays on the control it
+  was on, and if that control is gone it goes to the sign's own button or the
+  list's title, never to another case's check.
 - Done when (2026-12-16, the video): a tap on the (i) beside My Day's title
   plays the video that explains My Day, over My Day, with sound, and closing
   it is back on My Day.

@@ -662,6 +662,114 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   the full suite then passed. Never `playwright install` here. A lasting
   fix is Jose's call (`docs/PLAN.md`, Waiting on Jose).
 
+## My Day's list in clock order (2026-12-17)
+
+- `mydRefresh` draws the card again with `innerHTML` and used to put the
+  keyboard back by counting buttons. A button that comes and goes before
+  others moves that count: pressing Enter on "Next day" landed the keyboard
+  on "Day before" (Today had appeared), and when two finished cases folded
+  at the minute's redraw, "Add to Calendar" became "Open the Hub here" and
+  "+" lost the keyboard to the page. It now finds the control again by where
+  it is, which button it is and what it does (its `onclick`). Naming the
+  control only for a day change and a fold, the first fix, missed every
+  redraw the clock makes.
+- A control that is gone must not hand the keyboard to whatever now stands
+  at its count either. That was left as the last resort, and a second
+  reviewer ran it: with the keyboard on the check of the day's last case,
+  the case ended, the list moved on to tomorrow, the keyboard sat on
+  tomorrow's first check, and one Space checked it off. A gone control now
+  hands over to something that cannot check a case: the sign's own button
+  (for +15, which lives only while its case runs) or the list's title
+  (`<h2 tabindex="-1">`, never a stop on the way, with the card's ring).
+  Home's card is drawn again at the same moments and dropped the keyboard to
+  the page each time; both go through `mydRedraw` now.
+- A ring is drawn round an element's box, not round its words. The title was
+  a 44px box (11px of padding above and below, so it lined up with the
+  arrows) and as wide as its room (`flex:1`), so its ring stood a pixel out
+  of the card, ran through the line of sums under it and, on two lines, cut
+  into Today. Seen only in a picture; the check then read just "solid 3px".
+  The room above and below is a margin now and the title is as wide as its
+  words (the free room is its right margin). On two lines a box still fills
+  its room (CSS cannot shrink a box to wrapped words), so while the ring is
+  on, Today takes 6px of that room and the ring ends a pixel before the
+  pill. With 6px less, the two widest dates of the year ("Wed, May 26,",
+  108.8px, in 107.3px on a 320px phone) broke onto a third line: a title's
+  part is `nowrap` now, so it runs 1.5px into the ring's 2px of air
+  instead. A check that a ring "shows" has to measure where the ring is.
+- A check that measures a control right after its sheet opens can catch the
+  sheet still growing (`modalIn` ends at `scale(1)` from .98): on a busy
+  machine a 44px chip read 43.6 and the check failed two runs in six. It
+  waits for the animations on the chip and what holds it to end.
+- In a cloud session (4 cores) the full set of checks takes 30 minutes and
+  more in one go, not the 8 that `AGENTS.md` and `tests/README.md` say, and a
+  background command is stopped after 30 minutes unless it is given a longer
+  limit: the first full run of this change was cut off without a result.
+  Three shares at once (`node run.cjs --shard=1/3`, `2/3` and `3/3`, each in
+  the background with a 2-hour limit) run every suite exactly once
+  (`shards.mjs` holds that) and finish in 20 to 30 minutes. Three browsers
+  at once is a busy machine: in the last run of this change three suites
+  that have nothing to do with it stumbled once each (`guide.cjs`,
+  `credits.cjs`, `daily-drill.cjs`) and passed when run again alone
+  (`node run.cjs guide credits daily-drill`). Run a failure from a share
+  again alone before believing it, and say in the report that you did.
+- "10:30 AM" at 15px, weight 650, is 70.02px wide in Inter (measured in the
+  test browser; the first note here said 66px, which was an estimate written
+  down as a measurement). That is the whole 70px column, so the time's box
+  takes 4px more from the card's padding (`.myd-t`, `margin-left:-4px`).
+- A line that says something about two cases has to stand between those two.
+  `mydNote` counts free time from the last case that takes time, and leaves
+  out every case checked off by hand (the live app's rule, older than this
+  list); drawn directly above the later case, "3h gap · until 6:00 PM" stood
+  under a checked 5:00 case. It is drawn above the hand-checked ones it runs
+  past, the finished start of the day aside (`i > lead`). The first fix
+  hopped only over cases checked ahead of their time, so the gap dropped
+  back under a 5:00 case checked at 5:10 while a 4:30 case still ran. A
+  clash does not hop: above a checked case it would name the wrong one. And
+  `x.at <= c.at` made each of two
+  cases that start together the other's "earlier" case: two "Overlaps", one
+  of them above the first, where three free hours were.
+- A separate reviewer found those by running the app on days the suite did
+  not have (a pair starting together, a case checked ahead, a long case with
+  a short one inside it). `tests/suites/my-day-order.mjs` now draws 8,000
+  made-up days and holds each to the rules; it failed 12 of its 17 checks on
+  the first build.
+- Those rules were weaker than they read. The second reviewer changed the
+  code one line at a time and the suite still passed with a clash allowed to
+  hop, with the hop taken out, and with the fold starting at three cases. A
+  rule that reads the app's own function for its truth cannot fail, and
+  neither can one that another rule already implies; "8,000 days" was 4,000,
+  each drawn twice. Now each of 8,000 days, drawn folded and opened, must
+  also be, line for line and mark for mark, what the rules give when written
+  out a second time in the suite (`byRule`), the arrangements chance seldom
+  gives are planted one day in ten and counted, and 28 one-line changes of
+  the logic each fail it (the script that makes them is not in the repo: to
+  repeat it, change one condition of `mydTimeline`, `mydNote` or `mydSum`
+  and run the suite).
+- "Done by" read the last end of every case, so a case checked ahead of its
+  time held the day open ("done by 6:00 PM" with the last real case ending
+  at 3:00). It is the end of the last case still to finish.
+- An `inline-block` round words that can be wider than their line takes the
+  whole line, so what follows starts the next one: a long place left
+  "· Shah" on a line of its own, at 393px too. Only the provider is boxed
+  now (it breaks whole); the place wraps like any words.
+- `white-space:nowrap` on the fold's hours ran "10:00 AM – 12:30 PM" 15px
+  under its arrow on a 320px phone, which is also an iPhone SE or mini with
+  the display zoomed. The hours break only after the dash now (no-break
+  spaces before AM, PM and the dash).
+- The widest date the day's title can show is "Wed, May 20," at 109.2px
+  (17px, weight 650), found by measuring all 366. Beside Today and the two
+  arrows the title has 113px on a 320px phone only with Today trimmed there.
+- An absolutely placed `::before` takes taps for its element. The 2px line
+  runs on under a check in a tall row, and a tap on it there did nothing
+  until it got `pointer-events:none`.
+- Seven days cannot be 44px each inside the card on a 320px phone (the card
+  is 284px). There the week takes the card's whole width, 41px a day, 56px
+  tall.
+- The fold's hours are on a second line because "3 done · 8:00 – 11:30 AM"
+  on one line broke at "AM" at 393px and worse below.
+- A new item of the list is drawn with the same three lengths
+  (`--myd-t`, `--myd-x`, `--myd-in` on `.myd-list`), or it leaves the line.
+
 ## My Day on every phone (2026-12-16)
 
 - Account sync's fingerprint and join see `ih_myDay` only through
@@ -972,7 +1080,8 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   it deletes and lists the events. Shortcuts has no entry under Settings,
   Privacy, Calendars.
 - The full check set took over 25 minutes in a cloud session on 2026-12-16 (40 of 78 suites), not 8: give
-  it a background timeout of an hour or more, or run it in parts (`node run.cjs <suite> ...`).
+  it a background timeout of an hour or more, or run it in parts (`node run.cjs <suite> ...`). On 2026-12-17
+  the default 30-minute background limit cut it off again at 62 of 78: read this line before starting it.
 - Calendar subscriptions (2026-12-16, read from Apple's and vendors' pages):
   Apple publishes no refresh interval for a subscribed calendar on iPhone;
   vendors say it follows Settings, Calendar, Accounts, Fetch New Data, and

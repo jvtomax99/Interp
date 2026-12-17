@@ -22,8 +22,10 @@ A personal list of today's cases: when, how long, which unit, where.
   390px Done is its circle alone, under 360px the times at the top right
   give way to the bar's two ends. Green is only the dot now: the panel does
   not change colour, so waiting and running differ by label, dot and bar.
-- **The day as a strip**, then the list: free time between cases, **No gap**
-  when two back-to-back cases are in different buildings, **Overlaps**.
+- **The day in clock order** (2026-12-17, section below): the title with the
+  day's sums, the week, then every case on one line down the card. Between
+  two cases: the free time, **No gap** with the building to get to when two
+  back-to-back cases are in different buildings, **Overlaps**.
 - **A case checks itself off** when its time is up. A tap on that check says it
   did not happen ("Not done").
 - **Send screenshot to set up schedule**: the phone reads the picture itself
@@ -611,6 +613,139 @@ player's frame is tall.
 - `media/` is never cached by `sw.js`, so the video needs a connection.
 - **What others do:** not compared; it reuses the Hub's own video answer.
 
+## The day in clock order (2026-12-17)
+
+Jose: "Make my day more useful and beautiful". From four pictures of a
+mock-up he picked the new look (the timeline, the week and the day's sums)
+and left out a link from a case to the Hub's briefing (it is under Later in
+`docs/PLAN.md`).
+
+**What it does.** Under the sign, one card holds the day:
+
+- **The title and the day's sums**: "Today, 3 of 7 left", and under it "6h of
+  interpreting · done by 4:45 PM" ("ended" once every case is over). A case
+  that is over and did not happen is left out of the sums; one marked Not
+  done and then made longer is running again, and counts. "Done by" is the
+  end of the last case still to finish: one checked off ahead of its time
+  does not hold the day open. When every case is checked off before the last
+  one's time, only the hours are said: "ended 6:00 PM" at noon would not be
+  true. Beside Today a long title takes two
+  lines; it breaks between its two parts ("Wed, Dec 23," and "4 cases"),
+  never inside one, and the sums keep their 6px under its last line.
+- **The week**: seven days, Sunday to Saturday, of the week the shown day is
+  in. A dot under a day with cases (green once all of them are over), a ring
+  round today, the shown day filled navy. A tap shows that day. The two
+  arrows still step one day; **Today** appears beside them on any other day
+  and comes back.
+- **The timeline**: every case of the day in clock order, the next one
+  included (it is on the sign too), each with its check on one line down the
+  card. Before, finished cases dropped to the bottom and the next case was
+  left out, so the list was never the day in order.
+  - Finished cases stay in their place, in grey with a green check. On
+    today, when two or more at the start of the day began and are over, and
+    a case is still ahead, they fold into one line ("3 done · 8:00 – 11:30
+    AM", or "3 earlier" when one of them is marked Not done); a tap opens
+    and shuts it (`MYD.unfold`, in memory only). Its hours break only after
+    the dash, so on a 320px phone "10:00 AM –" and "12:30 PM" take two lines
+    instead of running under the arrow. Another day, and today once
+    nothing is ahead, shows every case. A case checked ahead of its time
+    keeps its place: it is never folded.
+  - **Now**: on today, a line with the time above the first case that has
+    not begun (one checked ahead of its time included, so "9:00 ✓" never
+    stands above "8:00 Now"). While a case runs there is no line: that case
+    says **Now** and its ring is green. The next case says **Next**.
+  - **Between two cases**: the free time ("15 min gap"; from an hour up, "1h
+    30m gap · until 1:00 PM"), a tight move in red with the building to get
+    to ("No gap · to Sanzari"), **Overlaps**. The rules are the ones the list
+    had (`mydNote`): free time from 15 minutes, a tight move only between
+    two different buildings. A Now line takes the place of the free time it
+    stands in. Each is drawn right above the second case. Free time and a
+    tight move go above any cases checked off by hand that stand directly
+    before it, the finished start of the day aside: those take no more time
+    (`mydNote` does not count them), so the free time runs past them, and
+    "3h gap · until 6:00 PM" under a checked 5:00 case would read wrong.
+    That holds for a case checked ahead of its time and for one checked off
+    while an earlier case still runs. A clash stays directly above the case
+    that overlaps. Of two cases that start together only the second is said
+    to overlap, so the clash is said once, between the two.
+  - **A case's words**: the place wraps like any words and the provider's
+    name breaks whole, so the dot between them can end a line and never
+    starts one.
+- **A day with nothing on it** says so, with the two ways to fill it.
+
+**Who it's for.** The interpreter between two assignments, one hand on the
+phone: where am I in the day, what is next, how long do I have to get there.
+
+**It does not**, in this version: swipe between weeks, move a case by
+dragging it, show walking times or a map, or link a case to the Hub's
+briefing. Alerts, the Lock Screen list, the calendar, the screenshot reader
+and Home's card are untouched. The hour strip that stood between the sign and
+the list is gone: the timeline says the same thing with words on it.
+
+**What it costs.** The card is taller, since each gap has its own line: about
+a third more to scroll on a full morning. The check moved from the right edge
+to the line. The next case shows twice.
+
+**How others do it** (their own help pages, read 2026-12-17). Structured: a
+row of dates to tap, swiped by the week
+(help.structured.app/en/articles/380546). Google Calendar: a Schedule list by
+day and, on Android, "Jump to today"
+(support.google.com/calendar/answer/6110849). Fantastical: colour dots on the
+days that have events (flexibits.com/fantastical-ios/help/calendar-views).
+The week row and Today are theirs. None of those pages says how gaps,
+finished items or the current time are drawn, so the timeline is ours and the
+least proven part.
+
+**Made of.** `mydBody`, `mydSum`, `mydWeek`, `mydTimeline`, `mydRow`,
+`mydFold`, `mydGoDay` (`features/my-day.js`); what stands between two cases
+is still `mydNote`. Three lengths on `.myd-list` place the line (`app.css`).
+Every redraw (a tap, a day change, the minute) keeps the keyboard on the
+control it was on (`mydRefresh`, through `mydRedraw`), found again by where
+it is (the sign, the head, the week, the cases), which button it is and what
+it does, not by counting buttons: the list's buttons come and go as cases
+fold, and Today comes and goes before the arrows. When that control is gone:
+on the sign, the sign's same button (Done, now the next case's); in the
+list, the fold its case went into; Today, that day in the week. When nothing
+like it is left (+15 after its case; a case's check after the list moved on
+to another day), the keyboard goes to the sign's own button or to the list's
+title (`tabindex="-1"`, with the card's ring round its words: the title's box
+is as wide as its words and 22px a line, its room above, below and to the
+right is margin), never to the button that now
+stands where the old one stood: that one may check another case. Home's card
+keeps the keyboard the same way (it used to drop it to the page at every
+redraw).
+
+**Checked by** `tests/suites/my-day.cjs` (the browser: the look, the taps,
+the keyboard, the widths) and `tests/suites/my-day-order.mjs` (no browser, so
+it runs on every change: the order of the lines on days written out by hand
+and on 8,000 made-up ones, each drawn folded and opened; every one must keep
+the rules and be, line for line, what the rules give when written out a
+second time in the suite). Fourteen of the fixes (the keyboard's hand-over,
+the free time's place, the sums, the fold's hours, the place and its dot, the
+title's ring) were each taken out again to see their check fail, and 28
+one-line changes of the logic each fail the second suite.
+
+**Measured (2026-12-17, test browser).** A day of the week row is 50px wide
+by 56 on a 393px phone, 45px on a 360px one, and 41px on a 320px one, where
+the row takes the card's whole width: the one control under 44px in one
+direction. The widest time, "10:30 AM", is 70.02px wide, as wide as its 70px
+column, so the time's box takes 4px more from the card's padding and the
+time stays 16px clear of its check. The widest date the title can show, "Wed,
+May 20,", is 109.2px; beside Today and the arrows the title has 174px on a
+393px phone, 141px on a 360px one, and 113px on a 320px one, where Today
+gives up its side room for it. With the keyboard's ring on the title,
+Today takes 6px of that room (so the ring ends 1px before the pill): the ring
+is then 10px inside the card's top edge, 8px inside its left edge and 1px
+above the sums' line, 32px tall on one line and 54px on two. The two widest
+dates of the coming year ("Wed, May 26,", 108.8px) are then 1.5px wider than
+the 107.3px left on a 320px phone and run that far into the ring's 2px of
+air; they do not break. Every check, the Now dot and the fold's check sit on the line to
+within half a pixel at 393px, 360px, 320px and on a desktop, light and dark.
+Text on its ground is 4.5:1 or more everywhere but one: the red of a tight
+move on its pink well is 4.19:1 in the light theme. That pair is the Hub's
+own (`--danger` on `--danger-soft`, 23 places); it is under Later in
+`docs/PLAN.md`, since changing the color changes all of them.
+
 ## Others we looked at (2026-12-15)
 
 Interpreter apps in the App Store (AMN Interpreter Scheduler, FluentWorks)
@@ -622,5 +757,7 @@ None knows units, buildings or a tight move between two of them.
 
 The iPhone widget reading My Day (it would need a readable copy online; Jose
 decides after the alerts are proven; "Open the Hub here" stands in for now), cases shared with another person, an instant update between two phones open at once, repeating
-cases, walking times, a link to the hospital's scheduling system, and patient
-or room details, which will never be added.
+cases, walking times, a swipe between weeks, moving a case by dragging it, a
+link from a case to the Hub's briefing (offered 2026-12-17, not picked), a
+link to the hospital's scheduling system, and patient or room details, which
+will never be added.
