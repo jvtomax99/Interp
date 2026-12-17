@@ -1,9 +1,10 @@
-# The Hub, explained by Fabiola (draft 5, not approved)
+# The Hub, explained by Fabiola (draft 6, not approved)
 
 Asked for by Jose on 2026-12-17: a guide video of Fabiola, the administrator,
 explaining the app, with her on camera made by Kling 4.5 on Higgsfield.
-Jose said she agreed to an AI-made video of her. The voice is a stand-in
-(his choice, 2026-12-17), not hers. The same day he asked that it cover
+Jose said she agreed to an AI-made video of her. The voice was a stand-in
+at first (his choice, 2026-12-17); later that day he cloned her own voice
+in ElevenLabs and said she agreed to it being used, so it is hers now. The same day he asked that it cover
 **every feature**, the 3D Body and the CoreCHI campus included, so this
 draft grew from six features to all of them.
 
@@ -74,7 +75,13 @@ Kling writes a new voice for each clip: the six drafts and the intro
 measured from 186 to 302 Hz in middle pitch. So `voice.py` changes the
 speech of every clip to one stand-in voice with ElevenLabs (her timing is
 kept, so her lips still match) and reads the app's lines in the same
-voice. Jose picked it from two samples: "Kate 1", Latin American accent.
+voice. Jose first picked a stand-in from two samples ("Kate 1", Latin
+American accent; those takes are kept in `out/fabiola/voice-kate/`). The
+voice is now **"Fabiola", her own, cloned by Jose** (asked on a button
+whether she agreed to her voice speaking here: "Yes, she agreed to the
+voice"). The clone sometimes opens a line with "Eh," or misreads a word,
+so `voice.py` keeps a take only when the words heard match the line, and
+"dichos" has to be written "deetchos" for it to say it the Spanish way.
 Each result is transcribed, so `public/fabiola/voice.json` records the
 words actually said. Nobody has checked the voice by ear but Jose.
 

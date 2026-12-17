@@ -9,8 +9,8 @@ the words that were actually said and when the speech starts and ends. The clips
 are bought: they stay in out/, never in the repo. Made lines are kept; delete one to make it again.
 In a cloud session the key is added by the proxy; elsewhere set ELEVEN_API_KEY.
 """
-import json, os, subprocess, sys
-VOICE = 'EYBbN7OENxAX5QX56IiW'          # "Kate 1", Latin American, Jose's pick of two on 2026-12-17
+import re, json, os, subprocess, sys
+VOICE = 'RfhpijHMhyWbEvSbUp9H'          # "Fabiola", her own voice, cloned by Jose in ElevenLabs; she agreed (Jose, 2026-12-17). Before: the stand-in "Kate 1", EYBbN7OENxAX5QX56IiW
 KEY = os.environ.get('ELEVEN_API_KEY', 'dummy')
 here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, '..', 'out', 'fabiola'); vo = os.path.join(out, 'voice')
 os.makedirs(vo, exist_ok=True)
@@ -24,8 +24,9 @@ LINES = {
  'a4a': "In the 3D Body, tap a body part and read its name in English and Spanish.",
  'a4b': "Documents holds blank hospital forms, like the Spanish advance directive. And Classes are mini lessons you watch and hear, slide by slide, in both languages.",
  'a5a': "The Daily Drill is three short rounds a day. Term Review brings back the terms you need to repeat, and your knowledge brain grows as you learn.",
- 'a5b': "Practice false friends, sound-alikes by ear, dichos and what doctors say, and train your memory for consecutive interpreting.",
- 'a5c': "Studying for the Core C H I exam? Take practice quizzes, see what to study next, and watch your own hospital campus grow as you practice.",
+ # "deetchos" is how the voice has to be given "dichos" to say it the Spanish way.
+ 'a5b': "Practice false friends, sound-alikes by ear, deetchos and what doctors say, and train your memory for consecutive interpreting.",
+ 'a5c': "Studying for the Core C.H.I. exam? Take practice quizzes, see what to study next, and watch your own hospital campus grow as you practice.",
  'a6a': "Team Chat has a channel for each region, with mentions and announcements that reach your phone even when it is locked. Training and Events shows new continuing education as it is posted.",
  'a6b': "And My Day keeps your own cases on your phone, with an alert before each one. They are your reminders, not the official schedule.",
 }
@@ -45,10 +46,17 @@ for k, f in CLIPS.items():
     res[k] = {'clip': f, 'secs': secs(src), **heard(mp3)}; print(k, res[k])
 for k, text in LINES.items():
     mp3 = os.path.join(vo, k + '.mp3')
-    if not os.path.exists(mp3):
-        body = json.dumps({'text': text, 'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.45, 'similarity_boost': 0.8, 'style': 0.25}})
-        open(mp3, 'wb').write(curl('-X', 'POST', f'https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128', '-H', 'Content-Type: application/json', '-d', body))
-    res[k] = {'secs': secs(mp3), 'want': text, **heard(mp3)}; print(k, res[k])
+    # A cloned voice can open a line with a filler ("Eh,") or misread a word, so a take is kept only when what
+    # was heard has the line's own first word and no extra words; up to six takes, then the last one stands.
+    words = lambda t: re.findall(r"[a-z0-9']+", t.lower())
+    for take in range(6):
+        if not os.path.exists(mp3):
+            body = json.dumps({'text': text, 'model_id': 'eleven_multilingual_v2', 'seed': 1000 + take, 'voice_settings': {'stability': 0.6, 'similarity_boost': 0.8, 'style': 0.15}})
+            open(mp3, 'wb').write(curl('-X', 'POST', f'https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128', '-H', 'Content-Type: application/json', '-d', body))
+        h = heard(mp3); w, g = words(text), words(h['said'])
+        if g[:1] == w[:1] and len(g) <= len(w) + 1 and not {'chai', 'eh', 'uh', 'um'} & set(g): break
+        print(k, 'take', take, 'not kept:', h['said'][:60]); os.remove(mp3) if take < 5 else None
+    res[k] = {'secs': secs(mp3), 'want': text, **h}; print(k, res[k])
 pub = os.path.join(here, '..', 'public', 'fabiola'); os.makedirs(pub, exist_ok=True)
 json.dump(res, open(os.path.join(pub, 'voice.json'), 'w'), indent=1)
 # What the video loads: her clips as they are (their own sound is not used) and every line at one loudness.
