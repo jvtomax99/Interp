@@ -70,17 +70,37 @@ const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/jso
       await go('practice', 2000); await shot('practice'); await page.evaluate(() => document.querySelector('#content .cp-card').scrollIntoView({ block: 'start' })); await wait(900); await page.evaluate(() => scrollBy(0, -70)); await wait(500); await shot('campus');
       await page.evaluate(() => openCampus3d()); await wait(12000); await shot('campus3d'); await wait(3000); await shot('campus3d2');
       await page.evaluate(() => document.querySelectorAll('.overlay.c3d-ov').forEach(o => o.remove())); },
-    async team() { await go('chat', 2200); await shot('chat'); await go('events', 1500); await shot('events'); await go('updates', 1200); await shot('updates'); },
+    async team() { await go('chat', 2200);
+      await page.evaluate(() => { const e = [...document.querySelectorAll('#content *')].filter(x => /Photo didn.t load/.test(x.textContent) && x.children.length < 4).pop(); const row = e && (e.closest('.chat-msg, .msg, [class*=msg]') || e.parentElement); if (row) row.style.display = 'none'; });   // the sample photo is not in the checkout
+      await wait(300); await shot('chat'); await go('events', 1500);
+      await page.evaluate(() => { const names = ['Interpreting in oncology (webinar)', 'Ethics refresher: role boundaries', 'Mental health terminology', 'Sight translation workshop', 'Pediatric encounters', 'Remote interpreting skills'];   // the sample events are named "CE event 0"
+        const w = document.createTreeWalker(document.getElementById('content'), NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const m = /^\s*CE event (\d+)\s*$/.exec(n.nodeValue); if (m) n.nodeValue = names[m[1] % names.length]; } });
+      await shot('events'); await go('updates', 1200); await shot('updates'); },
     async myday() { await page.evaluate(() => { const s = mydState(), d = new Date(); d.setSeconds(0, 0); const at = (h, m) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
         s.cases = [[10, 15, 60, 'Audiology', 'Don Imus Building, 1st fl', 'Paula'], [11, 30, 45, 'Pediatric Surgery', 'Don Imus Building, 3rd fl', 'Rivers'], [13, 0, 60, 'Physical Medicine', 'Sanzari Building, Suite 202', 'Tomas Alba'], [14, 30, 45, 'Oncology', 'John Theurer Cancer Center', 'Nora Lundy']]
           .map((c, i) => ({ id: 'fab' + i, at: at(c[0], c[1]), mins: c[2], unit: c[3], place: c[4], provider: c[5] })); s.used = true; mydSave(); });
       await go('myday', 1500); await page.evaluate(() => typeof mydRefresh === 'function' && mydRefresh()); await wait(600); await shot('myday'); },
+    // The 3D campus as film: finished, the afternoon running into night (public/fabiola/campus/NN.jpg).
+    async campusfilm() { await page.evaluate(() => { window.domainMastery = () => { const out = {}; CCHI_DOMAINS.forEach((d, i) => out[d.id] = { known: [9, 7, 6, 8, 5, 7][i % 6], shaky: 1, unseen: 0, total: 10 }); return out; }; });
+      await go('practice', 1500); await page.evaluate(() => openCampus3d()); await wait(12000);
+      const fr = page.frames().find(f => /campus3d\/index\.html/.test(f.url())); fs.mkdirSync(OUT + 'campus', { recursive: true });
+      await fr.evaluate(() => document.getElementById('finished').click()); await wait(2500);
+      const N = 40;
+      for (let i = 0; i < N; i++) { const h = 15.5 + 6 * (i / (N - 1));
+        await fr.evaluate(v => { const e = document.getElementById('hour'); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, h);
+        await wait(350);
+        await page.screenshot({ path: OUT + 'campus/' + String(i).padStart(2, '0') + '.jpg', type: 'jpeg', quality: 88, clip: { x: 0, y: 90, width: 393, height: 520 } }); }
+      await page.evaluate(() => document.querySelectorAll('.overlay.c3d-ov').forEach(o => o.remove())); },
     async guide() { await go('userguide', 1500); await shot('guide'); },
   };
   // A drawn blank form for the Documents list (no real form is in the repo: the team's are in the Hub's storage).
   await page.route('**/__form.png', async r => { const p = await ctx.newPage(); await p.setViewportSize({ width: 800, height: 1035 });
     await p.setContent('<body style="margin:0;background:#fff;font-family:Arial"><div style="padding:60px"><div style="height:26px;width:60%;background:#223;margin-bottom:40px"></div>' + Array.from({ length: 16 }, (_, i) => `<div style="height:10px;width:${60 + (i * 37) % 38}%;background:#c9ced6;margin:22px 0"></div>`).join('') + '<div style="margin-top:60px;border-top:2px solid #223;width:45%"></div></div>');
     const body = await p.screenshot(); await p.close(); r.fulfill({ status: 200, contentType: 'image/png', body }); });
+  // The promo's own film of the app (hub-blend/tools/capture-explode.cjs, capture-kbrain.cjs), its Dr. Smiley, music and effects.
+  const HB = path.join(__dirname, '..', 'hub-blend', 'assets') + '/';
+  for (const [from, to] of [['layers/explode', 'explode'], ['brain', 'kbrain'], ['sfx', 'sfx']]) fs.cpSync(HB + from, OUT + to, { recursive: true });
+  for (const f of ['drsmiley.png', 'music-60s.m4a']) fs.copyFileSync(HB + f, OUT + f);
   for (const [name, fn] of Object.entries(scenes)) {
     if (only.length && !only.includes(name)) continue;
     const t = Date.now();
