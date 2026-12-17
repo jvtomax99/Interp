@@ -1,4 +1,4 @@
-# The Hub, explained by Fabiola (draft 3, not approved)
+# The Hub, explained by Fabiola (draft 4, not approved)
 
 Asked for by Jose on 2026-12-17: a guide video of Fabiola, the administrator,
 explaining the app, with her on camera made by Kling 4.5 on Higgsfield.
@@ -87,6 +87,7 @@ doctor's appointment, open Doctor Prep") is the plan if he wants one.
 ```
 node fabiola-guide/film.cjs        # the app's screens, into public/fabiola/
 python3 fabiola-guide/voice.py     # one voice, into out/fabiola/voice/ and public/fabiola/
+sh fabiola-guide/hero.sh           # the four hero clips and Dr. Smiley's corner loop, into public/fabiola/media/
 npx remotion render src/fabiola-index.ts FabiolaGuide out/fabiola/guide.mp4
 ```
 
@@ -101,12 +102,28 @@ doctor is invented ("Dr. Elena Marín"), the My Day cases are invented, and
 the Documents pages are a drawn blank form. The 3D Body, the campus and
 every other screen are the app's own.
 
-Not done yet: music, the wide cut, her six clips in full quality.
+## The look (third video draft, 2026-12-17)
+
+Jose on the first two video drafts: her parts are good, the rest was
+dull. So the app's parts now take after the app's promo
+(`media/hub-promo.mp4`): a dark stage, a white line over a cyan-boxed
+line, each screen swinging in as a phone and its piece pulled out of the
+glass as a glowing card, the promo's music and effects. Four moments are
+**hero shots made by Kling 4.5**, each grown from one of the app's own
+pictures as its first frame: Dr. Smiley waving (he also lives in a
+porthole in the corner), the 3D body coming apart down to the heart, the
+brain lighting up, the campus turning to night. They show the idea of the
+feature, not its exact screen: the real body comes apart differently, and
+Kling's Dr. Smiley moves in ways the app's drawn frames do not.
+
+Not done yet: the wide cut, her six clips and the four hero shots in full
+quality (all still 480p drafts).
 
 ## Cost, as quoted on 2026-12-17
 
 Kling 4.5 Preview on Higgsfield: 10 credits for a 480p draft of 10 seconds,
 27.5 to finish that draft at 1080p. A 5 second draft is 5 credits. Spent so far: 127.5 (the
 intro's six drafts, one blocked and refunded, the finished intro, and the
-six chapter drafts, quoted 35 and charged 40). 112.5 left; finishing the six in full quality
-is about 96.
+six chapter drafts, quoted 35 and charged 40), then 20 for the four hero drafts. 92.5 left.
+Finishing her six in full quality is about 96 and the four hero shots about 55, so full
+quality for everything needs about 60 credits more than there are.

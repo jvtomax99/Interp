@@ -1,14 +1,15 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, Easing, Img, Loop, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame} from 'remotion';
 // Made by `python3 fabiola-guide/voice.py`: how long each line is and when its speech starts and ends.
 import voice from '../public/fabiola/voice.json';
 
 /* "The Hub, explained by Fabiola": promo/fabiola-guide/SCRIPT.md. Tall (1080 x 1920), 30 fps.
    It speaks the look of the app's own promo (media/hub-promo.mp4): a dark navy stage with cyan and
    magenta glow, a white line over a cyan-boxed line for every feature, one piece of a screen pulled
-   forward as a glowing card with its reflection under it, the 3D things in motion, Dr. Smiley in the
-   corner, music and small effects. Her clips are made by Kling; every app picture is the app itself
-   (fabiola-guide/film.cjs). The timeline is worked out from the voice: a line is as long as it takes to say. */
+   forward as a glowing card, Dr. Smiley alive in the corner, music and small effects. Her clips are made by Kling;
+   every screen is the app itself (fabiola-guide/film.cjs); the four hero shots (Dr. Smiley, the body coming
+   apart, the brain, the campus at night) are Kling clips grown from the app's own pictures, so they show
+   the idea of the feature and not its exact screen. The timeline is worked out from the voice: a line is as long as it takes to say. */
 
 export const FAB_FPS = 30;
 const V = voice as Record<string, {secs: number; from: number; to: number}>;
@@ -22,9 +23,13 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 // A shot: the two lines over it, then what is shown. A still is a piece of a filmed screen (top and
 // height in the phone's own 393 x 759 points); a film is frames played through.
-type Pic = {img: string; y: number; h: number} | {film: 'explode' | 'kbrain' | 'campus'};
+type Pic = {img: string; y: number; h: number} | null;
 type Shot = {a: string; b: string; pic: Pic};
-type Seg = {id: string; chapter?: [string, string]; shots?: Shot[]};
+// A hero is a Kling clip grown from one of the app's own pictures (fabiola-guide/hero.sh): it fills the
+// frame from shot `shot` to the end of the line, starting `skip` seconds into the clip.
+type Hero = {clip: 'smiley' | 'body' | 'brain' | 'campus'; shot: number; skip?: number};
+type Seg = {id: string; chapter?: [string, string]; shots?: Shot[]; hero?: Hero};
+const HERO_SECS = 5;
 const still = (img: string, y: number, h: number): Pic => ({img, y, h});
 const PLAN: Seg[] = [
   {id: 'f0', chapter: ['Interpreter Hub.', 'The Full Tour.']},
@@ -37,32 +42,34 @@ const PLAN: Seg[] = [
     {a: 'Not There Yet?', b: 'Look It Up.', pic: still('terms2', 150, 520)},
     {a: 'Glossary First.', b: 'AI Second.', pic: still('translate2', 250, 480)}]},
   {id: 'f2', chapter: ['Not Sure?', 'Ask Dr. Smiley.']},
-  {id: 'a2a', shots: [{a: 'He Answers.', b: 'And Shows His Sources.', pic: still('ask', 46, 440)}]},
+  {id: 'a2a', hero: {clip: 'smiley', shot: 0}, shots: [
+    {a: 'Meet Dr. Smiley.', b: 'He Knows Our Terms.', pic: null},
+    {a: 'He Answers.', b: 'And Shows His Sources.', pic: still('ask', 46, 440)}]},
   {id: 'f3', chapter: ['New Doctor?', 'Doctor Prep.']},
   {id: 'a3a', shots: [
     {a: 'Every Doctor.', b: 'By Region And Place.', pic: still('directory', 44, 540)},
     {a: 'Know The Doctor.', b: 'Before You Walk In.', pic: still('doctor', 60, 560)},
     {a: 'Their Likely Terms.', b: "Your Team's Tips.", pic: still('doctor2', 60, 560)}]},
   {id: 'f4', chapter: ['Sometimes You', 'Need To See It.']},
-  {id: 'a4a', shots: [
-    {a: 'Every Part, In 3D.', b: 'Layer By Layer.', pic: {film: 'explode'}},
-    {a: 'Heart.', b: 'Corazón.', pic: still('body2', 250, 500)}]},
+  {id: 'a4a', hero: {clip: 'body', shot: 0}, shots: [
+    {a: 'Every Part, In 3D.', b: 'Layer By Layer.', pic: null},
+    {a: 'Heart.', b: 'Corazón.', pic: still('body2', 440, 242)}]},
   {id: 'a4b', shots: [
     {a: 'Blank Forms.', b: 'Ready To Read.', pic: still('documents', 120, 320)},
     {a: 'Mini Classes.', b: 'Slide By Slide.', pic: still('class2', 60, 560)}]},
   {id: 'f5', chapter: ['Keep Your', 'Skills Sharp.']},
-  {id: 'a5a', shots: [
+  {id: 'a5a', hero: {clip: 'brain', shot: 1, skip: 1}, shots: [
     {a: 'Daily Drill.', b: 'Three Rounds A Day.', pic: still('drill', 400, 350)},
-    {a: 'Every Term You Know', b: 'Lights Up.', pic: {film: 'kbrain'}}]},
+    {a: 'Every Term You Know', b: 'Lights Up.', pic: null}]},
   {id: 'a5b', shots: [
     {a: '101 False Friends.', b: 'Flagged.', pic: still('falsefriends', 390, 350)},
     {a: '45 Sound-Alikes.', b: 'By Ear.', pic: still('soundalikes', 44, 480)},
     {a: 'Dichos.', b: 'Say What They Mean.', pic: still('dichos', 44, 480)},
     {a: 'Memory Trainer.', b: 'For Consecutive.', pic: still('memory', 60, 330)}]},
-  {id: 'a5c', shots: [
+  {id: 'a5c', hero: {clip: 'campus', shot: 1}, shots: [
     {a: 'CoreCHI Prep.', b: '145 Questions.', pic: still('practice', 44, 300)},
-    {a: 'Your Own Campus.', b: 'Grows As You Learn.', pic: still('campus', 100, 560)},
-    {a: 'Master It.', b: 'Watch It Light Up.', pic: {film: 'campus'}}]},
+    {a: 'Your Own Campus.', b: 'Grows As You Learn.', pic: null},
+    {a: 'Master It.', b: 'Watch It Light Up.', pic: null}]},
   {id: 'f6', chapter: ['One Hub.', 'One Team.']},
   {id: 'a6a', shots: [
     {a: 'Team Chat.', b: 'A Channel Per Region.', pic: still('chat', 0, 270)},
@@ -85,8 +92,13 @@ const TIMES = PLAN.reduce<{seg: Seg; at: number; from: number; len: number}[]>((
 export const FAB_FRAMES = TIMES[TIMES.length - 1].at + TIMES[TIMES.length - 1].len + END;
 const SHOTS = PLAN.reduce((n, s) => n + (s.shots ? s.shots.length : 0), 0);
 // Where every card lands (a pop each) and every cut (a tick), for the effects.
-const POPS: number[] = [], CUTS: number[] = [];
-TIMES.forEach(({seg, at, len}) => { CUTS.push(at); if (seg.shots) seg.shots.forEach((_, i) => POPS.push(Math.round(at + (i * len) / seg.shots!.length))); });
+const POPS: number[] = [], CUTS: number[] = [], PULLS: number[] = [], HEROES: number[] = [];
+const PULL = 9;   // frames a screen is on before its piece is pulled out of it
+TIMES.forEach(({seg, at, len}) => {
+  CUTS.push(at);
+  if (!seg.shots) return;
+  seg.shots.forEach((s, i) => { const t = Math.round(at + (i * len) / seg.shots!.length); POPS.push(t); if (s.pic) PULLS.push(t + PULL); if (seg.hero && seg.hero.shot === i) HEROES.push(t); });
+});
 
 const Fonts = () => (
   <style>{`@font-face{font-family:'Inter';src:url(${staticFile('fonts/inter-latin-wght-normal.woff2')}) format('woff2');font-weight:100 900;}
@@ -139,59 +151,73 @@ const Dashes: React.FC<{done: number; f: number}> = ({done, f}) => (
   </div>
 );
 
+// Dr. Smiley in a porthole in the corner, alive: Kling's clip of him waving, played there and back.
 const Smiley: React.FC<{f: number; pop: number}> = ({f, pop}) => (
-  <Img src={file('drsmiley.png')} style={{position: 'absolute', left: 24, bottom: 30, width: 250, transformOrigin: '50% 100%',
-    transform: `translateY(${Math.sin(f / 13) * 8 - pop * 26}px) rotate(${Math.sin(f / 21) * 2.5 + pop * -5}deg) scale(${1 + pop * 0.05})`, filter: 'drop-shadow(0 18px 30px rgba(0,0,0,0.55))'}} />
+  <div style={{position: 'absolute', left: 36, bottom: 44, width: 236, height: 236, borderRadius: '50%', overflow: 'hidden', transformOrigin: '50% 100%',
+    transform: `translateY(${Math.sin(f / 13) * 7 - pop * 30}px) rotate(${Math.sin(f / 21) * 2.5 + pop * -6}deg) scale(${1 + pop * 0.08})`,
+    boxShadow: `0 0 0 5px ${C.cyan}, 0 0 46px rgba(25,211,243,0.8), 0 22px 40px rgba(0,0,0,0.6)`, background: C.navy}}>
+    <Loop durationInFrames={300}><OffthreadVideo src={file('media/smiley-loop.mp4')} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} /></Loop>
+  </div>
 );
 
-const FILMS = {explode: {n: 11, ext: 'webp', w: 780, h: 1688, y: 190, ch: 1010, hold: 5}, kbrain: {n: 40, ext: 'webp', w: 1080, h: 1260, y: 0, ch: 1260, hold: 3}, campus: {n: 40, ext: 'jpg', w: 1179, h: 1560, y: 0, ch: 1560, hold: 2}} as const;
-const CARD_W = 860;
-// One piece of the app, pulled forward: a glowing card that tips as it floats, the same picture faint under it.
-const Card: React.FC<{pic: Pic; lf: number; len: number; side: number}> = ({pic, lf, len, side}) => {
-  const inn = spring({frame: lf, fps: FAB_FPS, config: {damping: 14, stiffness: 120, mass: 0.8}});
-  const out = ease(lf, len - 7, len, 1, 0);
-  let w: number, h: number, inner: React.ReactNode, bare = false;
-  if ('film' in pic) {
-    const m = FILMS[pic.film], k = CARD_W / m.w;
-    // The body comes apart and goes back together; the others play through and hold.
-    const step = Math.floor(lf / m.hold), i = pic.film === 'explode' ? (step % (2 * m.n - 2) < m.n ? step % (2 * m.n - 2) : 2 * m.n - 2 - (step % (2 * m.n - 2))) : Math.min(m.n - 1, step);
-    w = CARD_W; h = Math.min(1180, m.ch * k); bare = pic.film === 'kbrain';
-    inner = <Img src={file(`${pic.film}/${pad(i)}.${m.ext}`)} style={{position: 'absolute', left: 0, top: -m.y * k, width: m.w * k, height: m.h * k}} />;
-  } else {
-    const k = CARD_W / 393, drift = interpolate(lf, [0, len], [0, 14], clamp);
-    w = CARD_W; h = pic.h * k;
-    inner = <Img src={file(pic.img + '.png')} style={{position: 'absolute', left: 0, top: -(pic.y + drift) * k, width: 393 * k, height: 759 * k}} />;
-  }
-  const top = 520 + (1230 - h) / 2, tip = side * (9 - 5 * inn) + Math.sin(lf / 28) * 2.2 * side;
-  const face = (flip: boolean) => (
-    <div style={{position: 'absolute', left: (1080 - w) / 2, top: flip ? top + h + 26 : top, width: w, height: h, borderRadius: 40, overflow: 'hidden', background: bare ? 'transparent' : '#fff',
-      boxShadow: flip || bare ? 'none' : `0 0 0 4px ${C.cyan}, 0 0 70px rgba(25,211,243,0.65), 0 50px 120px rgba(0,0,0,0.6)`,
-      transform: `${flip ? 'scaleY(-1) ' : ''}scale(${interpolate(lf, [0, len], [1, 1.045], clamp)})`, opacity: flip ? 0.2 : 1,
-      maskImage: flip ? 'linear-gradient(0deg, #000 0%, transparent 42%)' : undefined, WebkitMaskImage: flip ? 'linear-gradient(0deg, #000 0%, transparent 42%)' : undefined}}>{inner}</div>
-  );
+// A hero: the clip filling the frame, slowed or sped a touch so it lasts exactly as long as the words.
+const HeroClip: React.FC<{hero: Hero; len: number; dim: number}> = ({hero, len, dim}) => {
+  const f = useCurrentFrame();
+  const skip = hero.skip || 0, rate = Math.max(0.6, Math.min(1.3, ((HERO_SECS - skip) * FAB_FPS - 2) / len));
   return (
-    <AbsoluteFill style={{perspective: 1700, opacity: Math.min(1, inn * 1.6) * out}}>
-      <AbsoluteFill style={{transformStyle: 'preserve-3d', transform: `translateY(${(1 - inn) * 220 + Math.sin(lf / 19) * 7}px) rotateY(${tip}deg) rotateX(${4 - 3 * inn}deg) scale(${0.82 + 0.18 * inn})`, transformOrigin: '50% 60%'}}>
-        {bare ? null : face(true)}
-        {face(false)}
-      </AbsoluteFill>
+    <AbsoluteFill style={{background: '#000', overflow: 'hidden', opacity: ease(f, 0, 8)}}>
+      <OffthreadVideo src={file(`media/hero-${hero.clip}.mp4`)} startFrom={Math.round(skip * FAB_FPS)} playbackRate={rate} muted
+        style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [0, len], [1.0, 1.08], clamp)})`, opacity: 1 - 0.5 * dim, filter: `blur(${dim * 5}px)`}} />
+      <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(5,8,24,0.88) 0%, rgba(5,8,24,0.55) 20%, rgba(5,8,24,0) 34%, rgba(5,8,24,0) 78%, rgba(5,8,24,0.8) 100%)'}} />
+      <AbsoluteFill style={{background: C.cyan, mixBlendMode: 'screen', opacity: Math.max(0, 0.6 - f / 10)}} />
     </AbsoluteFill>
   );
 };
 
-const App: React.FC<{id: string; len: number; shots: Shot[]; before: number}> = ({id, len, shots, before}) => {
+const CARD_W = 900, PHONE_W = 600, PK = PHONE_W / 393, PHONE_TOP = 590;
+// One screen swings in as a phone; then its piece is pulled out of the glass toward you and the phone falls back.
+const Card: React.FC<{pic: {img: string; y: number; h: number}; lf: number; len: number; side: number}> = ({pic, lf, len, side}) => {
+  const inn = spring({frame: lf, fps: FAB_FPS, config: {damping: 14, stiffness: 130, mass: 0.8}});
+  const p = spring({frame: lf - PULL, fps: FAB_FPS, config: {damping: 13, stiffness: 120, mass: 0.7}});
+  const out = ease(lf, len - 6, len, 1, 0);
+  const k = CARD_W / 393, h = pic.h * k, drift = interpolate(lf, [0, len], [0, 12], clamp);
+  const endTop = 500 + (1260 - h) / 2, startCy = PHONE_TOP + (pic.y + pic.h / 2) * PK, cy = startCy + (endTop + h / 2 - startCy) * p;
+  const sc = (PHONE_W / CARD_W + (1 - PHONE_W / CARD_W) * p) * interpolate(lf, [0, len], [1, 1.04], clamp);
+  const ring = Math.max(0, lf - PULL), ringO = Math.max(0, 0.9 - ring / 16);
+  return (
+    <AbsoluteFill style={{perspective: 1600, opacity: Math.min(1, inn * 1.7) * out}}>
+      <div style={{position: 'absolute', left: (1080 - PHONE_W) / 2 - 12, top: PHONE_TOP - 12, width: PHONE_W, height: 759 * PK, borderRadius: 64, overflow: 'hidden', border: '12px solid #0A0E22', boxSizing: 'content-box',
+        boxShadow: `0 0 0 3px rgba(25,211,243,${0.9 - 0.6 * p}), 0 0 60px rgba(25,211,243,0.45), 0 60px 120px rgba(0,0,0,0.6)`, transformOrigin: '50% 50%',
+        transform: `translateX(${(1 - inn) * side * 420}px) translateY(${p * 70}px) rotateY(${side * (38 - 26 * inn)}deg) rotateZ(${side * (1 - inn) * 6}deg) scale(${1 - 0.1 * p})`, opacity: 1 - 0.68 * p, filter: `blur(${p * 7}px)`}}>
+        <Img src={file(pic.img + '.png')} style={{width: PHONE_W, height: 759 * PK}} />
+        <div style={{position: 'absolute', left: 0, top: pic.y * PK, width: PHONE_W, height: pic.h * PK, boxShadow: `inset 0 0 0 5px ${C.cyan}, inset 0 0 40px rgba(25,211,243,0.6)`, opacity: ease(lf, 3, PULL) * (1 - p)}} />
+      </div>
+      <div style={{position: 'absolute', left: 540 - 500, top: cy - 500, width: 1000, height: 1000, borderRadius: '50%', border: `6px solid ${C.cyan}`, transform: `scale(${0.3 + ring / 14})`, opacity: lf >= PULL ? ringO : 0, boxShadow: `0 0 60px ${C.cyan}`}} />
+      <div style={{position: 'absolute', left: (1080 - CARD_W) / 2, top: cy - h / 2, width: CARD_W, height: h, borderRadius: 44, overflow: 'hidden', background: '#fff', opacity: lf >= PULL - 1 ? 1 : 0,
+        boxShadow: `0 0 0 4px ${C.cyan}, 0 0 ${30 + 60 * p}px rgba(25,211,243,0.75), 0 ${50 * p}px ${120 * p}px rgba(0,0,0,0.65)`,
+        transform: `rotateY(${side * (12 - 8 * p) + Math.sin(lf / 26) * 2.2 * side}deg) rotateX(${3 * p}deg) translateY(${Math.sin(lf / 19) * 7 * p}px) scale(${sc})`}}>
+        <Img src={file(pic.img + '.png')} style={{position: 'absolute', left: 0, top: -(pic.y + drift * p) * k, width: 393 * k, height: 759 * k}} />
+        <div style={{position: 'absolute', inset: 0, background: `linear-gradient(${105 + side * 10}deg, transparent 40%, rgba(255,255,255,0.55) 50%, transparent 60%)`, transform: `translateX(${interpolate(lf, [PULL, PULL + 16], [-110, 110], clamp)}%)`}} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const App: React.FC<{id: string; len: number; shots: Shot[]; before: number; hero?: Hero}> = ({id, len, shots, before, hero}) => {
   const f = useCurrentFrame();
   const each = len / shots.length, i = Math.min(shots.length - 1, Math.floor(f / each)), lf = f - i * each, s = shots[i];
   const pop = Math.max(0, 1 - lf / 9);
+  const heroAt = hero ? Math.round(hero.shot * each) : 0, onHero = !!hero && f >= heroAt;
   return (
     <AbsoluteFill>
       <Stage f={f + before * 40} />
+      {hero ? <Sequence from={heroAt} durationInFrames={len - heroAt}><HeroClip hero={hero} len={len - heroAt} dim={s.pic ? ease(lf, PULL - 4, PULL + 10) : 0} /></Sequence> : null}
       <Audio src={file(`media/${id}.mp3`)} />
       <Dashes done={before + i} f={f} />
       <div style={{position: 'absolute', left: 64, right: 40, top: 150}}><Lines key={i} f={lf} a={s.a} b={s.b} out={each} /></div>
-      <Card key={'c' + i} pic={s.pic} lf={lf} len={each} side={(before + i) % 2 ? -1 : 1} />
-      <Smiley f={f} pop={pop} />
-      <AbsoluteFill style={{background: '#fff', opacity: i > 0 || f > 6 ? Math.max(0, 0.22 - lf / 20) : 0}} />
+      {s.pic ? <Card key={'c' + i} pic={s.pic} lf={lf} len={each} side={(before + i) % 2 ? -1 : 1} /> : null}
+      {hero && hero.clip === 'smiley' ? null : <Smiley f={f} pop={pop} />}
+      <AbsoluteFill style={{background: '#fff', opacity: !onHero && (i > 0 || f > 6) ? Math.max(0, 0.22 - lf / 20) : 0}} />
     </AbsoluteFill>
   );
 };
@@ -255,7 +281,7 @@ export const FabiolaGuide: React.FC = () => {
         if (seg.shots) before += seg.shots.length;
         return (
           <Sequence key={seg.id} from={at} durationInFrames={len}>
-            {seg.shots ? <App id={seg.id} len={len} shots={seg.shots} before={b} /> : <Her id={seg.id} from={from} len={len} chapter={seg.chapter} n={n} />}
+            {seg.shots ? <App id={seg.id} len={len} shots={seg.shots} before={b} hero={seg.hero} /> : <Her id={seg.id} from={from} len={len} chapter={seg.chapter} n={n} />}
           </Sequence>
         );
       })}
@@ -263,6 +289,8 @@ export const FabiolaGuide: React.FC = () => {
       <Music />
       {POPS.map((p) => <Sequence key={'p' + p} from={Math.max(0, p)} durationInFrames={30}><Audio src={file('sfx/pop.wav')} volume={0.32} /></Sequence>)}
       {CUTS.slice(1).map((p) => <Sequence key={'t' + p} from={p} durationInFrames={30}><Audio src={file('sfx/tick.wav')} volume={0.3} /></Sequence>)}
+      {PULLS.map((p) => <Sequence key={'s' + p} from={p} durationInFrames={30}><Audio src={file('sfx/snap.wav')} volume={0.4} /></Sequence>)}
+      {HEROES.map((p) => <Sequence key={'h' + p} from={p} durationInFrames={40}><Audio src={file('sfx/success.wav')} volume={0.34} /></Sequence>)}
       <Sequence from={FAB_FRAMES - END + 4} durationInFrames={80}><Audio src={file('sfx/chime.wav')} volume={0.4} /></Sequence>
     </AbsoluteFill>
   );
