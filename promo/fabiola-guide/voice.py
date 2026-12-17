@@ -16,6 +16,8 @@ here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, '..'
 os.makedirs(vo, exist_ok=True)
 # Her clips (the file in out/fabiola/), then the lines over the app.
 CLIPS = {'f0': 'intro-final.mp4', 'f1': 'line1-draft.mp4', 'f2': 'line2-draft.mp4', 'f3': 'line3-draft.mp4', 'f4': 'line4-draft.mp4', 'f5': 'line5-draft.mp4', 'f6': 'line6-draft.mp4', 'f7': 'line7-draft.mp4'}
+# A clip finished in full quality (lineN-final.mp4) takes its draft's place: its speech is timed a little differently, so its voice is made from its own sound.
+CLIPS = {k: (f.replace('-draft', '-final') if os.path.exists(os.path.join(out, f.replace('-draft', '-final'))) else f) for k, f in CLIPS.items()}
 LINES = {
  'a1a': "Our glossary is sorted by specialty. Search without accents, tap to hear a term out loud, and when you add or fix one, every teammate's phone gets it.",
  'a1b': "Not in the glossary yet? Look up a term searches trusted sources. And Translate gives you a quick rendering of a short text, and tells you when not to rely on it.",

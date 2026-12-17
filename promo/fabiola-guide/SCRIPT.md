@@ -167,8 +167,8 @@ the screens show the checks' sample glossary, not the team's.
 - None of it was made by ear: a cloud session cannot hear. What was
   measured is in the chat of that day; how it sounds is Jose's to judge.
 
-Not done yet: the wide cut, and every Kling clip in full quality (all
-still 480p drafts).
+Not done yet: the wide cut, and the rest of the Kling clips in full quality
+(see Cost).
 
 ## Cost, as quoted on 2026-12-17
 
@@ -179,3 +179,13 @@ six chapter drafts, quoted 35 and charged 40), then 20 for the four hero drafts 
 the movie cut's eight. About 52.5 left. Full quality for everything in the cut (her seven
 clips and fourteen five-second shots) is roughly 300, so it needs a top-up of about 250,
 or a choice of which shots get it.
+
+**Full quality, started 2026-12-17** (Jose: "Finish it in full quality"). Quoted
+that day: 15 to finish one of her 5 second clips, 12.5 for a hero shot. Done
+with the 52.5 that were left: her lines 1, 2 and 4 (45 credits; 7.5 left).
+Each is `out/fabiola/lineN-final.mp4`, and `voice.py` uses it in place of the
+draft. A finished clip's speech is not timed exactly like its draft's (line 1
+starts 0.18 s later), so its voice is made again from its own sound. Still
+drafts: her lines 3, 5, 6 and 7 and the twelve hero shots, about 225 credits
+(line 3 also wants a new draft first, for "Before"). The video itself is now
+rendered at its full 1080 by 1920.
