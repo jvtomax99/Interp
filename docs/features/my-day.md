@@ -365,7 +365,7 @@ readable (unit, place, times), where My Day had kept it sealed.
   sign-in, since Calendar apps can't sign in. Kept in
   `my-day-feeds/{sha256 of the token}` with the service login; the rules
   refuse every phone. Only id, time, length, unit, place, provider and the note are stored, 300
-  cases, two days back to 400 ahead. The feed is iCalendar: UTC times,
+  cases, two days back to 400 ahead. The feed is iCalendar: New York times with their daylight-time rules (UTC until 2026-12-17, when iPhone's extra "4 PM – 5 PM (GMT)" line on every event showed in Jose's screenshot; the hour that happens twice when the clocks go back stays UTC, since a calendar can't tell which is meant),
   75-byte lines, the calendar named "My Day", REFRESH-INTERVAL and
   X-PUBLISHED-TTL of 15 minutes (a hint; whether iPhone honours it is not
   known), the "Not the official HMH schedule" note, no alarm.
