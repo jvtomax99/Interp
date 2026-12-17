@@ -105,6 +105,19 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     const longWord = first.text.replace(CLOCK, " ").split(/[^a-z]+/i).some((w) => w.length > 3 && !/^(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.test(w));
     if (!above && below >= tall * 2.5 && !known && !longWord && (pictureTop || rest.every((t) => t.half))) starts.shift();
   }
+  // A time above a table's heading row is no row of it: the phone's clock when the rule above keeps it (the sender's
+  // name close under it, 2026-12-17), or the email's "3:13 PM" beside the sender. The topmost Time heading, on a line of
+  // 3 cells or more that is no row, with more rows under it than times over it.
+  // Only a time with no word of 4 letters or more, no unit and no place beside it ("3:58" and the signal bars),
+  // never a table's own row, so the rows of a table scrolled half off the top are kept.
+  const HEAD_WORD = /^(?:time|times|start|starts|date|patients?|names?|locations?|providers?|duration|language|units?|dept|department|file|site)$/i;
+  const tableTop = clean.filter((w) => /^(?:time|times|start|starts)$/i.test(w.text.replace(/[^a-z]/gi, "")) && !starts.some((s) => lines[s.i] === lineOf.get(w))
+    && piecesOf(lineOf.get(w), tall).filter((p) => p.text.trim().split(/\s+/).length <= 3 && p.text.trim().split(/\s+/).some((t) => HEAD_WORD.test(t.replace(/[^a-z]/gi, "")))).length >= 3).sort((a, b) => a.y0 - b.y0)[0];
+  if (tableTop) {
+    const alone = (s) => s.y1 <= tableTop.y0 && !s.text.replace(CLOCK, " ").split(/[^a-z]+/i).some((w) => w.length > 3 && !/^(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.test(w)) && !findNames(wordsOf(s.text.replace(CLOCK, " ")), [...units.map((u) => [u]), ...UNIT_NAMES]).length && !placeOf(wordsOf(s.text.replace(CLOCK, " ")), buildings);
+    const over = starts.filter((s) => s.y1 <= tableTop.y0);
+    if (over.length && over.every(alone) && over.length < starts.length - over.length) starts.splice(0, over.length);
+  }
   if (!starts.length) return { day, cases: [], dropped: 0 };
   const every = starts.flatMap((s) => s.times), day24 = every.every((t) => !t.half) && every.some((t) => t.zero || t.h > 12);
   for (const t of every) t.day24 = day24;
@@ -119,7 +132,9 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   }
   const room = Math.max(tall * 0.9, gaps.length ? Math.min(...gaps) * 0.95 : tall * 1.6);
   // A line of nothing but a dash or a symbol (a thin "-" beside "AUDIOLOGY") is not a line of its own here (real, above).
-  const reach = (from, step) => { let edge = from; for (const l of step < 0 ? [...real].reverse() : real) { if (step < 0 ? l.y1 <= edge + 1 : l.y0 >= edge - 1) { if ((step < 0 ? edge - l.y1 : l.y0 - edge) >= room) break; edge = step < 0 ? l.y0 : l.y1; } } return edge; };
+  // Lines set close can overlap by a pixel or two (the agency email's first and last rows lost "INPATIENT PSYCHIATRY"
+  // that way, 2026-12-17): a line still counts as the next one while its middle is past the edge.
+  const reach = (from, step) => { let edge = from; for (const l of step < 0 ? [...real].reverse() : real) { if (step < 0 ? mid(l) < edge && l.y0 < edge - 1 : mid(l) > edge && l.y1 > edge + 1) { if ((step < 0 ? edge - l.y1 : l.y0 - edge) >= room) break; edge = step < 0 ? Math.min(edge, l.y0) : Math.max(edge, l.y1); } } return edge; };
   const top = reach(starts[0].y0, -1) - 1, bottom = reach(starts[starts.length - 1].y1, 1) + 1;
 
   // Table headings. Each heading's cell is its words joined as in a row ("Provider or APN" over "Name"). A word belongs
@@ -226,12 +241,20 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     const startLine = lines[starts[k].i], end = lines.find((l) => mid(l) > startLine.y1 && mid(l) < to && (l === secondHead || l.words.some((w) => edgeCells.some((c) => w.x0 < c.x1 && w.x1 > c.x0) && /[a-z]/i.test(w.text) && !HALF.test(w.text) && !MONTH_WORD.test(w.text) && !ONE_CLOCK.test(" " + w.text))));
     return [from, end ? end.y0 : to];
   };
-  const lineNo = new Map(lines.map((l, i) => [l, i])), reading = (a, b) => lineNo.get(lineOf.get(a)) - lineNo.get(lineOf.get(b)) || a.x0 - b.x0;
+  // Words read in their lines' order, left to right; a small mark ("-") read as a line of its own still sits on the line
+  // that it overlaps.
+  // (Each word gets a band: a word within 0.6 of a line's height of the band's first word joins it.)
+  const bandOf = new Map(); { let band = 0, top = -Infinity; for (const w of [...clean].sort((a, b) => mid(a) - mid(b))) { if (mid(w) - top > tall * 0.6) { band++; top = mid(w); } bandOf.set(w, band); } }
+  const reading = (a, b) => bandOf.get(a) - bandOf.get(b) || a.x0 - b.x0;
   const titled = (t) => t.replace(/\b(\d{1,2}(?:st|nd|rd|th))(fl|flr|floor)\b/gi, "$1 $2").split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
   const locationIn = (from, to) => {
     let room = false;
-    const parts = locationCells.map((cells) => cells(from, to).sort(reading).map((w) => w.text.replace(/^[-–—]+/, "")).filter(Boolean).join(" ").replace(/\s+([,.;])/g, "$1").trim())
-      .filter((t) => { if (!t) return false; if (hasId(t) || hasRoom(t)) { room = true; return false; } return /[a-z]/i.test(t) && t.split(/\s+/).length <= 12; });
+    // A lone dash between two parts of 2 words or more on either side is a comma ("Cancer Center - 92 Second St");
+    // between two single words ("X - RAY", "OB - GYN") and at either end it goes.
+    const dashed = (ws) => { const segs = [[]]; for (const t of ws) { if (/^[-–—]+$/.test(t)) segs.push([]); else segs[segs.length - 1].push(t.replace(/^[-–—]+/, "")); }
+      return segs.filter((g) => g.length).reduce((out, g, k, all) => out + (k ? (all[k - 1].length > 1 || g.length > 1 ? ", " : " ") : "") + g.join(" "), ""); };
+    const parts = locationCells.map((cells) => dashed(cells(from, to).sort(reading).map((w) => w.text).filter(Boolean)).replace(/\s+([,.;])/g, "$1").replace(/^[\s,]+|[\s,]+$/g, "").replace(/,+/g, ",").trim())
+      .filter((t) => { if (!t) return false; if (hasId(t) || hasRoom(t, buildings)) { room = true; return false; } return /[a-z]/i.test(t) && t.split(/\s+/).length <= 12; });
     let text = titled(parts.join(", ").replace(/^[\s,;:-]+|[\s,;:-]+$/g, ""));
     if (text.length > 60) text = text.slice(0, 61).replace(/\s+\S*$/, "");
     return { text, room };
@@ -240,7 +263,8 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   const providerIn = (from, to) => {
     const words = (providerCells?.(from, to) ?? []).sort(reading).map((w) => w.text.replace(/[,;:]+$/, "")).filter(Boolean);
     if (!words.length || words.length > 4 || words.some((w) => !/^[a-záéíóúüñ][a-záéíóúüñ.'-]*$/i.test(w) || hasId(w))) return "";
-    return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ").slice(0, 40);
+    // "DR.FELDMAN" is "Dr. Feldman", "DIAZ-SANCHEZ" is "Diaz-Sanchez".
+    return words.map((w) => w.toLowerCase().replace(/(^|[.'-])([a-záéíóúüñ])/g, (m, a, b) => a + b.toUpperCase()).replace(/\.(?=\S)/g, ". ")).join(" ").slice(0, 40);
   };
 
   let dropped = 0;
@@ -259,11 +283,12 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     const row = safe.map((t) => mend(wordsOf(codes(t)), [...buildings, ...units]));
     const cols = columnsOf(k, from, to), location = cols ? locationIn(...cols) : { text: "", room: false }, unitIn = (list) => unitOf(list.flatMap((w) => findNames(w, [...units.map((u) => [u]), ...UNIT_NAMES]).map((h) => ({ ...h, long: w.slice(h.from, h.to).join("").length > 3 }))));
     // The unit comes from the location first, so "Physical Therapy" in a note beside it doesn't win over "Audiology".
-    const unit = (location.text ? unitIn([mend(wordsOf(codes(location.text)), [...buildings, ...units])]) : undefined) ?? unitIn(row) ?? "";
-    const place = location.text || row.map((w) => placeOf(w, buildings)).filter(Boolean).filter((p, i, list) => list.indexOf(p) === i).join(" ").slice(0, 60);
+    // A case at the Cancer Center with no unit written is Oncology (2026-12-17: the agency writes only the building).
+    const unit = (location.text ? unitIn([mend(wordsOf(codes(location.text)), [...buildings, ...units])]) : undefined) ?? unitIn(row) ?? ([location.text, ...row.map((w) => w.join(" "))].some((t) => /\bcancer center\b/i.test(t)) ? "Oncology" : "");
+    const place = location.text || row.map((w, i) => placeOf(w, buildings, safe[i])).filter(Boolean).filter((p, i, list) => list.indexOf(p) === i).join(" ").slice(0, 60);
 
     // A number beside a known place that could be a room: left out, and said, so that the person can add a suite.
-    const number = location.room || safe.some((t) => { const w = t.replace(CLOCK, " ").replace(LONG, " "); return placeOf(wordsOf(w), buildings) && hasRoom(w); });
+    const number = location.room || safe.some((t) => { const w = t.replace(CLOCK, " ").replace(LONG, " "); return placeOf(wordsOf(w), buildings) && hasRoom(w, buildings); });
 
     const [a, b] = s.times, long = safe.map((t) => LONG.exec(t.replace(CLOCK, " "))).find(Boolean), column = long ? null : columnLength(from, to);
     let start = toMinutes(a), mins = 60, sure = false;

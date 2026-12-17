@@ -474,7 +474,7 @@ async function mydCheck(input, kind){
   catch(e){ return 'The check for patient details didn’t load, so nothing was saved. Try again with a connection.'; }
   const g = mydGuard, text = input.value.trim().replace(/\s+/g, ' ');
   if(g.hasId(text)){ input.value = ''; return 'Record numbers, birth dates and phone numbers can’t be saved here.'; }
-  if(g.hasRoom(text)) return 'Write it as a floor or suite, like Suite 202. Room and bed numbers can’t be saved.';
+  if(g.hasRoom(text, mydLearned('place'))) return 'Write it as a floor or suite, like Suite 202. Room and bed numbers can’t be saved.';
   const odd = g.unknownWords(text, mydLearned());
   if(!odd.length){ input.value = text; return ''; }
   const shown = text.split(' ').filter(w => g.unknownWords(w, mydLearned()).some(u => odd.includes(u)));

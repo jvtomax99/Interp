@@ -1046,6 +1046,14 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
 - `push-subs` is readable by the whole team, endpoints and keys included, so
   any endpoint that sends to an address the caller names has to check that it
   is the caller's own.
+- Reading Jose's agency email in a cloud session works with the app's own
+  reader: serve the repo locally, `import('/myday/scan.js')` in Playwright,
+  `wordsIn(blob)`, then `readSchedule` (2026-12-17). Never commit the
+  screenshot or its words: they hold patients' names. The suite's copy
+  (`my-day-privacy.mjs`, "third agency email") has every name and number
+  swapped. On that email Tesseract's line boxes overlap by about 2 px (lines
+  19 px apart, words 21 px tall), and the same picture can keep or lose the
+  phone's clock between runs, depending on what is read just under it.
 - Tesseract's `createWorker` never settles when a file fails to load; only its
   `errorHandler` says so. `myday/scan.js` races it against that and a timeout.
 - `sw.js` used to keep a saved copy of `GET /api/*` and answer with it first;

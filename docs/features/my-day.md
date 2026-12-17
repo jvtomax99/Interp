@@ -33,7 +33,13 @@ A personal list of today's cases: when, how long, which unit, where.
   the agency's assignment email as a phone shows it (2026-12-15, from Jose's
   screenshot): AM or PM on the line under the time, the length from the
   **Duration** column, a place spread over several lines, and it leaves out
-  the phone's own clock at the top of the screenshot (`myday/read.js`). A
+  the phone's own clock at the top of the screenshot (`myday/read.js`), and
+  any time above the table's Time heading row (2026-12-17: with the sender's
+  name close under the clock, the clock was kept as a case and every column
+  under the headings was lost). Lines that overlap by a pixel or two still
+  count as one row's top and bottom lines (the same email lost its first
+  row's "Cancer Center" and its last row's "Inpatient Psychiatry"). A case
+  at the Cancer Center with no unit written is filed as Oncology. A
   phone screenshot is doubled and its grey text darkened before it is read
   (`myday/scan.js`), since that email's letters are about 10 pixels tall.
 - **An alert before each case** (5, 10, 15 or 30 minutes), with the Hub closed.
@@ -95,7 +101,8 @@ He OK'd both on 2026-12-15, handled this way:
   column's text, which is the safe way to fail. The Provider heading is held
   to the same three rules (its words: Provider, APN, Name, Physician...).
   Kept text is title-cased,
-  lone dashes dropped, at most 60 characters. A column with a record number,
+  a lone dash between two parts read as a comma and dropped at either end
+  (2026-12-17), at most 60 characters. A column with a record number,
   date or room number is dropped whole and the sheet says a number was left
   out. The unit is taken from that place first, the most specific name
   winning (Pediatric Nephrology over Nephrology). A column's words end at a
@@ -118,7 +125,14 @@ He OK'd both on 2026-12-15, handled this way:
 - **Typing**: record numbers, birth dates, phone numbers, and room or bed
   numbers are refused, with no way round. It works from the numbers that are
   allowed (a floor, a suite, one small unit number such as West 5); any other
-  number could be a room. Any word the app does not know, and a word that is
+  number could be a room. Since 2026-12-17 (a teammate's "Cardiac Surgery -
+  1 Link" was refused; Jose: "1 Link is the building"), a number inside a
+  known building's own name ("1 Link", "92 Second St", "30 Prospect Ave" in
+  `BUILDINGS`) and one small number before a known or taught building, its
+  floor ("6 St John", "3 Hill Tower"), are allowed too; a number after a
+  building ("Sanzari 202", "1 Link 412") or a second one ("5 6 St John") is
+  still a room. A taught building never keeps a number (`nameOfPlace`), so
+  only the built-in list can hold a numbered name. Any word the app does not know, and a word that is
   also a name (Ray, Hall, West on its own), asks
   "Is this a patient's name?"; "It's a unit or building" teaches the phone
   that word. The app cannot know if that answer is true.
