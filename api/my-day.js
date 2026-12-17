@@ -111,7 +111,9 @@ export function feedCalendar(cases, updated, alert = 0) {
     `DTSTART:${z(c.at)}`, `DTEND:${z(c.at + c.mins * 60000)}`, `SUMMARY:${esc((c.unit || 'Case') + (c.provider ? ' · ' + c.provider : ''))}`,
     ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), `DESCRIPTION:${c.note ? esc(c.note) + '\\n\\n' : ''}Your own reminder from the Interpreter Hub. Not the official HMH schedule.`,
     // The person's own choice (Your calendar): Calendar rings, or buzzes, with the phone's own Calendar sound.
-    ...(alert ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(c.unit || 'Case')}${c.place ? '\\, ' + esc(c.place) : ''}`, `TRIGGER:-PT${alert}M`, 'END:VALARM'] : []), 'END:VEVENT');
+    // Each alarm keeps one ID across refreshes, written as Apple's Calendar writes its own (UID and
+    // X-WR-ALARMUID), so a re-read every 15 minutes is the same alarm, not a new one (2026-12-17, not proven).
+    ...(alert ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `UID:myday-alarm-${c.id}@interp-six.vercel.app`, `X-WR-ALARMUID:myday-alarm-${c.id}@interp-six.vercel.app`, `DESCRIPTION:${esc(c.unit || 'Case')}${c.place ? '\\, ' + esc(c.place) : ''}`, `TRIGGER:-PT${alert}M`, 'END:VALARM'] : []), 'END:VEVENT');
   lines.push('END:VCALENDAR');
   return lines.map(fold).join('\r\n') + '\r\n';
 }

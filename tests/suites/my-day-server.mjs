@@ -205,6 +205,10 @@ ok(dn.code === 503, 'the database not answering is an error, not an empty calend
 await call('POST', { kind: 'feed', token: TOK, alert: 10, cases }, M); const rung = (await feedGet(TOK)).text;
 const unf = rung.replace(/\r\n /g, '');
 ok((unf.match(/BEGIN:VALARM\r\nACTION:DISPLAY\r\n/g) || []).length === 3 && (unf.match(/TRIGGER:-PT10M\r\nEND:VALARM\r\nEND:VEVENT/g) || []).length === 3 && unf.includes('DESCRIPTION:Phys Rehab\\, Sanzari Suite 202\r\nTRIGGER') && (unf.match(/BEGIN:VALARM[^]*?END:VALARM/g) || []).every(a => !/Bring the tablet|xxxx/.test(a)), 'a Calendar alert the person picked: one per case, 10 minutes before, naming unit and place, never the note', unf.slice(0, 1400));
+const alarmIds = (unf.match(/BEGIN:VALARM[^]*?END:VALARM/g) || []).map(a => [(a.match(/\r\nUID:(\S+)\r\n/) || [])[1], (a.match(/\r\nX-WR-ALARMUID:(\S+)\r\n/) || [])[1]]);
+await call('POST', { kind: 'feed', token: TOK, alert: 10, cases }, M);
+const again = ((await feedGet(TOK)).text.replace(/\r\n /g, '').match(/BEGIN:VALARM[^]*?END:VALARM/g) || []).map(a => (a.match(/\r\nUID:(\S+)\r\n/) || [])[1]);
+ok(alarmIds.length === 3 && alarmIds.every(([u, x]) => u && u === x && /^myday-alarm-/.test(u)) && new Set(alarmIds.map(([u]) => u)).size === 3 && JSON.stringify(again) === JSON.stringify(alarmIds.map(([u]) => u)), 'each alarm has its own ID, Apple-style (UID and X-WR-ALARMUID), the same on every send, so a refresh keeps the same alarm', JSON.stringify([alarmIds, again]));
 await call('POST', { kind: 'feed', token: TOK, alert: 7, cases }, M);
 ok(!/VALARM/.test((await feedGet(TOK)).text), 'any other number means no alert');
 used = 400; ok((await call('POST', { kind: 'feed', token: TOK, cases }, M)).code === 429, 'one person can’t send more than 400 lists in a day'); used = 0;
