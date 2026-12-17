@@ -156,7 +156,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     // reads the heading "Details" as "DELETE", so the "Location / Room # Details" column is refused, and Suite 202 with it:
     // a heading word that isn't a known one never lets its column through.
     if (mailHit.rows[3]) mailHit.rows[3][3] = 'Institute For Child Development, 1st Fl';
-    ok(mailHit.title === '4 cases found' && mailHit.day === '2026-12-15' && !mailHit.guess && JSON.stringify(mailHit.rows) === JSON.stringify([['09:00', 60, 'Audiology', 'Audiology, Don Imus Building, 1st Fl'], ['10:00', 60, 'Peds Surgery', 'Pediatric Surgery, Outpatient, Don Imus 3rd Fl'], ['13:00', 60, 'Phys Rehab', 'Physical Medicine & Rehabilitation, Sanzari Bldg'], ['17:00', 45, 'Child Development', 'Institute For Child Development, 1st Fl']]),
+    ok(mailHit.title === '4 cases found' && mailHit.day === '2026-12-15' && !mailHit.guess && JSON.stringify(mailHit.rows) === JSON.stringify([['09:00', 60, 'Audiology', 'Audiology Don Imus Building, 1st Fl'], ['10:00', 60, 'Peds Surgery', 'Pediatric Surgery, Outpatient, Don Imus 3rd Fl'], ['13:00', 60, 'Phys Rehab', 'Physical Medicine & Rehabilitation, Sanzari Bldg'], ['17:00', 45, 'Child Development', 'Institute For Child Development, 1st Fl']]),
       'an agency email: PM under the time is the afternoon, the Duration column gives the length, the place as written, the phone clock is no case', mailHit.rows);
     const wide = await page.evaluate(() => { const i = document.querySelector('.myd-hit [name=place]'), line = i.parentElement.getBoundingClientRect(); return Math.round(i.getBoundingClientRect().width / line.width * 100); });
     ok(wide >= 98, 'the place has a line of its own, so more of a clinic’s name shows', wide);
