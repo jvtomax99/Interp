@@ -1,0 +1,58 @@
+"""The one voice of "The Hub, explained by Fabiola" (fabiola-guide/SCRIPT.md).
+
+  python3 fabiola-guide/voice.py          writes out/fabiola/voice/*.mp3 and public/fabiola/voice.json
+
+Kling writes a new voice for each of her clips, so every clip's speech is changed to one stand-in
+voice (ElevenLabs speech to speech: her timing is kept, so her lips still match), and the lines
+over the app are read by the same voice. Each result is then transcribed, so voice.json records
+the words that were actually said and when the speech starts and ends. The clips and the voice
+are bought: they stay in out/, never in the repo. Made lines are kept; delete one to make it again.
+In a cloud session the key is added by the proxy; elsewhere set ELEVEN_API_KEY.
+"""
+import json, os, subprocess, sys
+VOICE = 'EYBbN7OENxAX5QX56IiW'          # "Kate 1", Latin American, Jose's pick of two on 2026-12-17
+KEY = os.environ.get('ELEVEN_API_KEY', 'dummy')
+here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, '..', 'out', 'fabiola'); vo = os.path.join(out, 'voice')
+os.makedirs(vo, exist_ok=True)
+# Her clips (the file in out/fabiola/), then the lines over the app.
+CLIPS = {'f0': 'intro-final.mp4', 'f1': 'line1-draft.mp4', 'f2': 'line2-draft.mp4', 'f3': 'line3-draft.mp4', 'f4': 'line4-draft.mp4', 'f5': 'line5-draft.mp4', 'f6': 'line6-draft.mp4', 'f7': 'line7-draft.mp4'}
+LINES = {
+ 'a1a': "Our glossary is sorted by specialty. Search without accents, tap to hear a term out loud, and when you add or fix one, every teammate's phone gets it.",
+ 'a1b': "Not in the glossary yet? Look up a term searches trusted sources. And Translate gives you a quick rendering of a short text, and tells you when not to rely on it.",
+ 'a2a': "He answers from our own terms and approved team notes, shows where the answer came from, and you can correct him.",
+ 'a3a': "Find the doctor by region and place. You get their likely terms, and the tips your teammates left.",
+ 'a4a': "In the 3D Body, tap a body part and read its name in English and Spanish.",
+ 'a4b': "Documents holds blank hospital forms, like the Spanish advance directive. And Classes are mini lessons you watch and hear, slide by slide, in both languages.",
+ 'a5a': "The Daily Drill is three short rounds a day. Term Review brings back the terms you need to repeat, and your knowledge brain grows as you learn.",
+ 'a5b': "Practice false friends, sound-alikes by ear, dichos and what doctors say, and train your memory for consecutive interpreting.",
+ 'a5c': "Studying for the Core C H I exam? Take practice quizzes, see what to study next, and watch your own hospital campus grow as you practice.",
+ 'a6a': "Team Chat has a channel for each region, with mentions and announcements that reach your phone even when it is locked. Training and Events shows new continuing education as it is posted.",
+ 'a6b': "And My Day keeps your own cases on your phone, with an alert before each one. They are your reminders, not the official schedule.",
+}
+def curl(*a): return subprocess.run(['curl', '-sS', '--fail-with-body', '-H', 'xi-api-key: ' + KEY, *a], check=True, capture_output=True).stdout
+def heard(mp3):
+    d = json.loads(curl('-X', 'POST', 'https://api.elevenlabs.io/v1/speech-to-text', '-F', 'model_id=scribe_v1', '-F', 'file=@' + mp3))
+    w = [x for x in d['words'] if x['type'] == 'word']
+    return {'said': d['text'], 'from': w[0]['start'], 'to': w[-1]['end']}
+def secs(f): return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout)
+res = {}
+for k, f in CLIPS.items():
+    src = os.path.join(out, f); mp3 = os.path.join(vo, k + '.mp3')
+    if not os.path.exists(src): print('missing', f); continue
+    if not os.path.exists(mp3) or os.path.getmtime(mp3) < os.path.getmtime(src):
+        wav = os.path.join(vo, k + '.src.wav'); subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', src, '-vn', '-ac', '1', '-ar', '44100', wav], check=True)
+        open(mp3, 'wb').write(curl('-X', 'POST', f'https://api.elevenlabs.io/v1/speech-to-speech/{VOICE}?output_format=mp3_44100_128', '-F', 'model_id=eleven_multilingual_sts_v2', '-F', 'audio=@' + wav)); os.remove(wav)
+    res[k] = {'clip': f, 'secs': secs(src), **heard(mp3)}; print(k, res[k])
+for k, text in LINES.items():
+    mp3 = os.path.join(vo, k + '.mp3')
+    if not os.path.exists(mp3):
+        body = json.dumps({'text': text, 'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.45, 'similarity_boost': 0.8, 'style': 0.25}})
+        open(mp3, 'wb').write(curl('-X', 'POST', f'https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128', '-H', 'Content-Type: application/json', '-d', body))
+    res[k] = {'secs': secs(mp3), 'want': text, **heard(mp3)}; print(k, res[k])
+pub = os.path.join(here, '..', 'public', 'fabiola'); os.makedirs(pub, exist_ok=True)
+json.dump(res, open(os.path.join(pub, 'voice.json'), 'w'), indent=1)
+# What the video loads: her clips as they are (their own sound is not used) and every line at one loudness.
+med = os.path.join(pub, 'media'); os.makedirs(med, exist_ok=True)
+for k, v in res.items():
+    if 'clip' in v: subprocess.run(['cp', os.path.join(out, v['clip']), os.path.join(med, k + '.mp4')], check=True)
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(vo, k + '.mp3'), '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', os.path.join(med, k + '.mp3')], check=True)

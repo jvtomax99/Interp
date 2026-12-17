@@ -1,4 +1,4 @@
-# The Hub, explained by Fabiola (draft 2, not approved)
+# The Hub, explained by Fabiola (draft 3, not approved)
 
 Asked for by Jose on 2026-12-17: a guide video of Fabiola, the administrator,
 explaining the app, with her on camera made by Kling 4.5 on Higgsfield.
@@ -68,18 +68,45 @@ Left out on purpose, because nobody opens them as a feature: Check link,
 team access and sign-in, deleted items, kept-on-the-phone saves, the
 opening badge. Say so if one of them should be in.
 
-## One voice for the whole video (not solved yet)
+## One voice for the whole video (settled 2026-12-17)
 
-Kling writes a new voice for each clip, so her seven clips will not sound
-like one person, and the app scenes need the same voice with no picture of
-her. The plan, not yet tried: pick one stand-in voice, read all the app
-lines in it, and change the voice of her seven clips to it (Higgsfield's
-`voice_change`). Until that is tested, "one voice" is unproven.
+Kling writes a new voice for each clip: the six drafts and the intro
+measured from 186 to 302 Hz in middle pitch. So `voice.py` changes the
+speech of every clip to one stand-in voice with ElevenLabs (her timing is
+kept, so her lips still match) and reads the app's lines in the same
+voice. Jose picked it from two samples: "Kate 1", Latin American accent.
+Each result is transcribed, so `public/fabiola/voice.json` records the
+words actually said. Nobody has checked the voice by ear but Jose.
+
+Known fault: the draft of line 3 lost its first syllable ("For an
+appointment"). Jose said not yet to a redo; a shorter line ("Before a new
+doctor's appointment, open Doctor Prep") is the plan if he wants one.
+
+## How it is made
+
+```
+node fabiola-guide/film.cjs        # the app's screens, into public/fabiola/
+python3 fabiola-guide/voice.py     # one voice, into out/fabiola/voice/ and public/fabiola/
+npx remotion render src/fabiola-index.ts FabiolaGuide out/fabiola/guide.mp4
+```
+
+`src/FabiolaGuide.tsx` is the video; its timeline is worked out from the
+voice, so a line is as long as it takes to say. `src/fabiola-index.ts`
+renders it alone, without the other videos' made files. Her clips
+(`out/fabiola/*.mp4`) are bought and stay out of the repo.
+
+What the app's screens show is the checks' sample glossary and their
+stand-in server answers (the Translate result, Doctor Prep's terms). The
+doctor is invented ("Dr. Elena Marín"), the My Day cases are invented, and
+the Documents pages are a drawn blank form. The 3D Body, the campus and
+every other screen are the app's own.
+
+Not done yet: music, the wide cut, her six clips in full quality.
 
 ## Cost, as quoted on 2026-12-17
 
 Kling 4.5 Preview on Higgsfield: 10 credits for a 480p draft of 10 seconds,
-27.5 to finish that draft at 1080p. Spent so far: 87.5 (six drafts, one
-blocked and refunded, and the finished intro). 152.5 left. Her six
-remaining clips are shorter, about 5 seconds each; quote them before
-making them.
+27.5 to finish that draft at 1080p. A 5 second draft is 5 credits. Spent so far: 127.5 (the
+intro's six drafts, one blocked and refunded, the finished intro, and the
+six chapter drafts, quoted 35 and charged 40). 112.5 left; finishing the six in full quality
+is about 96.
