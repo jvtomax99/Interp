@@ -474,7 +474,7 @@ async function mydCheck(input, kind){
   catch(e){ return 'The check for patient details didn’t load, so nothing was saved. Try again with a connection.'; }
   const g = mydGuard, text = input.value.trim().replace(/\s+/g, ' ');
   if(g.hasId(text)){ input.value = ''; return 'Record numbers, birth dates and phone numbers can’t be saved here.'; }
-  if(g.hasRoom(text)) return 'Write it as a floor or suite, like Suite 202. Room and bed numbers can’t be saved.';
+  if(g.hasRoom(text, mydLearned('place'))) return 'Write it as a floor or suite, like Suite 202. Room and bed numbers can’t be saved.';
   const odd = g.unknownWords(text, mydLearned());
   if(!odd.length){ input.value = text; return ''; }
   const shown = text.split(' ').filter(w => g.unknownWords(w, mydLearned()).some(u => odd.includes(u)));
@@ -596,9 +596,11 @@ async function mydServer(){
     return MYD.server;
   })();
 }
-async function mydPost(body){
+// keep: the Hub is being left, so the request must outlive the page (keepalive carries at most 64 KB).
+async function mydPost(body, keep){
   await hubAuthReady;
-  const r = await fetch('./api/my-day', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, await hubAuthHeaders()), body: JSON.stringify(body) });
+  const text = JSON.stringify(body);
+  const r = await fetch('./api/my-day', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, await hubAuthHeaders()), body: text, keepalive: !!keep && text.length < 60000 });
   const j = await r.json().catch(() => ({}));
   if(!r.ok) throw Object.assign(new Error(j.error || r.status), { code: j.error });
   return j;
@@ -776,7 +778,8 @@ function mydWake(){
 window.addEventListener('online', () => { if(typeof hubAuthReady !== 'undefined'){ mydSyncAlerts(); mydFeedSoon(); } });
 // Another tab changed the list.
 window.addEventListener('storage', e => { if(e.key === MYD_KEY && typeof hubAuthReady !== 'undefined') mydRefresh(); });
-document.addEventListener('visibilitychange', () => { if(!document.hidden && typeof hubAuthReady !== 'undefined') mydWake(); });
+document.addEventListener('visibilitychange', () => { if(typeof hubAuthReady === 'undefined') return; if(document.hidden) mydFeedLeaving(); else mydWake(); });
+window.addEventListener('pagehide', () => { if(typeof hubAuthReady !== 'undefined') mydFeedLeaving(); });
 
 // What the owner still has to do, by what the server found missing (api/_timer.js).
 const MYD_STEPS = {
@@ -886,12 +889,19 @@ function mydFeedNewToken(){ return btoa(String.fromCharCode(...crypto.getRandomV
 function mydFeedLink(s, scheme){ return `${scheme || location.protocol}//${location.host}/api/my-day?feed=${s.feedToken}`; }
 const mydFeedCases = s => s.cases.filter(c => c.done !== false).map(c => ({ id: c.id, at: c.at, mins: c.mins, unit: c.unit || '', place: c.place || '', provider: c.provider || '', note: c.note || '' }));
 function mydFeedSoon(){
-  clearTimeout(MYD.feedWait);
+  clearTimeout(MYD.feedWait); MYD.feedWait = 0;
   const s = mydState();
-  if(mydFeedOn(s) || s.feedDrop) MYD.feedWait = setTimeout(() => mydFeedSync(), 2500);
+  if(mydFeedOn(s) || s.feedDrop) MYD.feedWait = setTimeout(() => { MYD.feedWait = 0; mydFeedSync(); }, 1000);
+}
+// Leaving the Hub (to check Calendar, say) freezes it, timer and all, until it's opened again:
+// a change still waiting to go up goes now, with a request that outlives the page.
+function mydFeedLeaving(){
+  if(!MYD.feedWait) return;
+  clearTimeout(MYD.feedWait); MYD.feedWait = 0;
+  mydFeedSync(false, true);
 }
 const mydFeedIdle = async () => { while(MYD.feedBusy) await new Promise(r => setTimeout(r, 100)); };
-async function mydFeedSync(force){
+async function mydFeedSync(force, leaving){
   if(force) await mydFeedIdle();          // a tap waits for the upload under way, rather than failing
   const s = mydState();
   if(!mydFeedOn(s)) return mydFeedDrop();
@@ -901,7 +911,7 @@ async function mydFeedSync(force){
   if(MYD.feedBusy){ MYD.feedAgain = true; return false; }
   MYD.feedBusy = true;
   let good = false;
-  try{ await mydPost({ kind: 'feed', token, alert, cases }); good = true; }catch(e){}
+  try{ await mydPost({ kind: 'feed', token, alert, cases }, leaving); good = true; }catch(e){}
   finally{ MYD.feedBusy = false; }
   const t = mydState();
   if(t.feedToken === token){
@@ -972,7 +982,7 @@ async function mydFeedDrop(){
   return true;
 }
 async function mydFeedForget(btn){
-  clearTimeout(MYD.feedWait);
+  clearTimeout(MYD.feedWait); MYD.feedWait = 0;
   if(btn) btn.disabled = true;
   await mydFeedIdle();
   const s = mydState();

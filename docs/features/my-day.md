@@ -33,7 +33,13 @@ A personal list of today's cases: when, how long, which unit, where.
   the agency's assignment email as a phone shows it (2026-12-15, from Jose's
   screenshot): AM or PM on the line under the time, the length from the
   **Duration** column, a place spread over several lines, and it leaves out
-  the phone's own clock at the top of the screenshot (`myday/read.js`). A
+  the phone's own clock at the top of the screenshot (`myday/read.js`), and
+  any time above the table's Time heading row (2026-12-17: with the sender's
+  name close under the clock, the clock was kept as a case and every column
+  under the headings was lost). Lines that overlap by a pixel or two still
+  count as one row's top and bottom lines (the same email lost its first
+  row's "Cancer Center" and its last row's "Inpatient Psychiatry"). A case
+  at the Cancer Center with no unit written is filed as Oncology. A
   phone screenshot is doubled and its grey text darkened before it is read
   (`myday/scan.js`), since that email's letters are about 10 pixels tall.
 - **An alert before each case** (5, 10, 15 or 30 minutes), with the Hub closed.
@@ -95,7 +101,8 @@ He OK'd both on 2026-12-15, handled this way:
   column's text, which is the safe way to fail. The Provider heading is held
   to the same three rules (its words: Provider, APN, Name, Physician...).
   Kept text is title-cased,
-  lone dashes dropped, at most 60 characters. A column with a record number,
+  a lone dash between two parts read as a comma and dropped at either end
+  (2026-12-17), at most 60 characters. A column with a record number,
   date or room number is dropped whole and the sheet says a number was left
   out. The unit is taken from that place first, the most specific name
   winning (Pediatric Nephrology over Nephrology). A column's words end at a
@@ -118,7 +125,14 @@ He OK'd both on 2026-12-15, handled this way:
 - **Typing**: record numbers, birth dates, phone numbers, and room or bed
   numbers are refused, with no way round. It works from the numbers that are
   allowed (a floor, a suite, one small unit number such as West 5); any other
-  number could be a room. Any word the app does not know, and a word that is
+  number could be a room. Since 2026-12-17 (a teammate's "Cardiac Surgery -
+  1 Link" was refused; Jose: "1 Link is the building"), a number inside a
+  known building's own name ("1 Link", "92 Second St", "30 Prospect Ave" in
+  `BUILDINGS`) and one small number before a known or taught building, its
+  floor ("6 St John", "3 Hill Tower"), are allowed too; a number after a
+  building ("Sanzari 202", "1 Link 412") or a second one ("5 6 St John") is
+  still a room. A taught building never keeps a number (`nameOfPlace`), so
+  only the built-in list can hold a numbered name. Any word the app does not know, and a word that is
   also a name (Ray, Hall, West on its own), asks
   "Is this a patient's name?"; "It's a unit or building" teaches the phone
   that word. The app cannot know if that answer is true.
@@ -353,7 +367,11 @@ readable (unit, place, times), where My Day had kept it sealed.
   Calendar app's own steps if nothing opens. On: "Your calendar", last sent,
   Subscribe again, Make a new private link (stops the old one), Stop the
   calendar (deletes it on the server). Each change sends the whole list
-  2.5 s later, once (`mydFeedSoon`, `mydFeedSync`); a case marked "didn't
+  1 s later, once (`mydFeedSoon`, `mydFeedSync`), or at once when the Hub
+  is left before then (`mydFeedLeaving`, on hiding the page, as a keepalive
+  request: iPhone freezes a Home Screen app and its timers when you switch
+  away, so a change made just before checking Calendar used to wait until
+  the Hub was opened again; Jose, 2026-12-17, "takes a while to sync"); a case marked "didn't
   happen" is left out; opening the Hub sends it again only if it changed,
   failed, or is a week old (`feedSig`, `feedBehind`, `feedAt`).
 - **Server** (`api/my-day.js`): `POST {kind:'feed'|'feed-stop', token,
@@ -361,7 +379,7 @@ readable (unit, place, times), where My Day had kept it sealed.
   sign-in, since Calendar apps can't sign in. Kept in
   `my-day-feeds/{sha256 of the token}` with the service login; the rules
   refuse every phone. Only id, time, length, unit, place, provider and the note are stored, 300
-  cases, two days back to 400 ahead. The feed is iCalendar: UTC times,
+  cases, two days back to 400 ahead. The feed is iCalendar: New York times with their daylight-time rules (UTC until 2026-12-17, when iPhone's extra "4 PM – 5 PM (GMT)" line on every event showed in Jose's screenshot; the hour that happens twice when the clocks go back stays UTC, since a calendar can't tell which is meant),
   75-byte lines, the calendar named "My Day", REFRESH-INTERVAL and
   X-PUBLISHED-TTL of 15 minutes (a hint; whether iPhone honours it is not
   known), the "Not the official HMH schedule" note, no alarm.
@@ -401,6 +419,11 @@ readable (unit, place, times), where My Day had kept it sealed.
   alarm each time. Not proven: a practice case on his phone decides it. A
   **loud alarm** needs the Clock app: a web app can't set one; an automatic
   Shortcut reading the My Day calendar might. Jose tests that first.
+- **iCloud or the phone (2026-12-17).** iOS 26's Add Subscription
+  Calendar sheet asks for an Account, iCloud by default. Apple's pages don't
+  say how often either refreshes. With iCloud, Apple's servers fetch the
+  feed and the phone can't make them hurry; on the phone, it fetches the
+  feed itself. Advised the phone for speed; Jose times a change to compare.
 - **Not proven, Jose tries it first:** that the Home Screen Hub hands a
   webcal link to Calendar's "Subscribe" question; how long iPhone takes to
   show a change; whether Google Calendar's `?cid=` page subscribes from a

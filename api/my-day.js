@@ -90,7 +90,20 @@ function feedCases(list, now) {
   return out.sort((a, b) => a.at - b.at);
 }
 
-// iCalendar (RFC 5545): UTC times, lines folded at 75 bytes, never inside a letter.
+// The hospital's own time. A case in UTC made iPhone add a second line, "4 PM – 5 PM (GMT)", to every
+// event (Jose, 2026-12-17), so events carry New York time with its rules (US daylight time since 2007).
+const FEED_TZ = 'America/New_York';
+const FEED_VTIMEZONE = ['BEGIN:VTIMEZONE', `TZID:${FEED_TZ}`,
+  'BEGIN:DAYLIGHT', 'TZOFFSETFROM:-0500', 'TZOFFSETTO:-0400', 'TZNAME:EDT', 'DTSTART:20070311T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU', 'END:DAYLIGHT',
+  'BEGIN:STANDARD', 'TZOFFSETFROM:-0400', 'TZOFFSETTO:-0500', 'TZNAME:EST', 'DTSTART:20071104T020000', 'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU', 'END:STANDARD',
+  'END:VTIMEZONE'];
+const feedLocal = new Intl.DateTimeFormat('en-US', { timeZone: FEED_TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const ny = ms => { const p = Object.fromEntries(feedLocal.formatToParts(new Date(ms)).map(x => [x.type, x.value])); return `${p.year}${p.month}${p.day}T${p.hour}${p.minute}${p.second}`; };
+// 1:00 to 1:59 AM on the night the clocks go back happens twice; a calendar can't tell which is meant,
+// so that hour alone goes in UTC (and shows the GMT line). Every other time is New York's.
+const feedWhen = (name, ms) => { const w = ny(ms); return w === ny(ms - 3600000) || w === ny(ms + 3600000) ? `${name}:${new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}` : `${name};TZID=${FEED_TZ}:${w}`; };
+
+// iCalendar (RFC 5545): New York times (DTSTAMP in UTC, as the RFC asks), lines folded at 75 bytes, never inside a letter.
 export function feedCalendar(cases, updated, alert = 0) {
   const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
@@ -106,9 +119,9 @@ export function feedCalendar(cases, updated, alert = 0) {
   };
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Interpreter Hub//My Day//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'X-WR-CALNAME:My Day', 'X-WR-CALDESC:Your cases from the Interpreter Hub. Not the official HMH schedule.',
-    'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M'];
+    `X-WR-TIMEZONE:${FEED_TZ}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M', ...FEED_VTIMEZONE];
   for (const c of cases) lines.push('BEGIN:VEVENT', `UID:myday-${c.id}@interp-six.vercel.app`, `DTSTAMP:${z(updated)}`,
-    `DTSTART:${z(c.at)}`, `DTEND:${z(c.at + c.mins * 60000)}`, `SUMMARY:${esc((c.unit || 'Case') + (c.provider ? ' · ' + c.provider : ''))}`,
+    feedWhen('DTSTART', c.at), feedWhen('DTEND', c.at + c.mins * 60000), `SUMMARY:${esc((c.unit || 'Case') + (c.provider ? ' · ' + c.provider : ''))}`,
     ...(c.place ? [`LOCATION:${esc(c.place)}`] : []), `DESCRIPTION:${c.note ? esc(c.note) + '\\n\\n' : ''}Your own reminder from the Interpreter Hub. Not the official HMH schedule.`,
     // The person's own choice (Your calendar): Calendar rings, or buzzes, with the phone's own Calendar sound.
     // Each alarm keeps one ID across refreshes, written as Apple's Calendar writes its own (UID and

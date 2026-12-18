@@ -28,11 +28,14 @@ export const BUILDINGS = [
   ["Don Imus", "don imus pediatric center"], ["Sanzari", "joseph m sanzari", "joseph sanzari", "sanzari children's hospital", "sanzari childrens hospital"], ["Med Plaza", "medical plaza"],
   ["John Theurer", "john theurer cancer center", "jtcc", "theurer"], ["Helena Theurer", "helena theurer pavilion"], ["Gabrellian", "gabrellian pavilion"], ["Heart and Vascular"],
   ["Main Building", "main hospital"], ["Main Lobby"], ["Lobby"], ["Cancer Center"], ["Children's Hospital", "childrens hospital"], ["Outpatient Center"],
+  // A number in a building's own name is no room (Jose, 2026-12-17: "1 Link is the building"). "St John" and
+  // "92 Second St" are as the agency's email writes them ("6 ST JOHN - INPATIENT PSYCHIATRY", "CANCER CENTER - 92 SECOND ST").
+  ["1 Link", "one link", "1link"], ["St John", "saint john"], ["92 Second St", "92 second street"], ["30 Prospect Ave", "30 prospect avenue"],
 ];
 // These count only with a number or another place word beside them, since they can also be a last name.
 const SIDES = ["north", "south", "east", "west", "main"];
 const PLACE_WORDS = "floor fl flr level lvl suite ste unit wing tower pavilion pav building bldg plaza center ctr hospital clinic office entrance elevator desk reception waiting area hall station ground basement lower upper annex garden street ave avenue road parking".split(" ");
-const SMALL = "and of the for at in on to with near by a an no new follow up visit consult consultation exam session group class surg phys med peds card dev occ spanish interpreter interpreting".split(" ");
+const SMALL = "and of the for at in on to with near by a an no new follow up visit consult consultation exam session group class surg phys med peds card dev occ inpatient outpatient spanish interpreter interpreting".split(" ");
 
 // A reader can glue a floor together ("1STFL", "FL3"): it is split back into its two words.
 const GLUED = /^(\d{1,2}(?:st|nd|rd|th))(fl|flr|floor)$|^(fl|flr|floor|ste|suite)(\d{1,4}[a-z]?)$/;
@@ -46,7 +49,9 @@ export const hasId = (s) => ID.some((r) => r.test(String(s ?? "")));
 
 // A patient's room or bed, which can say who the patient is (AGENTS.md, "Not building"). It works from the numbers
 // that ARE allowed: a floor of 1 or 2 digits, a suite, and one small unit number beside a side or a building word
-// ("West 5", "5 West", "Tower 2"). Any other text with a digit in it could be a room ("Tower 4402", "W4402", "5 West 12").
+// ("West 5", "5 West", "Tower 2"). A number inside a building's own name ("1 Link", "92 Second St") and one small number
+// before a building, its floor ("6 St John"), are allowed too: the buildings that the app knows, and those the person
+// taught it (learned). Any other text with a digit in it could be a room ("Tower 4402", "W4402", "5 West 12", "Sanzari 202").
 const FLOOR = { floor: "Fl", fl: "Fl", flr: "Fl", level: "Level", lvl: "Level" };
 const LABEL = { ...FLOOR, suite: "Suite", ste: "Suite" };
 const NUMBER = /^\d{1,4}[a-z]?$/;
@@ -54,15 +59,32 @@ const SMALL_NUMBER = /^\d{1,2}[a-z]?$/;
 const BESIDE = new Set([...SIDES, "tower", "pavilion", "pav", "building", "bldg", "wing", "unit"]);
 const ROOM = /^(?:rooms?|rms?|beds?|bay|cubicle|pod|stall)$/;
 const numberFits = (label, n) => (FLOOR[label] ? SMALL_NUMBER : NUMBER).test(n ?? "");
-export const hasRoom = (s) => {
-  const words = wordsOf(s), digit = (w) => /\d/.test(w ?? "");
+// Where the names of known buildings stand in the words: every word of them, and the first.
+function buildingsIn(words, learned) {
+  const inside = new Set(), first = new Set();
+  for (const name of [...learned, ...BUILDINGS.flat()]) {
+    const own = wordsOf(name);
+    for (let i = 0; own.length && i + own.length <= words.length; i++) if (own.every((w, k) => words[i + k] === w)) { first.add(i); own.forEach((_, k) => inside.add(i + k)); }
+  }
+  return { inside, first };
+}
+// A floor before a building is digits alone, never after a room word, a number word or another building ("Rm 12
+// Sanzari", "No. 12 Sanzari", "Med Plaza 12 Sanzari"); with "#" anywhere before a number, never ("#12 Sanzari").
+const NUMBERED = /(?:#|\bno\.?|\bnums?\.?|\bnumber)\s*\d/i;
+const floorBefore = (words, i, first, inside, raw) => /^[1-9]\d?$/.test(words[i] ?? "") && first.has(i + 1) && !inside.has(i - 1) && !NUMBERED.test(raw)
+  && !/\d/.test(words[i - 1] ?? "") && !LABEL[words[i - 1]] && !ROOM.test(words[i - 1] ?? "") && !/^(?:no|num|nums|number)$/.test(words[i - 1] ?? "");
+export const hasRoom = (s, learned = []) => {
+  const words = wordsOf(s), digit = (w) => /\d/.test(w ?? ""), known = buildingsIn(words, learned);
   return words.some((w, i) => {
     const before = words[i - 1] ?? "", after = words[i + 1] ?? "";
+    if (known.inside.has(i)) return false;
     if (ROOM.test(w)) return digit(after) || /^[a-z]$/.test(after) || digit(before);
     if (!digit(w)) return false;
     if (/^\d{1,2}(?:st|nd|rd|th)$/.test(w)) return !FLOOR[after];
     if (/^(?:fl|floor|flr|level|lvl)\d{1,2}$|^(?:ste|suite)\d{1,4}[a-z]?$/.test(w)) return false;
     if (LABEL[before]) return !numberFits(before, w);
+    // A floor before a building ("6 St John"), never a second number ("5 6 St John").
+    if (floorBefore(words, i, known.first, known.inside, s)) return false;
     // One small number beside "West" or "Tower". A second one ("5 West 12") is the room.
     if (!SMALL_NUMBER.test(w)) return true;
     if (BESIDE.has(before)) return digit(words[i - 2]) && !LABEL[words[i - 3]];
@@ -130,11 +152,15 @@ export function findNames(words, names) {
 }
 
 // Builds a place from known pieces alone, such as "Don Imus Fl 3". Anything else in the words is left behind.
-export function placeOf(words, learned = []) {
+// raw: the text that the words came from, when there is one ("#12 Sanzari": the "#" is gone from the words).
+export function placeOf(words, learned = [], raw = "") {
   const parts = [], used = new Set(), add = (s, ...at) => { if (!parts.some((p) => p.s === s)) parts.push({ s, at: at[0] }); at.forEach((i) => used.add(i)); };
   for (const h of findNames(words, [...learned.map((l) => [l]), ...BUILDINGS])) {
-    // A bare number after a building is left out: it could be a patient's room.
-    add(h.name, ...Array.from({ length: h.to - h.from }, (_, k) => h.from + k));
+    // A bare number after a building is left out: it could be a patient's room. One small number before it is its
+    // floor ("6 St John"), unless it is part of something else ("1:30", "Fl 3").
+    const floor = words[h.from - 1], at = Array.from({ length: h.to - h.from }, (_, k) => h.from + k);
+    if (!/\d/.test(h.name) && !used.has(h.from - 1) && floorBefore(words, h.from - 1, new Set([h.from]), new Set(), raw)) add(`${floor} ${h.name}`, h.from - 1, ...at);
+    else add(h.name, ...at);
   }
   words.forEach((w, i) => {
     if (used.has(i)) return;
