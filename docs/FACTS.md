@@ -1054,6 +1054,9 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   swapped. On that email Tesseract's line boxes overlap by about 2 px (lines
   19 px apart, words 21 px tall), and the same picture can keep or lose the
   phone's clock between runs, depending on what is read just under it.
+- A wrong My Day reading on Jose's phone can be an old copy of the app: run the reader from before the last fix
+  (`git show <commit>^:myday/read.js` and `guard.js` into a folder, then `readSchedule` on the same words) and compare
+  with his screenshot before changing anything (2026-12-18: it matched "Case, No place yet, Dr.feldman" exactly).
 - Tesseract's `createWorker` never settles when a file fails to load; only its
   `errorHandler` says so. `myday/scan.js` races it against that and a timeout.
 - `sw.js` used to keep a saved copy of `GET /api/*` and answer with it first;

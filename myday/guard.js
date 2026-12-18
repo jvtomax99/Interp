@@ -34,7 +34,7 @@ export const BUILDINGS = [
 ];
 // These count only with a number or another place word beside them, since they can also be a last name.
 const SIDES = ["north", "south", "east", "west", "main"];
-const PLACE_WORDS = "floor fl flr level lvl suite ste unit wing tower pavilion pav building bldg plaza center ctr hospital clinic office entrance elevator desk reception waiting area hall station ground basement lower upper annex garden street ave avenue road parking".split(" ");
+const PLACE_WORDS = "floor fl flr level lvl suite ste unit wing tower pavilion pav building bldg plaza center ctr hospital clinic office entrance elevator desk reception waiting area hall station ground basement lower upper annex garden street ave avenue road parking room rm bed".split(" ");
 const SMALL = "and of the for at in on to with near by a an no new follow up visit consult consultation exam session group class surg phys med peds card dev occ inpatient outpatient spanish interpreter interpreting".split(" ");
 
 // A reader can glue a floor together ("1STFL", "FL3"): it is split back into its two words.
@@ -47,7 +47,8 @@ const KNOWN = new Set([...UNIT_NAMES.flat().flatMap(wordsOf), ...SIDES, ...PLACE
 const ID = [/\d(?:[\s.\-]?\d){4,}/, /\b[a-z]{1,3}[\s-]?\d{5,}/i, /\b(?:mrn|dob|ssn|csn)(?![a-z])/i, /\b(?:m\.r\.n|d\.o\.b)\b/i, /\b(?:medical record|date of birth|birth ?date|social security|patient(?:'s)? (?:name|id|number))\b/i, /\b\d{1,2}[/-]\d{1,2}[/-](?:\d{2}|\d{4})\b/];
 export const hasId = (s) => ID.some((r) => r.test(String(s ?? "")));
 
-// A patient's room or bed, which can say who the patient is (AGENTS.md, "Not building"). It works from the numbers
+// A patient's room or bed, which can say who the patient is. Typed, it is asked about (2026-12-17); read from the
+// agency email's Room # column it is kept (Jose, 2026-12-18: "Always keep it"). It works from the numbers
 // that ARE allowed: a floor of 1 or 2 digits, a suite, and one small unit number beside a side or a building word
 // ("West 5", "5 West", "Tower 2"). A number inside a building's own name ("1 Link", "92 Second St") and one small number
 // before a building, its floor ("6 St John"), are allowed too: the buildings that the app knows, and those the person
@@ -127,7 +128,7 @@ export const unknownWords = (s, learned = []) => {
 // The text without the words that were a name.
 export const takeOut = (s, odd) => String(s).split(/\s+/).filter((w) => !wordsOf(w).some((x) => odd.includes(x))).join(" ");
 // What to remember when the person says that a text is a place: "Hill Tower" from "Hill Tower Fl 3".
-export const nameOfPlace = (s) => String(s).split(/\s+/).filter((w) => { const k = wordsOf(w)[0] ?? ""; return k && !LABEL[k] && !/^\d/.test(k); }).join(" ").replace(/[,;.]+$/, "");
+export const nameOfPlace = (s) => String(s).split(/\s+/).filter((w) => { const k = wordsOf(w)[0] ?? ""; return k && !LABEL[k] && !ROOM.test(k) && !/^\d/.test(k); }).join(" ").replace(/[,;.]+$/, "");
 
 // ---- Finding units and places in words that a computer read, where a letter can be wrong
 function distance(a, b) {

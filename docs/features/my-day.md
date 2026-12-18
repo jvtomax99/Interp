@@ -38,8 +38,9 @@ A personal list of today's cases: when, how long, which unit, where.
   name close under the clock, the clock was kept as a case and every column
   under the headings was lost). Lines that overlap by a pixel or two still
   count as one row's top and bottom lines (the same email lost its first
-  row's "Cancer Center" and its last row's "Inpatient Psychiatry"). A case
-  at the Cancer Center with no unit written is filed as Oncology. A
+  row's "Cancer Center" and its last row's "Inpatient Psychiatry"). The
+  LS Location splits into the unit and the place (2026-12-18, below), and
+  the Room # column is added to the place ("92 Second St, Room 210"). A
   phone screenshot is doubled and its grey text darkened before it is read
   (`myday/scan.js`), since that email's letters are about 10 pixels tall.
 - **An alert before each case** (5, 10, 15 or 30 minutes), with the Hub closed.
@@ -103,9 +104,24 @@ He OK'd both on 2026-12-15, handled this way:
   Kept text is title-cased,
   a lone dash between two parts read as a comma and dropped at either end
   (2026-12-17), at most 60 characters. A column with a record number,
-  date or room number is dropped whole and the sheet says a number was left
-  out. The unit is taken from that place first, the most specific name
-  winning (Pediatric Nephrology over Nephrology). A column's words end at a
+  birth date or phone number is dropped whole and the sheet says a number was
+  left out. **The split** (Jose, 2026-12-18, from his phone's screenshot of
+  the email, picked over "whole LS Location as unit" and "keep Oncology"):
+  the place's parts (at a dash or comma, or at a known building's name when
+  the reading lost the dash) go to the unit when they name a known unit
+  ("Inpatient Psychiatry", "5 West Pediatrics"; "Clinic" alone doesn't
+  count), or, with none, beside a street address ("92 Second St"), the part
+  of known words with no number ("Cancer Center"). So a building with a
+  floor ("Med Plaza - 2nd Fl") and a name ("Maria Gomez - 92 Second St")
+  never become the unit (the review's finds, kept in `my-day-privacy.mjs`).
+  The rest is the place. A unit read this way is asked about on save like the
+  place, and the sheet's reminder names it. Neither
+  rule fits, and it stays as before: the place whole, the unit from known
+  names in it, a Cancer Center case with no unit filed as Oncology. The
+  column whose heading says Room, Rm, Details or Suite is added to the place,
+  a number with no floor or suite word as "Room 210/220". A record number in
+  either column drops it, and the sheet says "A record number was left out
+  of the place". A column's words end at a
   second heading row (a table further down) and at a line with words under
   the first or Time column ("Comments: ..."); only lines below the heading
   row count; a word runs on past the heading's edge only if the Hub knows it
@@ -122,6 +138,12 @@ He OK'd both on 2026-12-15, handled this way:
   only with a whole month name over a day and a year. A month and its day
   must be one or two spaces apart otherwise, so "JANETH" over "5 West", or
   "KOWALSKI, JAN" in the cell beside "5 West", is no date.
+- **A room from the email is kept** (Jose, 2026-12-18, "Always keep it",
+  told that the agency's Room # column can hold an inpatient's room and that it
+  would then sync to his account and calendar). The reader keeps the Room #
+  column ("Room 210"), and saving a place exactly as it was read, or a saved
+  case's place unchanged, skips the room question below (`mydCheck`'s
+  `kept`). Edited or typed, a number is asked about as below.
 - **Typing**: record numbers, birth dates and phone numbers are refused, with
   no way round. A number that could be a room or bed is **asked about, not
   refused** (Jose, 2026-12-17: "Allow people to be able to put numbers,
@@ -439,7 +461,7 @@ readable (unit, place, times), where My Day had kept it sealed.
   phone. That time decides whether the Shortcut goes.
 - **Who can read a list:** anyone holding that person's link, and the
   Firebase project's owner. Not teammates. The privacy check that refuses
-  names, record numbers and rooms runs before a case is saved, so the list
+  names and record numbers (rooms since 2026-12-18 are allowed) runs before a case is saved, so the list
   holds what My Day shows.
 
 **3. Kept up to date, the whole day or the next case (2026-12-16).** Jose: "the option ... to see the whole schedule or the next case.

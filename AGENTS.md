@@ -29,7 +29,10 @@ A request that crosses one of these gets flagged before any work starts.
 - **No patient information, ever.** No names, record numbers, dates of
   birth, room numbers or anything else that identifies a patient, in
   Firestore, `localStorage`, Team Chat or an AI request. The Hub is for
-  terms, doctors and practice.
+  terms, doctors and practice. One exception, Jose's choice on 2026-12-18
+  after hearing the risk: a room number in a My Day case's place, kept on
+  that phone, in the person's own account and in their subscribed calendar
+  (`docs/features/my-day.md`); never in Team Chat or an AI request.
 - **Not a replacement for the hospital's official interpreting systems,**
   its scheduling or its records. It is a study and prep tool beside them.
 - **No app-store app.** It stays an installable web app.

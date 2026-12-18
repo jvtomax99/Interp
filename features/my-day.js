@@ -103,8 +103,8 @@ function mydCount(ms){
   const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), two = n => String(n).padStart(2, '0');
   return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
 }
-// "Don Imus Fl 3" is the building "Don Imus". A place with no building ("Fl 1") gives "".
-const mydPlaceName = place => String(place || '').replace(/\b(fl|floor|suite|ste|level)\b.*$/i, '').replace(/\s*\b\d\w*\s*$/, '').replace(/^\s*\d\w*\s+/, '').trim();
+// "Don Imus Fl 3" is the building "Don Imus", and "92 Second St, Room 210" is "Second St". A place with no building ("Fl 1") gives "".
+const mydPlaceName = place => String(place || '').replace(/\b(?:fl|floor|suite|ste|level)\b.*$|\b(?:room|rm|bed)\s*\d.*$/i, '').replace(/[\s,;]+$/, '').replace(/\s*\b\d\w*\s*$/, '').replace(/^\s*\d\w*\s+/, '').trim();
 const mydBuilding = place => mydPlaceName(place).toLowerCase();
 // What stands before a case: free time (with its minutes), a tight move (with the building to get to), or a clash.
 function mydNote(c, list, now){
@@ -441,7 +441,9 @@ async function mydSaveCase(){
   const day = document.getElementById('fMydDay').value, time = document.getElementById('fMydTime').value, unit = document.getElementById('fMydUnit'), place = document.getElementById('fMydPlace');
   mydStopText('');
   if(!day || !time) return mydStopText('Pick a day and a start time.');
-  for(const [input, kind] of [[unit, 'unit'], [place, 'place']]){ const stop = await mydCheck(input, kind); if(stop) return mydStopText(stop); }
+  // A saved case's place, unchanged, was accepted before (a room read from the email, 2026-12-18): not asked again.
+  const was = (mydState().cases.find(c => c.id === MYD.edit) || {}).place || '';
+  for(const [input, kind] of [[unit, 'unit'], [place, 'place']]){ const stop = await mydCheck(input, kind, kind === 'place' ? was : ''); if(stop) return mydStopText(stop); }
   const provider = document.getElementById('fMydProvider'), noProvider = mydProviderCheck(provider);
   if(noProvider){ provider.focus(); return mydStopText(noProvider); }
   if(!mydSheetIs('case')) return;
@@ -469,14 +471,16 @@ function mydProviderCheck(input){
 }
 // A place read from the email's Location column is asked about like a typed one: three reviews found layouts that
 // put a patient's name in that column, so a word the Hub doesn't know yet is the person's call, once (then learned).
-async function mydCheck(input, kind){
+// kept: the place as it was read from the email's Room # column or saved before. Unchanged, its room number is kept
+// without the question (Jose, 2026-12-18: "Always keep it"); edited, it is asked about like a typed one.
+async function mydCheck(input, kind, kept = ''){
   try{ mydGuard = mydGuard || await import('../myday/guard.js'); }
   catch(e){ return 'The check for patient details didn’t load, so nothing was saved. Try again with a connection.'; }
   const g = mydGuard, text = input.value.trim().replace(/\s+/g, ' ');
   if(g.hasId(text)){ input.value = ''; return 'Record numbers, birth dates and phone numbers can’t be saved here.'; }
   // A number that could be a room is asked about, not refused (Jose, 2026-12-17: "many places have numbers on it.
   // Interpreters know the rules"). Closed any other way than "It's part of the place", the number goes.
-  if(g.hasRoom(text, mydLearned('place'))){
+  if(g.hasRoom(text, mydLearned('place')) && !(kept && text === kept.trim().replace(/\s+/g, ' '))){
     if(await mydAsk(text, 'room') !== 'place'){ input.value = g.takeOutRoom(text); return 'The room number was taken out. Check the rest, then save.'; }
     const name = g.numberedPlace(text), s = mydState();
     if(name && !mydLearned('place').includes(name)){ s.learned.push({ kind: 'place', name, at: Date.now() }); mydKeep(); }
@@ -555,18 +559,19 @@ function mydDrawHits(found){
     ${found.cases.map((h, i) => `<fieldset class="myd-hit"><legend>Case ${i + 1}</legend>
       <div class="myd-line"><input type="checkbox" checked aria-label="Add this case" onchange="mydCountHits()"><input type="time" required value="${mydTimeValue(h.at)}" aria-label="Starts"><select aria-label="Length">${lengths(h)}</select></div>
       <div class="myd-line"><input type="text" name="unit" maxlength="40" value="${escapeAttr(h.unit)}" placeholder="Unit?" aria-label="Unit" autocomplete="off" autocapitalize="words"><input type="text" name="provider" maxlength="40" value="${escapeAttr(h.provider || '')}" placeholder="Provider?" aria-label="Provider" autocomplete="off" autocapitalize="words"></div>
-      <div class="myd-line"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}" placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
-      ${h.number ? '<p class="myd-soft">A number was left out, since it could be a patient’s room. If it’s part of the place, add it back.</p>' : ''}</fieldset>`).join('')}
+      <div class="myd-line"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}" data-read="${escapeAttr(h.place)}" placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
+      ${h.number ? '<p class="myd-soft">A number was left out, since it could be a patient’s room. If it’s part of the place, add it back.</p>' : ''}${h.record ? '<p class="myd-soft">A record number was left out of the place.</p>' : ''}</fieldset>`).join('')}
     <p class="myd-stop" id="mydStop" role="alert"></p>
     <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button><button type="button" class="btn btn-primary" id="mydSaveShot" onclick="mydSaveShot()"></button></div>`);
   document.getElementById('mydOverlay').querySelector('.modal').scrollTop = 0;
   mydCountHits();
 }
-// The two things kept as written, with the reminder to look at them.
+// What is kept as written (the provider, the place, and since 2026-12-18 the unit split from it), with the reminder.
 function mydTakenNote(hits){
-  const who = hits.some(h => h.provider), where = hits.some(h => h.placeRead);
-  if(!who && !where) return '';
-  return who && where ? ' The provider and the place are taken from the email as written: make sure neither is a patient’s name.' : ` The ${who ? 'provider' : 'place'} is taken from the email as written: make sure it isn’t a patient’s name.`;
+  const kept = [hits.some(h => h.provider) && 'provider', hits.some(h => h.unitRead) && 'unit', hits.some(h => h.placeRead) && 'place'].filter(Boolean);
+  if(!kept.length) return '';
+  const list = kept.length > 1 ? kept.slice(0, -1).join(', the ') + ' and the ' + kept[kept.length - 1] : kept[0];
+  return kept.length > 1 ? ` The ${list} are taken from the email as written: make sure none is a patient’s name.` : ` The ${list} is taken from the email as written: make sure it isn’t a patient’s name.`;
 }
 const mydPicked = () => [...document.querySelectorAll('.myd-hit')].filter(h => h.querySelector('[type=checkbox]').checked);
 function mydCountHits(){ const b = document.getElementById('mydSaveShot'), n = mydPicked().length; b.textContent = n ? `Save ${mydMany(n, 'case')}` : 'Save'; b.disabled = !n; }
@@ -575,7 +580,7 @@ async function mydSaveShot(){
   mydStopText('');
   if(!date || rows.some(r => !r.querySelector('[type=time]').value)) return mydStopText('Each case needs a day and a start time.');
   for(const r of rows) for(const kind of ['unit', 'place']){
-    const input = r.querySelector(`[name=${kind}]`), stop = await mydCheck(input, kind);
+    const input = r.querySelector(`[name=${kind}]`), stop = await mydCheck(input, kind, kind === 'place' ? input.dataset.read : '');
     if(stop){ mydStopText(stop); input.focus(); return; }
   }
   for(const r of rows){ const input = r.querySelector('[name=provider]'), stop = mydProviderCheck(input); if(stop){ mydStopText(stop); input.focus(); return; } }

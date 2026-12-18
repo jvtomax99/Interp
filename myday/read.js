@@ -1,7 +1,7 @@
 // My Day (docs/features/my-day.md).
 // Turns the words that were found in a screenshot into cases. It knows where each word stood, so a table keeps its rows.
 // Only a time, a length, a known unit and a known place come out of here. All other words are counted and dropped.
-import { UNIT_NAMES, findNames, hasId, hasRoom, mend, placeOf, unknownWords, wordsOf } from "./guard.js";
+import { BUILDINGS, UNIT_NAMES, findNames, hasId, hasRoom, mend, placeOf, unknownWords, wordsOf } from "./guard.js";
 
 const DAY = 24 * 60 * 60000;
 const mid = (w) => (w.y0 + w.y1) / 2;
@@ -220,7 +220,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   }
   // The location as the schedule writes it (Jose, 2026-12-16: "Can it just extract the locations?"): every column
   // under a heading with the word Location ("LS Location", "Location / Room # Details"), the same way as the provider.
-  // A column with a record number or a possible room number in it is left out, and said.
+  // A column with a record number, birth date or phone number in it is left out, and said; a room number is kept.
   const locationHeads = [];
   for (const w of clean) {
     if (!(mid(w) < starts[0].y0 && !rowStarts.has(lineOf.get(w)) && /^location$/i.test(bare(w)) && isHeading(w) && inTable(w) && onlyWords(w, LOCATION_CELL) && goesOnFrom(w))) continue;
@@ -247,17 +247,59 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   const bandOf = new Map(); { let band = 0, top = -Infinity; for (const w of [...clean].sort((a, b) => mid(a) - mid(b))) { if (mid(w) - top > tall * 0.6) { band++; top = mid(w); } bandOf.set(w, band); } }
   const reading = (a, b) => bandOf.get(a) - bandOf.get(b) || a.x0 - b.x0;
   const titled = (t) => t.replace(/\b(\d{1,2}(?:st|nd|rd|th))(fl|flr|floor)\b/gi, "$1 $2").split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+  // Which Location column holds the room: its heading says Room, Rm, Details or Suite ("Location / Room # Details").
+  const ROOM_CELL = /^(?:rooms?|rm|details?|suite|ste)$/i, roomColumn = locationHeads.map((h) => (cellWords(h) ?? []).some((w) => ROOM_CELL.test(w)));
+  // At most n letters, cut at a word, never ending on "and", "of" or a comma.
+  const cut = (t, n) => { if (t.length <= n) return t; const c = t.slice(0, n + 1).replace(/\s+\S*$/, ""); return (c.length > n ? c.slice(0, n) : c).replace(/(?:[\s,]+(?:and|of|for|the|&))+$/i, "").replace(/[\s,;:-]+$/, ""); };
+  // A street address ("92 Second St"), and a part made of words the Hub knows (no name can be one).
+  const STREET = /^\d{1,5}\s+[a-z].*\b(?:st|street|ave|avenue|rd|road|blvd|boulevard|pl|place|dr|drive|ln|lane|way)\.?$/i, known = (t) => !unknownWords(t, [...buildings, ...units]).length;
+  // A part of the place that names a unit ("Inpatient Psychiatry", "Audiology"); "Clinic" alone is too general to say so.
+  const namesUnit = (t) => findNames(mend(wordsOf(codes(t)), [...buildings, ...units]), [...units.map((u) => [u]), ...UNIT_NAMES]).some((h) => h.name !== "Clinic");
+  // A known building at the start or the end of a part, with a unit in the rest, is a part of its own: the reading can
+  // lose the dash between them ("6 ST JOHN" then "INPATIENT PSYCHIATRY", its dash just past the column's edge).
+  const BUILDING_WORDS = [...buildings, ...BUILDINGS.flat()].map(wordsOf).filter((w) => w.length);
+  const atBuilding = (part) => {
+    const tokens = part.split(/\s+/), keys = tokens.map((t) => wordsOf(t).join(" "));
+    const fits = (at, own) => own.every((w, k) => keys[at + k] === w);
+    for (const own of BUILDING_WORDS) {
+      const lead = /^[1-9]\d?$/.test(keys[0]) && fits(1, own) ? own.length + 1 : fits(0, own) ? own.length : 0;
+      if (lead && lead < tokens.length && namesUnit(tokens.slice(lead).join(" "))) return [tokens.slice(0, lead).join(" "), tokens.slice(lead).join(" ")];
+      // A street address at the end of known words: "CANCER CENTER" and "92 SECOND ST" with the dash lost.
+      const street = tokens.length - own.length, rest = tokens.slice(0, street).join(" ");
+      if (street > 0 && fits(street, own) && STREET.test(tokens.slice(street).join(" ")) && !/\d/.test(rest) && known(rest)) return [rest, tokens.slice(street).join(" ")];
+      // At the end, with a word for the building after it ("Audiology Don Imus Building").
+      for (let more = 0; more <= 1; more++) {
+        const tail = tokens.length - own.length - more, floor = /^[1-9]\d?$/.test(keys[tail - 1]) ? 1 : 0;
+        if (more && !/^(?:building|bldg|pavilion|pav|tower|wing|center|ctr|hospital)$/.test(keys[tokens.length - 1])) continue;
+        if (tail > floor && fits(tail, own) && namesUnit(tokens.slice(0, tail - floor).join(" "))) return [tokens.slice(0, tail - floor).join(" "), tokens.slice(tail - floor).join(" ")];
+      }
+    }
+    return [part];
+  };
   const locationIn = (from, to) => {
-    let room = false;
+    let record = false;
     // A lone dash between two parts of 2 words or more on either side is a comma ("Cancer Center - 92 Second St");
     // between two single words ("X - RAY", "OB - GYN") and at either end it goes.
     const dashed = (ws) => { const segs = [[]]; for (const t of ws) { if (/^[-–—]+$/.test(t)) segs.push([]); else segs[segs.length - 1].push(t.replace(/^[-–—]+/, "")); }
       return segs.filter((g) => g.length).reduce((out, g, k, all) => out + (k ? (all[k - 1].length > 1 || g.length > 1 ? ", " : " ") : "") + g.join(" "), ""); };
-    const parts = locationCells.map((cells) => dashed(cells(from, to).sort(reading).map((w) => w.text).filter(Boolean)).replace(/\s+([,.;])/g, "$1").replace(/^[\s,]+|[\s,]+$/g, "").replace(/,+/g, ",").trim())
-      .filter((t) => { if (!t) return false; if (hasId(t) || hasRoom(t, buildings)) { room = true; return false; } return /[a-z]/i.test(t) && t.split(/\s+/).length <= 12; });
-    let text = titled(parts.join(", ").replace(/^[\s,;:-]+|[\s,;:-]+$/g, ""));
-    if (text.length > 60) text = text.slice(0, 61).replace(/\s+\S*$/, "");
-    return { text, room };
+    // Room numbers are kept (Jose, 2026-12-18: "Always keep it", told that a patient's room can stand there); record
+    // numbers, birth dates and phone numbers still drop the whole column, and the sheet says so.
+    const texts = locationCells.map((cells, c) => ({ room: roomColumn[c], text: dashed(cells(from, to).sort(reading).map((w) => w.text).filter(Boolean)).replace(/\s+([,.;])/g, "$1").replace(/^[\s,;:-]+|[\s,;:-]+$/g, "").replace(/,+/g, ",").trim() }))
+      .filter((t) => { if (!t.text) return false; if (hasId(t.text)) { record = true; return false; } return (t.room ? /[a-z0-9]/i : /[a-z]/i).test(t.text) && t.text.split(/\s+/).length <= 12; });
+    const parts = texts.filter((t) => !t.room).flatMap((t) => t.text.split(/\s*,\s*/)).filter(Boolean).flatMap(atBuilding);
+    // "210" or "210/220" under Room # is written "Room 210/220"; "1st Fl" or "Suite 202" stays as it is.
+    const rooms = texts.filter((t) => t.room).map((t) => (/^\d/.test(t.text) && !/\b(?:\d*(?:st|nd|rd|th)|fl|floor|flr|suite|ste|room|rm|bed|level)\b/i.test(t.text) ? "Room " + t.text.replace(/\s*\/\s*/g, "/") : t.text));
+    // The place splits in two (Jose, 2026-12-18): the part that names the unit is the case's unit, the building and
+    // the street are where. The unit is the part naming a known unit ("6 St John - Inpatient Psychiatry", "5 West
+    // Pediatrics - Don Imus"); with none, beside a street address, the part of known words with no number in it
+    // ("Cancer Center - 92 Second St"; never "Med Plaza - 2nd Fl", a building, or a name). Otherwise it stays whole.
+    let named = parts.filter((t) => namesUnit(t) && !STREET.test(t));
+    if (!named.length || named.length === parts.length) named = parts.some((t) => STREET.test(t)) ? parts.filter((t) => !/\d/.test(t) && known(t)) : [];
+    if (named.length === parts.length) named = [];
+    // "Outpatient" or "Inpatient" on its own goes with the unit ("Pediatric Surgery - Outpatient, Don Imus 3rd Fl").
+    if (named.length) named = parts.filter((t) => named.includes(t) || /^(?:in|out)patient$/i.test(t));
+    const where = [...parts.filter((t) => !named.includes(t)), ...rooms];
+    return { text: cut(titled(parts.concat(rooms).join(", ")), 60), unit: cut(titled(named.join(", ")), 40), where: cut(titled(where.join(", ")), 60), record };
   };
 
   const providerIn = (from, to) => {
@@ -281,14 +323,15 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     // ID numbers are gone before anything else looks at the text.
     const safe = cells.map((c) => c.text.split(/\s+/).filter((w) => !hasId(w)).join(" "));
     const row = safe.map((t) => mend(wordsOf(codes(t)), [...buildings, ...units]));
-    const cols = columnsOf(k, from, to), location = cols ? locationIn(...cols) : { text: "", room: false }, unitIn = (list) => unitOf(list.flatMap((w) => findNames(w, [...units.map((u) => [u]), ...UNIT_NAMES]).map((h) => ({ ...h, long: w.slice(h.from, h.to).join("").length > 3 }))));
+    const cols = columnsOf(k, from, to), location = cols ? locationIn(...cols) : { text: "", unit: "", where: "", record: false }, unitIn = (list) => unitOf(list.flatMap((w) => findNames(w, [...units.map((u) => [u]), ...UNIT_NAMES]).map((h) => ({ ...h, long: w.slice(h.from, h.to).join("").length > 3 }))));
     // The unit comes from the location first, so "Physical Therapy" in a note beside it doesn't win over "Audiology".
     // A case at the Cancer Center with no unit written is Oncology (2026-12-17: the agency writes only the building).
-    const unit = (location.text ? unitIn([mend(wordsOf(codes(location.text)), [...buildings, ...units])]) : undefined) ?? unitIn(row) ?? ([location.text, ...row.map((w) => w.join(" "))].some((t) => /\bcancer center\b/i.test(t)) ? "Oncology" : "");
-    const place = location.text || row.map((w, i) => placeOf(w, buildings, safe[i])).filter(Boolean).filter((p, i, list) => list.indexOf(p) === i).join(" ").slice(0, 60);
+    const unit = location.unit || ((location.text ? unitIn([mend(wordsOf(codes(location.text)), [...buildings, ...units])]) : undefined) ?? unitIn(row) ?? ([location.text, ...row.map((w) => w.join(" "))].some((t) => /\bcancer center\b/i.test(t)) ? "Oncology" : ""));
+    const place = location.where || row.map((w, i) => placeOf(w, buildings, safe[i])).filter(Boolean).filter((p, i, list) => list.indexOf(p) === i).join(" ").slice(0, 60);
 
-    // A number beside a known place that could be a room: left out, and said, so that the person can add a suite.
-    const number = location.room || safe.some((t) => { const w = t.replace(CLOCK, " ").replace(LONG, " "); return placeOf(wordsOf(w), buildings) && hasRoom(w, buildings); });
+    // A number beside a known place, with no Location column read: left out, and said. A record number in a Location
+    // column drops that column, and is said too (record).
+    const number = !location.text && (safe.some((t) => { const w = t.replace(CLOCK, " ").replace(LONG, " "); return placeOf(wordsOf(w), buildings) && hasRoom(w, buildings); }));
 
     const [a, b] = s.times, long = safe.map((t) => LONG.exec(t.replace(CLOCK, " "))).find(Boolean), column = long ? null : columnLength(from, to);
     let start = toMinutes(a), mins = 60, sure = false;
@@ -302,7 +345,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     const kept = new Set([unit, place, provider, column?.text, "am", "pm"].flatMap(wordsOf));
     dropped += inside.map((p) => p.text.replace(CLOCK, " ").replace(LONG, " ")).flatMap(wordsOf).filter((w) => w.length > 1 && !kept.has(w)).length;
     const d = new Date(day);
-    return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(start / 60), start % 60).getTime(), mins: Math.min(720, Math.max(5, mins)), sure, unit, place, provider, number, placeRead: !!location.text };
+    return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(start / 60), start % 60).getTime(), mins: Math.min(720, Math.max(5, mins)), sure, unit, place, provider, number, record: location.record, placeRead: !!location.text, unitRead: !!location.unit };
   });
   const seen = new Set();
   return { day, dropped, cases: cases.filter((c) => { const key = c.at + c.unit + c.place; return !seen.has(key) && seen.add(key); }).sort((a, b) => a.at - b.at) };
