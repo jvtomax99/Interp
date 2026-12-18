@@ -64,6 +64,12 @@ for k, text in LINES.items():
     # was heard has the line's own first word and no extra words; up to six takes, then the last one stands.
     words = lambda t: re.findall(r"[a-z0-9']+", t.lower())
     for take in range(6):
+        pace = os.path.join(out, '..', 'voice', k + '.mp3')   # the first cut's reading of this line
+        if not os.path.exists(mp3) and os.path.exists(pace):
+            # The film is cut to that reading's rhythm (a slower voice made it 35 s longer and the cuts dragged),
+            # so the new voice is laid over it: same timing and melody, the new voice's sound.
+            open(mp3, 'wb').write(curl('-X', 'POST', f'https://api.elevenlabs.io/v1/speech-to-speech/{VOICE}?output_format=mp3_44100_128', '-F', 'model_id=eleven_multilingual_sts_v2',
+                '-F', 'voice_settings=' + json.dumps({'stability': 0.55, 'similarity_boost': 0.85, 'style': 0.0, 'use_speaker_boost': True}), '-F', 'audio=@' + pace))
         if not os.path.exists(mp3):
             body = json.dumps({'text': text, 'model_id': 'eleven_multilingual_v2', 'seed': 1000 + take, 'voice_settings': {'stability': 0.6, 'similarity_boost': 0.8, 'style': 0.15}})
             open(mp3, 'wb').write(curl('-X', 'POST', f'https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128', '-H', 'Content-Type: application/json', '-d', body))

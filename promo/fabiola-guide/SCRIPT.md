@@ -232,6 +232,10 @@ Valentina on camera; everything else in the film is unchanged.
   assignments".
 - **Her voice**: "Laura", a bilingual Latina voice from ElevenLabs'
   library (`FGLJyeekUzxl8M3CTG9M`), through the same `voice.py`.
+  Read fresh, her narration came out 47% longer (117 s against 80) and
+  the cuts dragged (Jose: "not as smooth in transitions as the original"),
+  so the lines over the app are now the new voice laid over the first
+  cut's reading (speech to speech): the same timing, her sound.
 - **The app's screens** were filmed again under the name Valentina
   (`film.cjs`), so Home greets her and not Fabiola.
 - **In the app**: the files are `tour/guide-2.mp4`, `guide-2-poster.jpg`
