@@ -236,7 +236,7 @@ const coachState = p => p.evaluate(() => { const c = document.querySelector('.gd
     ok(hs3 <= 0 && p6.__errors.length === 0, '360px: no sideways scroll, no errors', { hs3, e: p6.__errors });
     await c6.close(); }
 
-  { console.log('== the 1-minute video (Home Watch button, answer promo)');
+  { console.log('== the Hub\'s video (Home Watch card, answer promo)');
     const { ctx: c7, page: p7 } = await boot(b, { device: 'iphone', name: 'Jose', settle: 3500 });
     const home = await p7.evaluate(() => {
       const r = e => e.getBoundingClientRect(), btn = document.querySelector('.home-promo-btn'), s = document.querySelector('.home-search');
@@ -251,8 +251,14 @@ const coachState = p => p.evaluate(() => { const c = document.querySelector('.gd
     const sheet = await p7.evaluate(() => { const v = document.querySelector('.gd-video video');
       return v && { src: v.getAttribute('src'), poster: v.getAttribute('poster'), inline: v.playsInline, controls: v.controls, cat: activeCategory,
         searchHasTag: foldText(String(GUIDE_TOPICS.find(t => t.id === 'promo').a).replace(/<[^>]+>/g, ' ')).includes('video src') }; });
-    ok(sheet && sheet.src === 'media/hub-promo.mp4' && sheet.inline && !sheet.controls && sheet.cat === 'home' && !sheet.searchHasTag,
-      'Watch opens the answer over Home with the video (inline, our controls not the phone\'s); search reads no tags', sheet);
+    // The checks' stand-in storage has no film, so the older one plays in its place.
+    ok(sheet && sheet.src === 'media/hub-promo.mp4' && sheet.poster === 'media/hub-promo.jpg' && sheet.inline && !sheet.controls && sheet.cat === 'home' && !sheet.searchHasTag,
+      'Watch opens the answer over Home with a video (inline, our controls not the phone\'s); with no film in storage the older one plays; search reads no tags', sheet);
+    const card = await p7.evaluate(() => { const b = document.querySelector('.home-promo-btn'), i = b.querySelector('.home-promo-thumb'), bar = b.querySelector('.home-promo-bars i');
+      return { text: b.querySelector('.home-promo-text').textContent, label: b.getAttribute('aria-label'), plain: i.getAttribute('src'), bar: getComputedStyle(bar).animationName,
+        kept: localStorage.getItem('ih_guideThumb') }; });
+    ok(card.text.includes('with Fabiola') && card.text.includes('2:12') && /Fabiola/.test(card.label) && card.plain === 'media/hub-promo-thumb.webp' && card.bar === 'homePromoBar' && !card.kept,
+      'the Watch card names the tour and its length, its voice line moves, and with no portrait in storage the Hub\'s own picture stays', card);
     // Our full screen: an X that never hides (the iPhone's own player hides its X while playing).
     const tapsOn = s => p7.evaluate(s => { const e = document.querySelector(s), q = e && e.getBoundingClientRect(); if (!q || !q.width) return false;
       const h = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return !!(h && h.closest(s)) && q.width >= 44 && q.height >= 44; }, s);
@@ -274,11 +280,40 @@ const coachState = p => p.evaluate(() => { const c = document.querySelector('.gd
     const fs = require('fs'), R = require('../support/harness.cjs').ROOT;
     const files = ['media/hub-promo.mp4', 'media/hub-promo.jpg'].map(f => [f, fs.existsSync(R + f) ? fs.statSync(R + f).size : 0]);
     ok(files.every(([, n]) => n > 10000), 'the video and its still are there', files);
+    // The older film standing in is not the tour: watching it leaves the card as it was.
+    await p7.evaluate(() => document.querySelector('.gd-video video').dispatchEvent(new Event('ended'))); await wait(200);
+    await p7.evaluate(() => smSheetClose('guideSheet')); await wait(200);
+    const old = await p7.evaluate(() => { const btn = document.querySelector('.home-promo-btn');
+      return [localStorage.getItem('ih_tourSeen'), btn.classList.contains('is-seen'), document.querySelector('.gd-video video') ? document.querySelector('.gd-video video').getAttribute('data-film') : 'closed']; });
+    ok(old[0] !== '1' && !old[1], 'watching the older film in its place does not mark the tour as watched', old);
+    // With the film in the Hub's storage: the card shows its portrait and keeps the address, and Watch plays the film from there.
+    await p7.evaluate(() => { for (const k in PROMO_URLS) delete PROMO_URLS[k]; for (const k in PROMO_KNOWN) delete PROMO_KNOWN[k];
+      localStorage.setItem('ih_promoSeen', '1');   // the older film's flag, left on a phone that watched that one
+      const at = { 'tour/hub-guide.mp4': 'https://interp.test/media/my-day.mp4?film', 'tour/hub-guide-poster.jpg': 'https://interp.test/media/my-day.jpg?still', 'tour/hub-guide-thumb.jpg': 'https://interp.test/media/my-day.jpg?portrait' };
+      storage.ref = () => ({ child: path => ({ getDownloadURL: () => at[path] ? Promise.resolve(at[path]) : Promise.reject({ code: 'storage/object-not-found' }) }) });
+      promoThumb(document.querySelector('.home-promo-thumb')); });
+    await wait(500);
+    // The address is known by now, so the tap itself sets it: nothing to wait for before play.
+    const atTap = await p7.evaluate(() => { document.querySelector('.home-promo-btn').click(); const v = document.querySelector('.gd-video video');
+      return v && [v.getAttribute('src'), v.getAttribute('data-film')]; });
+    await wait(500);
+    const stored = await p7.evaluate(() => { const v = document.querySelector('.gd-video video'), i = document.querySelector('.home-promo-thumb');
+      return { src: v && v.getAttribute('src'), poster: v && v.getAttribute('poster'), thumb: i.getAttribute('src'), kept: localStorage.getItem('ih_guideThumb'), shown: i.naturalWidth > 0,
+        seenYet: document.querySelector('.home-promo-btn').classList.contains('is-seen') }; });
+    ok(atTap && atTap[0] === 'https://interp.test/media/my-day.mp4?film' && atTap[1] === 'tour' && stored.src === atTap[0] && stored.poster === 'https://interp.test/media/my-day.jpg?still'
+      && stored.thumb === 'https://interp.test/media/my-day.jpg?portrait' && stored.kept === stored.thumb && stored.shown && !stored.seenYet,
+      'with the film in storage, the tap on Watch sets its address at once and plays it with its still; the card shows its portrait and keeps the address; the older film\'s flag does not count', { atTap, stored });
     await p7.evaluate(() => document.querySelector('.gd-video video').dispatchEvent(new Event('ended'))); await wait(200);
     await p7.evaluate(() => smSheetClose('guideSheet')); await go(p7, 'userguide', 600); await go(p7, 'home', 1200);
-    const after = await p7.evaluate(() => { const btn = document.querySelector('.home-promo-btn'), ring = btn && btn.querySelector('.home-promo-ring');
-      return [localStorage.getItem('ih_promoSeen'), !!btn, btn && btn.classList.contains('is-seen'), ring && getComputedStyle(ring).animationName]; });
-    ok(after[0] === '1' && after[1] && after[2] && after[3] === 'none', 'once watched, the Watch bubble stays and its ring holds still, also after Home paints again', after);
+    const after = await p7.evaluate(() => { const btn = document.querySelector('.home-promo-btn'), bar = btn && btn.querySelector('.home-promo-bars i');
+      return [localStorage.getItem('ih_tourSeen'), !!btn, btn && btn.classList.contains('is-seen'), bar && getComputedStyle(bar).animationName]; });
+    ok(after[0] === '1' && after[1] && after[2] && after[3] === 'none', 'once the tour is watched, the Watch card stays and its voice line holds still, also after Home paints again', after);
+    // Narrow phones: the card gets smaller, so it stays in the band beside the sign.
+    for (const w of [360, 320]) { await p7.setViewportSize({ width: w, height: 700 }); await wait(2400);   // past the card's entrance, which a repaint starts again
+      const n = await p7.evaluate(() => { const r = e => e.getBoundingClientRect(), b = document.querySelector('.home-promo-btn'), s = document.querySelector('.home-search'), B = r(b);
+        const hit = document.elementFromPoint(B.x + B.width / 2, B.y + B.height / 2);
+        return { w: Math.round(B.width), h: Math.round(B.height), left: Math.round(B.left), right: Math.round(r(s).right - B.right), hit: !!(hit && hit.closest('.home-promo-btn')), share: +(B.width / innerWidth).toFixed(2) }; });
+      ok(n.hit && n.h >= 44 && n.right === 0 && n.share <= 0.5, w + 'px: the Watch card takes no more than half the banner\'s width, still 44px tall and lined up with Search', n); }
     ok(p7.__errors.length === 0, 'video: no errors', p7.__errors);
     await c7.close(); }
 

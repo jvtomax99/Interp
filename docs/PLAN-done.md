@@ -5,6 +5,12 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-18 The Hub's video is the tour with Fabiola, and Home's Watch button is a card. Jose: "replace the user guide
+  video on the hello banner with this new video and come up with suggestions to how to make the watch button look
+  better". The two-minute video (`promo/fabiola-guide/`) plays from the Hub's storage (`tour/`, joined phones only),
+  never from the repo, because it shows a real person with bought clips and music; the older 3D film stands in when
+  storage has none. The Watch card is his pick of six sketches: her portrait, "A tour of the Hub, with Fabiola", a
+  voice line that moves, 2:12. Branch `claude/sharp-lamport-ayene4`.
 - 2026-12-17 My Day: numbers in building names, and the third agency email read whole (PR to come; Jose sent a
   teammate's "Cardiac Surgery - 1 Link" refused as a room, and an email read as "Case, No place yet"). A number in a
   known building's name ("1 Link", "92 Second St") or a floor before a building ("6 St John") is no room; the reader

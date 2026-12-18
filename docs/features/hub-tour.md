@@ -81,6 +81,10 @@ the tap, after `hubAuthReady`, and keeps it for the rest of that run only.
 `sw.js` lets Firebase pass, so it is never in the offline copy. About
 0.8 GB if all 41 phones watch it once.
 
+(Since 2026-12-18 the Guide's video is the tour with Fabiola, kept in the
+same `tour/` folder of storage: `docs/features/user-guide.md`. What
+follows is as decided on 2026-12-16.)
+
 **Not the Guide's 1-minute video.** The Hub already had one: the 3D film
 `media/hub-promo.mp4` behind Home's Watch bubble and the Guide answer
 `promo`, in its own player (`promoPlayer`, `index.html`, with a seek bar and

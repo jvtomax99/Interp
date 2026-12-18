@@ -21,3 +21,5 @@ public/between/smiley/
 public/between/kling/
 # made by `node my-day/film.cjs` from the app's own My Day (screens of invented cases)
 public/myday/
+# made by `node fabiola-guide/film.cjs` and `python3 fabiola-guide/voice.py`: the app filmed, and bought clips and voice
+public/fabiola/

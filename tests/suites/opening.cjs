@@ -379,7 +379,7 @@ const gate = page => page.evaluate(() => ({ gate: OP.gate, cta: document.querySe
       const at = (x, y) => { const e = document.elementFromPoint(x, y); return e ? e.className + '' : ''; };
       const t = box('.op-tour'), l = box('.op-tourline'), c = box('.op-cta');
       return { gate: OP.gate, t, l, c, line: q('.op-tourline').textContent, lineOp: +getComputedStyle(q('.op-tourline')).opacity, logoOp: +getComputedStyle(q('.op-logo')).opacity,
-        hitT: at(t.x, t.y), hitL: at(l.x, l.y), above: at(t.x, t.top - 6), asked: (window.__DOWNLOADS_ASKED || []).length };
+        hitT: at(t.x, t.y), hitL: at(l.x, l.y), above: at(t.x, t.top - 6), asked: (window.__DOWNLOADS_ASKED || []).filter(x => x === 'tour/hub-tour.mp4').length };   // the opening's film only: Home asks for its Watch card's portrait and the tour's address as it paints
     });
     {
       const { ctx, page } = await L.boot(b, { device: 'iphone', opening: true, name: 'Jose Vazquez', settle: 700, init: TOUR });
@@ -398,7 +398,7 @@ const gate = page => page.evaluate(() => ({ gate: OP.gate, cta: document.querySe
       await page.screenshot({ path: O + 'tour-line.png' });
       await page.touchscreen.tap(g.t.x, g.t.y); await wait(1500);
       const p = await page.evaluate(() => { const v = document.querySelector('.op-tv-v'); return { tv: !!document.querySelector('.op .op-tv'), up: !!document.querySelector('.op'), st: document.querySelector('.op-tv').dataset.st,
-        src: v.getAttribute('src'), muted: v.muted, played: v.currentTime > 0, asked: window.__DOWNLOADS_ASKED, bg: document.querySelector('.op-bg').paused, music: !!OP.mus }; });
+        src: v.getAttribute('src'), muted: v.muted, played: v.currentTime > 0, asked: window.__DOWNLOADS_ASKED.filter(x => x === 'tour/hub-tour.mp4'), bg: document.querySelector('.op-bg').paused, music: !!OP.mus }; });
       ok(p.tv && p.up && p.src === '/opening/pavilion-1.webm' && p.asked.join() === 'tour/hub-tour.mp4', 'tapping the logo opens the player over the opening (not Home), and only then asks for the video', p);
       ok(p.st === 'playing' && p.played && !p.muted, 'it plays, with sound (the tap allows it)', p);
       ok(p.bg && !p.music, 'the opening rests under it: its loop holds and its music is off', p);
@@ -497,7 +497,7 @@ const gate = page => page.evaluate(() => ({ gate: OP.gate, cta: document.querySe
         retry: getComputedStyle(d.querySelector('.op-tv-retry')).display, play: +getComputedStyle(d.querySelector('.op-tv-play')).opacity }; });
       ok(m.st === 'error' && m.msg === 'The video didn\'t load. Try again.' && m.retry !== 'none' && m.play < .05, 'a link that fails: "The video didn\'t load. Try again." stays, with Try again (no Play button that does nothing)', m);
       await page.click('.op-tv-retry'); await wait(1500);
-      const r = await page.evaluate(() => ({ st: document.querySelector('.op-tv').dataset.st, asked: window.__DOWNLOADS_ASKED.length }));
+      const r = await page.evaluate(() => ({ st: document.querySelector('.op-tv').dataset.st, asked: window.__DOWNLOADS_ASKED.filter(x => x === 'tour/hub-tour.mp4').length }));
       ok(r.asked === 2 && r.st === 'error', 'Try again asks Firebase for a fresh link', r);
       ok(!page.__errors.length, 'no page errors', page.__errors);
       await ctx.close();
