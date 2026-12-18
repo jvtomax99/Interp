@@ -102,6 +102,21 @@ most 6 s before the writing starts, and a wall-clock cap on the writing
 itself) under an SVG copy that is revealed behind the ball. Reduced motion,
 Still, a hidden page or any failure: the name is simply there.
 
+### The Watch card on the hello banner
+Jose's pick of six sketches, 2026-12-18: a dark glass card like a video
+message, bottom-right of the banner in the band beside the sign, never over
+it. Navy glass (`rgba(24,34,92,.82)` to `rgba(12,18,52,.66)`, blur 14px, a
+white hairline at 24%), corners `--r-lg`; the portrait 54 x 66 with a 2px
+white edge, corners `--r-md`, a 22px white play disc in its corner so the
+face stays clear. "A TOUR OF THE HUB" in `#7FE3FF` (`--fs-cap2`, 650,
+`--tr-caps`), "with Fabiola" (`--fs-call`, 650), then 16 bars in
+`#7FE3FF` to `#2E8BD0` that rise and fall (0.9 s) and the length. 211 x 80
+on a 393px phone. Under 380px it is smaller ("HUB TOUR", a 44 x 54
+portrait); under 340px the bars go and the length stays. The bars are the
+only thing that moves: paused off screen, still for reduced motion and once
+the video is watched. Block '"Watch" on the hello banner' in
+`home-polish.css`.
+
 ### The opening's badge: the other exception
 The opening (`features/opening.js`, block "Opening (Badge in)" in
 `app.css`) draws Jose's real staff badge: its lettering keeps the badge's

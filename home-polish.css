@@ -1364,50 +1364,66 @@ body:not(.dock-has-smiley) .dock-smiley-bob{animation-play-state:paused;}
   #content.is-home .home-wave-icon{grid-row:1;align-self:center;margin:-6px 0;}
 }
 
-/* ---------- "Watch" on the hello banner: a story bubble ----------
-   The 1-minute video (addPromoBtn in home-polish.js), Jose's pick: the
-   video's still in a ring of its colours (the promo's coral, gold, mint and
-   pink over the hospital blues), a play badge, "Watch" under it. Bottom-right
-   of the banner, in the band beside the Hackensack sign, 9px above Search
-   (the banner runs 25px under it), its right edge on Search's. The ring
-   turns slowly while the banner is on screen (paused with the petals when
-   it isn't), stills for reduced motion. Still, too, once the video is watched (.is-seen). */
+/* "Watch" on the hello banner
+   The Hub's video, the tour with Fabiola (addPromoBtn in home-polish.js), Jose's pick
+   2026-12-18: a glass card like a video message. Her portrait with a small white play
+   disc in its corner (her face stays clear), "A TOUR OF THE HUB", "with Fabiola", a voice line in the banner's blues
+   that moves like sound, and the length. Bottom-right of the banner, in the band
+   beside the Hackensack sign (never over it), above Search (the banner runs 25px
+   under it), its right edge on Search's. The line moves while the banner is on
+   screen (paused with the petals when it isn't), stills for reduced motion, and
+   holds still once the video is watched (.is-seen). */
 #content.is-home .home-promo-btn{
-  position:absolute; right:16px; bottom:34px; z-index:6;
-  display:flex; flex-direction:column; align-items:center; gap:3px; padding:0; margin:0;
-  background:none; border:0; cursor:pointer; color:#fff; font-family:var(--sans);
+  position:absolute; right:16px; bottom:36px; z-index:6;
+  display:flex; align-items:center; gap:11px; padding:6px 14px 6px 6px; margin:0;
+  border-radius:var(--r-lg); border:1px solid rgba(255,255,255,0.24); cursor:pointer; color:#fff; font-family:var(--sans);
+  background:linear-gradient(135deg,rgba(24,34,92,0.82),rgba(12,18,52,0.66));
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  box-shadow:0 12px 26px rgba(6,18,58,0.5), inset 0 1px 0 rgba(255,255,255,0.28);
   -webkit-tap-highlight-color:transparent;
   transition:transform .18s var(--ease);
-  animation:homePromoIn .7s var(--ease) 1.2s both;
+  animation:homePromoIn .7s var(--ease) 1.2s backwards;
 }
-#content.is-home .home-promo-bubble{ position:relative; width:62px; height:62px; display:block; border-radius:50%;
-  filter:drop-shadow(0 6px 12px rgba(6,18,58,0.45)); }
-#content.is-home .home-promo-ring{ position:absolute; inset:0; border-radius:50%;
-  background:conic-gradient(from 0deg,#FF6B5A,#FFC23D,#2ED3A0,#01B8E6,#2E8BD0,#9B8CFF,#FF7AB6,#FF6B5A);
-  animation:homePromoSpin 9s linear infinite; }
-#content.is-home .home-promo-thumb{ position:absolute; inset:4px; width:54px; height:54px; border-radius:50%;
-  object-fit:cover; border:2.5px solid #0E1438; background:#0E1438; box-sizing:border-box; }
-#content.is-home .home-promo-play{ position:absolute; right:-3px; bottom:-2px; width:24px; height:24px; border-radius:50%;
-  display:grid; place-items:center; background:linear-gradient(140deg,#01B8E6,#2E8BD0);
-  border:2px solid #fff; box-shadow:0 2px 6px rgba(1,90,140,0.5); }
-#content.is-home .home-promo-play svg{ width:11px; height:11px; fill:#fff; margin-left:1.5px; }
-/* on a dark glass chip: the banner's bottom fades pale here, too light for white type alone */
-#content.is-home .home-promo-label{ font-size:var(--fs-cap); font-weight:650; letter-spacing:var(--tr-sm); line-height:1;
-  padding:3px 9px 4px; border-radius:999px; background:rgba(14,20,56,0.62);
-  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:inset 0 1px 0 rgba(255,255,255,0.16); }
-#content.is-home .home-promo-btn:active,
-#content.is-home .home-promo-btn.is-pressed{ transform:scale(.92); }
-#content.is-home .home-promo-btn:focus-visible{ outline:none; }
-#content.is-home .home-promo-btn:focus-visible .home-promo-bubble{ outline:2px solid #fff; outline-offset:3px; }
+#content.is-home .home-promo-pic{ position:relative; width:54px; height:66px; flex:none; display:block; border-radius:var(--r-md); overflow:hidden;
+  background:#0E1438; box-shadow:0 0 0 2px rgba(255,255,255,0.9), 0 4px 10px rgba(0,0,0,0.35); }
+#content.is-home .home-promo-thumb{ display:block; width:100%; height:100%; object-fit:cover; }
+#content.is-home .home-promo-pic::after{ content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(6,12,40,0) 55%,rgba(6,12,40,0.45)); }
+#content.is-home .home-promo-play{ position:absolute; right:4px; bottom:4px; z-index:1; width:22px; height:22px; border-radius:50%;
+  display:grid; place-items:center; background:rgba(255,255,255,0.94); box-shadow:0 2px 8px rgba(0,0,0,0.4); }
+#content.is-home .home-promo-play svg{ width:10px; height:10px; fill:#0E1438; margin-left:1.5px; }
+#content.is-home .home-promo-text{ display:flex; flex-direction:column; align-items:flex-start; gap:5px; line-height:1; text-align:left; white-space:nowrap; }
+#content.is-home .home-promo-kicker{ font-size:var(--fs-cap2); font-weight:650; letter-spacing:var(--tr-caps); text-transform:uppercase; color:#7FE3FF; }
+#content.is-home .home-promo-name{ font-size:var(--fs-call); font-weight:650; letter-spacing:var(--tr-body); }
+#content.is-home .home-promo-line{ display:flex; align-items:center; gap:7px; font-size:var(--fs-cap2); font-weight:550; opacity:.9; font-variant-numeric:tabular-nums; }
+#content.is-home .home-promo-bars{ display:flex; align-items:center; gap:2px; height:14px; }
+#content.is-home .home-promo-bars i{ width:2.5px; height:var(--h); border-radius:2px; background:linear-gradient(180deg,#7FE3FF,#2E8BD0);
+  animation:homePromoBar .9s ease-in-out infinite alternate; }
+#content.is-home .home-promo-ks{ display:none; }
 @media (hover:hover){ #content.is-home .home-promo-btn:hover{ transform:translateY(-2px); } }
+#content.is-home .home-promo-btn:active,
+#content.is-home .home-promo-btn.is-pressed{ transform:scale(.95); }
+#content.is-home .home-promo-btn:focus-visible{ outline:2px solid #fff; outline-offset:3px; }
 @media (min-width:901px){ #content.is-home .home-promo-btn{ right:38px; } }
-#content.is-home .home-petals.is-offscreen ~ .home-promo-btn .home-promo-ring{ animation-play-state:paused; }
-#content.is-home .home-promo-btn.is-seen .home-promo-ring{ animation:none; }
+/* Narrow phones: the band beside the sign is narrower, so the card is: a smaller portrait and "HUB TOUR";
+   under 340px the voice line goes too and only the length stays. Never over the sign. */
+@media (max-width:379px){
+  #content.is-home .home-promo-btn{ gap:9px; padding:5px 11px 5px 5px; }
+  #content.is-home .home-promo-pic{ width:44px; height:54px; }
+  #content.is-home .home-promo-play{ right:3px; bottom:3px; width:18px; height:18px; }
+  #content.is-home .home-promo-play svg{ width:8px; height:8px; margin-left:1px; }
+  #content.is-home .home-promo-kl{ display:none; }
+  #content.is-home .home-promo-ks{ display:inline; }
+  #content.is-home .home-promo-name{ font-size:var(--fs-sub); }
+}
+@media (max-width:365px){ #content.is-home .home-promo-btn{ right:13px; } }   /* Search's own edge there */
+@media (max-width:339px){ #content.is-home .home-promo-bars{ display:none; } }
+#content.is-home .home-petals.is-offscreen ~ .home-promo-btn .home-promo-bars i{ animation-play-state:paused; }
+#content.is-home .home-promo-btn.is-seen .home-promo-bars i{ animation:none; }
 @keyframes homePromoIn{ 0%{ opacity:0; scale:.4; } 60%{ opacity:1; scale:1.08; } 100%{ opacity:1; scale:1; } }
-@keyframes homePromoSpin{ to{ rotate:360deg; } }
+@keyframes homePromoBar{ from{ scale:1 .35; } to{ scale:1 1; } }
 @media (prefers-reduced-motion:reduce){
   #content.is-home .home-promo-btn{ animation:none; transition:none; }
-  #content.is-home .home-promo-ring{ animation:none; }
+  #content.is-home .home-promo-bars i{ animation:none; }
 }
 
 /* HUMC Brain (home-polish.js, openHumcBrain): brain/index.html full screen,

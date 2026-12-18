@@ -74,7 +74,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(film.open && film.src === 'media/my-day.mp4' && film.poster === 'media/my-day.jpg' && film.inline && film.own && film.played === 1 && film.cat === 'myday', 'a tap opens the video over My Day, with the Hub\u2019s own player, and starts it', film);
     await page.screenshot({ path: O + 'video-iphone.png' });
     await page.evaluate(() => document.querySelector('#guideSheet .gd-video video').dispatchEvent(new Event('ended'))); await wait(150);
-    ok(await page.evaluate(() => localStorage.getItem('ih_promoSeen')) !== '1', 'watching it does not mark the Hub\u2019s 1-minute video as watched');
+    ok(await page.evaluate(() => localStorage.getItem('ih_tourSeen')) !== '1', 'watching it does not mark the Hub\u2019s 1-minute video as watched');
     await page.evaluate(() => smSheetClose('guideSheet')); await wait(400);
     ok(await page.evaluate(() => activeCategory === 'myday' && !document.getElementById('guideSheet').classList.contains('show')), 'closing it is back on My Day');
     { const files = ['media/my-day.mp4', 'media/my-day.jpg'].map(f => [f, fs.existsSync(L.ROOT + f) ? fs.statSync(L.ROOT + f).size : 0]);
