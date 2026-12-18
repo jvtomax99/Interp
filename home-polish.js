@@ -2004,7 +2004,7 @@
     b.innerHTML = '<span class="home-promo-pic" aria-hidden="true">'
       + '<img class="home-promo-thumb" src="media/hub-promo-thumb.webp" data-plain="media/hub-promo-thumb.webp" alt="" width="108" height="132" decoding="async">'
       + '<span class="home-promo-play"><svg viewBox="0 0 24 24"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.9l10-6.4a1 1 0 0 0 0-1.7l-10-6.4A1 1 0 0 0 8 5.6z"/></svg></span></span>'
-      + '<span class="home-promo-text" aria-hidden="true"><span class="home-promo-kicker">A tour of the Hub</span>'
+      + '<span class="home-promo-text" aria-hidden="true"><span class="home-promo-kicker"><span class="home-promo-kl">A tour of the Hub</span><span class="home-promo-ks">Hub tour</span></span>'
       + '<span class="home-promo-name">with Fabiola</span>'
       + '<span class="home-promo-line"><span class="home-promo-bars">'
       + PROMO_BARS.map((h, i) => '<i style="--h:' + h + '%;animation-delay:-' + (i * 137 % 900) + 'ms"></i>').join('')

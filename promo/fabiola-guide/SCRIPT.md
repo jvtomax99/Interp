@@ -179,7 +179,7 @@ console. They are made from `out/fabiola/guide-full-quality.mp4` into
 ```
 ffmpeg -i guide-full-quality.mp4 -vf scale=720:1280:flags=lanczos -c:v libx264 -preset slow -crf 25 -maxrate 1400k -bufsize 2800k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart upload/hub-guide.mp4
 ffmpeg -ss 11.3 -i guide-full-quality.mp4 -frames:v 1 -vf scale=720:1280 -q:v 4 upload/hub-guide-poster.jpg
-ffmpeg -ss 11.3 -i guide-full-quality.mp4 -frames:v 1 -vf crop=760:929:160:235,scale=216:264 -q:v 4 upload/hub-guide-thumb.jpg
+ffmpeg -ss 11.3 -i guide-full-quality.mp4 -frames:v 1 -vf crop=540:660:270:290,scale=216:264 -q:v 4 upload/hub-guide-thumb.jpg
 ```
 
 Still Jose's to settle before anyone outside the team sees it: the

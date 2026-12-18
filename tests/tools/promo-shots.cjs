@@ -1,5 +1,5 @@
-/* Phone screenshots of the promo video's places in the app: Home's Watch bubble (its
-   thumbnail) and the User Guide answer (its still), for the review after a new video.
+/* Phone screenshots of the promo video's places in the app: Home's Watch card (its
+   portrait) and the User Guide answer (its still), for the review after a new video.
    node tests/tools/promo-shots.cjs  ->  tests/out/promo/ */
 const { chromium, boot } = require('../support/harness.cjs');
 const O = require('../support/harness.cjs').OUT + 'promo/'; require('fs').mkdirSync(O, { recursive: true });

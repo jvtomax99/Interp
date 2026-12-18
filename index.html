@@ -6498,7 +6498,7 @@ function guideOpenSheet(t){
 /* ---- The Hub's video: the tour with Fabiola (made in promo/fabiola-guide/) ----
    Its answer is 'promo'. Home's hello banner always has a Watch card
    (addPromoBtn, home-polish.js); once the video has been watched on this
-   phone (ih_promoSeen: played to the end or past 15 s) its voice line holds
+   phone (ih_tourSeen: played to the end or past 15 s) its voice line holds
    still (.is-seen). The card opens the answer over Home and starts it with
    sound (the tap allows that); from the guide it waits for a tap on play.
    The film, its still and the card's portrait are kept in the Hub's Firebase
@@ -6509,8 +6509,12 @@ function guideOpenSheet(t){
    If storage can't give the film (not uploaded, offline, not joined) the
    older 3D film in media/ plays in its place. */
 const PROMO_STORE = { video: 'tour/hub-guide.mp4', poster: 'tour/hub-guide-poster.jpg', thumb: 'tour/hub-guide-thumb.jpg' };
-const PROMO_URLS = {};   // one request per file for this run; a failed one may be asked again
+const PROMO_URLS = {};   // one request per file at a time
+const PROMO_KNOWN = {};  // what storage answered this run: the address, or false with the time (asked again after 5 minutes)
 function promoStoreUrl(key){
+  const k = PROMO_KNOWN[key];
+  if(typeof k === 'string') return Promise.resolve(k);
+  if(k && Date.now() - k.at < 300000) return Promise.reject(k.err);
   if(PROMO_URLS[key]) return PROMO_URLS[key];
   const p = new Promise((ok, no) => {
     const timer = setTimeout(() => no({ code: 'promo/timeout' }), 12000);
@@ -6521,19 +6525,27 @@ function promoStoreUrl(key){
     }).then(u => { clearTimeout(timer); ok(u); }, err => { clearTimeout(timer); no(err); });
   });
   PROMO_URLS[key] = p;
-  p.catch(() => { if(PROMO_URLS[key] === p) delete PROMO_URLS[key]; });
+  p.then(u => { PROMO_KNOWN[key] = u; }, err => { PROMO_KNOWN[key] = { at: Date.now(), err }; }).then(() => { if(PROMO_URLS[key] === p) delete PROMO_URLS[key]; });
   return p;
 }
-// A <video data-store> gets its address here; the promise ends once it has one (the film's, or the older film's).
+// A <video data-store> gets its address here. When storage has already answered (Home asks as it paints) the
+// address is set at once, inside the tap, so the film may start with sound; otherwise when the answer comes.
+// data-film says which one is on: 'tour', or 'old' for the older film standing in.
+function promoOld(vid){
+  vid.setAttribute('data-film', 'old');
+  vid.setAttribute('poster', vid.getAttribute('data-fallback-poster') || '');
+  vid.setAttribute('src', vid.getAttribute('data-fallback') || '');
+}
 function promoSource(vid){
   if(!vid || !vid.hasAttribute('data-store') || vid.getAttribute('src')) return Promise.resolve();
+  const k = PROMO_KNOWN.video, no = k && typeof k !== 'string' && Date.now() - k.at < 300000;
+  if(typeof k === 'string'){ vid.setAttribute('data-film', 'tour'); vid.setAttribute('src', k); }
+  else if(no) promoOld(vid);
+  if(!no) promoStoreUrl('poster').then(u => { if(vid.getAttribute('data-film') !== 'old' && !vid.getAttribute('poster')) vid.setAttribute('poster', u); }, () => {});
+  if(vid.getAttribute('src')) return Promise.resolve();
   if(vid._ppSrc) return vid._ppSrc;
-  promoStoreUrl('poster').then(u => { if(!vid.getAttribute('poster')) vid.setAttribute('poster', u); }, () => {});
-  return vid._ppSrc = promoStoreUrl('video').then(u => { if(!vid.getAttribute('src')) vid.setAttribute('src', u); }, () => {
-    if(vid.getAttribute('src')) return;
-    vid.setAttribute('poster', vid.getAttribute('data-fallback-poster') || '');
-    vid.setAttribute('src', vid.getAttribute('data-fallback') || '');
-  });
+  return vid._ppSrc = promoStoreUrl('video').then(u => { if(!vid.getAttribute('src')){ vid.setAttribute('data-film', 'tour'); vid.setAttribute('src', u); } },
+    () => { if(!vid.getAttribute('src')) promoOld(vid); });
 }
 /* The Watch card's portrait. Its address is kept on this phone (ih_guideThumb) so Home paints it at once the
    next time; until the first answer, and whenever storage can't give it, the picture already there stays. */
@@ -6548,7 +6560,8 @@ function promoThumb(img){
   } else ask();
   promoStoreUrl('video').catch(() => {});   // asked for now, so a tap on Watch can start the film at once
 }
-function promoSeen(){ try{ return localStorage.getItem('ih_promoSeen') === '1'; }catch(e){ return false; } }
+// Its own flag: ih_promoSeen was the older film's, and having watched that one is not having watched this.
+function promoSeen(){ try{ return localStorage.getItem('ih_tourSeen') === '1'; }catch(e){ return false; } }
 /* Its own controls: play, time, seek, sound, full screen. The phone's
    controls are off because the iPhone's full-screen player hides its X while
    playing (Jose: "no X to exit"); our full screen (.is-theatre) moves the
@@ -6599,7 +6612,14 @@ function promoPlayer(vid, ov){
   let idleT = 0, wasIdle = false;
   const wake = () => { wrap.classList.remove('is-idle'); clearTimeout(idleT);
     if(!vid.paused) idleT = setTimeout(() => wrap.classList.add('is-idle'), 2600); };
-  const toggle = () => { if(vid.paused){ const p = vid.play(); if(p && p.catch) p.catch(() => {}); } else vid.pause(); };
+  const start = () => { const p = vid.play(); if(p && p.catch) p.catch(() => {}); };
+  // A film whose address is still on its way starts when it arrives, not on an empty player.
+  const toggle = () => { if(!vid.paused) return vid.pause();
+    if(vid.hasAttribute('data-store') && !vid.getAttribute('src')) return void promoSource(vid).then(() => { if(vid.isConnected && vid.getAttribute('src') && vid.paused) start(); });
+    start(); };
+  // The tour's address came but the film itself won't load: the older film takes its place, once.
+  vid.addEventListener('error', () => { if(vid.getAttribute('data-film') !== 'tour') return;
+    const was = !vid.paused; promoOld(vid); vid.load(); if(was) start(); });
   const sync = () => {
     const d = isFinite(vid.duration) ? vid.duration : 45, t = vid.currentTime || 0;
     cur.textContent = ppTime(t); dur.textContent = ppTime(d);
@@ -6635,10 +6655,10 @@ function promoPlayer(vid, ov){
     mo.observe(ov, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
   }
   state(); sync();
-  // Only the Hub's own video stills the Watch card: another video in an answer (My Day's) is not it.
+  // Only the tour itself stills the Watch card: not another video in an answer (My Day's), not the older film standing in.
   const done = () => {
-    if(promoSeen() || !vid.hasAttribute('data-store')) return;
-    try{ localStorage.setItem('ih_promoSeen', '1'); }catch(e){}
+    if(promoSeen() || vid.getAttribute('data-film') !== 'tour') return;
+    try{ localStorage.setItem('ih_tourSeen', '1'); }catch(e){}
     document.querySelectorAll('.home-promo-btn').forEach(b => b.classList.add('is-seen'));
   };
   vid.addEventListener('ended', done);
@@ -6650,7 +6670,10 @@ function watchPromo(){
   guideOpenSheet(t);
   const vid = document.querySelector('#guideSheet .gd-video video, .gd-sheet .gd-video video');
   // Its address is usually here already (Home asked for it); if the phone holds the start back, Play is on the picture.
-  if(vid) promoSource(vid).then(() => { if(!vid.isConnected || !vid.getAttribute('src')) return; const p = vid.play(); if(p && p.catch) p.catch(() => {}); });
+  if(!vid) return;
+  const go = () => { if(!vid.isConnected || !vid.getAttribute('src') || !vid.paused) return; const p = vid.play(); if(p && p.catch) p.catch(() => {}); };
+  promoSource(vid).then(go);   // guideOpenSheet has asked already; this waits for the same answer
+  go();                        // and when the address is already known, the film starts inside the tap
 }
 
 // A link straight to one answer, to paste into Team Chat.

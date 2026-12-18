@@ -44,8 +44,11 @@ card's portrait). The copies to upload are made into
 The answer's `<video data-store>` has no address in the text; tags are
 stripped for search and Ask, so it doesn't pollute them. `promoSource`
 (`index.html`) asks storage for the address after `hubAuthReady`
-(`promoStoreUrl`, one request per file for the run, 12 s limit) when the
-answer opens. If storage can't give it (not uploaded, offline, not joined)
+(`promoStoreUrl`, 12 s limit; the answer is remembered for the run, a "no"
+for 5 minutes) when the answer opens. Home asks as it paints, so by the
+time Watch is tapped the answer is usually known and the address is set
+inside the tap (an iPhone starts sound only from a tap). If the address
+came but the film won't load, the older film takes over once (`error`). If storage can't give it (not uploaded, offline, not joined)
 the older one-minute 3D film plays in its place (`media/hub-promo.mp4`,
 `media/hub-promo.jpg`, from `promo/hub-blend/`). `sw.js` lets Firebase
 pass, so the tour is never in the offline copy. About 1 GB of download if
@@ -57,7 +60,9 @@ its X while playing, Jose: "no X to exit"). Full screen (`.is-theatre`) is
 the same element fixed over the page (never moved in the page, so playback
 is never interrupted), with an X that never hides; Back, Escape, the X or
 the end leave it, and closing the sheet pauses the video. It marks it
-watched (`ih_promoSeen`) at the end or past 15 s. `watchPromo()` opens the
+watched (`ih_tourSeen`; `ih_promoSeen` was the older film's, and having
+watched that one doesn't count) at the end or past 15 s, and only when the
+tour itself is what played (`data-film`), not the older film standing in. `watchPromo()` opens the
 answer over Home (no navigation, Back closes it) and starts it with sound,
 which the tap allows: Home has already asked for the address
 (`promoThumb`), so the film can start on the tap; if the phone holds it
@@ -68,7 +73,8 @@ back, Play is on the picture.
 sketches, 2026-12-18 ("come up with suggestions to how to make the watch
 button look better"; before it, a story bubble with a turning ring,
 2026-10-19): a dark glass card like a video message, 211 x 80 on a phone.
-Her portrait (54 x 66, white edge) with a white play disc, "A TOUR OF THE
+Her portrait (54 x 66, white edge) with a small white play disc in its
+corner, so her face stays clear, "A TOUR OF THE
 HUB" in the banner's light blue, "with Fabiola", a voice line of 16 bars
 that moves like sound, and 2:12. The bars move while the banner is on
 screen (paused with the petals when it isn't), are still for reduced
@@ -79,4 +85,10 @@ phone (`ih_guideThumb`) so Home paints it at once the next time, and the
 Hub's own picture (`media/hub-promo-thumb.webp`) stands in until the first
 answer and whenever storage can't give it. Bottom-right of the banner, its
 right edge on Search's, 11px above it, in the band beside the Hackensack
-sign (never over it).
+sign (never over it). Under 380px it is smaller ("HUB TOUR", a 44 x 54
+portrait) and under 340px the bars go, so it stays clear of the sign down
+to 320px (measured: it starts at 148px there, the sign ends near 137px).
+
+The addresses storage gives are links with a token in them: getting one
+needs a joined phone, but the link itself opens for whoever has it. That
+is how every photo in the Hub already works.

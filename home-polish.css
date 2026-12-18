@@ -1366,8 +1366,8 @@ body:not(.dock-has-smiley) .dock-smiley-bob{animation-play-state:paused;}
 
 /* "Watch" on the hello banner
    The Hub's video, the tour with Fabiola (addPromoBtn in home-polish.js), Jose's pick
-   2026-12-18: a glass card like a video message. Her portrait with a white play
-   disc, "A TOUR OF THE HUB", "with Fabiola", a voice line in the banner's blues
+   2026-12-18: a glass card like a video message. Her portrait with a small white play
+   disc in its corner (her face stays clear), "A TOUR OF THE HUB", "with Fabiola", a voice line in the banner's blues
    that moves like sound, and the length. Bottom-right of the banner, in the band
    beside the Hackensack sign (never over it), above Search (the banner runs 25px
    under it), its right edge on Search's. The line moves while the banner is on
@@ -1376,7 +1376,7 @@ body:not(.dock-has-smiley) .dock-smiley-bob{animation-play-state:paused;}
 #content.is-home .home-promo-btn{
   position:absolute; right:16px; bottom:36px; z-index:6;
   display:flex; align-items:center; gap:11px; padding:6px 14px 6px 6px; margin:0;
-  border-radius:22px; border:1px solid rgba(255,255,255,0.24); cursor:pointer; color:#fff; font-family:var(--sans);
+  border-radius:var(--r-lg); border:1px solid rgba(255,255,255,0.24); cursor:pointer; color:#fff; font-family:var(--sans);
   background:linear-gradient(135deg,rgba(24,34,92,0.82),rgba(12,18,52,0.66));
   backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
   box-shadow:0 12px 26px rgba(6,18,58,0.5), inset 0 1px 0 rgba(255,255,255,0.28);
@@ -1384,25 +1384,39 @@ body:not(.dock-has-smiley) .dock-smiley-bob{animation-play-state:paused;}
   transition:transform .18s var(--ease);
   animation:homePromoIn .7s var(--ease) 1.2s backwards;
 }
-#content.is-home .home-promo-pic{ position:relative; width:54px; height:66px; flex:none; display:block; border-radius:16px; overflow:hidden;
+#content.is-home .home-promo-pic{ position:relative; width:54px; height:66px; flex:none; display:block; border-radius:var(--r-md); overflow:hidden;
   background:#0E1438; box-shadow:0 0 0 2px rgba(255,255,255,0.9), 0 4px 10px rgba(0,0,0,0.35); }
 #content.is-home .home-promo-thumb{ display:block; width:100%; height:100%; object-fit:cover; }
-#content.is-home .home-promo-pic::after{ content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(6,12,40,0) 40%,rgba(6,12,40,0.55)); }
-#content.is-home .home-promo-play{ position:absolute; left:50%; top:50%; translate:-50% -50%; z-index:1; width:26px; height:26px; border-radius:50%;
+#content.is-home .home-promo-pic::after{ content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(6,12,40,0) 55%,rgba(6,12,40,0.45)); }
+#content.is-home .home-promo-play{ position:absolute; right:4px; bottom:4px; z-index:1; width:22px; height:22px; border-radius:50%;
   display:grid; place-items:center; background:rgba(255,255,255,0.94); box-shadow:0 2px 8px rgba(0,0,0,0.4); }
-#content.is-home .home-promo-play svg{ width:12px; height:12px; fill:#0E1438; margin-left:1.5px; }
+#content.is-home .home-promo-play svg{ width:10px; height:10px; fill:#0E1438; margin-left:1.5px; }
 #content.is-home .home-promo-text{ display:flex; flex-direction:column; align-items:flex-start; gap:5px; line-height:1; text-align:left; white-space:nowrap; }
-#content.is-home .home-promo-kicker{ font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#7FE3FF; }
-#content.is-home .home-promo-name{ font-size:var(--fs-call); font-weight:750; letter-spacing:var(--tr-body); }
-#content.is-home .home-promo-line{ display:flex; align-items:center; gap:7px; font-size:var(--fs-cap2); font-weight:600; opacity:.9; font-variant-numeric:tabular-nums; }
+#content.is-home .home-promo-kicker{ font-size:var(--fs-cap2); font-weight:650; letter-spacing:var(--tr-caps); text-transform:uppercase; color:#7FE3FF; }
+#content.is-home .home-promo-name{ font-size:var(--fs-call); font-weight:650; letter-spacing:var(--tr-body); }
+#content.is-home .home-promo-line{ display:flex; align-items:center; gap:7px; font-size:var(--fs-cap2); font-weight:550; opacity:.9; font-variant-numeric:tabular-nums; }
 #content.is-home .home-promo-bars{ display:flex; align-items:center; gap:2px; height:14px; }
 #content.is-home .home-promo-bars i{ width:2.5px; height:var(--h); border-radius:2px; background:linear-gradient(180deg,#7FE3FF,#2E8BD0);
   animation:homePromoBar .9s ease-in-out infinite alternate; }
+#content.is-home .home-promo-ks{ display:none; }
+@media (hover:hover){ #content.is-home .home-promo-btn:hover{ transform:translateY(-2px); } }
 #content.is-home .home-promo-btn:active,
 #content.is-home .home-promo-btn.is-pressed{ transform:scale(.95); }
 #content.is-home .home-promo-btn:focus-visible{ outline:2px solid #fff; outline-offset:3px; }
-@media (hover:hover){ #content.is-home .home-promo-btn:hover{ transform:translateY(-2px); } }
 @media (min-width:901px){ #content.is-home .home-promo-btn{ right:38px; } }
+/* Narrow phones: the band beside the sign is narrower, so the card is: a smaller portrait and "HUB TOUR";
+   under 340px the voice line goes too and only the length stays. Never over the sign. */
+@media (max-width:379px){
+  #content.is-home .home-promo-btn{ gap:9px; padding:5px 11px 5px 5px; }
+  #content.is-home .home-promo-pic{ width:44px; height:54px; }
+  #content.is-home .home-promo-play{ right:3px; bottom:3px; width:18px; height:18px; }
+  #content.is-home .home-promo-play svg{ width:8px; height:8px; margin-left:1px; }
+  #content.is-home .home-promo-kl{ display:none; }
+  #content.is-home .home-promo-ks{ display:inline; }
+  #content.is-home .home-promo-name{ font-size:var(--fs-sub); }
+}
+@media (max-width:365px){ #content.is-home .home-promo-btn{ right:13px; } }   /* Search's own edge there */
+@media (max-width:339px){ #content.is-home .home-promo-bars{ display:none; } }
 #content.is-home .home-petals.is-offscreen ~ .home-promo-btn .home-promo-bars i{ animation-play-state:paused; }
 #content.is-home .home-promo-btn.is-seen .home-promo-bars i{ animation:none; }
 @keyframes homePromoIn{ 0%{ opacity:0; scale:.4; } 60%{ opacity:1; scale:1.08; } 100%{ opacity:1; scale:1; } }
