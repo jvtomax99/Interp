@@ -246,15 +246,17 @@ directive. `docs/features/documents.md`.
   owner sees Add and Remove; a stranger's phone gets nothing.
 
 **User Guide and Code of Ethics.** Questions in plain words, search,
-Show me, New lately, the Hub's video (the two-minute tour with Fabiola,
+Show me, New lately, the Hub's video (the two-minute tour with Valentina, an AI-made guide,
 behind Home's Watch card); the Code of Ethics for reference.
 - Done when: every visible feature has an answer a user can find by
   searching their own words.
-- Done when (the tour with Fabiola, 2026-12-18): a joined phone taps the
+- Done when (the tour, 2026-12-18; its guide is Valentina, an invented
+  AI-made person, since Fabiola asked for her face and voice to come out): a joined phone taps the
   Watch card on Home and the tour plays with sound from the Hub's own
-  storage; the film, its still and her portrait are in no file of the
+  storage; the film, its still and its portrait are in no file of the
   public repository or the deployed app; with no film in storage the older
-  3D film plays in its place.
+  3D film plays in its place, and the card then names that film and no
+  guide.
 
 **Home, opening and look.** Hello banner, rails, the Badge in opening,
 tool banners, idea credits, HUMC Brain, dark mode, offline with a saved

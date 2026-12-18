@@ -60,8 +60,8 @@ service firebase.storage {
     // the opening's logo and More. Read by the same phones as attachments;
     // never written from the app. The owner uploads it in the console
     // (Storage, folder tour, file hub-tour.mp4), which these rules don't stop.
-    // The same folder holds the Hub's video, the tour with Fabiola
-    // (hub-guide.mp4, hub-guide-poster.jpg, hub-guide-thumb.jpg;
+    // The same folder holds the Hub's video, the tour with Valentina
+    // (guide-2.mp4, guide-2-poster.jpg, guide-2-thumb.jpg;
     // docs/features/user-guide.md), under the same rule.
     match /tour/{file} {
       allow read: if isMember() || practice();

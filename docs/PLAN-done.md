@@ -10,6 +10,7 @@ top, under this note: the date, a few lines, the PR number.
   screenshot reproduces). His picks: "Split LS Location" ("Cancer Center" / "92 Second St", "Inpatient Psychiatry" /
   "6 St John") and "Always keep it" for the Room # column, after the risk to inpatients' rooms was put to him;
   AGENTS.md's "No patient information" line carries that one exception. Typed room numbers save too.
+- 2026-12-18 The tour's guide is Valentina, an invented AI-made person, not Fabiola. Fabiola asked for her face to come out; Jose chose a new face, a new voice and the name. The app asks storage for new file names (`tour/guide-2*`), so the first cut can't be shown again, and the Watch card names the guide only when the tour is there ("Watch the film", 0:55 while the older film stands in).
 - 2026-12-18 The Hub's video is the tour with Fabiola, and Home's Watch button is a card. Jose: "replace the user guide
   video on the hello banner with this new video and come up with suggestions to how to make the watch button look
   better". The two-minute video (`promo/fabiola-guide/`) plays from the Hub's storage (`tour/`, joined phones only),

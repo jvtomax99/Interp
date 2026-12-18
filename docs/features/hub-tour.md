@@ -81,7 +81,7 @@ the tap, after `hubAuthReady`, and keeps it for the rest of that run only.
 `sw.js` lets Firebase pass, so it is never in the offline copy. About
 0.8 GB if all 41 phones watch it once.
 
-(Since 2026-12-18 the Guide's video is the tour with Fabiola, kept in the
+(Since 2026-12-18 the Guide's video is the tour with Valentina, kept in the
 same `tour/` folder of storage: `docs/features/user-guide.md`. What
 follows is as decided on 2026-12-16.)
 

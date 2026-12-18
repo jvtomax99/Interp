@@ -1365,9 +1365,9 @@ body:not(.dock-has-smiley) .dock-smiley-bob{animation-play-state:paused;}
 }
 
 /* "Watch" on the hello banner
-   The Hub's video, the tour with Fabiola (addPromoBtn in home-polish.js), Jose's pick
+   The Hub's video, the tour with Valentina (addPromoBtn in home-polish.js), Jose's pick
    2026-12-18: a glass card like a video message. Her portrait with a small white play
-   disc in its corner (her face stays clear), "A TOUR OF THE HUB", "with Fabiola", a voice line in the banner's blues
+   disc in its corner (her face stays clear), "A TOUR OF THE HUB", "with Valentina", a voice line in the banner's blues
    that moves like sound, and the length. Bottom-right of the banner, in the band
    beside the Hackensack sign (never over it), above Search (the banner runs 25px
    under it), its right edge on Search's. The line moves while the banner is on
@@ -1416,7 +1416,7 @@ body:not(.dock-has-smiley) .dock-smiley-bob{animation-play-state:paused;}
   #content.is-home .home-promo-name{ font-size:var(--fs-sub); }
 }
 @media (max-width:365px){ #content.is-home .home-promo-btn{ right:13px; } }   /* Search's own edge there */
-@media (max-width:339px){ #content.is-home .home-promo-bars{ display:none; } }
+@media (max-width:339px){ #content.is-home .home-promo-bars, #content.is-home .home-promo-with{ display:none; } }   /* "Valentina" / "Watch" alone, so the card stays off the sign */
 #content.is-home .home-petals.is-offscreen ~ .home-promo-btn .home-promo-bars i{ animation-play-state:paused; }
 #content.is-home .home-promo-btn.is-seen .home-promo-bars i{ animation:none; }
 @keyframes homePromoIn{ 0%{ opacity:0; scale:.4; } 60%{ opacity:1; scale:1.08; } 100%{ opacity:1; scale:1; } }

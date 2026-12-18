@@ -27,18 +27,22 @@ doesn't see body classes) and the tip has no face. "Copy link" gives
 `?guide=<id>`, opened at startup. The first-week list and "New" badges are
 on this phone only (`ih_firstWeek`, `ih_guideSeen`).
 
-**The Hub's video: the tour with Fabiola** (answer `promo`, first in
+**The Hub's video: the tour with Valentina** (answer `promo`, first in
 "Getting started"; since 2026-12-18, Jose: "replace the user guide video on
 the hello banner with this new video"). 2 min 12 s, tall, made in
 `promo/fabiola-guide/` (its `SCRIPT.md` has the words, the look, the consent
-and the costs). **It is not in the repo or the deployed app**: it shows a
-real person (Fabiola on screen and her voice are AI-made, with her
-agreement), with bought Kling clips and ElevenLabs music, and the repo is
-public. Three files sit in the Hub's Firebase storage under `tour/`, which
+and the costs). **Valentina is an invented, AI-made guide, not a
+real person**, and the guide says so. The first cut (live for some hours on
+2026-12-18) showed Fabiola, AI-made with her agreement; she then asked for
+her face to come out ("people will get jealous"), and Jose chose a new
+face, a new voice and the name. **The film is not in the repo or the
+deployed app**: it is made of bought Kling clips and ElevenLabs music, and
+the repo is public. Three files sit in the Hub's Firebase storage under `tour/`, which
 `storage.rules` already lets joined phones read, uploaded in the console
-(never from the app): `hub-guide.mp4` (720 x 1280, 23 MB),
-`hub-guide-poster.jpg` (its still) and `hub-guide-thumb.jpg` (the Watch
-card's portrait). The copies to upload are made into
+(never from the app): `guide-2.mp4` (720 x 1280),
+`guide-2-poster.jpg` (its still) and `guide-2-thumb.jpg` (the Watch
+card's portrait). The first cut's files were `hub-guide*`; the app no
+longer asks for them, and they are deleted from storage. The copies to upload are made into
 `promo/out/fabiola/upload/` (not kept in the repo).
 
 The answer's `<video data-store>` has no address in the text; tags are
@@ -75,13 +79,16 @@ button look better"; before it, a story bubble with a turning ring,
 2026-10-19): a dark glass card like a video message, 211 x 80 on a phone.
 Her portrait (54 x 66, white edge) with a small white play disc in its
 corner, so her face stays clear, "A TOUR OF THE
-HUB" in the banner's light blue, "with Fabiola", a voice line of 16 bars
-that moves like sound, and 2:12. The bars move while the banner is on
+HUB" in the banner's light blue, "with Valentina", a voice line of 16 bars
+that moves like sound, and 2:12. It names the guide and that length only
+once the portrait has come from storage (the picture's `load`,
+`addPromoBtn`); until then, and whenever the older film will play, it shows
+the Hub's own picture, "Watch the film" and 0:55. The bars move while the banner is on
 screen (paused with the petals when it isn't), are still for reduced
 motion, and hold still once the video is watched (`.is-seen`); the card
 itself always stays (Jose, 2026-10-19: he watched it and the bubble
 vanished). The portrait comes from storage; its address is kept on the
-phone (`ih_guideThumb`) so Home paints it at once the next time, and the
+phone (`ih_guideThumb2`; the first cut's `ih_guideThumb` is removed) so Home paints it at once the next time, and the
 Hub's own picture (`media/hub-promo-thumb.webp`) stands in until the first
 answer and whenever storage can't give it. Bottom-right of the banner, its
 right edge on Search's, 11px above it, in the band beside the Hackensack

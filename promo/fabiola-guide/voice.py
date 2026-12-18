@@ -1,6 +1,6 @@
-"""The one voice of "The Hub, explained by Fabiola" (fabiola-guide/SCRIPT.md).
+"""The one voice of the Hub's tour, guided by Valentina (fabiola-guide/SCRIPT.md).
 
-  python3 fabiola-guide/voice.py          writes out/fabiola/voice/*.mp3 and public/fabiola/voice.json
+  python3 fabiola-guide/voice.py          writes out/fabiola/valentina/voice/*.mp3 and public/fabiola/voice.json
 
 Kling writes a new voice for each of her clips, so every clip's speech is changed to one stand-in
 voice (ElevenLabs speech to speech: her timing is kept, so her lips still match), and the lines
@@ -10,12 +10,12 @@ are bought: they stay in out/, never in the repo. Made lines are kept; delete on
 In a cloud session the key is added by the proxy; elsewhere set ELEVEN_API_KEY.
 """
 import re, json, os, subprocess, sys
-VOICE = 'RfhpijHMhyWbEvSbUp9H'          # "Fabiola", her own voice, cloned by Jose in ElevenLabs; she agreed (Jose, 2026-12-17). Before: the stand-in "Kate 1", EYBbN7OENxAX5QX56IiW
+VOICE = 'FGLJyeekUzxl8M3CTG9M'          # "Laura", a warm bilingual Latina voice from ElevenLabs' library, for Valentina the invented guide (2026-12-18). The first cut used Fabiola's own cloned voice; she asked for her face and voice to come out.
 KEY = os.environ.get('ELEVEN_API_KEY', 'dummy')
-here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, '..', 'out', 'fabiola'); vo = os.path.join(out, 'voice')
+here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, '..', 'out', 'fabiola', 'valentina'); vo = os.path.join(out, 'voice')
 os.makedirs(vo, exist_ok=True)
-# Her clips (the file in out/fabiola/), then the lines over the app.
-CLIPS = {'f0': 'intro-final.mp4', 'f1': 'line1-draft.mp4', 'f2': 'line2-draft.mp4', 'f3': 'line3-draft.mp4', 'f4': 'line4-draft.mp4', 'f5': 'line5-draft.mp4', 'f6': 'line6-draft.mp4', 'f7': 'line7-draft.mp4'}
+# Her clips (the file in out/fabiola/valentina/), then the lines over the app.
+CLIPS = {'f0': 'intro-draft.mp4', 'f1': 'line1-draft.mp4', 'f2': 'line2-draft.mp4', 'f3': 'line3-draft.mp4', 'f4': 'line4-draft.mp4', 'f5': 'line5-draft.mp4', 'f6': 'line6-draft.mp4', 'f7': 'line7-draft.mp4'}
 # A clip finished in full quality (lineN-final.mp4) takes its draft's place: its speech is timed a little differently, so its voice is made from its own sound.
 CLIPS = {k: (f.replace('-draft', '-final') if os.path.exists(os.path.join(out, f.replace('-draft', '-final'))) else f) for k, f in CLIPS.items()}
 LINES = {
@@ -68,7 +68,7 @@ for k, text in LINES.items():
             body = json.dumps({'text': text, 'model_id': 'eleven_multilingual_v2', 'seed': 1000 + take, 'voice_settings': {'stability': 0.6, 'similarity_boost': 0.8, 'style': 0.15}})
             open(mp3, 'wb').write(curl('-X', 'POST', f'https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128', '-H', 'Content-Type: application/json', '-d', body))
         h = heard(mp3); w, g = words(text), words(h['said'])
-        if g[:1] == w[:1] and len(g) <= len(w) + 1 and not {'chai', 'eh', 'uh', 'um'} & set(g): break
+        if g[:1] == w[:1] and len(g) <= len(w) + 1 and not {'chai', 'eh', 'uh', 'um', 'details'} & set(g): break
         print(k, 'take', take, 'not kept:', h['said'][:60]); os.remove(mp3) if take < 5 else None
     res[k] = {'secs': secs(mp3), 'want': text, **h}; print(k, res[k])
 pub = os.path.join(here, '..', 'public', 'fabiola'); os.makedirs(pub, exist_ok=True)

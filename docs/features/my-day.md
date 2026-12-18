@@ -660,7 +660,7 @@ player's frame is tall.
   a video that explains My Day?", with a "New lately" card.
 - **The player** is the one the 1-minute video uses (`promoPlayer`): play,
   seek, sound, full screen with an X. Only the Hub's own video (the tour
-  with Fabiola) stills Home's Watch card; this one doesn't.
+  with Valentina) stills Home's Watch card; this one doesn't.
 - **What's in it:** the app's own screens with invented cases; the email's
   patient columns are grey bars, never words. A made narrator (ElevenLabs,
   on Jose's plan; allowed in a video, the raw clips are not in the repo).

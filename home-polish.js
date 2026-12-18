@@ -1989,7 +1989,9 @@
   /* ---- "Watch" on the hello banner ----
      Bottom-right of the banner, in the band beside the Hackensack sign,
      always: a glass card like a video message (Jose's pick, 2026-12-18):
-     Fabiola's portrait with a play disc, "A tour of the Hub / with Fabiola",
+     a portrait with a play disc, "A tour of the Hub / with Valentina" (an
+     invented, AI-made guide; while the older film stands in, the Hub's own
+     picture and "Watch the film"),
      a voice line that moves, the length. The line holds still once the
      video has been watched on this phone (promoSeen/watchPromo in
      index.html, answer 'promo'). Her portrait comes from the Hub's storage
@@ -2000,18 +2002,27 @@
     if(!g || g.querySelector('.home-promo-btn') || typeof window.watchPromo !== 'function') return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'home-promo-btn' + (window.promoSeen() ? ' is-seen' : '');
-    b.setAttribute('aria-label', 'Watch a tour of the Hub with Fabiola, 2 minutes');
     b.innerHTML = '<span class="home-promo-pic" aria-hidden="true">'
       + '<img class="home-promo-thumb" src="media/hub-promo-thumb.webp" data-plain="media/hub-promo-thumb.webp" alt="" width="108" height="132" decoding="async">'
       + '<span class="home-promo-play"><svg viewBox="0 0 24 24"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.9l10-6.4a1 1 0 0 0 0-1.7l-10-6.4A1 1 0 0 0 8 5.6z"/></svg></span></span>'
       + '<span class="home-promo-text" aria-hidden="true"><span class="home-promo-kicker"><span class="home-promo-kl">A tour of the Hub</span><span class="home-promo-ks">Hub tour</span></span>'
-      + '<span class="home-promo-name">with Fabiola</span>'
+      + '<span class="home-promo-name"></span>'
       + '<span class="home-promo-line"><span class="home-promo-bars">'
       + PROMO_BARS.map((h, i) => '<i style="--h:' + h + '%;animation-delay:-' + (i * 137 % 900) + 'ms"></i>').join('')
-      + '</span>2:12</span></span>';
+      + '</span><span class="home-promo-len"></span></span></span>';
+    /* The card says who guides, and how long, only for the film that will
+       play: the tour once its portrait has come from storage, else the older film. */
+    const img = b.querySelector('.home-promo-thumb');
+    const says = tour => {
+      b.querySelector('.home-promo-name').innerHTML = tour ? '<span class="home-promo-with">with </span>Valentina' : 'Watch<span class="home-promo-with"> the film</span>';
+      b.querySelector('.home-promo-len').textContent = tour ? '2:12' : '0:55';
+      b.setAttribute('aria-label', tour ? 'Watch a tour of the Hub with Valentina, 2 minutes' : 'Watch a tour of the Hub, 1 minute');
+    };
+    says(false);
+    img.addEventListener('load', () => says(img.getAttribute('src') !== img.getAttribute('data-plain')));
     b.addEventListener('click', () => window.watchPromo());
     g.appendChild(b);
-    if(typeof window.promoThumb === 'function') window.promoThumb(b.querySelector('.home-promo-thumb'));
+    if(typeof window.promoThumb === 'function') window.promoThumb(img);
   }
   document.addEventListener('ih:home-paint', () => addPromoBtn(document.getElementById('content')));
 

@@ -42,7 +42,7 @@ F = Fabiola on camera. App = the app filmed, her voice over it.
 
 | # | Who | Line |
 |---|---|---|
-| 0 | F | Hi, I'm Fabiola! Welcome to the Interpreter Hub. Let me show you how it helps you every day. |
+| 0 | F | Hi, I'm Valentina! Welcome to the Interpreter Hub. Let me show you how it helps you every day. |
 | 1 | F | Let's start with finding the right word. |
 | 1a | App: Glossary | Our glossary is sorted by specialty. Search without accents, tap to hear a term out loud, and when you add or fix one, every teammate's phone gets it. |
 | 1b | App: Look up a term, Translate | Not in the glossary yet? Look up a term searches trusted sources, and Translate gives you a quick rendering of a short text, and tells you when not to rely on it. |
@@ -210,3 +210,33 @@ and the video itself is rendered at its full 1080 by 1920.
 Line 3 was retaken first (5 credits), with the shorter words planned for
 it: "Before a new doctor's appointment, open Doctor Prep." The old take
 said "For an appointment". The new one was heard back word for word.
+
+## The guide is Valentina, not Fabiola (2026-12-18)
+
+The first cut went live with Fabiola on screen and her cloned voice, with
+her agreement. The same day she asked for her face to come out ("people
+will get jealous to have her face"), and Jose chose: an invented woman
+(face A of four, none a real person), a new voice, the name Valentina, and
+the first cut taken down at once. "F" in the table above now means
+Valentina on camera; everything else in the film is unchanged.
+
+- **Her face**: Seedream 5.5 on Higgsfield, from the film's own starting
+  picture ("replace the woman with a different, fictional woman"), then two
+  close-ups and one sharp waist-up still of her (`out/fabiola/valentina/
+  start-still.png`). No eye make-up reference: the violet-blue liner was
+  Fabiola's own.
+- **Her clips**: the hello and line 1 from reference pictures, as before.
+  Line 2 made that way drifted (lighter dress and hair), so lines 2 to 7
+  each start from the one still (`start_image`), which keeps her the same
+  from clip to clip. Line 5 was retaken: its first take said "Between two
+  assignments".
+- **Her voice**: "Laura", a bilingual Latina voice from ElevenLabs'
+  library (`FGLJyeekUzxl8M3CTG9M`), through the same `voice.py`.
+- **The app's screens** were filmed again under the name Valentina
+  (`film.cjs`), so Home greets her and not Fabiola.
+- **In the app**: the files are `tour/guide-2.mp4`, `guide-2-poster.jpg`
+  and `guide-2-thumb.jpg`; the first cut's `hub-guide*` files are deleted
+  from storage and nothing asks for them.
+- **Cost**: 7.5 credits for six pictures, 1.5 for the still, 65 for the
+  drafts (eight clips and three retakes). Full quality for the eight is
+  about 145 more.

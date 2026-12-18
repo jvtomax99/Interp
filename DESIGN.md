@@ -109,7 +109,8 @@ it. Navy glass (`rgba(24,34,92,.82)` to `rgba(12,18,52,.66)`, blur 14px, a
 white hairline at 24%), corners `--r-lg`; the portrait 54 x 66 with a 2px
 white edge, corners `--r-md`, a 22px white play disc in its corner so the
 face stays clear. "A TOUR OF THE HUB" in `#7FE3FF` (`--fs-cap2`, 650,
-`--tr-caps`), "with Fabiola" (`--fs-call`, 650), then 16 bars in
+`--tr-caps`), "with Valentina" (`--fs-call`, 650; "Watch the film" and
+the Hub's own picture while the older film stands in), then 16 bars in
 `#7FE3FF` to `#2E8BD0` that rise and fall (0.9 s) and the length. 211 x 80
 on a 393px phone. Under 380px it is smaller ("HUB TOUR", a 44 x 54
 portrait); under 340px the bars go and the length stays. The bars are the

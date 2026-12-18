@@ -1,4 +1,4 @@
-/* Films the app's own screens for "The Hub, explained by Fabiola" (promo/fabiola-guide/SCRIPT.md).
+/* Films the app's own screens for the Hub's tour, guided by Valentina (promo/fabiola-guide/SCRIPT.md).
    It boots the Hub the way the checks do (tests/support/harness.cjs, with the checks' sample
    glossary and their stand-in server answers) and photographs each screen the video shows into
    promo/public/fabiola/ (made, not kept: .gitignore). Nothing here is a real doctor or a real
@@ -27,7 +27,7 @@ const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/jso
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const b = await L.chromium.launch({ executablePath: exe, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const { ctx, page } = await L.boot(b, { device: 'iphone', name: 'Fabiola', clock: '2026-12-16T09:41:00-05:00' });
+  const { ctx, page } = await L.boot(b, { device: 'iphone', name: 'Valentina', clock: '2026-12-16T09:41:00-05:00' });
   page.on('dialog', d => d.accept());
   // The 3D Body, the 3D campus and the brain are pages of their own: served from the checkout, like the rest.
   await ctx.route(/^https:\/\/interp\.test\/(atlas|campus3d|brain)\//, r => { const f = L.ROOT + decodeURIComponent(new URL(r.request().url()).pathname.slice(1));

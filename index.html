@@ -6323,7 +6323,7 @@ function closeGuideSection(){ guideSection = null; refreshGuideList(); }
 const GUIDE_POPULAR = ['name', 'notfound', 'offline', 'edit'];
 // Newest first. A new feature gets a card here; the oldest drops off (its answer stays).
 const GUIDE_NEWS = [
-  { id:'promo',         tone:'gd-n1', pin:'pins/wave.webp',         eyebrow:'New to the Hub, or showing it to someone?', title:'A tour of the Hub with Fabiola: two minutes on every part of the app. Tap the Watch card on Home' },
+  { id:'promo',         tone:'gd-n1', pin:'pins/wave.webp',         eyebrow:'New to the Hub, or showing it to someone?', title:'A two-minute tour of the Hub, every part of the app, with Valentina as your guide. Tap the Watch card on Home' },
   { id:'myday-order',   tone:'gd-n2', pin:'pins/events.webp',          eyebrow:'Where are you in your day?', title:'My Day runs in clock order now: a Now line, the gap before each case, and the week across the top' },
   { id:'myday-video',   tone:'gd-n3', pin:'pins/education.webp',       eyebrow:'New to My Day?', title:'My Day has a video: tap the (i) beside its title for a minute and a half on the sign, the screenshot, the alerts and the calendar' },
 ];
@@ -6495,7 +6495,10 @@ function guideOpenSheet(t){
   if(prefersAutoFocus()) sheet.querySelector('.gd-show, .gd-x').focus({ preventScroll: true });
 }
 
-/* ---- The Hub's video: the tour with Fabiola (made in promo/fabiola-guide/) ----
+/* ---- The Hub's video: the tour with Valentina (made in promo/fabiola-guide/) ----
+   Valentina is an invented, AI-made guide, not a real person (2026-12-18:
+   the first cut showed Fabiola, who asked for her face and voice to come out;
+   its files had other names, so nothing asks for them any more).
    Its answer is 'promo'. Home's hello banner always has a Watch card
    (addPromoBtn, home-polish.js); once the video has been watched on this
    phone (ih_tourSeen: played to the end or past 15 s) its voice line holds
@@ -6503,12 +6506,12 @@ function guideOpenSheet(t){
    sound (the tap allows that); from the guide it waits for a tap on play.
    The film, its still and the card's portrait are kept in the Hub's Firebase
    storage under tour/ (storage.rules: joined phones read it), never in the
-   app's files: it shows a real person, with bought clips and music, and the
-   repository is public. They are uploaded in the console, never from the
+   app's files: it is made of bought clips and music, and the repository is
+   public. They are uploaded in the console, never from the
    app, and sw.js lets Firebase pass, so they are never in the offline copy.
    If storage can't give the film (not uploaded, offline, not joined) the
    older 3D film in media/ plays in its place. */
-const PROMO_STORE = { video: 'tour/hub-guide.mp4', poster: 'tour/hub-guide-poster.jpg', thumb: 'tour/hub-guide-thumb.jpg' };
+const PROMO_STORE = { video: 'tour/guide-2.mp4', poster: 'tour/guide-2-poster.jpg', thumb: 'tour/guide-2-thumb.jpg' };
 const PROMO_URLS = {};   // one request per file at a time
 const PROMO_KNOWN = {};  // what storage answered this run: the address, or false with the time (asked again after 5 minutes)
 function promoStoreUrl(key){
@@ -6547,15 +6550,16 @@ function promoSource(vid){
   return vid._ppSrc = promoStoreUrl('video').then(u => { if(!vid.getAttribute('src')){ vid.setAttribute('data-film', 'tour'); vid.setAttribute('src', u); } },
     () => { if(!vid.getAttribute('src')) promoOld(vid); });
 }
-/* The Watch card's portrait. Its address is kept on this phone (ih_guideThumb) so Home paints it at once the
+/* The Watch card's portrait. Its address is kept on this phone (ih_guideThumb2) so Home paints it at once the
    next time; until the first answer, and whenever storage can't give it, the picture already there stays. */
 function promoThumb(img){
   if(!img) return;
-  let kept = ''; try{ kept = localStorage.getItem('ih_guideThumb') || ''; }catch(e){}
-  const ask = () => promoStoreUrl('thumb').then(u => { try{ localStorage.setItem('ih_guideThumb', u); }catch(e){}
+  let kept = ''; try{ localStorage.removeItem('ih_guideThumb');   // the first cut's portrait
+    kept = localStorage.getItem('ih_guideThumb2') || ''; }catch(e){}
+  const ask = () => promoStoreUrl('thumb').then(u => { try{ localStorage.setItem('ih_guideThumb2', u); }catch(e){}
     if(img.getAttribute('src') !== u){ img.onerror = () => { img.onerror = null; img.src = img.getAttribute('data-plain'); }; img.src = u; } }, () => {});
   if(/^https:\/\//.test(kept)){
-    img.onerror = () => { img.onerror = null; img.src = img.getAttribute('data-plain'); try{ localStorage.removeItem('ih_guideThumb'); }catch(e){} ask(); };
+    img.onerror = () => { img.onerror = null; img.src = img.getAttribute('data-plain'); try{ localStorage.removeItem('ih_guideThumb2'); }catch(e){} ask(); };
     img.src = kept;
   } else ask();
   promoStoreUrl('video').catch(() => {});   // asked for now, so a tap on Watch can start the film at once
