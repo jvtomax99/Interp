@@ -155,8 +155,8 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     // The last place is not checked: at this size the reader sees "1ST FL" as "1ISTFL", a slip of the reading. It also
     // reads the heading "Details" as "DELETE", so the "Location / Room # Details" column is refused, and Suite 202 with it:
     // a heading word that isn't a known one never lets its column through.
-    if (mailHit.rows[3]) mailHit.rows[3][3] = 'Institute For Child Development 1st Fl';
-    ok(mailHit.title === '4 cases found' && mailHit.day === '2026-12-15' && !mailHit.guess && JSON.stringify(mailHit.rows) === JSON.stringify([['09:00', 60, 'Audiology', 'Audiology Don Imus Building, 1st Fl'], ['10:00', 60, 'Peds Surgery', 'Pediatric Surgery Outpatient, Don Imus 3rd Fl'], ['13:00', 60, 'Phys Rehab', 'Physical Medicine & Rehabilitation Sanzari Bldg'], ['17:00', 45, 'Child Development', 'Institute For Child Development 1st Fl']]),
+    if (mailHit.rows[3]) mailHit.rows[3][3] = 'Institute For Child Development, 1st Fl';
+    ok(mailHit.title === '4 cases found' && mailHit.day === '2026-12-15' && !mailHit.guess && JSON.stringify(mailHit.rows) === JSON.stringify([['09:00', 60, 'Audiology', 'Audiology Don Imus Building, 1st Fl'], ['10:00', 60, 'Peds Surgery', 'Pediatric Surgery, Outpatient, Don Imus 3rd Fl'], ['13:00', 60, 'Phys Rehab', 'Physical Medicine & Rehabilitation, Sanzari Bldg'], ['17:00', 45, 'Child Development', 'Institute For Child Development, 1st Fl']]),
       'an agency email: PM under the time is the afternoon, the Duration column gives the length, the place as written, the phone clock is no case', mailHit.rows);
     const wide = await page.evaluate(() => { const i = document.querySelector('.myd-hit [name=place]'), line = i.parentElement.getBoundingClientRect(); return Math.round(i.getBoundingClientRect().width / line.width * 100); });
     ok(wide >= 98, 'the place has a line of its own, so more of a clinic’s name shows', wide);
@@ -190,6 +190,8 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
   console.log('== A day, iPhone');
   { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
     await page.evaluate(cases); await wait(500);
+    // One item of the day's list as one line: its kind (row, gap, nowline, fold), then its words.
+    await page.evaluate(() => { window.asLine = li => li.className.split(' ')[0].slice(4) + ': ' + li.textContent.replace(/\s+/g, ' ').trim(); });
     const home = await page.evaluate(() => document.querySelector('#mydHome').textContent.replace(/\s+/g, ' ').trim());
     ok(/^My DayUp next 1:00 – 2:00 PM 27:\d\d to start Phys Rehab Sanzari Suite 202 Jessica Onorati Next 2:00 PM · Oncology 3 left Done$/.test(home), 'Home: the next case, its countdown, its place and provider, the case after it, how many are left', home);
     // The sign's buttons sit beside the big number: neither may cover it, at this phone's width or a small one's.
@@ -207,27 +209,204 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(shown[0] === '30:00 left' && /^\d:\d\d:00 left$/.test(shown[1]) && fits.every(f => f.hero >= 8 && f.top >= 8 && !f.wide), 'the sign: the number clears its buttons and the label clears the times, waiting, running, on a 320px phone, and there with hours showing', [shown, fits]);
     await page.evaluate(() => document.querySelector('#mydHome').scrollIntoView({ block: 'center' })); await wait(300); await page.screenshot({ path: O + 'home-iphone.png' });
     await page.tap('#mydHome .myd-open'); await wait(900);
-    const d = await page.evaluate(() => ({ cat: activeCategory, head: document.querySelector('.myd-head h2').textContent, rows: [...document.querySelectorAll('.myd-row')].map(r => r.textContent.replace(/\s+/g, ' ').trim()),
+    const d = await page.evaluate(() => ({ cat: activeCategory, head: document.querySelector('.myd-head h2').textContent, sum: document.querySelector('.myd-sum').textContent, rows: [...document.querySelectorAll('.myd-list li')].map(asLine),
       low: [...document.querySelectorAll('#myd button')].filter(x => x.offsetHeight < 44 || x.offsetWidth < 44).map(x => x.className), wide: document.documentElement.scrollWidth > innerWidth }));
-    ok(d.cat === 'myday' && d.head === 'Today, 3 of 5 left' && /^2:00 PM.*Oncology.*No gap$/.test(d.rows[0]) && /3h gap$/.test(d.rows[2]), 'the list: a tight move between buildings, a gap', d);
+    // Every case of the day in clock order (2026-12-17): the finished one first, a Now line before the next case (it stands in the
+    // free time it is in), the next case itself (it is on the sign too), then what stands between two cases, on a line of its own.
+    // GI at 5:00 was checked ahead of its time, so it takes none: the 3 free hours after Oncology run past it, and are drawn above it.
+    const order = ['row: 9:00 AM1h AudiologyDon Imus Fl 1', 'nowline: 12:32 PMNow', 'row: 1:00 PM1h Phys RehabNextSanzari Suite 202 · Jessica Onorati', 'gap: No gap · to John Theurer', 'row: 2:00 PM1h OncologyJohn Theurer Fl 4', 'gap: 3h gap · until 6:00 PM', 'row: 5:00 PM45 min GIFl 1', 'row: 6:00 PM1h Phys RehabSanzari'];
+    ok(d.cat === 'myday' && d.head === 'Today, 3 of 5 left' && JSON.stringify(d.rows) === JSON.stringify(order), 'the day in clock order: the finished case, Now, the next case, a tight move with the building to get to, a gap above the case checked ahead that it runs past', d);
+    ok(d.sum === '4h 45m of interpreting · done by 7:00 PM', 'the day’s sums stand under its title', d.sum);
     ok(!d.low.length && !d.wide, 'every control 44px or more, nothing wider than the phone', d);
-    const taps = await page.evaluate(() => [...document.querySelectorAll('.myd-row .myd-ring, .myd-sign .myd-ring, .myd-turn')].filter(x => { x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !e || !x.contains(e); }).length);
-    ok(taps === 0, 'each check and arrow takes its own tap', taps);
+    const taps = await page.evaluate(() => [...document.querySelectorAll('.myd-row .myd-ring, .myd-sign .myd-ring, .myd-turn, .myd-day, .myd-row .myd-open')].filter(x => { x.scrollIntoView({ block: 'center' }); const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !e || !x.contains(e); }).length);
+    ok(taps === 0, 'each check, arrow, day and case takes its own tap', taps);
+    // The check sits on the day's line, over the row's own button: a tap on the case's words must still open the case.
+    const geo = await page.evaluate(() => { const li = document.querySelector('.myd-list li'), s = getComputedStyle(li, '::before'), x = li.getBoundingClientRect().left + parseFloat(s.left) + parseFloat(s.width) / 2, marks = [...document.querySelectorAll('.myd-row .myd-ring, .myd-nowline i')];
+      return { x: Number.isFinite(x) && x > 0, marks: marks.length, off: marks.map(e => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - x); }).filter(n => !(n <= .5)).length,
+        words: [...document.querySelectorAll('.myd-row')].filter(r => { r.scrollIntoView({ block: 'center' }); const u = r.querySelector('.myd-u').getBoundingClientRect(), e = document.elementFromPoint(u.left + 12, u.top + 10); return !e || !r.querySelector('.myd-open').contains(e); }).length,
+        cut: [...document.querySelectorAll('.myd-t, .myd-gap em, .myd-nowline time')].filter(e => e.scrollWidth > e.clientWidth + 1).length }; });
+    ok(geo.x && geo.marks === 6 && geo.off === 0 && geo.words === 0 && geo.cut === 0, 'the five checks and the Now dot sit on the line, a tap on a case’s words opens it, no time or gap is cut', geo);
     await page.evaluate(() => scrollTo(0, 0)); await wait(200); await page.screenshot({ path: O + 'day-iphone.png' });
+    // The week the shown day is in. 2026-12-15 is a Tuesday.
+    const week = () => page.evaluate(() => { const days = [...document.querySelectorAll('.myd-day')], on = document.querySelector('.myd-day[aria-pressed="true"]'), none = document.querySelector('.myd-none');
+      return { head: document.querySelector('.myd-head h2').textContent, n: days.length, on: on.textContent.trim(), dots: days.filter(x => x.classList.contains('has-cases')).map(x => x.textContent.trim()).join(), today: days.filter(x => x.classList.contains('is-today')).map(x => x.textContent.trim()).join(),
+        label: days[2].getAttribute('aria-label'), pill: !!document.querySelector('.myd-today'), none: none ? none.textContent.trim() : '', focus: document.activeElement === on ? 'day' : document.activeElement.getAttribute('aria-label') || document.activeElement.className,
+        sign: /Phys Rehab/.test(document.querySelector('.myd-sign').textContent), low: [...document.querySelectorAll('#myd button')].filter(x => x.offsetHeight < 44 || x.offsetWidth < 44).map(x => x.className) }; });
+    const w0 = await week();
+    ok(w0.n === 7 && w0.on === 'Tue15' && w0.dots === 'Tue15' && w0.today === 'Tue15' && w0.label === 'Tuesday, December 15, 5 cases' && !w0.pill, 'the week: seven days, today shown, ringed and dotted, and no Today button on today', w0);
+    await page.tap('.myd-day:nth-child(5)'); await wait(250);
+    const w1 = await week();
+    ok(w1.head === 'Thu, Dec 17' && w1.on === 'Thu17' && /^No cases on this day/.test(w1.none) && w1.sign && w1.pill && !w1.low.length, 'a tap on a day shows it: an empty day says so, the sign keeps the next case, Today appears, every control still 44px', w1);
+    ok(w1.focus === 'day', 'the tapped day keeps the keyboard', w1.focus);
+    await page.tap('.myd-today'); await wait(250);
+    const w2 = await week();
+    ok(w2.head === 'Today, 3 of 5 left' && w2.on === 'Tue15' && !w2.pill && w2.focus === 'day', 'Today comes back, and is gone again', w2);
+    // Today is drawn before the arrows only on another day, so a count of buttons would move the keyboard off the arrow.
+    await page.focus('.myd-turn + .myd-turn'); await page.keyboard.press('Enter'); await wait(150); await page.keyboard.press('Enter'); await wait(250);
+    const w3 = await week();
+    ok(w3.head === 'Thu, Dec 17' && w3.focus === 'Next day', 'the Next day arrow keeps the keyboard while Today appears beside it', w3);
+    await page.focus('.myd-turn'); await page.keyboard.press('Enter'); await wait(250);
+    const w4 = await week();
+    ok(w4.head === 'Tomorrow' && w4.focus === 'Day before' && w4.on === 'Wed16', 'and the Day before arrow too', w4);
+    await page.evaluate(() => mydGoDay(mydDayOf(Date.now()))); await wait(200);
+    // A touch: the class the Hub holds on a pressed control (LIFTS in index.html), and what it changes.
+    const press = await page.evaluate(() => ['.myd-day', '.myd-turn', '.myd-row .myd-ring'].map(s => { const el = document.querySelector(s), inner = el.querySelector('b, svg, i'); inner.style.transition = 'none';
+      inner.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); const on = el.classList.contains('is-pressed'), t = getComputedStyle(inner).transform; el.classList.remove('is-pressed'); inner.style.transition = ''; return s + (on && t !== 'none' ? '' : ' no'); }));
+    ok(!press.some(x => / no$/.test(x)), 'a touch on a day, an arrow or a check shows the press', press);
     const t = await page.evaluate(() => { const go = iso => { const at = Date.parse(iso); Date.now = () => at; mydRefresh(); }, sign = () => document.querySelector('.myd-sign').textContent.replace(/\s+/g, ' ').trim(), out = {};
-      go('2026-12-15T13:30:00-05:00'); out.live = sign(); out.green = document.querySelector('.myd-sign').classList.contains('is-live') && !!document.querySelector('.myd-sign .myd-dot'); out.bar = document.querySelector('.myd-prog i').style.width; document.querySelector('.myd-more').click(); out.more = sign(); out.bar2 = document.querySelector('.myd-prog i').style.width; out.clash = document.querySelector('.myd-row em').textContent;
-      go('2026-12-15T14:20:00-05:00'); const c = mydState().cases[1]; out.auto = mydDone(c, Date.now()); mydToggle(c.id); out.not = [...document.querySelectorAll('.myd-row')].find(r => /Phys Rehab/.test(r.textContent) && /1:00/.test(r.textContent)).textContent; mydToggle(c.id); out.again = mydDone(mydState().cases.find(x => x.id === c.id), Date.now());
-      go('2026-12-15T21:00:00-05:00'); out.end = sign(); return out; });
-    ok(t.green && /^In session 1:00 – 2:00 PM 30:00 left/.test(t.live) && parseFloat(t.bar) === 50 && /1:00 – 2:15 PM 45:00 left/.test(t.more) && parseFloat(t.bar2) === 40 && t.clash === 'Overlaps', 'running: the live dot, the time left over a bar half way along, +15, and the next one now overlaps', t);
+      go('2026-12-15T13:30:00-05:00'); out.live = sign(); out.green = document.querySelector('.myd-sign').classList.contains('is-live') && !!document.querySelector('.myd-sign .myd-dot'); out.bar = document.querySelector('.myd-prog i').style.width; document.querySelector('.myd-more').click(); out.more = sign(); out.bar2 = document.querySelector('.myd-prog i').style.width; out.clash = document.querySelector('.myd-gap em').textContent; out.warn = document.querySelector('.myd-gap').classList.contains('is-warn');
+      // Two finished cases at the start of the day, one still ahead: they fold into one line, which a tap opens.
+      go('2026-12-15T14:20:00-05:00'); out.fold = [...document.querySelectorAll('.myd-list li')].slice(0, 2).map(asLine); document.querySelector('.myd-foldbtn').click(); out.open = document.querySelector('.myd-foldbtn').getAttribute('aria-expanded') + ' ' + document.querySelectorAll('.myd-row').length + ' ' + document.querySelectorAll('.myd-row.is-past').length;
+      const c = mydState().cases[1]; out.auto = mydDone(c, Date.now()); mydToggle(c.id); out.not = [...document.querySelectorAll('.myd-row')].find(r => /Phys Rehab/.test(r.textContent) && /1:00/.test(r.textContent)).textContent; document.querySelector('.myd-foldbtn').click(); out.earlier = asLine(document.querySelector('.myd-fold')); mydToggle(c.id); out.again = mydDone(mydState().cases.find(x => x.id === c.id), Date.now());
+      go('2026-12-15T21:00:00-05:00'); out.end = sign(); out.endList = document.querySelectorAll('.myd-row.is-past').length + ' ' + document.querySelectorAll('.myd-fold, .myd-nowline, .myd-gap').length + ' ' + document.querySelector('.myd-sum').textContent; return out; });
+    ok(t.green && /^In session 1:00 – 2:00 PM 30:00 left/.test(t.live) && parseFloat(t.bar) === 50 && /1:00 – 2:15 PM 45:00 left/.test(t.more) && parseFloat(t.bar2) === 40 && t.clash === 'Overlaps' && t.warn, 'running: the live dot, the time left over a bar half way along, +15, and the next one now overlaps', t);
+    ok(t.fold[0] === 'fold: 2 done 9:00 AM – 2:15 PM' && t.fold[1] === 'row: 2:00 PM1h OncologyNowJohn Theurer Fl 4' && t.open === 'true 5 2', 'the finished start of the day folds into one line; the running case says Now; a tap opens the fold', t);
     ok(t.auto && /Not done/.test(t.not) && t.again, 'a case checks itself off; a tap says it did not happen, another undoes it', t);
+    ok(t.earlier === 'fold: 2 earlier 9:00 AM – 2:15 PM', 'a fold holding a case that did not happen says "earlier", not "done"', t.earlier);
     ok(/All done today 5 cases/.test(t.end), 'the end of the day', t.end);
+    ok(t.endList === '5 0 5h of interpreting · ended 7:00 PM', 'the day, over: all five cases in order on a finished line, nothing folded, and the sums say when it ended', t.endList);
     const r = await page.evaluate(() => { const D = new Date(2026, 11, 20).getTime(), H = 36e5, c = (id, h, mins, place) => ({ id, at: D + h * H, mins, unit: 'GI', place, done: null }), now = D;
-      const a = [c('a', 9, 180, 'Sanzari'), c('b', 9.5, 30, 'Sanzari'), c('d', 11, 60, 'Sanzari')], w = [c('a', 9, 60, '5 West'), c('b', 10, 60, '6 West')];
+      const a = [c('a', 9, 180, 'Sanzari'), c('b', 9.5, 30, 'Sanzari'), c('d', 11, 60, 'Sanzari')], w = [c('a', 9, 60, '5 West'), c('b', 10, 60, '6 West')], two = [c('a', 13, 60, 'Sanzari'), c('b', 13, 60, 'Sanzari')];
       const m = mydMerge([Object.assign(c('h', 9, 45, 'Sanzari Suite 202'), { unit: 'Oncology' })], [{ at: D + 9 * H, mins: 60, unit: '', place: 'Lobby' }], D, now);
       const k = mydMerge([Object.assign(c('s', 9, 60, 'Lobby'), { shot: true, note: 'Keep me' })], [{ at: D + 9 * H, mins: 60, unit: 'GI', place: 'Lobby' }], D, now);
-      return { long: mydNote(a[2], a, now), west: mydNote(w[1], w, now), m: m.map(x => [x.unit, x.place, x.mins]), kept: k.length === 1 && k[0].note === 'Keep me' && k[0].id === 's' }; });
+      return { long: mydNote(a[2], a, now), west: mydNote(w[1], w, now), pair: [mydNote(two[0], two, now), mydNote(two[1], two, now)], m: m.map(x => [x.unit, x.place, x.mins]), kept: k.length === 1 && k[0].note === 'Keep me' && k[0].id === 's' }; });
     ok(r.long.text === 'Overlaps' && r.west === null && JSON.stringify(r.m) === '[["Oncology","Sanzari Suite 202",45]]', 'a long case overlaps a later one; two floors of one wing are not a tight move; a screenshot keeps a case typed by hand', r);
     ok(r.kept, 'a case read again from a new screenshot keeps its note', r);
+    ok(r.pair[0] === null && r.pair[1] && r.pair[1].text === 'Overlaps', 'of two cases that start together, only the second is said to overlap', r.pair);
+    ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
+
+  console.log('== The list, harder days');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
+    await page.evaluate(cases); await page.evaluate(() => setCategory('myday')); await wait(900);
+    // A made-up day drawn at a made-up hour, in memory only: each case is [hour, minutes, unit, place, done], hours counted from
+    // midnight of 2026-12-15 (so 24 + 9 is tomorrow at 9). The clock stays moved, as above. The order of the lines on thousands
+    // of such days is my-day-order.mjs (no browser); here is what only a browser can say of them.
+    await page.evaluate(() => { window.asLine = li => li.className.split(' ')[0].slice(4) + ': ' + li.textContent.replace(/\s+/g, ' ').trim();
+      window.dayAt = (hour, rows) => { const D = new Date(2026, 11, 15).getTime(), H = 36e5, at = D + hour * H; Date.now = () => at;
+        mydState().cases = rows.map((r, i) => ({ id: 'e' + i, at: D + r[0] * H, mins: r[1], unit: r[2], place: r[3] || 'Sanzari', done: r[4] === undefined ? null : r[4] }));
+        MYD.view = null; MYD.unfold = null; mydRefresh(); return [...document.querySelectorAll('.myd-list li')].map(asLine); }; });
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const pair = await page.evaluate(() => ({ lines: dayAt(8, [[9, 60, 'A'], [13, 60, 'B'], [13, 60, 'C']]), red: [...document.querySelectorAll('.myd-gap')].map(g => g.classList.contains('is-warn')) }));
+    ok(same(pair.lines, ['nowline: 8:00 AMNow', 'row: 9:00 AM1h ANextSanzari', 'gap: 3h gap · until 1:00 PM', 'row: 1:00 PM1h BSanzari', 'gap: Overlaps', 'row: 1:00 PM1h CSanzari']) && same(pair.red, [false, true]), 'two cases that start together: one Overlaps, in red, between the two; the free time before them is not a clash', pair);
+    const opens = await page.evaluate(() => dayAt(8, [[13, 60, 'B'], [13, 60, 'C']]));
+    ok(same(opens, ['nowline: 8:00 AMNow', 'row: 1:00 PM1h BNextSanzari', 'gap: Overlaps', 'row: 1:00 PM1h CSanzari']), 'when that pair opens the day, the list does not start with Overlaps', opens);
+    const early = await page.evaluate(() => ({ lines: dayAt(8, [[9, 60, 'A', '', true], [10, 60, 'B']]), on: document.querySelector('.myd-row .myd-ring').classList.contains('is-on'), past: document.querySelectorAll('.myd-row.is-past').length }));
+    ok(same(early.lines, ['nowline: 8:00 AMNow', 'row: 9:00 AM1h ASanzari', 'row: 10:00 AM1h BNextSanzari']) && early.on && !early.past, 'a case checked ahead of its time stays under the Now line, checked, on a line not yet green', early);
+    const ahead = await page.evaluate(() => dayAt(12.5, [[8, 60, 'A'], [9.25, 60, 'B', 'Don Imus'], [13, 60, 'C', '', true], [15, 60, 'D']]));
+    ok(same(ahead, ['fold: 2 done 8:00 – 10:15 AM', 'nowline: 12:30 PMNow', 'row: 1:00 PM1h CSanzari', 'row: 3:00 PM1h DNextSanzari']), 'the fold takes only cases that began: one checked ahead of its time is not folded away', ahead);
+    const all = await page.evaluate(() => ({ lines: dayAt(12, [[8, 60, 'A'], [9.25, 60, 'B', 'Don Imus'], [17, 60, 'C', '', true]]), sum: document.querySelector('.myd-sum').textContent, head: document.querySelector('.myd-head h2').textContent }));
+    ok(all.lines.length === 3 && all.lines.every(x => /^row: /.test(x)) && all.sum === '3h of interpreting' && all.head === 'Today, 3 cases', 'every case checked off before the day is over: no fold, no Now line, and the sums give no end that has not come', all);
+    const again = await page.evaluate(() => ({ lines: dayAt(12.5, [[9, 60, 'A'], [11, 120, 'B', '', false], [14, 60, 'C']]), sum: document.querySelector('.myd-sum').textContent }));
+    ok(again.lines[1] === 'row: 11:00 AM2h BNowSanzari' && again.sum === '4h of interpreting · done by 3:00 PM', 'a case marked Not done and then made longer runs again, and its hours count', again);
+    const ends = await page.evaluate(() => [12, 15, 18].map(h => { dayAt(h, [[9, 60, 'A'], [14, 60, 'B'], [17, 60, 'C', '', true]]); return document.querySelector('.myd-sum').textContent; }));
+    ok(same(ends, ['3h of interpreting · done by 3:00 PM', '3h of interpreting', '3h of interpreting · ended 6:00 PM']), 'with the last case checked ahead of its time, "done by" is the end of the last case still to finish; then no end is said until that checked case’s time has come', ends);
+    const hop = await page.evaluate(() => dayAt(17 + 10 / 60, [[16.5, 60, 'X'], [17, 45, 'A', '', true], [18, 60, 'B']]));
+    ok(same(hop, ['row: 4:30 PM1h XNowSanzari', 'gap: 30 min gap', 'row: 5:00 PM45 min ASanzari', 'row: 6:00 PM1h BSanzari']), 'a case checked off while an earlier one still runs: the free time after the running case stands above it too', hop);
+    // "10:30 AM" is as wide as a time gets, and as wide as its column: its box takes 4px more from the card's padding.
+    const wide = await page.evaluate(() => { dayAt(8, [[10.5, 60, 'A'], [12.5, 60, 'B'], [23.5, 15, 'C']]); return [...document.querySelectorAll('.myd-t')].map(t => { const R = document.createRange(); R.selectNodeContents(t.firstChild);
+      const w = R.getBoundingClientRect(), box = t.getBoundingClientRect(), ring = t.closest('li').querySelector('.myd-ring i').getBoundingClientRect();
+      return { text: t.firstChild.textContent, room: +(box.width - w.width).toFixed(1), clear: +(ring.left - w.right).toFixed(1), card: +(w.left - t.closest('.myd-list').getBoundingClientRect().left).toFixed(1) }; }); });
+    ok(same(wide.map(x => x.text), ['10:30 AM', '12:30 PM', '11:30 PM']) && wide.every(x => x.room >= 3 && x.clear >= 12 && x.card >= 8), 'the widest times have 3px or more to spare in their box, stay 12px clear of their check, and stay inside the card', wide);
+    // A tall row (a provider and a note make three lines): the line runs on under its check, and must let a tap through to the case.
+    const under = await page.evaluate(() => { dayAt(8, [[9, 60, 'A'], [10, 60, 'B']]); Object.assign(mydState().cases[0], { provider: 'Robles', note: 'Bring the consent form' }); mydRefresh();
+      const li = document.querySelector('.myd-row'); li.scrollIntoView({ block: 'center' }); const ring = li.querySelector('.myd-ring').getBoundingClientRect(), r = li.getBoundingClientRect(), e = document.elementFromPoint(ring.left + ring.width / 2, ring.bottom + (r.bottom - ring.bottom) / 2);
+      return { below: Math.round(r.bottom - ring.bottom), hit: e ? e.className || e.tagName : '', opens: !!e && li.querySelector('.myd-open').contains(e) }; });
+    ok(under.below >= 20 && under.opens, 'under the check of a tall row, a tap on the line opens the case', under);
+    // A place too long for its line wraps like any words, and the dot and a short provider follow its last word: the dot never
+    // starts a line. A provider's name still goes to the next line whole ("Jessica Onorati", not "Jessica" and then "Onorati").
+    const wrap = await page.evaluate(() => { dayAt(8, [[9, 60, 'A', 'Women\u2019s and Children\u2019s Pavilion Fl 3'], [10, 60, 'B', 'Sanzari Suite 202']]);
+      mydState().cases[0].provider = 'Shah'; mydState().cases[1].provider = 'Jessica Onorati'; mydRefresh();
+      return [...document.querySelectorAll('.myd-row .myd-u > small')].map(sm => { const dot = document.createRange(); dot.setStart(sm.childNodes[1], 1); dot.setEnd(sm.childNodes[1], 2);
+        const d = dot.getBoundingClientRect(), who = sm.querySelector('span + span').getBoundingClientRect(), box = sm.getBoundingClientRect(), line = parseFloat(getComputedStyle(sm).lineHeight);
+        return { text: sm.textContent, lines: Math.round(box.height / line), dotFirst: d.left - box.left < 2, whoLines: Math.round(who.height / line), sameLine: Math.abs(who.top - d.top) < 4, inside: who.right <= box.right + .5 }; }); });
+    ok(wrap.length === 2 && wrap[0].lines === 2 && !wrap[0].dotFirst && wrap[0].sameLine && wrap[1].lines === 2 && !wrap[1].dotFirst && !wrap[1].sameLine && wrap.every(w => w.whoLines === 1 && w.inside),
+      'a long place wraps with the dot and a short provider after its last word; a provider\u2019s name goes to the next line whole', wrap);
+    // Beside "Today" and the arrows the title has little room. It breaks between its two parts, never inside one, and the sums
+    // keep their distance under its last line. On a 320px phone "Today" gives up its side room for the date.
+    const head = async (width, away, n) => { await page.setViewportSize({ width, height: 759 }); await wait(120);
+      return page.evaluate(([away, n]) => { dayAt(12.5, Array.from({ length: n }, (_, i) => [away * 24 + 8 + i * .5, 30, 'U' + i])); mydGoDay(mydAddDays(mydDayOf(Date.now()), away));
+        const h2 = document.querySelector('.myd-head h2'), sum = document.querySelector('.myd-sum'), words = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+        const t = words(h2), s = words(sum), today = document.querySelector('.myd-today').getBoundingClientRect(), parts = [...h2.querySelectorAll('span'), ...sum.querySelectorAll('span')];
+        return { w: innerWidth, title: h2.textContent, lines: Math.round(t.height / 22), gap: Math.round(s.top - t.bottom), side: Math.round(today.left - t.right), arrow: Math.round((r => r.top + r.height / 2)(document.querySelector('.myd-turn').getBoundingClientRect()) - (t.top + 11)),
+          split: parts.filter(p => p.offsetHeight > parseFloat(getComputedStyle(p).lineHeight) * 1.5).map(p => p.textContent), wide: document.documentElement.scrollWidth > innerWidth }; }, [away, n]); };
+    const heads = [await head(393, 1, 2), await head(390, 6, 12), await head(375, 8, 4), await head(360, -1, 2), await head(320, 6, 12), await head(320, 8, 4)];
+    ok(same(heads.map(h => h.title), ['Tomorrow, 2 cases', 'Mon, Dec 21, 12 cases', 'Wed, Dec 23, 4 cases', 'Yesterday, 2 cases', 'Mon, Dec 21, 12 cases', 'Wed, Dec 23, 4 cases']) && same(heads.map(h => h.lines), [1, 2, 2, 2, 2, 2]), 'beside Today a long title takes two lines', heads);
+    ok(heads.every(h => h.gap === 6 && h.side >= 0 && h.arrow === 0 && !h.split.length && !h.wide), 'on one line or two: the sums sit 6px under the title, the title stays clear of Today, the arrows’ middle stays level with the middle of its first line, no part breaks inside, nothing is wider than the phone', heads);
+    await page.screenshot({ path: O + 'head-320.png' });
+    // The fold's hours at their widest ("10:00 AM – 12:30 PM"): on a 320px phone they wrap after the dash and stay clear of the arrow.
+    const foldHours = () => page.evaluate(() => { dayAt(13, [[10, 60, 'A'], [11.5, 60, 'B'], [14, 60, 'C']]); const f = document.querySelector('.myd-foldbtn'), sm = f.querySelector('small'), r = document.createRange(); r.selectNodeContents(sm);
+      const words = r.getBoundingClientRect(), arrow = f.querySelector(':scope > svg').getBoundingClientRect();
+      return { w: innerWidth, text: sm.textContent.replace(/\s+/g, ' '), clear: +(arrow.left - words.right).toFixed(1), lines: Math.round(sm.getBoundingClientRect().height / parseFloat(getComputedStyle(sm).lineHeight)), wide: document.documentElement.scrollWidth > innerWidth }; });
+    const fold320 = await foldHours();
+    await page.setViewportSize({ width: 393, height: 759 }); await wait(120);
+    const fold393 = await foldHours();
+    ok(fold320.w === 320 && fold320.text === '10:00 AM – 12:30 PM' && fold320.clear >= 0 && fold320.lines === 2 && !fold320.wide && fold393.lines === 1 && fold393.clear >= 0, 'the fold’s widest hours stay clear of its arrow: on a 320px phone they wrap after the dash, on a 393px phone they keep one line', [fold320, fold393]);
+    // The keyboard stays on the control it was on, by what that control is, when the list changes shape under it: at 12:30 one
+    // case is over; by 2:24 a second is too and a third runs, so the first two fold into one line and four buttons become one.
+    const kb = await page.evaluate(() => { const out = {}, name = () => { const a = document.activeElement; return a === document.body ? 'body' : a.getAttribute('aria-label') || a.textContent.replace(/\s+/g, ' ').trim(); };
+      for (const [k, sel] of [['calendar', '.myd-cal'], ['plus', '.myd-plus'], ['send', '.myd-send'], ['bell', '.myd-bell'], ['day', '.myd-day:nth-child(4)'], ['check', '.myd-row:last-child .myd-ring'], ['switch', '.myd-start']]) {
+        dayAt(12.5, [[9, 60, 'A'], [13, 60, 'B'], [14, 60, 'C'], [18, 60, 'D']]); document.querySelector(sel).focus(); const before = name();
+        const at = new Date(2026, 11, 15).getTime() + 14.4 * 36e5; Date.now = () => at; mydRefresh();
+        out[k] = [before, name(), !!document.querySelector('.myd-foldbtn')]; }
+      return out; });
+    ok(Object.values(kb).every(x => x[0] === x[1] && x[0] !== 'body' && x[2]) && kb.check[0] === 'Done, D at 6:00 PM' && kb.day[0] === 'Wednesday, December 16, no cases', 'when the start of the day folds at a redraw, the keyboard stays where it was: Add to Calendar, +, Send screenshot, the bell, a day, a later case’s check, the switch', kb);
+    const fold = await page.evaluate(() => { dayAt(13.5, [[9, 60, 'A'], [13, 60, 'B'], [14, 60, 'C']]); const ring = document.querySelectorAll('.myd-row .myd-ring')[1], was = ring.getAttribute('aria-label'); ring.focus(); ring.click();
+      return { was, fold: asLine(document.querySelector('.myd-list li')), on: document.activeElement.className, rows: document.querySelectorAll('.myd-row').length }; });
+    ok(fold.was === 'Done, B at 1:00 PM' && fold.fold === 'fold: 2 done 9:00 AM – 2:00 PM' && fold.on === 'myd-foldbtn' && fold.rows === 1, 'checking off the running case folds the start of the day, and the keyboard goes to the fold its case went into', fold);
+    const sign = await page.evaluate(() => { dayAt(12.5, [[9, 60, 'A'], [13, 60, 'B'], [14, 60, 'C']]); const done = document.querySelector('.myd-sign .myd-ring'), was = done.getAttribute('aria-label'); done.focus(); done.click();
+      const a = document.activeElement; return { was, now: a.getAttribute('aria-label'), sign: !!a.closest('.myd-sign'), lines: [...document.querySelectorAll('.myd-list li')].map(asLine) }; });
+    ok(sign.was === 'Done, B at 1:00 PM' && sign.now === 'Done, C at 2:00 PM' && sign.sign, 'Done on the sign: the sign moves on to the next case, and the keyboard stays on its Done', sign);
+    ok(same(sign.lines, ['row: 9:00 AM1h ASanzari', 'nowline: 12:30 PMNow', 'row: 1:00 PM1h BSanzari', 'row: 2:00 PM1h CNextSanzari']), 'and the case just checked ahead of its time keeps its place in the list', sign.lines);
+    // A control that is gone at the clock's own redraw hands the keyboard to something that cannot check a case, never to the
+    // button that now stands where it stood. +15 lives only while its case runs: after it, the sign's own button; with no case
+    // left, the list's title. A real Tab first, so the browser knows a keyboard is in use and shows the ring.
+    await page.keyboard.press('Tab');
+    await page.evaluate(() => { window.onKey = () => { const a = document.activeElement; return a === document.body ? 'body' : (a.closest('.myd-sign') ? 'sign ' : a.closest('#mydHome') ? 'home ' : '') + a.tagName.toLowerCase() + '.' + a.className.split(' ')[0]; };
+      window.clockTo = hour => { const at = new Date(2026, 11, 15).getTime() + hour * 36e5; Date.now = () => at; mydRefresh(); return onKey(); }; });
+    const gone = await page.evaluate(() => { const out = {};
+      dayAt(13.5, [[13, 60, 'B'], [15, 60, 'C']]); document.querySelector('.myd-more').focus(); out.later = [onKey(), clockTo(14.01)];
+      dayAt(13.5, [[13, 60, 'B'], [24 + 10, 60, 'N']]); document.querySelector('.myd-more').focus(); out.tomorrow = [onKey(), clockTo(14.01)];
+      dayAt(13.5, [[13, 60, 'B']]); document.querySelector('.myd-more').focus(); out.last = [onKey(), clockTo(14.01)];
+      const h2 = document.querySelector('.myd-head h2'), st = getComputedStyle(h2); out.title = { tab: h2.tabIndex, text: h2.textContent, ring: st.outlineStyle + ' ' + st.outlineWidth };
+      return out; });
+    ok(same(gone.later, ['sign button.myd-more', 'sign button.myd-open']) && same(gone.tomorrow, ['sign button.myd-more', 'sign button.myd-open']) && same(gone.last, ['sign button.myd-more', 'h2.']),
+      '+15, gone with its case, hands the keyboard to the sign’s own button, and to the list’s title when no case is left', gone);
+    ok(gone.title.tab === -1 && gone.title.text === 'Today, 1 case' && gone.title.ring === 'solid 3px', 'the title takes the keyboard without being a stop on the way, and shows the Hub’s ring', gone.title);
+    // The check of the day's last case, in the list: when that case ends the list moves on to tomorrow. Space must not check tomorrow's case.
+    const moved = await page.evaluate(() => { dayAt(13.5, [[13, 60, 'R'], [24 + 10, 60, 'N2']]); const ring = document.querySelector('.myd-row .myd-ring'); ring.focus();
+      return { was: ring.getAttribute('aria-label'), on: clockTo(14.01), head: document.querySelector('.myd-head h2').textContent, rings: [...document.querySelectorAll('.myd-row .myd-ring')].map(x => x.getAttribute('aria-label')) }; });
+    await page.keyboard.press('Space'); await wait(150);
+    moved.checked = await page.evaluate(() => mydState().cases.filter(c => c.done === true).map(c => c.unit));
+    ok(moved.was === 'Done, R at 1:00 PM' && moved.on === 'h2.' && moved.head === 'Tomorrow, 1 case' && same(moved.rings, ['Done, N2 at 10:00 AM']) && !moved.checked.length,
+      'the check of the day’s last case, gone when the list moves on to tomorrow, hands the keyboard to the title: Space checks nothing', moved);
+    // The ring the title shows goes round its words and nothing else: inside the card, off the sums under it, off Today and
+    // the arrows beside it, on one line or two. (It was as tall as the arrows' 44px and as wide as the room: it stood a pixel
+    // out of the card, ran through the sums, and on two lines cut into Today.)
+    const ringAt = async (width, away, n) => { await page.setViewportSize({ width, height: 759 }); await wait(120);
+      return page.evaluate(([away, n]) => { dayAt(12.5, Array.from({ length: n }, (_, i) => [away * 24 + 8 + i * .5, 30, 'U' + i])); mydGoDay(mydAddDays(mydDayOf(Date.now()), away));
+        const h2 = document.querySelector('.myd-head h2'); h2.focus({ preventScroll: true });
+        const st = getComputedStyle(h2), reach = parseFloat(st.outlineOffset) + parseFloat(st.outlineWidth), b = h2.getBoundingClientRect(), words = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+        const card = document.querySelector('.myd-list').getBoundingClientRect(), t = words(h2), s = words(document.querySelector('.myd-sum')), pill = document.querySelector('.myd-today span'), icon = document.querySelector('.myd-turn svg').getBoundingClientRect(), n1 = x => +x.toFixed(1);
+        return { w: innerWidth, title: h2.textContent, shown: h2.matches(':focus-visible'), reach, lines: Math.round(t.height / 22), tall: n1(b.height + 2 * reach), top: n1(b.top - reach - card.top), left: n1(b.left - reach - card.left), sums: n1(s.top - (b.bottom + reach)),
+          words: n1(Math.min(t.top - b.top, b.bottom - t.bottom, t.left - b.left, b.right - t.right)), spare: n1(b.width - t.width), pill: pill ? n1(pill.getBoundingClientRect().left - (b.right + reach)) : null, arrow: n1(icon.left - (b.right + reach)),
+          gap: Math.round(s.top - t.bottom), wide: document.documentElement.scrollWidth > innerWidth }; }, [away, n]); };
+    const rings = [await ringAt(393, 1, 1), await ringAt(393, 0, 1), await ringAt(360, 6, 12), await ringAt(320, 1, 2), await ringAt(320, 8, 4)];
+    const widest = await ringAt(320, 162, 4);   // the widest date of the coming year, 108.8px: with the ring on, its room on a 320px phone is 107.3px
+    await page.setViewportSize({ width: 393, height: 759 }); await wait(120);
+    ok(same(rings.map(r => r.title), ['Tomorrow, 1 case', 'Today, 1 case', 'Mon, Dec 21, 12 cases', 'Tomorrow, 2 cases', 'Wed, Dec 23, 4 cases']) && same(rings.map(r => r.lines), [1, 1, 2, 2, 2]) && rings.every(r => r.shown && r.reach === 5 && r.tall === r.lines * 22 + 10),
+      'with the keyboard on it the title shows its ring, on one line and on two, 5px round its lines', rings);
+    ok(rings.every(r => r.top >= 0 && r.left >= 0 && r.sums >= 0 && r.arrow >= 0 && r.words >= -0.5 && r.gap === 6 && !r.wide), 'the ring stays inside the card, above the sums and off the arrows, and the title’s words stay inside it', rings);
+    ok(rings.filter(r => r.lines === 1).every(r => r.spare <= 0.5) && same(rings.map(r => r.pill === null), [false, true, false, false, false]) && rings.every(r => r.pill === null || r.pill >= 0.5),
+      'a one-line title’s ring is as wide as its words, not as the room; beside Today the ring ends before the pill, on two lines too', rings.map(r => ({ w: r.w, title: r.title, spare: r.spare, pill: r.pill })));
+    ok(widest.title === 'Wed, May 26, 4 cases' && widest.shown && widest.lines === 2 && widest.tall === 54 && widest.words >= -2 && widest.pill >= 0.5 && widest.sums >= 0 && widest.gap === 6 && !widest.wide,
+      'the widest date, a pixel or two wider than its room while the ring is on, runs into the ring’s 2px of air: it does not break onto a third line or reach the ring’s line', widest);
+    // Home's card is drawn again at the same moments. It used to drop the keyboard to the page each time.
+    await page.evaluate(() => setCategory('home')); await wait(700);
+    const card = await page.evaluate(() => { const out = {}; dayAt(13.5, [[13, 60, 'B'], [15, 60, 'C']]); const done = document.querySelector('#mydHome .myd-ring'); done.focus();
+      out.done = [onKey() + ' ' + done.getAttribute('aria-label'), clockTo(13.6) + ' ' + document.activeElement.getAttribute('aria-label')];
+      document.querySelector('#mydHome .myd-more').focus(); out.more = [onKey(), clockTo(14.01)]; return out; });
+    ok(same(card.done, ['sign button.myd-ring Done, B at 1:00 PM', 'sign button.myd-ring Done, B at 1:00 PM']) && same(card.more, ['sign button.myd-more', 'sign button.myd-open']),
+      'on Home’s card too: a redraw leaves the keyboard on Done, and +15, gone with its case, hands it to the card’s own button', card);
     ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
 
   console.log('== Alerts');
@@ -365,6 +544,9 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     // When: Only when I tap (Jose, 2026-12-16: "send it to the lock screen without a timer").
     await page.evaluate(() => { mydState().lockDay = ''; mydKeep(); mydOpenAlerts(); }); await wait(200);
     await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === 'Only when I tap').click()); await wait(100); await idle(page);
+    // The chip is measured at rest. On a busy machine the sheet was still opening (it grows the last few thousandths) and the 44px chip read 43.6.
+    await page.waitForFunction(() => { const x = [...document.querySelectorAll('.myd-chip')].find(y => y.textContent === 'Only when I tap');
+      return !!x && !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.contains(x)); }, null, { timeout: 5000 }).catch(() => {});
     const tapUi = await page.evaluate(() => { const x = [...document.querySelectorAll('.myd-chip')].find(y => y.textContent === 'Only when I tap'), r = x.getBoundingClientRect();
       return { pressed: x.getAttribute('aria-pressed'), h: r.height, picker: !!document.getElementById('fMydMorning'), hint: document.querySelector('.myd-lock-when .field-hint').textContent, now: !!document.getElementById('mydLockNowBtn'), auto: mydState().morningAuto }; });
     const bellCal0 = await page.evaluate(() => { const g = document.querySelector('.myd-bell-cal'); return g && { chips: g.querySelectorAll('.myd-chip').length, hint: g.textContent }; });
@@ -435,18 +617,33 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     // Changes follow, a few seconds later, in one go.
     const nF = srv.feeds.length;
     await page.evaluate(() => { const c = mydState().cases.filter(c => c.at > Date.now()); mydExtend(c[0].id); mydExtend(c[0].id); mydChange(c[1].id, () => ({ done: false })); });
-    await wait(1200); const mid = srv.feeds.length; await wait(2500);
+    await wait(400); const mid = srv.feeds.length; await wait(2000);
     const last = srv.feeds.at(-1);
     ok(mid === nF && srv.feeds.length === nF + 1 && last.cases.length === up.cases.length - 1 && last.cases.some(c => c.mins === 90), 'three quick changes: one upload, after a moment, with the new length, and a case that didn’t happen left out', [mid - nF, srv.feeds.length - nF, last.cases.map(c => c.mins)]);
     await page.evaluate(() => mydWake()); await wait(3000);
     ok(srv.feeds.length === nF + 1, 'opening the Hub again with nothing changed sends nothing');
+    // Leaving the Hub right after a change (to check Calendar): iPhone freezes the page and its timer, so the change goes at once.
+    const nL = srv.feeds.length;
+    const lv = await page.evaluate(async () => {
+      const id = mydState().cases.filter(c => c.at > Date.now())[0].id; mydExtend(id);
+      const want = mydState().cases.find(c => c.id === id).mins, f = window.fetch, seen = [];
+      window.fetch = (u, o) => { if(/api\/my-day/.test(u) && /"feed"/.test(o && o.body || '')) seen.push(!!o.keepalive); return f(u, o); };
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(r => setTimeout(r, 300));
+      delete document.hidden; window.fetch = f;
+      return { want, seen, waiting: !!MYD.feedWait };
+    });
+    const sentL = srv.feeds.length - nL, lastL = srv.feeds.at(-1);
+    ok(sentL === 1 && lv.seen.length === 1 && lv.seen[0] === true && !lv.waiting && lastL.cases.some(c => c.mins === lv.want), 'a change, then leaving the Hub at once: it goes up right away, with a request that outlives the page', [sentL, lv]);
+    await wait(1500);
+    ok(srv.feeds.length === nL + 1, 'and the timer it replaced doesn’t send it a second time', srv.feeds.length - nL);
     srv.feedDown = true; await page.evaluate(() => mydExtend(mydState().cases.filter(c => c.at > Date.now())[2].id)); await wait(3200); srv.feedDown = false;
     await page.evaluate(() => mydOpenCalendar()); await wait(200);
     const s2 = await calSheet();
     ok(s2.state.feedBehind === true && /hasn’t reached the server/.test(s2.text), 'a failed upload says so on the sheet', s2.text);
     await page.evaluate(() => mydWake()); await wait(3200);
     const s3 = await calSheet();
-    ok(s3.state.feedBehind === false && srv.feeds.length === nF + 3 && /Last sent/.test(s3.text), 'and it goes again when the Hub is opened', s3.text);
+    ok(s3.state.feedBehind === false && srv.feeds.length === nF + 4 && /Last sent/.test(s3.text), 'and it goes again when the Hub is opened', s3.text);
     // A change waiting to go up, then Stop at once: the waiting upload must not save the list again after the delete.
     const nS = srv.feeds.length;
     await page.evaluate(() => mydExtend(mydState().cases.filter(c => c.at > Date.now())[1].id));
@@ -549,6 +746,10 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.evaluate(cases); await page.evaluate(() => setCategory('myday')); await wait(900);
     const v = await page.evaluate(() => ({ text: document.querySelector('.myd-notice').textContent, wide: document.documentElement.scrollWidth > innerWidth, w: document.getElementById('myd').offsetWidth }));
     ok(/aren’t set up yet/.test(v.text) && !v.wide && v.w <= 680, device + ': says the alerts aren’t set up, the list still works', v);
+    const line = await page.evaluate(() => { const li = document.querySelector('.myd-list li'), s = getComputedStyle(li, '::before'), x = li.getBoundingClientRect().left + parseFloat(s.left) + parseFloat(s.width) / 2, marks = [...document.querySelectorAll('.myd-row .myd-ring, .myd-nowline i')];
+      return { x: Number.isFinite(x) && x > 0, marks: marks.length, off: marks.map(e => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - x); }).filter(n => !(n <= .5)).length, rows: document.querySelectorAll('.myd-row').length,
+        low: [...document.querySelectorAll('#myd button')].filter(x => x.offsetHeight < 44 || x.offsetWidth < 44).map(x => x.className), cut: [...document.querySelectorAll('.myd-t, .myd-gap em, .myd-nowline time')].filter(e => e.scrollWidth > e.clientWidth + 1).length }; });
+    ok(line.x && line.marks === 6 && line.rows === 5 && line.off === 0 && !line.low.length && line.cut === 0, device + ': the day’s line holds: five cases, each check and the Now dot on it, every control 44px, nothing cut', line);
     const bell = async owner => { await page.evaluate(o => { window.isHubOwner = () => o; mydClose(); mydOpenAlerts(); }, owner); await wait(200); return page.evaluate(() => document.getElementById('mydSheetBody').textContent); };
     const mate = await bell(false), boss = await bell(true); await page.evaluate(() => mydClose());
     ok(/Until the owner adds it/.test(mate) && !/IAM/.test(mate) && /Step 2 of 2/.test(boss) && /Cloud Tasks Admin/.test(boss), device + ': the bell tells the owner which step is left, and a teammate only to wait', [mate, boss]);

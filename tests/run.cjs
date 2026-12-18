@@ -28,6 +28,7 @@ const SUITES = [
   ['my-day-privacy.mjs',  'My Day, the privacy check and the schedule reader (no browser): names asked about, record numbers and rooms refused, only known units and places come out'],
   ['my-day-server.mjs',   'My Day, the alerts\' server half (no browser): sealed on the phone, held by Google Cloud Tasks, sent at its time, which set-up step is missing, only to your own phone, cancelled only by its label, a locked Hub'],
   ['my-day-buzz.mjs',     'My Day, the 1 to 4 buzzes in the service worker (no browser): iPhone and Chrome, one left, stops when tapped, every other notification once'],
+  ['my-day-order.mjs',    'My Day, the order of a day\'s lines (no browser): clock order, the fold, the Now line, gaps between the right two cases, clashes, the sums; days written out, and 8,000 made-up ones held to the rules and to the rules written out a second time'],
   ['more-sheet.cjs',      'More, grouped: Study, Doctors, Reference, You; no tabs or domain list; every tool placed; numbers that need you; the settings sheet'],
   ['notifications-screen.cjs', 'More → Notifications: install first on iPhone, off/blocked/on, switches, owners\' Send to the team, ?open= from a notification'],
   ['api-helper.mjs',      'Claude helper (no browser): Term lookup end to end, the retry without a schema, refusals, the routine backup'],

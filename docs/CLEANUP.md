@@ -1,6 +1,24 @@
 # Cleanup list
 
-Last audit: 2026-12-16, after phase "My Day: your day on the Lock Screen, kept up to date" (#322). The one before: 2026-11-11, after "the notes trim" (#264, #265), the first on record.
+Last audit: 2026-12-17, after phase "My Day: the day in clock order" (#336). The ones before: 2026-12-16, after "My Day: your day on the Lock Screen, kept up to date" (#322); 2026-11-11, after "the notes trim" (#264, #265), the first on record.
+
+**The 2026-12-17 audit** ran the same way, a day and about a dozen pull
+requests after the last (nearly all of them My Day): the script scan of
+every name (4,171 function and top-level constant names this time; the
+scan counts only those, so the number is lower than 8,310), every class in
+`app.css` (1,886) and `home-polish.css` (182), `depcheck` in `tests/` and
+`promo/`, and a helper reading the files that changed (`features/my-day.js`,
+`features/account-sync.js`, `api/my-day.js`, `myday/`, `promo/my-day/`).
+New: items 24 to 28, and an addition to item 12. Checked and clean: all 71
+`.myd-` classes are drawn; no function in `features/my-day.js` is over 100
+lines (longest: `mydSyncOnce`, 65); no new file nothing names; no function
+name declared twice at the top level; the 27 classes the scan could not
+find are all built from pieces (`is-${icon}`, `em-${role}`, `dm-${tone}`,
+`sev-${sev}`, `lc-${w.kind}`, `is-b${k}`) except the one in item 28.
+`depcheck` in `promo/` calls `@fontsource-variable/inter` unused: it is
+where `public/fonts/inter-latin-wght-normal.woff2` was copied from
+(`promo/README.md`), so it stays as the record. Not checked: `api/my-day.js`
+and `features/account-sync.js` for unused code nested inside a function.
 
 **The 2026-12-16 audit** ran the same way (the script scan of every name, 8,310 definitions; `depcheck` in `tests/` and `promo/`; a helper for files nothing loads, repeated helpers in the newer files and functions over 150 lines) and found the code mostly clean: 4 names used only where they are made, 3 of them kept for the checks on purpose (`drAnimDebug`, `drPerfSeed`, `MORE_ELSEWHERE`); no new file nothing loads; no function over 150 lines in `features/` or `api/` (longest: `makeHandler` in `api/sign-in.js`, 148). New: items 21 to 23, and additions to 6 and 15. Item 16 was dropped: `promo/src` has been the Remotion video since 2026-12-14 (`BetweenAssignments`).
 
@@ -109,7 +127,11 @@ as they were, so a gap is a finished item.
     `translate.js:139`, `doctor-research.js:139`); two base64url helpers
     and two text clippers. Improves: one place to change a project setting
     or an error message. Risk: **medium** (the endpoints spend money and
-    hold the sign-in check; their suites cover them). A helper's report.
+    hold the sign-in check; their suites cover them).
+    A helper's report. Added 2026-12-17: the `Authorization: Bearer` header
+    is written out ten times (`api/my-day.js:126`, `:132`, `:154`, `:189`
+    and six more across `_timer.js`, `_push-team.js`, `check-events.js`,
+    `sign-in.js`, `_hub-access.js`).
 
 ## Too long
 
@@ -168,6 +190,44 @@ as they were, so a gap is a finished item.
 23. **Today's date as 2026-12-16 written twice**: `mydDateValue`
     (`features/my-day.js:104`) and the `iso` in `homeDateForNow`
     (`index.html:12546`). Improves: little. Risk: **low**.
+
+## Found 2026-12-17
+
+24. **`mydB` is never called** (`features/my-day.js:990`): a one-line
+    helper that wraps text in bold, left behind when the Alerts screen was
+    redrawn in three cards (#330). Named nowhere else in the repo, and no
+    name is built from pieces around it. Improves: one line. Risk: **low**.
+
+25. **A countdown clock ("4:07") is written six times**: `ppTime`
+    (`index.html:6522`), `drillClock` (`index.html:17449`) and `opTourTime`
+    (`features/opening.js:633`) are the same line; `formatClock`
+    (`index.html:10419`), `clsClock` (`features/classes.js:59`) and
+    `mydCount` (`features/my-day.js:102`, which also shows hours) are near
+    copies that round differently (down, nearest, up). Improves: one place
+    for how a timer reads; the rounding differences are on purpose in at
+    least `mydCount` (a countdown never shows 0:00 early), so fold only the
+    three that match. Risk: **low** for those three.
+
+26. **"Two digits" is written three times inside one file**:
+    `two = n => String(n).padStart(2, '0')` in `mydCount`, `mydDateValue`
+    and `mydTimeValue` (`features/my-day.js:103`, `:143`, `:144`).
+    Improves: two lines; goes with item 23. Risk: **low**.
+
+27. **The time of day ("9:05 AM") is written three times, not quite the
+    same**: `mydClock` (`features/my-day.js:136`, always US English),
+    `syncClock` (`features/account-sync.js:339`) and `chatClock`
+    (`index.html:14497`), the last two in the phone's own language. The day
+    label ("Thu, Dec 17") is likewise in `mydDate` (`features/my-day.js:137`)
+    and `chatDayLabel` (`index.html:14493`). Improves: times read the same
+    way on every screen. Risk: **medium**: on a phone set to Spanish, Chat
+    and My Day show times differently today, so making them one changes
+    what someone sees. Jose's call which way.
+
+28. **`.dl-floor.is-none` is never set** (`app.css:6862`): the one style
+    left in from item 3 "to measure first". Measured now: the only place
+    that draws `dl-floor` (`index.html:13734`) never adds `is-none`. Its
+    partner `.prep-fc.is-b2` is used (`index.html:18174`, the second card
+    behind the flashcard) and stays. Improves: one line. Risk: **low**.
 
 ## Rules
 
