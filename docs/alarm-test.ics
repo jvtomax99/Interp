@@ -1,0 +1,112 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Interpreter Hub//My Day//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Alarm test
+X-WR-CALDESC:Your cases from the Interpreter Hub. Not the official HMH sche
+ dule.
+X-WR-TIMEZONE:America/New_York
+REFRESH-INTERVAL;VALUE=DURATION:PT15M
+X-PUBLISHED-TTL:PT15M
+BEGIN:VTIMEZONE
+TZID:America/New_York
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0400
+TZNAME:EDT
+DTSTART:20070311T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0400
+TZOFFSETTO:-0500
+TZNAME:EST
+DTSTART:20071104T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:myday-alarmtest1@interp-six.vercel.app
+DTSTAMP:20261218T130000Z
+DTSTART;TZID=America/New_York:20261218T123000
+DTEND;TZID=America/New_York:20261218T123500
+SUMMARY:Alarm test 1 (today’s format)
+DESCRIPTION:Hub alarm test. Delete this calendar afterwards.\n\nYour own re
+ minder from the Interpreter Hub. Not the official HMH schedule.
+BEGIN:VALARM
+ACTION:DISPLAY
+UID:myday-alarm-alarmtest1@interp-six.vercel.app
+X-WR-ALARMUID:myday-alarm-alarmtest1@interp-six.vercel.app
+DESCRIPTION:Alarm test 1 (today’s format)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:alarmtest2@interp-six.vercel.app
+DTSTAMP:20261218T130000Z
+DTSTART;TZID=America/New_York:20261218T124000
+DTEND;TZID=America/New_York:20261218T124500
+SUMMARY:Alarm test 2 (sound alert)
+DESCRIPTION:Hub alarm test. Delete this calendar afterwards.
+BEGIN:VALARM
+X-WR-ALARMUID:alarmtest2a@interp-six.vercel.app
+UID:alarmtest2a@interp-six.vercel.app
+TRIGGER:-PT5M
+ATTACH;VALUE=URI:Chord
+ACTION:AUDIO
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:alarmtest3@interp-six.vercel.app
+DTSTAMP:20261218T130000Z
+DTSTART;TZID=America/New_York:20261218T125000
+DTEND;TZID=America/New_York:20261218T125500
+SUMMARY:Alarm test 3 (both kinds)
+DESCRIPTION:Hub alarm test. Delete this calendar afterwards.
+BEGIN:VALARM
+ACTION:DISPLAY
+UID:alarmtest3d@interp-six.vercel.app
+X-WR-ALARMUID:alarmtest3d@interp-six.vercel.app
+DESCRIPTION:Alarm test
+TRIGGER:-PT5M
+END:VALARM
+BEGIN:VALARM
+X-WR-ALARMUID:alarmtest3a@interp-six.vercel.app
+UID:alarmtest3a@interp-six.vercel.app
+TRIGGER:-PT5M
+ATTACH;VALUE=URI:Chord
+ACTION:AUDIO
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:alarmtest4@interp-six.vercel.app
+DTSTAMP:20261218T130000Z
+DTSTART:20261218T180000Z
+DTEND:20261218T180500Z
+SUMMARY:Alarm test 4 (UTC times)
+DESCRIPTION:Hub alarm test. Delete this calendar afterwards.
+BEGIN:VALARM
+ACTION:DISPLAY
+UID:alarmtest4d@interp-six.vercel.app
+X-WR-ALARMUID:alarmtest4d@interp-six.vercel.app
+DESCRIPTION:Alarm test
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:alarmtest5@interp-six.vercel.app
+DTSTAMP:20261218T130000Z
+DTSTART;TZID=America/New_York:20261218T131000
+DTEND;TZID=America/New_York:20261218T131500
+SUMMARY:Alarm test 5 (fixed-time alarm)
+DESCRIPTION:Hub alarm test. Delete this calendar afterwards.
+BEGIN:VALARM
+ACTION:DISPLAY
+UID:alarmtest5d@interp-six.vercel.app
+X-WR-ALARMUID:alarmtest5d@interp-six.vercel.app
+DESCRIPTION:Alarm test
+TRIGGER;VALUE=DATE-TIME:20261218T180500Z
+END:VALARM
+END:VEVENT
+END:VCALENDAR
