@@ -5,6 +5,12 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-18 The Hub's video is the tour with Fabiola, and Home's Watch button is a card. Jose: "replace the user guide
+  video on the hello banner with this new video and come up with suggestions to how to make the watch button look
+  better". The two-minute video (`promo/fabiola-guide/`) plays from the Hub's storage (`tour/`, joined phones only),
+  never from the repo, because it shows a real person with bought clips and music; the older 3D film stands in when
+  storage has none. The Watch card is his pick of six sketches: her portrait, "A tour of the Hub, with Fabiola", a
+  voice line that moves, 2:12. Branch `claude/sharp-lamport-ayene4`.
 - 2026-12-16 My Day: a video that explains it, and an (i) to watch it. Jose asked for a video for his peers and
   boss, then for an (i) on My Day. Made in code in `promo/my-day/` from the app's own screens, wide for a meeting and
   tall for the app (`media/my-day.mp4`); the (i) beside the title opens it in the Hub's own player; a guide answer

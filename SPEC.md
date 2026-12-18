@@ -222,9 +222,15 @@ directive. `docs/features/documents.md`.
   owner sees Add and Remove; a stranger's phone gets nothing.
 
 **User Guide and Code of Ethics.** Questions in plain words, search,
-Show me, New lately, the 1-minute video; the Code of Ethics for reference.
+Show me, New lately, the Hub's video (the two-minute tour with Fabiola,
+behind Home's Watch card); the Code of Ethics for reference.
 - Done when: every visible feature has an answer a user can find by
   searching their own words.
+- Done when (the tour with Fabiola, 2026-12-18): a joined phone taps the
+  Watch card on Home and the tour plays with sound from the Hub's own
+  storage; the film, its still and her portrait are in no file of the
+  public repository or the deployed app; with no film in storage the older
+  3D film plays in its place.
 
 **Home, opening and look.** Hello banner, rails, the Badge in opening,
 tool banners, idea credits, HUMC Brain, dark mode, offline with a saved

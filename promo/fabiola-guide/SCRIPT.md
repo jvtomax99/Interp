@@ -22,8 +22,7 @@ draft grew from six features to all of them.
   the first try with the sign in view was blocked by Higgsfield's filter,
   and `hub-blend/BRIEF.md` already says a photo with the HMH sign or mark
   needs HMH marketing's OK before it is posted publicly.
-- Not in this version: her own voice, a Spanish cut, a place inside the
-  app that plays it.
+- Not in this version: a Spanish cut, a wide cut.
 
 ## Her look (settled 2026-12-17, after six drafts)
 
@@ -167,6 +166,25 @@ the screens show the checks' sample glossary, not the team's.
   measured is in the chat of that day; how it sounds is Jose's to judge.
 
 Not done yet: the wide cut.
+
+## In the app (2026-12-18)
+
+Jose: "replace the user guide video on the hello banner with this new
+video". It is the Hub's video now, behind Home's Watch card and the guide
+answer `promo` (`docs/features/user-guide.md`). It is not in the repo: three
+files go into the Hub's Firebase storage, folder `tour`, by hand in the
+console. They are made from `out/fabiola/guide-full-quality.mp4` into
+`out/fabiola/upload/`:
+
+```
+ffmpeg -i guide-full-quality.mp4 -vf scale=720:1280:flags=lanczos -c:v libx264 -preset slow -crf 25 -maxrate 1400k -bufsize 2800k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart upload/hub-guide.mp4
+ffmpeg -ss 11.3 -i guide-full-quality.mp4 -frames:v 1 -vf scale=720:1280 -q:v 4 upload/hub-guide-poster.jpg
+ffmpeg -ss 11.3 -i guide-full-quality.mp4 -frames:v 1 -vf crop=760:929:160:235,scale=216:264 -q:v 4 upload/hub-guide-thumb.jpg
+```
+
+Still Jose's to settle before anyone outside the team sees it: the
+ElevenLabs music plan (Starter covers his own use) and the HMH rule on the
+sign (it is cropped out of her scenes).
 
 ## Cost, as quoted on 2026-12-17
 

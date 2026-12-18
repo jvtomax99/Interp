@@ -6323,9 +6323,9 @@ function closeGuideSection(){ guideSection = null; refreshGuideList(); }
 const GUIDE_POPULAR = ['name', 'notfound', 'offline', 'edit'];
 // Newest first. A new feature gets a card here; the oldest drops off (its answer stays).
 const GUIDE_NEWS = [
+  { id:'promo',         tone:'gd-n3', pin:'pins/wave.webp',         eyebrow:'New to the Hub, or showing it to someone?', title:'A tour of the Hub with Fabiola: two minutes on every part of the app. Tap the Watch card on Home' },
   { id:'myday-video',   tone:'gd-n1', pin:'pins/education.webp',       eyebrow:'New to My Day?', title:'My Day has a video: tap the (i) beside its title for a minute and a half on the sign, the screenshot, the alerts and the calendar' },
   { id:'myday',       tone:'gd-n2', pin:'pins/updates.webp',          eyebrow:'A phone and an iPad?', title:'My Day follows your email: sign in on both and every phone shows the same cases' },
-  { id:'myday-notes',   tone:'gd-n3', pin:'pins/locations.webp',    eyebrow:'Something to remember before a case?', title:'My Day: write a note on any case. It shows under the case and in your calendar\'s Details' },
 ];
 // The "Asking Dr. Smiley" tile shows the Hub's mark, not his face: one Dr.
 // Smiley at a time, and the one on this page is in the search box.
@@ -6491,16 +6491,63 @@ function guideOpenSheet(t){
   sheet.setAttribute('aria-labelledby', 'gdSheetTitle');
   ov._after = () => { guideOpenId = null; };
   const vid = sheet.querySelector('.gd-video video');
-  if(vid) promoPlayer(vid, ov);
+  if(vid){ promoPlayer(vid, ov); promoSource(vid); }
   if(prefersAutoFocus()) sheet.querySelector('.gd-show, .gd-x').focus({ preventScroll: true });
 }
 
-/* ---- The 1-minute video (media/hub-promo.mp4, made in promo/hub-blend/) ----
-   Its answer is 'promo'. Home's hello banner always has a "Watch" bubble
-   (Jose, 2026-10-19); once the video has been watched on this phone
-   (ih_promoSeen: played to the end or past 15 s) its ring stops turning
-   (.is-seen). The bubble opens the answer over Home and starts it with sound
-   (the tap allows that); from the guide it waits for a tap on play. */
+/* ---- The Hub's video: the tour with Fabiola (made in promo/fabiola-guide/) ----
+   Its answer is 'promo'. Home's hello banner always has a Watch card
+   (addPromoBtn, home-polish.js); once the video has been watched on this
+   phone (ih_promoSeen: played to the end or past 15 s) its voice line holds
+   still (.is-seen). The card opens the answer over Home and starts it with
+   sound (the tap allows that); from the guide it waits for a tap on play.
+   The film, its still and the card's portrait are kept in the Hub's Firebase
+   storage under tour/ (storage.rules: joined phones read it), never in the
+   app's files: it shows a real person, with bought clips and music, and the
+   repository is public. They are uploaded in the console, never from the
+   app, and sw.js lets Firebase pass, so they are never in the offline copy.
+   If storage can't give the film (not uploaded, offline, not joined) the
+   older 3D film in media/ plays in its place. */
+const PROMO_STORE = { video: 'tour/hub-guide.mp4', poster: 'tour/hub-guide-poster.jpg', thumb: 'tour/hub-guide-thumb.jpg' };
+const PROMO_URLS = {};   // one request per file for this run; a failed one may be asked again
+function promoStoreUrl(key){
+  if(PROMO_URLS[key]) return PROMO_URLS[key];
+  const p = new Promise((ok, no) => {
+    const timer = setTimeout(() => no({ code: 'promo/timeout' }), 12000);
+    const ready = typeof hubAuthReady !== 'undefined' ? hubAuthReady : Promise.resolve();
+    ready.then(() => {
+      if(typeof storage === 'undefined' || !storage) throw { code: 'promo/no-storage' };
+      return storage.ref().child(PROMO_STORE[key]).getDownloadURL();
+    }).then(u => { clearTimeout(timer); ok(u); }, err => { clearTimeout(timer); no(err); });
+  });
+  PROMO_URLS[key] = p;
+  p.catch(() => { if(PROMO_URLS[key] === p) delete PROMO_URLS[key]; });
+  return p;
+}
+// A <video data-store> gets its address here; the promise ends once it has one (the film's, or the older film's).
+function promoSource(vid){
+  if(!vid || !vid.hasAttribute('data-store') || vid.getAttribute('src')) return Promise.resolve();
+  if(vid._ppSrc) return vid._ppSrc;
+  promoStoreUrl('poster').then(u => { if(!vid.getAttribute('poster')) vid.setAttribute('poster', u); }, () => {});
+  return vid._ppSrc = promoStoreUrl('video').then(u => { if(!vid.getAttribute('src')) vid.setAttribute('src', u); }, () => {
+    if(vid.getAttribute('src')) return;
+    vid.setAttribute('poster', vid.getAttribute('data-fallback-poster') || '');
+    vid.setAttribute('src', vid.getAttribute('data-fallback') || '');
+  });
+}
+/* The Watch card's portrait. Its address is kept on this phone (ih_guideThumb) so Home paints it at once the
+   next time; until the first answer, and whenever storage can't give it, the picture already there stays. */
+function promoThumb(img){
+  if(!img) return;
+  let kept = ''; try{ kept = localStorage.getItem('ih_guideThumb') || ''; }catch(e){}
+  const ask = () => promoStoreUrl('thumb').then(u => { try{ localStorage.setItem('ih_guideThumb', u); }catch(e){}
+    if(img.getAttribute('src') !== u){ img.onerror = () => { img.onerror = null; img.src = img.getAttribute('data-plain'); }; img.src = u; } }, () => {});
+  if(/^https:\/\//.test(kept)){
+    img.onerror = () => { img.onerror = null; img.src = img.getAttribute('data-plain'); try{ localStorage.removeItem('ih_guideThumb'); }catch(e){} ask(); };
+    img.src = kept;
+  } else ask();
+  promoStoreUrl('video').catch(() => {});   // asked for now, so a tap on Watch can start the film at once
+}
 function promoSeen(){ try{ return localStorage.getItem('ih_promoSeen') === '1'; }catch(e){ return false; } }
 /* Its own controls: play, time, seek, sound, full screen. The phone's
    controls are off because the iPhone's full-screen player hides its X while
@@ -6588,9 +6635,9 @@ function promoPlayer(vid, ov){
     mo.observe(ov, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
   }
   state(); sync();
-  // Only the Hub's own 1-minute video stops the Watch ring: another video in an answer (My Day's) is not it.
+  // Only the Hub's own video stills the Watch card: another video in an answer (My Day's) is not it.
   const done = () => {
-    if(promoSeen() || !/hub-promo/.test(vid.getAttribute('src') || '')) return;
+    if(promoSeen() || !vid.hasAttribute('data-store')) return;
     try{ localStorage.setItem('ih_promoSeen', '1'); }catch(e){}
     document.querySelectorAll('.home-promo-btn').forEach(b => b.classList.add('is-seen'));
   };
@@ -6602,7 +6649,8 @@ function watchPromo(){
   if(!t) return;
   guideOpenSheet(t);
   const vid = document.querySelector('#guideSheet .gd-video video, .gd-sheet .gd-video video');
-  if(vid){ const p = vid.play(); if(p && p.catch) p.catch(() => {}); }
+  // Its address is usually here already (Home asked for it); if the phone holds the start back, Play is on the picture.
+  if(vid) promoSource(vid).then(() => { if(!vid.isConnected || !vid.getAttribute('src')) return; const p = vid.play(); if(p && p.catch) p.catch(() => {}); });
 }
 
 // A link straight to one answer, to paste into Team Chat.

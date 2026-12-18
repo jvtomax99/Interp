@@ -32,12 +32,14 @@ const GUIDE_SECTIONS = [
 ];
 
 const GUIDE_TOPICS = [
-  { id:'promo', section:'start', k:'video promo watch film movie clip minute 1 minute one minute introduction intro overview what is show someone new hire ceo explain the app', q:'What is Interpreter Hub? Watch the 1-minute video', a:`
-    <div class="gd-video"><video src="media/hub-promo.mp4" poster="media/hub-promo.jpg" playsinline webkit-playsinline preload="none" aria-label="Interpreter Hub in one minute"></video></div>
-    <p>A one-minute film about the Hub, made in 3D: why the right word matters, then the glossary, Translate, Doctor Prep, False Friends, the Daily Drill, CoreCHI Practice, Team Chat, the 3D Body, notifications, your knowledge brain and Ask Dr. Smiley. It plays with sound. Tap the square-corners button for full screen, and the <b>X</b> at the top right to come back.</p>
-    <p>It's handy for showing someone new what the app does. To send it, tap <b>Copy link</b> below and paste it in Chat or a text.</p>
-    <p>On Home, the hello banner always has a round <b>Watch</b> bubble in its bottom-right corner. Its ring of colours turns until you've watched the video once, then holds still.</p>
-    <p>The opening has a different 1-minute film, made later: tap the logo at the bottom of the opening (see <b>The 1-minute film on the opening</b>).</p>` },
+  { id:'promo', section:'start', k:'video promo watch film movie clip tour fabiola guide two minutes 2 minutes minute introduction intro overview what is show someone new hire ceo explain the app every feature walk through walkthrough', q:'What is Interpreter Hub? Watch the tour with Fabiola', a:`
+    <div class="gd-video"><video data-store="tour" data-fallback="media/hub-promo.mp4" data-fallback-poster="media/hub-promo.jpg" playsinline webkit-playsinline preload="none" aria-label="A tour of the Interpreter Hub with Fabiola"></video></div>
+    <p>A two-minute tour of the Hub with Fabiola: why the right word matters, then the glossary, Term lookup and Translate, Ask Dr. Smiley, Doctor Prep, the 3D Body, Documents and Classes, the Daily Drill, Term Review and your knowledge brain, False Friends, Sound-Alikes, Dichos and memory practice, CoreCHI Practice and the campus, Team Chat, Training and Events, My Day, and the one rule. It plays with sound. Tap the square-corners button for full screen, and the <b>X</b> at the top right to come back.</p>
+    <p>Fabiola on screen and her voice were made with AI, with her agreement. The app's screens in it are the app itself.</p>
+    <p>The video needs a connection, and it plays only on a phone that has joined the team. If it can't be reached, the older one-minute 3D film plays in its place.</p>
+    <p>It's handy for showing someone new what the app does. To send it to a teammate, tap <b>Copy link</b> below and paste it in Chat or a text.</p>
+    <p>On Home, the hello banner always has a <b>Watch</b> card in its bottom-right corner: Fabiola's picture with a play button, <b>A tour of the Hub, with Fabiola</b> and the length. The little sound line on it moves until you've watched the video once, then holds still.</p>
+    <p>The opening has a different 1-minute film: tap the logo at the bottom of the opening (see <b>The 1-minute film on the opening</b>).</p>` },
 
   { id:'opening', section:'start', k:'opening badge lanyard start intro logo video film tour 1 minute one minute what is the hub about log in login link account sign in scan tap enter welcome splash launch sound beep chime title staff per diem coordinator replay turn off skip pavilion music song harp violin piano quiet silent mute morning evening night light time of day dark blue gold photo picture my face replace dr smiley pins pin enamel lanyard badges earned achievements awards', q:'What is the badge that shows when the Hub starts?', a:`
     <p>On a phone, every time the Hub starts, your staff badge drops in on its lanyard in front of the Helena Theurer Pavilion. Tap the badge: it scans on the reader, turns green, Dr. Smiley winks, it says <b>Welcome in</b> with your first name, and a green ring opens into Home.</p>

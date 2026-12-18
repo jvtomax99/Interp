@@ -27,23 +27,56 @@ doesn't see body classes) and the tip has no face. "Copy link" gives
 `?guide=<id>`, opened at startup. The first-week list and "New" badges are
 on this phone only (`ih_firstWeek`, `ih_guideSeen`).
 
-**The 1-minute video** (54.5 s since 2026-10-26; `promo/hub-blend/BRIEF-60s.md`) (answer `promo`, first in "Getting started"). Its
-`<video>` (`media/hub-promo.mp4`, poster `media/hub-promo.jpg`, made from
-`promo/hub-blend/`, the 3D remake, 720x1280, since 2026-10-23; v12 before it) sits in the answer's text; tags are stripped for
-search and Ask, so it doesn't pollute them. `promoPlayer` gives it our own
-controls (play, time, seek, sound, full screen; the phone's are off because
-the iPhone's full-screen player hides its X while playing, Jose: "no X to
-exit"). Full screen (`.is-theatre`) is the same element fixed over the page
-(never moved in the page, so playback is never interrupted), with an X that never
-hides; Back, Escape, the X or the end leave it, and closing the sheet pauses
-the video. It marks it watched
-(`ih_promoSeen`) at the end or past 15 s; Home's bubble stays (Jose, 2026-10-19:
-he watched it and the bubble vanished) and its ring stops turning (`.is-seen`).
-`watchPromo()` opens the answer over Home (no navigation, Back closes it) and
-starts it with sound, which the tap allows. The button itself is
-`addPromoBtn` in `home-polish.js`, styled at the end of `home-polish.css`:
-a story bubble (Jose's pick, 2026-10-19): `media/hub-promo-thumb.webp` in a
-slowly turning ring of the promo's colours (paused with the petals when the
-banner is off screen, still for reduced motion), a play badge, "Watch" on a
-dark glass chip (the banner's bottom fades pale there). Bottom-right of the banner, its right edge on Search's, 9px above it, in the
-band beside the Hackensack sign (never over it).
+**The Hub's video: the tour with Fabiola** (answer `promo`, first in
+"Getting started"; since 2026-12-18, Jose: "replace the user guide video on
+the hello banner with this new video"). 2 min 12 s, tall, made in
+`promo/fabiola-guide/` (its `SCRIPT.md` has the words, the look, the consent
+and the costs). **It is not in the repo or the deployed app**: it shows a
+real person (Fabiola on screen and her voice are AI-made, with her
+agreement), with bought Kling clips and ElevenLabs music, and the repo is
+public. Three files sit in the Hub's Firebase storage under `tour/`, which
+`storage.rules` already lets joined phones read, uploaded in the console
+(never from the app): `hub-guide.mp4` (720 x 1280, 23 MB),
+`hub-guide-poster.jpg` (its still) and `hub-guide-thumb.jpg` (the Watch
+card's portrait). The copies to upload are made into
+`promo/out/fabiola/upload/` (not kept in the repo).
+
+The answer's `<video data-store>` has no address in the text; tags are
+stripped for search and Ask, so it doesn't pollute them. `promoSource`
+(`index.html`) asks storage for the address after `hubAuthReady`
+(`promoStoreUrl`, one request per file for the run, 12 s limit) when the
+answer opens. If storage can't give it (not uploaded, offline, not joined)
+the older one-minute 3D film plays in its place (`media/hub-promo.mp4`,
+`media/hub-promo.jpg`, from `promo/hub-blend/`). `sw.js` lets Firebase
+pass, so the tour is never in the offline copy. About 1 GB of download if
+all 41 phones watch it once.
+
+`promoPlayer` gives it our own controls (play, time, seek, sound, full
+screen; the phone's are off because the iPhone's full-screen player hides
+its X while playing, Jose: "no X to exit"). Full screen (`.is-theatre`) is
+the same element fixed over the page (never moved in the page, so playback
+is never interrupted), with an X that never hides; Back, Escape, the X or
+the end leave it, and closing the sheet pauses the video. It marks it
+watched (`ih_promoSeen`) at the end or past 15 s. `watchPromo()` opens the
+answer over Home (no navigation, Back closes it) and starts it with sound,
+which the tap allows: Home has already asked for the address
+(`promoThumb`), so the film can start on the tap; if the phone holds it
+back, Play is on the picture.
+
+**The Watch card** is `addPromoBtn` in `home-polish.js`, styled in
+`home-polish.css` ("Watch" on the hello banner). Jose's pick of six
+sketches, 2026-12-18 ("come up with suggestions to how to make the watch
+button look better"; before it, a story bubble with a turning ring,
+2026-10-19): a dark glass card like a video message, 211 x 80 on a phone.
+Her portrait (54 x 66, white edge) with a white play disc, "A TOUR OF THE
+HUB" in the banner's light blue, "with Fabiola", a voice line of 16 bars
+that moves like sound, and 2:12. The bars move while the banner is on
+screen (paused with the petals when it isn't), are still for reduced
+motion, and hold still once the video is watched (`.is-seen`); the card
+itself always stays (Jose, 2026-10-19: he watched it and the bubble
+vanished). The portrait comes from storage; its address is kept on the
+phone (`ih_guideThumb`) so Home paints it at once the next time, and the
+Hub's own picture (`media/hub-promo-thumb.webp`) stands in until the first
+answer and whenever storage can't give it. Bottom-right of the banner, its
+right edge on Search's, 11px above it, in the band beside the Hackensack
+sign (never over it).
