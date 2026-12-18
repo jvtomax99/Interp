@@ -272,7 +272,7 @@ const ColdOpen: React.FC = () => {
         </AbsoluteFill>
       ) : (
         <AbsoluteFill>
-          <Sequence from={B}><OffthreadVideo src={file('media/hero-warp.mp4')} startFrom={24} playbackRate={1.15} muted style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [B, OPEN + MIX], [1.0, 1.42], clamp)})`}} /></Sequence>
+          <Sequence from={B}><OffthreadVideo src={file('media/hero-warp.mp4')} startFrom={24} playbackRate={0.87} muted style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [B, OPEN + MIX], [1.0, 1.42], clamp)})`}} /></Sequence>
           <AbsoluteFill style={{background: 'radial-gradient(60% 40% at 50% 50%, rgba(0,0,0,0.55), rgba(0,0,0,0))'}} />
           <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', textAlign: 'center'}}>
             <div style={{fontFamily: SERIF, fontStyle: 'italic', fontSize: 120, lineHeight: 1.05, opacity: ease(f, B + 4, B + 16) * interpolate(f, [OPEN - 6, OPEN + 6], [1, 0], clamp), transform: `scale(${interpolate(f, [B, OPEN + MIX], [0.92, 1.1], clamp)})`, textShadow: '0 0 50px rgba(0,0,0,0.9), 0 0 30px rgba(25,211,243,0.6)'}}>One word<br />changes<br />everything.</div>
