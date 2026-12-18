@@ -474,7 +474,13 @@ async function mydCheck(input, kind){
   catch(e){ return 'The check for patient details didn’t load, so nothing was saved. Try again with a connection.'; }
   const g = mydGuard, text = input.value.trim().replace(/\s+/g, ' ');
   if(g.hasId(text)){ input.value = ''; return 'Record numbers, birth dates and phone numbers can’t be saved here.'; }
-  if(g.hasRoom(text, mydLearned('place'))) return 'Write it as a floor or suite, like Suite 202. Room and bed numbers can’t be saved.';
+  // A number that could be a room is asked about, not refused (Jose, 2026-12-17: "many places have numbers on it.
+  // Interpreters know the rules"). Closed any other way than "It's part of the place", the number goes.
+  if(g.hasRoom(text, mydLearned('place'))){
+    if(await mydAsk(text, 'room') !== 'place'){ input.value = g.takeOutRoom(text); return 'The room number was taken out. Check the rest, then save.'; }
+    const name = g.numberedPlace(text), s = mydState();
+    if(name && !mydLearned('place').includes(name)){ s.learned.push({ kind: 'place', name, at: Date.now() }); mydKeep(); }
+  }
   const odd = g.unknownWords(text, mydLearned());
   if(!odd.length){ input.value = text; return ''; }
   const shown = text.split(' ').filter(w => g.unknownWords(w, mydLearned()).some(u => odd.includes(u)));
@@ -487,10 +493,17 @@ async function mydCheck(input, kind){
   input.value = g.takeOut(text, odd);
   return 'The name was taken out. Check the rest, then save.';
 }
-// Closed in any other way than the two buttons (Back, a tap outside), it counts as a name.
-function mydAsk(words){
-  const ov = document.getElementById('mydAskOverlay');
-  document.getElementById('mydAskTitle').textContent = `Is “${words}” a patient’s name?`;
+// Closed in any other way than the two buttons (Back, a tap outside), it counts as a name, or a room.
+const MYD_ASK = {
+  name: { title: w => `Is “${w}” a patient’s name?`, text: 'Patient names can’t be saved in the Hub.', out: 'It’s a name, take it out', keep: 'It’s a unit or building' },
+  room: { title: w => `Is there a room number in “${w}”?`, text: 'Patient room and bed numbers can’t be saved in the Hub. A floor, a suite or a building’s number is fine.', out: 'It’s a room, take it out', keep: 'It’s part of the place' },
+};
+function mydAsk(words, kind = 'name'){
+  const ov = document.getElementById('mydAskOverlay'), say = MYD_ASK[kind];
+  document.getElementById('mydAskTitle').textContent = say.title(words);
+  document.getElementById('mydAskText').textContent = say.text;
+  document.getElementById('mydAskName').textContent = say.out;
+  document.getElementById('mydAskKeep').textContent = say.keep;
   ov.classList.add('show');
   document.getElementById('mydAskName').focus({ preventScroll: true });
   return new Promise(done => {
@@ -543,7 +556,7 @@ function mydDrawHits(found){
       <div class="myd-line"><input type="checkbox" checked aria-label="Add this case" onchange="mydCountHits()"><input type="time" required value="${mydTimeValue(h.at)}" aria-label="Starts"><select aria-label="Length">${lengths(h)}</select></div>
       <div class="myd-line"><input type="text" name="unit" maxlength="40" value="${escapeAttr(h.unit)}" placeholder="Unit?" aria-label="Unit" autocomplete="off" autocapitalize="words"><input type="text" name="provider" maxlength="40" value="${escapeAttr(h.provider || '')}" placeholder="Provider?" aria-label="Provider" autocomplete="off" autocapitalize="words"></div>
       <div class="myd-line"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}" placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
-      ${h.number ? '<p class="myd-soft">A number was left out, since it could be a patient’s room. If it’s a suite, add it as Suite 202.</p>' : ''}</fieldset>`).join('')}
+      ${h.number ? '<p class="myd-soft">A number was left out, since it could be a patient’s room. If it’s part of the place, add it back.</p>' : ''}</fieldset>`).join('')}
     <p class="myd-stop" id="mydStop" role="alert"></p>
     <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button><button type="button" class="btn btn-primary" id="mydSaveShot" onclick="mydSaveShot()"></button></div>`);
   document.getElementById('mydOverlay').querySelector('.modal').scrollTop = 0;
