@@ -5,6 +5,11 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-18 My Day: the agency email's LS Location split into unit and place, and the room kept (PR to come; Jose's
+  phone showed "Case, No place yet": it had read the email with the copy from before 2026-12-17's fix, which the same
+  screenshot reproduces). His picks: "Split LS Location" ("Cancer Center" / "92 Second St", "Inpatient Psychiatry" /
+  "6 St John") and "Always keep it" for the Room # column, after the risk to inpatients' rooms was put to him;
+  AGENTS.md's "No patient information" line carries that one exception. Typed room numbers save too.
 - 2026-12-18 The Hub's video is the tour with Fabiola, and Home's Watch button is a card. Jose: "replace the user guide
   video on the hello banner with this new video and come up with suggestions to how to make the watch button look
   better". The two-minute video (`promo/fabiola-guide/`) plays from the Hub's storage (`tour/`, joined phones only),

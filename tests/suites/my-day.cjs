@@ -94,8 +94,10 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.fill('#fMydTime', '15:00');
     await save('Clinic 30481726', 'Sanzari'); let s = await stop();
     ok(/Record numbers/.test(s.text) && s.unit === '' && !s.saved, 'a record number is refused and cleared', s);
-    await save('Clinic', 'Sanzari Room 412'); s = await stop();
-    ok(/floor or suite/.test(s.text) && !s.saved, 'a room number is refused', s);
+    // Since 2026-12-18 a room number may be saved (Jose: "Always keep it"); checked without saving, so the steps after
+    // still start from no case.
+    const roomOk = await page.evaluate(async () => { const i = document.getElementById('fMydPlace'); i.value = 'Sanzari Room 412'; const r = [await mydCheck(i, 'place'), i.value]; i.value = 'Sanzari'; return r; });
+    ok(JSON.stringify(roomOk) === JSON.stringify(['', 'Sanzari Room 412']), 'a room number is allowed in the place, and asks nothing', roomOk);
     await save('Clinic Maria Delgado', 'Sanzari Fl 2'); s = await stop();
     ok(s.ask === 'Is “Maria Delgado” a patient’s name?' && !s.saved, 'a name is asked about', s);
     await page.screenshot({ path: O + 'ask-iphone.png' });
@@ -155,9 +157,10 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     // The last place is not checked: at this size the reader sees "1ST FL" as "1ISTFL", a slip of the reading. It also
     // reads the heading "Details" as "DELETE", so the "Location / Room # Details" column is refused, and Suite 202 with it:
     // a heading word that isn't a known one never lets its column through.
-    if (mailHit.rows[3]) mailHit.rows[3][3] = 'Institute For Child Development, 1st Fl';
-    ok(mailHit.title === '4 cases found' && mailHit.day === '2026-12-15' && !mailHit.guess && JSON.stringify(mailHit.rows) === JSON.stringify([['09:00', 60, 'Audiology', 'Audiology Don Imus Building, 1st Fl'], ['10:00', 60, 'Peds Surgery', 'Pediatric Surgery, Outpatient, Don Imus 3rd Fl'], ['13:00', 60, 'Phys Rehab', 'Physical Medicine & Rehabilitation, Sanzari Bldg'], ['17:00', 45, 'Child Development', 'Institute For Child Development, 1st Fl']]),
-      'an agency email: PM under the time is the afternoon, the Duration column gives the length, the place as written, the phone clock is no case', mailHit.rows);
+    // (and "Institute" as "Nstitute"). Since 2026-12-18 the LS Location splits into the unit and the place.
+    if (mailHit.rows[3]) mailHit.rows[3].splice(2, 2, 'Institute For Child Development', '1st Fl');
+    ok(mailHit.title === '4 cases found' && mailHit.day === '2026-12-15' && !mailHit.guess && JSON.stringify(mailHit.rows) === JSON.stringify([['09:00', 60, 'Audiology', 'Don Imus Building, 1st Fl'], ['10:00', 60, 'Pediatric Surgery, Outpatient', 'Don Imus 3rd Fl'], ['13:00', 60, 'Physical Medicine & Rehabilitation', 'Sanzari Bldg'], ['17:00', 45, 'Institute For Child Development', '1st Fl']]),
+      'an agency email: PM under the time is the afternoon, the Duration column gives the length, LS Location split into unit and place, the phone clock is no case', mailHit.rows);
     const wide = await page.evaluate(() => { const i = document.querySelector('.myd-hit [name=place]'), line = i.parentElement.getBoundingClientRect(); return Math.round(i.getBoundingClientRect().width / line.width * 100); });
     ok(wide >= 98, 'the place has a line of its own, so more of a clinic’s name shows', wide);
     // A place read from the Location column is still asked about when a word in it is new ("Reuten"), and "It's a unit
@@ -173,8 +176,8 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.setInputFiles('#fMydShot', png); await page.waitForSelector('#mydSaveShot', { timeout: 60000 });
     ok(true, 'closed in the middle of a picture, the next one is still read');
     const hit = await page.evaluate(() => ({ title: document.getElementById('mydSheetTitle').textContent, day: document.getElementById('fMydShotDay').value, btn: document.getElementById('mydSaveShot').textContent,
-      rows: [...document.querySelectorAll('.myd-hit')].map(h => [h.querySelector('[type=time]').value, h.querySelector('[name=unit]').value, h.querySelector('[name=place]').value, /Suite 202/.test(h.textContent)]) }));
-    ok(hit.title === '3 cases found' && hit.day === '2026-12-16' && JSON.stringify(hit.rows) === JSON.stringify([['09:00', 'Audiology', 'Don Imus Floor 1', false], ['10:30', 'Oncology', 'John Theurer Floor 4', false], ['13:20', 'Phys Rehab', 'Sanzari', true]]), 'three cases, their day, and a note that a bare number was left out', hit);
+      rows: [...document.querySelectorAll('.myd-hit')].map(h => [h.querySelector('[type=time]').value, h.querySelector('[name=unit]').value, h.querySelector('[name=place]').value, /A number beside the place was left out/.test(h.textContent)]) }));
+    ok(hit.title === '3 cases found' && hit.day === '2026-12-16' && JSON.stringify(hit.rows) === JSON.stringify([['09:00', 'Audiology', 'Don Imus Floor 1', false], ['10:30', 'Oncology', 'John Theurer Floor 4', false], ['13:20', 'Phys Rehab', 'Sanzari 202', false]]), 'three cases, their day, and a room under Location kept (Jose, 2026-12-18)', hit);
     await page.evaluate(() => { const c = document.querySelectorAll('.myd-hit [type=checkbox]')[1]; c.click(); });
     ok(await page.evaluate(() => document.getElementById('mydSaveShot').textContent) === 'Save 2 cases', 'an unticked case is left out');
     await page.evaluate(() => document.getElementById('mydSaveShot').click()); await wait(600);

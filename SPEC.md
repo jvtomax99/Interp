@@ -117,7 +117,15 @@ are kept in that account; its unit, place, times and notes also go to the
 server if the person subscribes a calendar to it): the next one counting down, the gaps between them, a day
 filled in from a screenshot the phone reads itself, and an alert before each
 case. Not the official HMH schedule, and no patient details (a case's note
-is the one field nothing checks: Jose's choice, 2026-12-16).
+is the one field nothing checks: Jose's choice, 2026-12-16; a room number
+may be kept in the place: Jose's choice, 2026-12-18).
+- Done when (2026-12-18, the agency email's columns): a screenshot of the
+  agency email gives each case its unit and place from LS Location split in
+  two ("Cancer Center - 92 Second St": unit Cancer Center, place 92 Second
+  St; "6 St John - Inpatient Psychiatry": unit Inpatient Psychiatry, place
+  6 St John), with the Location / Room # Details column added to the place
+  ("92 Second St, Room 210"); record numbers are still left out, and a typed
+  room number saves.
 - Done when (the day in clock order, 2026-12-17): My Day lists every case of
   the shown day in clock order, each with its check on one line; on today a
   Now line stands above the first case that has not begun, the free time or a
@@ -284,7 +292,8 @@ From `AGENTS.md` "Not building" (proposed 2026-10-29, Jose's OK
 2026-11-11). A request that crosses one is flagged before any work.
 - **No patient information, ever.** No names, record numbers, dates of
   birth, room numbers or anything that identifies a patient, anywhere
-  (Firestore, the phone, Team Chat, AI requests).
+  (Firestore, the phone, Team Chat, AI requests). One exception (Jose,
+  2026-12-18): a room number in a My Day case's place.
 - **Not a replacement for the hospital's official interpreting systems,**
   its scheduling or its records. A study and prep tool beside them.
 - **No app-store app.** It stays an installable web app.
