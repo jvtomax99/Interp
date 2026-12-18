@@ -570,7 +570,7 @@ function mydDrawHits(found){
 function mydTakenNote(hits){
   const kept = [hits.some(h => h.provider) && 'provider', hits.some(h => h.unitRead) && 'unit', hits.some(h => h.placeRead) && 'place'].filter(Boolean);
   if(!kept.length) return '';
-  const list = kept.length > 1 ? kept.slice(0, -1).join(', ') + ' and the ' + kept[kept.length - 1] : kept[0];
+  const list = kept.length > 1 ? kept.slice(0, -1).join(', the ') + ' and the ' + kept[kept.length - 1] : kept[0];
   return kept.length > 1 ? ` The ${list} are taken from the email as written: make sure none is a patient’s name.` : ` The ${list} is taken from the email as written: make sure it isn’t a patient’s name.`;
 }
 const mydPicked = () => [...document.querySelectorAll('.myd-hit')].filter(h => h.querySelector('[type=checkbox]').checked);
