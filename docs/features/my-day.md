@@ -410,7 +410,13 @@ readable (unit, place, times), where My Day had kept it sealed.
   only is iPhone's own setting (Sounds and Haptics, Calendar Alerts, None);
   through a Focus, Calendar's Time Sensitive; the subscription's Event
   Alerts must be on (Jose's iPhone, 2026-12-16; older iPhones call it Remove
-  Alerts, off). Default Off, so nobody gets two alerts unasked. A
+  Alerts, off). Default Off, so nobody gets two alerts unasked.
+- **The alert showed but never rang (2026-12-17).** Jose's iPhone: the My Day
+  event showed its Alert line, an ordinary event of his rang, the My Day one
+  didn't. No Apple document says why. Each alarm now carries its own ID, the
+  same on every send, written as Apple's Calendar writes its own (`UID` and
+  `X-WR-ALARMUID` in the VALARM), in case the 15-minute re-read made it a new
+  alarm each time. Not proven: a practice case on his phone decides it. A
   **loud alarm** needs the Clock app: a web app can't set one; an automatic
   Shortcut reading the My Day calendar might. Jose tests that first.
 - **iCloud or the phone (2026-12-17).** iOS 26's Add Subscription
