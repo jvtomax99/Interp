@@ -88,6 +88,8 @@ const PLAN: Seg[] = [
   {id: 'a6b', shots: [{a: 'My Day.', b: 'Your Cases, Your Phone.', pic: still('myday', 44, 580)}]},
   {id: 'f7', chapter: ['One Rule.', 'No Patient Information.']},
 ];
+const MIX = 14;    // frames one part dissolves into the next: the part before keeps running underneath
+const mix = (f: number) => interpolate(f, [0, MIX], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
 const OPEN = 228;  // the cold open before her hello, in frames
 const END = 206;   // the credits, in frames
 // Her clips: half a second before the first word to half a second after the last. The app: the line, and a breath.
@@ -178,11 +180,10 @@ const HeroClip: React.FC<{clip: keyof typeof BG; len: number; dim: number}> = ({
   const f = useCurrentFrame();
   const m = BG[clip], rate = Math.max(0.55, Math.min(2.2, ((m.secs - m.skip) * FAB_FPS - 2) / len));
   return (
-    <AbsoluteFill style={{background: '#000', overflow: 'hidden', opacity: ease(f, 0, 6)}}>
+    <AbsoluteFill style={{background: '#000', overflow: 'hidden', opacity: interpolate(f, [0, 12], [0, 1], clamp)}}>
       <OffthreadVideo src={file(`media/hero-${clip}.mp4`)} startFrom={Math.round(m.skip * FAB_FPS)} playbackRate={rate} muted
         style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [0, len], [1.0, 1.08], clamp)})`, opacity: 1 - 0.5 * dim, filter: `blur(${dim * 5}px)`}} />
       <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(5,8,24,0.9) 0%, rgba(5,8,24,0.6) 19%, rgba(5,8,24,0) 31%, rgba(5,8,24,0) 80%, rgba(5,8,24,0.8) 100%)'}} />
-      <AbsoluteFill style={{background: C.cyan, mixBlendMode: 'screen', opacity: Math.max(0, 0.6 - f / 10)}} />
     </AbsoluteFill>
   );
 };
@@ -225,16 +226,15 @@ const App: React.FC<{id: string; len: number; shots: Shot[]; before: number}> = 
   shots.forEach((x, k) => { if (!x.bg) return; const r = runs[runs.length - 1]; if (r && r.clip === x.bg && r.from + r.n === k) r.n++; else runs.push({clip: x.bg, from: k, n: 1}); });
   const dr = !!s.bg && BG[s.bg].dr && !s.pic;
   return (
-    <AbsoluteFill>
+    <AbsoluteFill style={{opacity: mix(f)}}>
       <Stage f={f + before * 40} />
-      {runs.map((r) => { const a = Math.round(r.from * each), n = Math.round((r.from + r.n) * each) - a; return (
+      {runs.map((r) => { const a = Math.round(r.from * each), n = Math.round((r.from + r.n) * each) - a + (r.from + r.n === shots.length ? MIX : 0); return (
         <Sequence key={r.from} from={a} durationInFrames={n}><HeroClip clip={r.clip} len={n} dim={s.pic ? ease(lf, PULL - 4, PULL + 10) : 0} /></Sequence>); })}
-      <Audio src={file(`media/${id}.mp3`)} />
+      <Sequence durationInFrames={len} layout="none"><Audio src={file(`media/${id}.mp3`)} /></Sequence>
       <Dashes done={before + i} f={f} />
       <div style={{position: 'absolute', left: 64, right: 40, top: 150}}><Lines key={i} f={lf} a={s.a} b={s.b} out={each} /></div>
       {s.pic ? <Card key={'c' + i} pic={s.pic} lf={lf} len={each} side={(before + i) % 2 ? -1 : 1} /> : null}
       <Smiley f={f} pop={pop} clip="smiley" hide={dr ? ease(lf, 0, 6) : ease(lf, 0, 10, i > 0 && !!shots[i - 1].bg && BG[shots[i - 1].bg!].dr && !shots[i - 1].pic ? 1 : 0, 0)} />
-      <AbsoluteFill style={{background: '#fff', opacity: !s.bg && (i > 0 || f > 6) ? Math.max(0, 0.22 - lf / 20) : 0}} />
       <AbsoluteFill style={{boxShadow: 'inset 0 0 220px rgba(0,0,0,0.55)'}} />
     </AbsoluteFill>
   );
@@ -268,16 +268,15 @@ const ColdOpen: React.FC = () => {
           <div style={{fontFamily: MONO, fontSize: 50, color: 'rgba(255,255,255,0.85)', opacity: 1 - 0.6 * Math.min(1, slam)}}><span style={{color: C.cyan}}>› </span>{typed.slice(0, n)}<span style={{opacity: f % 12 < 6 ? 1 : 0, color: '#FFC24A'}}>▌</span></div>
           <div style={{marginTop: 60, fontSize: 168, fontWeight: 800, letterSpacing: -6, opacity: Math.min(1, slam * 1.5), transform: `scale(${2.2 - 1.2 * Math.min(1, slam)})`, textShadow: '0 0 60px rgba(25,211,243,0.7)'}}>Poisoned.</div>
           <div style={{marginTop: 22, padding: '6px 30px 12px', fontSize: 92, fontWeight: 800, color: C.ink, background: C.cyan, borderRadius: 12, boxShadow: '0 0 60px rgba(25,211,243,0.8)', clipPath: `inset(0 ${(1 - ease(f, A + 48, A + 58)) * 100}% 0 0)`}}>Not Drunk.</div>
-          <AbsoluteFill style={{background: '#fff', opacity: Math.max(0, 0.5 - Math.abs(f - (A + 41)) / 6)}} />
+          <AbsoluteFill style={{background: 'radial-gradient(55% 34% at 50% 50%, rgba(25,211,243,0.55), rgba(25,211,243,0))', opacity: Math.max(0, 1 - Math.abs(f - (A + 42)) / 12)}} />
         </AbsoluteFill>
       ) : (
         <AbsoluteFill>
-          <Sequence from={B}><OffthreadVideo src={file('media/hero-warp.mp4')} startFrom={24} playbackRate={1.15} muted style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [B, OPEN], [1.0, 1.35], clamp)})`}} /></Sequence>
+          <Sequence from={B}><OffthreadVideo src={file('media/hero-warp.mp4')} startFrom={24} playbackRate={1.15} muted style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [B, OPEN + MIX], [1.0, 1.42], clamp)})`}} /></Sequence>
           <AbsoluteFill style={{background: 'radial-gradient(60% 40% at 50% 50%, rgba(0,0,0,0.55), rgba(0,0,0,0))'}} />
           <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', textAlign: 'center'}}>
-            <div style={{fontFamily: SERIF, fontStyle: 'italic', fontSize: 120, lineHeight: 1.05, opacity: ease(f, B + 4, B + 16), transform: `scale(${interpolate(f, [B, OPEN], [0.92, 1.08], clamp)})`, textShadow: '0 0 50px rgba(0,0,0,0.9), 0 0 30px rgba(25,211,243,0.6)'}}>One word<br />changes<br />everything.</div>
+            <div style={{fontFamily: SERIF, fontStyle: 'italic', fontSize: 120, lineHeight: 1.05, opacity: ease(f, B + 4, B + 16) * interpolate(f, [OPEN - 6, OPEN + 6], [1, 0], clamp), transform: `scale(${interpolate(f, [B, OPEN + MIX], [0.92, 1.1], clamp)})`, textShadow: '0 0 50px rgba(0,0,0,0.9), 0 0 30px rgba(25,211,243,0.6)'}}>One word<br />changes<br />everything.</div>
           </AbsoluteFill>
-          <AbsoluteFill style={{background: '#fff', opacity: ease(f, OPEN - 14, OPEN, 0, 1)}} />
         </AbsoluteFill>
       )}
       <Bars />
@@ -285,13 +284,13 @@ const ColdOpen: React.FC = () => {
   );
 };
 
-// Her on camera: the shot pushing in, the chapter's two lines under her, a chapter count, a flash on the cut.
+// Her on camera: the shot pushing in, the chapter's two lines under her, a chapter count, dissolving in from the part before.
 const Her: React.FC<{id: string; from: number; len: number; chapter?: [string, string]; n: number}> = ({id, from, len, chapter, n}) => {
   const f = useCurrentFrame();
   return (
-    <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-      <OffthreadVideo src={file(`media/${id}.mp4`)} startFrom={from} muted style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [0, len], [1.02, 1.1], clamp)})`, transformOrigin: '50% 32%'}} />
-      <Audio src={file(`media/${id}.mp3`)} startFrom={from} />
+    <AbsoluteFill style={{background: '#000', overflow: 'hidden', opacity: mix(f)}}>
+      <OffthreadVideo src={file(`media/${id}.mp4`)} startFrom={from} muted style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [0, len + MIX], [1.02, 1.11], clamp)})`, transformOrigin: '50% 32%'}} />
+      <Sequence durationInFrames={len} layout="none"><Audio src={file(`media/${id}.mp3`)} startFrom={from} /></Sequence>
       <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(5,8,24,0.35) 0%, rgba(5,8,24,0) 22%, rgba(5,8,24,0) 52%, rgba(5,8,24,0.86) 100%)'}} />
       <AbsoluteFill style={{boxShadow: 'inset 0 0 0 6px rgba(25,211,243,0.0), inset 0 0 160px rgba(11,18,56,0.7)'}} />
       {chapter ? (
@@ -300,7 +299,6 @@ const Her: React.FC<{id: string; from: number; len: number; chapter?: [string, s
           <Lines f={f - 3} a={chapter[0]} b={chapter[1]} size={n === 0 ? 96 : 88} out={len - 3} />
         </div>
       ) : null}
-      <AbsoluteFill style={{background: C.cyan, mixBlendMode: 'screen', opacity: Math.max(0, 0.5 - f / 12)}} />
     </AbsoluteFill>
   );
 };
@@ -323,7 +321,7 @@ const EndCard: React.FC = () => {
   const f = useCurrentFrame();
   const T = 126, inn = spring({frame: f - T - 4, fps: FAB_FPS, config: {damping: 12, stiffness: 110}});
   return (
-    <AbsoluteFill style={{background: '#000', fontFamily: FONT, color: '#fff'}}>
+    <AbsoluteFill style={{background: '#000', fontFamily: FONT, color: '#fff', opacity: mix(f)}}>
       <OffthreadVideo src={file('media/hero-night.mp4')} playbackRate={0.5} muted style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(f, [0, END], [1.05, 1.22], clamp)})`, opacity: 0.9 * ease(f, 0, 14)}} />
       <AbsoluteFill style={{background: 'radial-gradient(70% 50% at 50% 50%, rgba(5,8,24,0.5), rgba(5,8,24,0.15))'}} />
       <Credit f={f} at={0} len={70} over="FEATURING" name="Dr. Smiley" under="as himself">
@@ -360,12 +358,12 @@ export const FabiolaGuide: React.FC = () => {
   return (
     <AbsoluteFill style={{background: C.void}}>
       <Fonts />
-      <Sequence durationInFrames={OPEN}><ColdOpen /></Sequence>
+      <Sequence durationInFrames={OPEN + MIX}><ColdOpen /></Sequence>
       {TIMES.map(({seg, at, from, len}) => {
         const b = before, n = seg.shots ? 0 : part++;
         if (seg.shots) before += seg.shots.length;
         return (
-          <Sequence key={seg.id} from={at} durationInFrames={len}>
+          <Sequence key={seg.id} from={at} durationInFrames={len + MIX}>
             {seg.shots ? <App id={seg.id} len={len} shots={seg.shots} before={b} /> : <Her id={seg.id} from={from} len={len} chapter={seg.chapter} n={n} />}
           </Sequence>
         );
