@@ -94,10 +94,12 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.fill('#fMydTime', '15:00');
     await save('Clinic 30481726', 'Sanzari'); let s = await stop();
     ok(/Record numbers/.test(s.text) && s.unit === '' && !s.saved, 'a record number is refused and cleared', s);
-    // Since 2026-12-18 a room number may be saved (Jose: "Always keep it"); checked without saving, so the steps after
-    // still start from no case.
-    const roomOk = await page.evaluate(async () => { const i = document.getElementById('fMydPlace'); i.value = 'Sanzari Room 412'; const r = [await mydCheck(i, 'place'), i.value]; i.value = 'Sanzari'; return r; });
-    ok(JSON.stringify(roomOk) === JSON.stringify(['', 'Sanzari Room 412']), 'a room number is allowed in the place, and asks nothing', roomOk);
+    // A number that could be a room is asked about, not refused (Jose, 2026-12-17); "It's a room" takes it out.
+    await save('Clinic', 'Sanzari Room 412'); s = await stop();
+    ok(s.ask === 'Is there a room number in “Sanzari Room 412”?' && !s.saved, 'a number that could be a room is asked about', s);
+    await page.screenshot({ path: O + 'ask-room-iphone.png' });
+    await page.tap('#mydAskName'); await wait(300); s = await stop();
+    ok(!s.ask && s.place === 'Sanzari' && /room number was taken out/.test(s.text) && !s.saved, '"It’s a room" takes the number out', s);
     await save('Clinic Maria Delgado', 'Sanzari Fl 2'); s = await stop();
     ok(s.ask === 'Is “Maria Delgado” a patient’s name?' && !s.saved, 'a name is asked about', s);
     await page.screenshot({ path: O + 'ask-iphone.png' });
@@ -169,6 +171,12 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
       const stop = mydCheck(i, 'place'); await new Promise(r => setTimeout(r, 200)); const shown = document.getElementById('mydAskOverlay').classList.contains('show');
       MYD.answer('place'); const said = await stop; const again = await mydCheck(i, 'place'); return [shown, said, again]; });
     ok(JSON.stringify(asked) === JSON.stringify([true, '', '']), 'a new word in a read place is asked about once, then known', asked);
+    // "It's part of the place" keeps the number, and the place is known with it the next time.
+    const kept = await page.evaluate(async () => { const i = document.querySelector('.myd-hit [name=place]'); i.value = 'Cardiac Surgery 1 Link 312';
+      const stop = mydCheck(i, 'place'); await new Promise(r => setTimeout(r, 200)); const shown = document.getElementById('mydAskTitle').textContent;
+      MYD.answer('place'); const said = await stop; const again = await mydCheck(i, 'place'); return [shown, said, again, i.value, mydLearned('place').includes('Cardiac Surgery 1 Link 312')]; });
+    ok(JSON.stringify(kept) === JSON.stringify(['Is there a room number in “Cardiac Surgery 1 Link 312”?', '', '', 'Cardiac Surgery 1 Link 312', true]), '"It’s part of the place" keeps the number, once', kept);
+    ok(await page.evaluate(async () => { const i = document.querySelector('.myd-hit [name=place]'); i.value = 'Sanzari 30481726'; return [await mydCheck(i, 'place'), i.value].join('|'); }) === 'Record numbers, birth dates and phone numbers can’t be saved here.|', 'a record number is still refused with no question');
     ok(JSON.stringify(mailHit.providers) === JSON.stringify(['Paula', 'Rivers', 'Tomas Alba', 'Nora Lundy']), 'each case has its provider from the Provider column', mailHit.providers);
     ok(!PRIVATE.concat('april', '66120933').filter(x => new RegExp('\\b' + x + '\\b', 'i').test(mailHit.text)).length, 'and no name or number from it is on screen');
     await page.evaluate(() => mydClose());
@@ -176,7 +184,7 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.setInputFiles('#fMydShot', png); await page.waitForSelector('#mydSaveShot', { timeout: 60000 });
     ok(true, 'closed in the middle of a picture, the next one is still read');
     const hit = await page.evaluate(() => ({ title: document.getElementById('mydSheetTitle').textContent, day: document.getElementById('fMydShotDay').value, btn: document.getElementById('mydSaveShot').textContent,
-      rows: [...document.querySelectorAll('.myd-hit')].map(h => [h.querySelector('[type=time]').value, h.querySelector('[name=unit]').value, h.querySelector('[name=place]').value, /A number beside the place was left out/.test(h.textContent)]) }));
+      rows: [...document.querySelectorAll('.myd-hit')].map(h => [h.querySelector('[type=time]').value, h.querySelector('[name=unit]').value, h.querySelector('[name=place]').value, /A number was left out.*add it back/.test(h.textContent)]) }));
     ok(hit.title === '3 cases found' && hit.day === '2026-12-16' && JSON.stringify(hit.rows) === JSON.stringify([['09:00', 'Audiology', 'Don Imus Floor 1', false], ['10:30', 'Oncology', 'John Theurer Floor 4', false], ['13:20', 'Phys Rehab', 'Sanzari 202', false]]), 'three cases, their day, and a room under Location kept (Jose, 2026-12-18)', hit);
     await page.evaluate(() => { const c = document.querySelectorAll('.myd-hit [type=checkbox]')[1]; c.click(); });
     ok(await page.evaluate(() => document.getElementById('mydSaveShot').textContent) === 'Save 2 cases', 'an unticked case is left out');

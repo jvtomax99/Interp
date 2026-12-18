@@ -441,7 +441,9 @@ async function mydSaveCase(){
   const day = document.getElementById('fMydDay').value, time = document.getElementById('fMydTime').value, unit = document.getElementById('fMydUnit'), place = document.getElementById('fMydPlace');
   mydStopText('');
   if(!day || !time) return mydStopText('Pick a day and a start time.');
-  for(const [input, kind] of [[unit, 'unit'], [place, 'place']]){ const stop = await mydCheck(input, kind); if(stop) return mydStopText(stop); }
+  // A saved case's place, unchanged, was accepted before (a room read from the email, 2026-12-18): not asked again.
+  const was = (mydState().cases.find(c => c.id === MYD.edit) || {}).place || '';
+  for(const [input, kind] of [[unit, 'unit'], [place, 'place']]){ const stop = await mydCheck(input, kind, kind === 'place' ? was : ''); if(stop) return mydStopText(stop); }
   const provider = document.getElementById('fMydProvider'), noProvider = mydProviderCheck(provider);
   if(noProvider){ provider.focus(); return mydStopText(noProvider); }
   if(!mydSheetIs('case')) return;
@@ -469,11 +471,20 @@ function mydProviderCheck(input){
 }
 // A place read from the email's Location column is asked about like a typed one: three reviews found layouts that
 // put a patient's name in that column, so a word the Hub doesn't know yet is the person's call, once (then learned).
-async function mydCheck(input, kind){
+// kept: the place as it was read from the email's Room # column or saved before. Unchanged, its room number is kept
+// without the question (Jose, 2026-12-18: "Always keep it"); edited, it is asked about like a typed one.
+async function mydCheck(input, kind, kept = ''){
   try{ mydGuard = mydGuard || await import('../myday/guard.js'); }
   catch(e){ return 'The check for patient details didn’t load, so nothing was saved. Try again with a connection.'; }
   const g = mydGuard, text = input.value.trim().replace(/\s+/g, ' ');
   if(g.hasId(text)){ input.value = ''; return 'Record numbers, birth dates and phone numbers can’t be saved here.'; }
+  // A number that could be a room is asked about, not refused (Jose, 2026-12-17: "many places have numbers on it.
+  // Interpreters know the rules"). Closed any other way than "It's part of the place", the number goes.
+  if(g.hasRoom(text, mydLearned('place')) && !(kept && text === kept.trim().replace(/\s+/g, ' '))){
+    if(await mydAsk(text, 'room') !== 'place'){ input.value = g.takeOutRoom(text); return 'The room number was taken out. Check the rest, then save.'; }
+    const name = g.numberedPlace(text), s = mydState();
+    if(name && !mydLearned('place').includes(name)){ s.learned.push({ kind: 'place', name, at: Date.now() }); mydKeep(); }
+  }
   const odd = g.unknownWords(text, mydLearned());
   if(!odd.length){ input.value = text; return ''; }
   const shown = text.split(' ').filter(w => g.unknownWords(w, mydLearned()).some(u => odd.includes(u)));
@@ -486,10 +497,17 @@ async function mydCheck(input, kind){
   input.value = g.takeOut(text, odd);
   return 'The name was taken out. Check the rest, then save.';
 }
-// Closed in any other way than the two buttons (Back, a tap outside), it counts as a name.
-function mydAsk(words){
-  const ov = document.getElementById('mydAskOverlay');
-  document.getElementById('mydAskTitle').textContent = `Is “${words}” a patient’s name?`;
+// Closed in any other way than the two buttons (Back, a tap outside), it counts as a name, or a room.
+const MYD_ASK = {
+  name: { title: w => `Is “${w}” a patient’s name?`, text: 'Patient names can’t be saved in the Hub.', out: 'It’s a name, take it out', keep: 'It’s a unit or building' },
+  room: { title: w => `Is there a room number in “${w}”?`, text: 'Patient room and bed numbers can’t be saved in the Hub. A floor, a suite or a building’s number is fine.', out: 'It’s a room, take it out', keep: 'It’s part of the place' },
+};
+function mydAsk(words, kind = 'name'){
+  const ov = document.getElementById('mydAskOverlay'), say = MYD_ASK[kind];
+  document.getElementById('mydAskTitle').textContent = say.title(words);
+  document.getElementById('mydAskText').textContent = say.text;
+  document.getElementById('mydAskName').textContent = say.out;
+  document.getElementById('mydAskKeep').textContent = say.keep;
   ov.classList.add('show');
   document.getElementById('mydAskName').focus({ preventScroll: true });
   return new Promise(done => {
@@ -541,8 +559,8 @@ function mydDrawHits(found){
     ${found.cases.map((h, i) => `<fieldset class="myd-hit"><legend>Case ${i + 1}</legend>
       <div class="myd-line"><input type="checkbox" checked aria-label="Add this case" onchange="mydCountHits()"><input type="time" required value="${mydTimeValue(h.at)}" aria-label="Starts"><select aria-label="Length">${lengths(h)}</select></div>
       <div class="myd-line"><input type="text" name="unit" maxlength="40" value="${escapeAttr(h.unit)}" placeholder="Unit?" aria-label="Unit" autocomplete="off" autocapitalize="words"><input type="text" name="provider" maxlength="40" value="${escapeAttr(h.provider || '')}" placeholder="Provider?" aria-label="Provider" autocomplete="off" autocapitalize="words"></div>
-      <div class="myd-line"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}" placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
-      ${h.number ? '<p class="myd-soft">A number beside the place was left out. If it’s the room or suite, add it to Where.</p>' : ''}${h.record ? '<p class="myd-soft">A record number was left out of the place.</p>' : ''}</fieldset>`).join('')}
+      <div class="myd-line"><input type="text" name="place" maxlength="60" value="${escapeAttr(h.place)}" data-read="${escapeAttr(h.place)}" placeholder="Where?" aria-label="Where" autocomplete="off" autocapitalize="words"></div>
+      ${h.number ? '<p class="myd-soft">A number was left out, since it could be a patient’s room. If it’s part of the place, add it back.</p>' : ''}${h.record ? '<p class="myd-soft">A record number was left out of the place.</p>' : ''}</fieldset>`).join('')}
     <p class="myd-stop" id="mydStop" role="alert"></p>
     <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="mydClose()">Cancel</button><button type="button" class="btn btn-primary" id="mydSaveShot" onclick="mydSaveShot()"></button></div>`);
   document.getElementById('mydOverlay').querySelector('.modal').scrollTop = 0;
@@ -562,7 +580,7 @@ async function mydSaveShot(){
   mydStopText('');
   if(!date || rows.some(r => !r.querySelector('[type=time]').value)) return mydStopText('Each case needs a day and a start time.');
   for(const r of rows) for(const kind of ['unit', 'place']){
-    const input = r.querySelector(`[name=${kind}]`), stop = await mydCheck(input, kind);
+    const input = r.querySelector(`[name=${kind}]`), stop = await mydCheck(input, kind, kind === 'place' ? input.dataset.read : '');
     if(stop){ mydStopText(stop); input.focus(); return; }
   }
   for(const r of rows){ const input = r.querySelector('[name=provider]'), stop = mydProviderCheck(input); if(stop){ mydStopText(stop); input.focus(); return; } }

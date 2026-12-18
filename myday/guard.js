@@ -47,9 +47,8 @@ const KNOWN = new Set([...UNIT_NAMES.flat().flatMap(wordsOf), ...SIDES, ...PLACE
 const ID = [/\d(?:[\s.\-]?\d){4,}/, /\b[a-z]{1,3}[\s-]?\d{5,}/i, /\b(?:mrn|dob|ssn|csn)(?![a-z])/i, /\b(?:m\.r\.n|d\.o\.b)\b/i, /\b(?:medical record|date of birth|birth ?date|social security|patient(?:'s)? (?:name|id|number))\b/i, /\b\d{1,2}[/-]\d{1,2}[/-](?:\d{2}|\d{4})\b/];
 export const hasId = (s) => ID.some((r) => r.test(String(s ?? "")));
 
-// A patient's room or bed. Since 2026-12-18 a place may hold one (Jose: "Always keep it", told that a patient's room
-// can say who the patient is): this now only tells the reader that a number it left out beside a place could be a
-// room, so the sheet can say so. It works from the numbers
+// A patient's room or bed, which can say who the patient is. Typed, it is asked about (2026-12-17); read from the
+// agency email's Room # column it is kept (Jose, 2026-12-18: "Always keep it"). It works from the numbers
 // that ARE allowed: a floor of 1 or 2 digits, a suite, and one small unit number beside a side or a building word
 // ("West 5", "5 West", "Tower 2"). A number inside a building's own name ("1 Link", "92 Second St") and one small number
 // before a building, its floor ("6 St John"), are allowed too: the buildings that the app knows, and those the person
@@ -93,6 +92,17 @@ export const hasRoom = (s, learned = []) => {
     return !SIDES.includes(after);
   });
 };
+
+// When the person says a number was a room (Jose, 2026-12-17: numbers are asked about, not refused): the room words
+// and every number go, except a floor's or a suite's ("Sanzari Fl 2 Room 412" is "Sanzari Fl 2").
+export const takeOutRoom = (s) => {
+  const words = String(s ?? "").trim().split(/\s+/), key = (w) => wordsOf(w)[0] ?? "";
+  let out = words.filter((w, i) => !ROOM.test(key(w)) && !(/\d/.test(w) && !LABEL[key(words[i - 1])] && !(/^\d{1,2}(?:st|nd|rd|th)$/i.test(key(w)) && FLOOR[key(words[i + 1])]) && !/^(?:fl|floor|flr|level|lvl)\d{1,2}$|^(?:ste|suite)\d{1,4}[a-z]?$/i.test(w.replace(/[^a-z0-9]/gi, ""))));
+  if (hasRoom(out.join(" "))) out = out.filter((w) => !/\d/.test(w));
+  return out.join(" ").replace(/^[\s,;:-]+|[\s,;:-]+$/g, "").replace(/\s+([,;])/g, "$1");
+};
+// A number that the person said is part of the place is remembered with the whole place ("Tower 412").
+export const numberedPlace = (s) => String(s ?? "").trim().replace(/\s+/g, " ").replace(/[,;.]+$/, "").slice(0, 60);
 
 // "Building B" and "Entrance C" are places. A letter anywhere else can be an initial, so it is asked about.
 const LETTERED = new Set(["building", "bldg", "wing", "tower", "unit", "entrance", "elevator", "pavilion", "floor", "fl", "suite", "ste"]);

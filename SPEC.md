@@ -124,8 +124,9 @@ may be kept in the place: Jose's choice, 2026-12-18).
   two ("Cancer Center - 92 Second St": unit Cancer Center, place 92 Second
   St; "6 St John - Inpatient Psychiatry": unit Inpatient Psychiatry, place
   6 St John), with the Location / Room # Details column added to the place
-  ("92 Second St, Room 210"); record numbers are still left out, and a typed
-  room number saves.
+  ("92 Second St, Room 210"); record numbers are still left out, and that
+  read room saves without "Is there a room number?" (a typed or edited one
+  is still asked).
 - Done when (the day in clock order, 2026-12-17): My Day lists every case of
   the shown day in clock order, each with its check on one line; on today a
   Now line stands above the first case that has not begun, the free time or a
@@ -162,6 +163,10 @@ may be kept in the place: Jose's choice, 2026-12-18).
   email's Location columns as written ("Reuten Clinic Outpatient Pediatric
   Oncology"), with no room or record number, its unit the most specific one,
   and the day read when the date is over two lines.
+- Done when (2026-12-17, numbers in a place): a place with a number in it
+  ("Cardiac Surgery - 1 Link 312") saves after one "Is there a room number?"
+  question answered "It's part of the place", and isn't asked again; "It's a
+  room" saves it without the number; a record number is still refused.
 - Done when (2026-12-16, Lock Screen): with "Your day on the Lock Screen" (first "Your day each morning")
   on, a locked iPhone shows that day's cases in one notification at the
   time they pick, matching the list after any change; and on iPhone, after a

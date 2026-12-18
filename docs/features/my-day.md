@@ -138,17 +138,25 @@ He OK'd both on 2026-12-15, handled this way:
   only with a whole month name over a day and a year. A month and its day
   must be one or two spaces apart otherwise, so "JANETH" over "5 West", or
   "KOWALSKI, JAN" in the cell beside "5 West", is no date.
-- **A room number may be kept** (Jose, 2026-12-18, "Always keep it", told
-  that the agency's Room # column can hold an inpatient's room and that it
-  would then sync to his account and calendar). Read or typed, "Room 210" or
-  "Rm 412" saves and asks nothing; `hasRoom` now only tells the reader that a
-  number it left out beside a place (no table headings) could be a room, and
-  the sheet says "A number beside the place was left out". What follows in
-  this part is the rule before that date, still how `hasRoom` decides.
-- **Typing**: record numbers, birth dates and phone numbers are refused,
-  with no way round; room and bed numbers were too, until 2026-12-18. It works from the numbers that are
-  allowed (a floor, a suite, one small unit number such as West 5); any other
-  number could be a room. Since 2026-12-17 (a teammate's "Cardiac Surgery -
+- **A room from the email is kept** (Jose, 2026-12-18, "Always keep it",
+  told that the agency's Room # column can hold an inpatient's room and that it
+  would then sync to his account and calendar). The reader keeps the Room #
+  column ("Room 210"), and saving a place exactly as it was read, or a saved
+  case's place unchanged, skips the room question below (`mydCheck`'s
+  `kept`). Edited or typed, a number is asked about as below.
+- **Typing**: record numbers, birth dates and phone numbers are refused, with
+  no way round. A number that could be a room or bed is **asked about, not
+  refused** (Jose, 2026-12-17: "Allow people to be able to put numbers,
+  because many places have numbers on it. Interpreters knows the rules",
+  after being told the risk and picking "ask, don't block"): "Is there a room
+  number in ...?", with "It's a room, take it out" (`takeOutRoom`: room words
+  and numbers go, a floor's and a suite's stay; closing the question any
+  other way does the same) and "It's part of the place" (the whole place is
+  learned with its number, `numberedPlace`, so it isn't asked again). The
+  risk that stays: an interpreter who taps "part of the place" for a real
+  room saves it, and it syncs with the case. It works from the numbers that
+  are allowed without a question (a floor, a suite, one small unit number
+  such as West 5); any other number could be a room. Since 2026-12-17 (a teammate's "Cardiac Surgery -
   1 Link" was refused; Jose: "1 Link is the building"), a number inside a
   known building's own name ("1 Link", "92 Second St", "30 Prospect Ave" in
   `BUILDINGS`) and one small number before a known or taught building, its

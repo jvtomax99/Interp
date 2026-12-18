@@ -303,7 +303,7 @@
     <h3 id="mydAskTitle"></h3>
     <p class="myd-soft" id="mydAskText">Patient names can&rsquo;t be saved in the Hub.</p>
     <button type="button" class="btn btn-primary myd-wide" id="mydAskName" onclick="MYD.answer('name')">It&rsquo;s a name, take it out</button>
-    <button type="button" class="btn btn-ghost myd-wide" onclick="MYD.answer('place')">It&rsquo;s a unit or building</button>
+    <button type="button" class="btn btn-ghost myd-wide" id="mydAskKeep" onclick="MYD.answer('place')">It&rsquo;s a unit or building</button>
   </div>
 </div>
 
@@ -11600,8 +11600,8 @@ const MOTIVATIONAL_QUOTES = [
 // problems and "did that upload actually land?" are otherwise guesswork.
 // Both lines are set by .github/workflows/bump-version.yml after each push
 // to main; never edit them by hand (every open PR conflicted when we did).
-const BUILD_ID = 'b1218.1240';
-const BUILD_TIME = '2026-12-18 12:40 UTC';
+const BUILD_ID = 'b1218.1313';
+const BUILD_TIME = '2026-12-18 13:13 UTC';
 console.log('Interpreter Hub build', BUILD_ID, BUILD_TIME);
 /* Installed on an iPhone, the app is sometimes handed a viewport shorter than
    the screen: everything fixed to the bottom (the tab bar) then floats high

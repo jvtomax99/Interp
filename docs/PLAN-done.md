@@ -16,7 +16,11 @@ top, under this note: the date, a few lines, the PR number.
   never from the repo, because it shows a real person with bought clips and music; the older 3D film stands in when
   storage has none. The Watch card is his pick of six sketches: her portrait, "A tour of the Hub, with Fabiola", a
   voice line that moves, 2:12. Branch `claude/sharp-lamport-ayene4`.
-- 2026-12-17 My Day: numbers in building names, and the third agency email read whole (PR to come; Jose sent a
+- 2026-12-17 My Day: a number in a place is asked about, not refused (Jose: "Allow people to be able to put numbers,
+  because many places have numbers on it. Interpreters knows the rules"; he picked "ask, don't block" over "allow any").
+  "Is there a room number in ...?": "It's part of the place" learns the place with its number, "It's a room" takes it
+  out. Record numbers, birth dates and phone numbers stay refused.
+- 2026-12-17 My Day: numbers in building names, and the third agency email read whole (#340; Jose sent a
   teammate's "Cardiac Surgery - 1 Link" refused as a room, and an email read as "Case, No place yet"). A number in a
   known building's name ("1 Link", "92 Second St") or a floor before a building ("6 St John") is no room; the reader
   keeps a row's first and last lines when they overlap by a pixel, drops times above the table's Time heading, reads
