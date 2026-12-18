@@ -92,6 +92,17 @@ export const hasRoom = (s, learned = []) => {
   });
 };
 
+// When the person says a number was a room (Jose, 2026-12-17: numbers are asked about, not refused): the room words
+// and every number go, except a floor's or a suite's ("Sanzari Fl 2 Room 412" is "Sanzari Fl 2").
+export const takeOutRoom = (s) => {
+  const words = String(s ?? "").trim().split(/\s+/), key = (w) => wordsOf(w)[0] ?? "";
+  let out = words.filter((w, i) => !ROOM.test(key(w)) && !(/\d/.test(w) && !LABEL[key(words[i - 1])] && !(/^\d{1,2}(?:st|nd|rd|th)$/i.test(key(w)) && FLOOR[key(words[i + 1])]) && !/^(?:fl|floor|flr|level|lvl)\d{1,2}$|^(?:ste|suite)\d{1,4}[a-z]?$/i.test(w.replace(/[^a-z0-9]/gi, ""))));
+  if (hasRoom(out.join(" "))) out = out.filter((w) => !/\d/.test(w));
+  return out.join(" ").replace(/^[\s,;:-]+|[\s,;:-]+$/g, "").replace(/\s+([,;])/g, "$1");
+};
+// A number that the person said is part of the place is remembered with the whole place ("Tower 412").
+export const numberedPlace = (s) => String(s ?? "").trim().replace(/\s+/g, " ").replace(/[,;.]+$/, "").slice(0, 60);
+
 // "Building B" and "Entrance C" are places. A letter anywhere else can be an initial, so it is asked about.
 const LETTERED = new Set(["building", "bldg", "wing", "tower", "unit", "entrance", "elevator", "pavilion", "floor", "fl", "suite", "ste"]);
 

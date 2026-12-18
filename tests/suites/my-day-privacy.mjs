@@ -9,7 +9,7 @@ const ROOT = process.argv[2] || path.resolve(path.dirname(fileURLToPath(import.m
 const load = async f => fs.readFileSync(path.join(ROOT, 'myday', f), 'utf8');
 const url = s => 'data:text/javascript;base64,' + Buffer.from(s).toString('base64');
 const guardUrl = url(await load('guard.js'));
-const { hasId, hasRoom, mend, nameOfPlace, placeOf, takeOut, unknownWords, wordsOf } = await import(guardUrl);
+const { hasId, hasRoom, mend, nameOfPlace, numberedPlace, placeOf, takeOut, takeOutRoom, unknownWords, wordsOf } = await import(guardUrl);
 const { dayIn, readSchedule } = await import(url((await load('read.js')).replace('"./guard.js"', JSON.stringify(guardUrl))));
 let fails = 0; const ok = (c, m, d) => { console.log((c ? '  PASS ' : '  FAIL ') + m + (!c && d !== undefined ? ' ' + JSON.stringify(d).slice(0, 600) : '')); if (!c) fails++; };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, a);
@@ -169,6 +169,9 @@ console.log('== A number in a building\'s name, and the third agency email (2026
   eq([placeOf(wordsOf('Rm 12 Sanzari')), placeOf(wordsOf('Bed 4 Don Imus')), placeOf(wordsOf('#12 Sanzari'), [], '#12 Sanzari')], ['Sanzari', 'Don Imus', 'Sanzari'], 'and a place read from a picture leaves that number out');
   eq([placeOf(wordsOf('6 St John Psychiatry')), placeOf(wordsOf('Fl 3 Sanzari')), placeOf(wordsOf('1:30 Sanzari'))], ['6 St John', 'Sanzari Fl 3', 'Sanzari'], 'a floor before a building is kept with it, a time or a floor label is not');
   eq(unknownWords('John'), ['john'], 'John alone is still asked about');
+  // A number the person says is a room goes; a floor's or a suite's stays (2026-12-17: asked, not refused).
+  eq(['Sanzari Room 412', 'Sanzari Fl 2 Room 412', 'Tower 4402', 'Don Imus 3rd Fl Bed 12', 'Suite 202, 412', '5 West 12'].map(takeOutRoom), ['Sanzari', 'Sanzari Fl 2', 'Tower', 'Don Imus 3rd Fl', 'Suite 202', 'West'], 'taking a room out keeps the floor and the suite');
+  ok(!hasRoom('Tower 412', [numberedPlace('Tower 412.')]) && hasRoom('Tower 413', [numberedPlace('Tower 412')]), 'a number kept as part of the place is known with that place, and only that number');
   // The words that the phone's reader found in Jose's screenshot, with every patient's name, provider and file number
   // made up. Its lines overlap by 2 pixels, the phone's clock has the sender's name close under it, and the first and
   // last rows start and end on a line of their own ("CANCER" over the time, "PSYCHIATRY" under it).

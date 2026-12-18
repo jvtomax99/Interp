@@ -154,6 +154,10 @@ is the one field nothing checks: Jose's choice, 2026-12-16).
   email's Location columns as written ("Reuten Clinic Outpatient Pediatric
   Oncology"), with no room or record number, its unit the most specific one,
   and the day read when the date is over two lines.
+- Done when (2026-12-17, numbers in a place): a place with a number in it
+  ("Cardiac Surgery - 1 Link 312") saves after one "Is there a room number?"
+  question answered "It's part of the place", and isn't asked again; "It's a
+  room" saves it without the number; a record number is still refused.
 - Done when (2026-12-16, Lock Screen): with "Your day on the Lock Screen" (first "Your day each morning")
   on, a locked iPhone shows that day's cases in one notification at the
   time they pick, matching the list after any change; and on iPhone, after a
