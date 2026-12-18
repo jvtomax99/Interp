@@ -49,7 +49,7 @@ F = Fabiola on camera. App = the app filmed, her voice over it.
 | 1b | App: Look up a term, Translate | Not in the glossary yet? Look up a term searches trusted sources, and Translate gives you a quick rendering of a short text, and tells you when not to rely on it. |
 | 2 | F | Not sure about something? Ask Dr. Smiley. |
 | 2a | App: Ask the Hub | He answers from our own terms and approved team notes, shows where the answer came from, and you can correct him. |
-| 3 | F | Before an appointment with a doctor you don't know, open Doctor Prep. |
+| 3 | F | Before a new doctor's appointment, open Doctor Prep. |
 | 3a | App: Doctor Directory, a doctor's page | Find the doctor by region and place. You get their likely terms, and the tips your teammates left. |
 | 4 | F | Sometimes you need to see it. |
 | 4a | App: 3D Body | In the 3D Body, tap a body part and read its name in English and Spanish. |
@@ -85,9 +85,8 @@ so `voice.py` keeps a take only when the words heard match the line, and
 Each result is transcribed, so `public/fabiola/voice.json` records the
 words actually said. Nobody has checked the voice by ear but Jose.
 
-Known fault: the draft of line 3 lost its first syllable ("For an
-appointment"). Jose said not yet to a redo; a shorter line ("Before a new
-doctor's appointment, open Doctor Prep") is the plan if he wants one.
+Line 3's first take lost its first syllable ("For an appointment"); it was
+retaken with shorter words on 2026-12-18 (see Cost).
 
 ## How it is made
 
@@ -167,8 +166,7 @@ the screens show the checks' sample glossary, not the team's.
 - None of it was made by ear: a cloud session cannot hear. What was
   measured is in the chat of that day; how it sounds is Jose's to judge.
 
-Not done yet: the wide cut, and the rest of the Kling clips in full quality
-(see Cost).
+Not done yet: the wide cut.
 
 ## Cost, as quoted on 2026-12-17
 
@@ -180,12 +178,17 @@ the movie cut's eight. About 52.5 left. Full quality for everything in the cut (
 clips and fourteen five-second shots) is roughly 300, so it needs a top-up of about 250,
 or a choice of which shots get it.
 
-**Full quality, started 2026-12-17** (Jose: "Finish it in full quality"). Quoted
-that day: 15 to finish one of her 5 second clips, 12.5 for a hero shot. Done
-with the 52.5 that were left: her lines 1, 2 and 4 (45 credits; 7.5 left).
-Each is `out/fabiola/lineN-final.mp4`, and `voice.py` uses it in place of the
-draft. A finished clip's speech is not timed exactly like its draft's (line 1
-starts 0.18 s later), so its voice is made again from its own sound. Still
-drafts: her lines 3, 5, 6 and 7 and the twelve hero shots, about 225 credits
-(line 3 also wants a new draft first, for "Before"). The video itself is now
-rendered at its full 1080 by 1920.
+**Full quality, done 2026-12-18** (Jose: "Finish it in full quality", then a
+top-up to 307.5). Quoted: 15 to finish one of her 5 second clips, 12.5 for a
+hero shot. All of her seven lines and all twelve hero shots are now 1072 by
+1888 (`out/fabiola/lineN-final.mp4`, `out/fabiola/hero/<name>-final.mp4`;
+`voice.py` uses a final in place of its draft, `sh fabiola-guide/hero.sh
+final` does the same for the shots). 45 credits the first day, 227.5 the
+second; 80 left. A finished clip's speech is not timed exactly like its
+draft's (line 1 starts 0.18 s later), so each one's voice was made again
+from its own sound. The three cuts from the tour film stay as they were,
+and the video itself is rendered at its full 1080 by 1920.
+
+Line 3 was retaken first (5 credits), with the shorter words planned for
+it: "Before a new doctor's appointment, open Doctor Prep." The old take
+said "For an appointment". The new one was heard back word for word.
