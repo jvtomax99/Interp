@@ -36,6 +36,9 @@
  *                              told a name can't be checked). A provider
  *                              with a number in it is dropped, as the phone
  *                              refuses one.
+ *   GET ?practice=20261222T2300Z   temporary (2026-12-21): eight made-up events that
+ *                              write their alert eight ways, to find which one an
+ *                              iPhone rings (practiceCalendar). Reads and keeps nothing.
  *
  * The timer is Google Cloud Tasks (api/_timer.js), in the Hub's own Firebase
  * project: Vercel's free plan runs a timed job only once a day.
@@ -103,20 +106,21 @@ const ny = ms => { const p = Object.fromEntries(feedLocal.formatToParts(new Date
 // so that hour alone goes in UTC (and shows the GMT line). Every other time is New York's.
 const feedWhen = (name, ms) => { const w = ny(ms); return w === ny(ms - 3600000) || w === ny(ms + 3600000) ? `${name}:${new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}` : `${name};TZID=${FEED_TZ}:${w}`; };
 
+const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const fold = line => {
+  const out = []; let cur = '', size = 0;
+  for (const ch of line) {
+    const n = Buffer.byteLength(ch);
+    if (size + n > (out.length ? 74 : 75)) { out.push(cur); cur = ''; size = 0; }
+    cur += ch; size += n;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+};
+
 // iCalendar (RFC 5545): New York times (DTSTAMP in UTC, as the RFC asks), lines folded at 75 bytes, never inside a letter.
 export function feedCalendar(cases, updated, alert = 0) {
-  const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
-  const fold = line => {
-    const out = []; let cur = '', size = 0;
-    for (const ch of line) {
-      const n = Buffer.byteLength(ch);
-      if (size + n > (out.length ? 74 : 75)) { out.push(cur); cur = ''; size = 0; }
-      cur += ch; size += n;
-    }
-    out.push(cur);
-    return out.join('\r\n ');
-  };
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Interpreter Hub//My Day//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'X-WR-CALNAME:My Day', 'X-WR-CALDESC:Your cases from the Interpreter Hub. Not the official HMH schedule.',
     `X-WR-TIMEZONE:${FEED_TZ}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M', ...FEED_VTIMEZONE];
@@ -129,6 +133,33 @@ export function feedCalendar(cases, updated, alert = 0) {
     ...(alert ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `UID:myday-alarm-${c.id}@interp-six.vercel.app`, `X-WR-ALARMUID:myday-alarm-${c.id}@interp-six.vercel.app`, `DESCRIPTION:${esc(c.unit || 'Case')}${c.place ? '\\, ' + esc(c.place) : ''}`, `TRIGGER:-PT${alert}M`, 'END:VALARM'] : []), 'END:VEVENT');
   lines.push('END:VCALENDAR');
   return lines.map(fold).join('\r\n') + '\r\n';
+}
+
+/* Temporary (2026-12-21): Jose's iPhone shows a My Day event's Alert line and never rings it, with Event
+ * Alerts on and the subscription not in iCloud. One practice calendar, eight events 5 minutes apart, each
+ * alerting 5 minutes before, each different from today's feed in one way, so one sitting says which matters.
+ * Made up from the time in the address: no case, no person, nothing read or kept.
+ * Delete this, its line in the handler and its checks once the answer is in docs/features/my-day.md. */
+const PRACTICE_LATE = 90 * 60 * 1000;
+export function practiceCalendar(stamp, now) {
+  const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)Z$/.exec(stamp), start = m ? Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5]) : NaN;
+  if (!Number.isFinite(start)) return feedCalendar([], now);
+  const cases = Array.from({ length: 8 }, (_, i) => ({ id: `practice-${stamp}-${i + 1}`, at: start + i * 300000, mins: 5, unit: `Test ${i + 1} of 8`, place: 'Practice only', provider: '', note: '' }));
+  const noIds = e => e.replace(/^(?:UID:myday-alarm-|X-WR-ALARMUID:).*\r\n/gm, '');
+  const utc = (e, c) => e.replace(/^DTSTART.*$/m, `DTSTART:${z(c.at)}`).replace(/^DTEND.*$/m, `DTEND:${z(c.at + c.mins * 60000)}`);
+  const ways = [
+    e => e,                                                                          // 1 as the real feed is today
+    e => noIds(e),                                                                   // 2 the alarm without IDs (before 2026-12-17)
+    e => noIds(e).replace('ACTION:DISPLAY', 'ACTION:AUDIO\r\nATTACH;VALUE=URI:Chord').replace(/^DESCRIPTION:Test .*\r\n/m, ''),   // 3 a sound alarm
+    (e, c) => noIds(e).replace('TRIGGER:-PT5M', `TRIGGER;VALUE=DATE-TIME:${z(c.at - 300000)}`),   // 4 a clock time, not "5 minutes before"
+    (e, c) => utc(e, c),                                                             // 5 the event in UTC, not New York time
+    e => e.replace(/^DTSTAMP:.*$/m, `DTSTAMP:${z(now)}\r\nLAST-MODIFIED:${z(now)}`),   // 6 looks changed on every read
+    (e, c) => noIds(utc(e, c)).replace(/^LOCATION:.*\r\n/m, '').replace(/^DESCRIPTION:Your own .*\r\n/m, '').replace(/^DESCRIPTION:Test .*$/m, 'DESCRIPTION:Reminder'),   // 7 the plainest
+    e => now >= start - PRACTICE_LATE ? e : ''                                       // 8 as today, but added after subscribing
+  ];
+  let i = 0;
+  return feedCalendar(cases, start - 24 * 3600 * 1000, 5).replace(/\r\n /g, '').replace('X-WR-CALNAME:My Day', 'X-WR-CALNAME:My Day practice')
+    .replace(/BEGIN:VEVENT[^]*?END:VEVENT\r\n/g, e => ways[i](e, cases[i++])).split('\r\n').map(fold).join('\r\n');
 }
 
 async function feedServe(req, res) {
@@ -219,6 +250,13 @@ export default async function handler(req, res) {
   try { keys = vapidKeys(); } catch (e) { console.error('my-day:', e.message); }
 
   if ((req.method === 'GET' || req.method === 'HEAD') && (req.query?.feed != null || /[?&]feed=/.test(req.url || ''))) return feedServe(req, res);
+  const practice = req.method === 'GET' || req.method === 'HEAD' ? req.query?.practice ?? new URL(req.url || '/', 'http://x').searchParams.get('practice') : null;
+  if (practice != null) {
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    return res.status(200).send(req.method === 'HEAD' ? '' : practiceCalendar(String(practice), Date.now()));
+  }
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'no-store');
     if (!keys) return res.status(200).json({ ready: false, step: 'push' });

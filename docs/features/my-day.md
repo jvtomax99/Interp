@@ -450,6 +450,22 @@ readable (unit, place, times), where My Day had kept it sealed.
   alarm each time. Not proven: a practice case on his phone decides it. A
   **loud alarm** needs the Clock app: a web app can't set one; an automatic
   Shortcut reading the My Day calendar might. Jose tests that first.
+- **Still silent (2026-12-21).** The alarm IDs did not fix it: Jose picked
+  "shows an Alert line, but nothing pops up or rings". On his iPhone My Day's
+  Event Alerts is on (his screenshot) and the subscription is not under
+  iCloud (his answer). The screenshot also shows the phone on Silent, so an
+  alert there makes no sound: judge by the Lock Screen. Apple's pages explain
+  none of it. Next, a **temporary practice calendar**,
+  `GET /api/my-day?practice=<UTC time, 20261222T2300Z>` (`practiceCalendar`):
+  eight made-up events 5 minutes apart, each alerting 5 minutes before,
+  each written differently: 1 as today, 2 no alarm IDs, 3 a sound alarm, 4 a
+  clock time instead of "5 minutes before", 5 the event in UTC, 6 looks
+  changed on every read, 7 the plainest, 8 as today but added 90 minutes
+  before the first (subscribe earlier than that). An ordinary event the same
+  hour is the control. Some ring: write the real feed that way. All but 8:
+  events added after subscribing don't ring. None: iPhone isn't ringing this
+  subscription at all, so the Calendar alert can't be promised. Delete it once
+  the answer is written here.
 - **iCloud or the phone (2026-12-17).** iOS 26's Add Subscription
   Calendar sheet asks for an Account, iCloud by default. Apple's pages don't
   say how often either refreshes. With iCloud, Apple's servers fetch the
