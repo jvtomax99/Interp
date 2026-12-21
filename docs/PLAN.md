@@ -259,6 +259,10 @@ with buttons.
 - **My Day (2026-12-15, `docs/features/my-day.md`):** alerts work on his
   locked iPhone, and his real schedule screenshot reads right (#315).
   Still his to try: the 2 to 4 buzzes.
+  **The Calendar app's alert doesn't ring (2026-12-21):** he runs the
+  practice calendar once and says which numbers showed on the Lock Screen
+  (`docs/features/my-day.md`, "Still silent"). Then fix the feed, or say
+  plainly on the Alerts screen what it can't do, and delete the practice code.
 - **Documents (2026-12-10, `docs/features/documents.md`):** after its
   pull request is merged, paste `firestore.rules` into the Firebase console
   (the new `hub-documents` line; until then the screen stays empty), then

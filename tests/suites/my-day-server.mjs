@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 const ROOT = process.argv[2] || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const W = await import(ROOT + '/api/_webpush.js');
-const { default: handler, feedCalendar } = await import(ROOT + '/api/my-day.js');
+const { default: handler, feedCalendar, practiceCalendar } = await import(ROOT + '/api/my-day.js');
 const { forgetTimer } = await import(ROOT + '/api/_timer.js');
 const { forgetServiceToken } = await import(ROOT + '/api/_service-login.js');
 let fails = 0; const ok = (c, m, d) => { console.log((c ? '  PASS ' : '  FAIL ') + m + (!c && d !== undefined ? ' ' + JSON.stringify(d).slice(0, 500) : '')); if (!c) fails++; };
@@ -229,6 +229,18 @@ at(B); delete process.env.VAPID_PRIVATE_KEY; const nk = await call('POST', { kin
 ok(nk.code === 200, 'the calendar works without the notification keys or the timer', nk);
 delete process.env.FIREBASE_SERVICE_ACCOUNT; forgetServiceToken(); const nl = await call('POST', { kind: 'feed', token: TOK, cases }, M), ng = await feedGet(TOK); process.env.FIREBASE_SERVICE_ACCOUNT = SA;
 ok(nl.code === 503 && nl.body.error === 'not_set_up' && ng.code === 503, 'with no server key: says so, and never an empty calendar', [nl, ng.code]);
+// The temporary practice calendar (2026-12-21): eight ways to write an alert.
+{ const S = '20261222T2300Z', t0 = Date.UTC(2026, 11, 22, 23), get = async (q, method = 'GET') => { const r = { h: {}, status(c) { r.code = c; return r; }, setHeader(k, v) { r.h[k.toLowerCase()] = v; }, send(b) { r.text = b; return r; }, json(b) { r.body = b; return r; } }; await handler({ method, query: { practice: q }, url: '/api/my-day?practice=' + q, headers: {} }, r); return r; };
+  const before = practiceCalendar(S, t0 - 180 * MIN), during = practiceCalendar(S, t0 - 60 * MIN), ev = t => t.replace(/\r\n /g, '').match(/BEGIN:VEVENT[^]*?END:VEVENT\r\n/g) || [];
+  const e = ev(during), real1 = ev(feedCalendar([{ id: `practice-${S}-1`, at: t0, mins: 5, unit: 'Test 1 of 8', place: 'Practice only', provider: '', note: '' }], t0 - 24 * 60 * MIN, 5));
+  ok(ev(before).length === 7 && e.length === 8 && !/Test 8/.test(before), 'practice: seven events at first, the eighth joins 90 minutes before the first', [ev(before).length, e.length]);
+  ok(e.every((x, i) => x.includes(`SUMMARY:Test ${i + 1} of 8\r\n`) && (x.match(/BEGIN:VALARM/g) || []).length === 1 && /END:VALARM\r\nEND:VEVENT\r\n$/.test(x)), 'practice: numbered in order, one alert each');
+  ok(e[0] === real1[0] && e[7] && e[7].replace(/-8@/g, '-1@').replace('Test 8', 'Test 1').replace('Test 8', 'Test 1').replace('183500', '180000').replace('184000', '180500') === e[0], 'practice: 1 and 8 are written exactly as the real feed writes them', [e[0], real1[0]]);
+  ok(!/ALARMUID|UID:myday-alarm/.test(e[1] + e[2] + e[3] + e[6]) && /ACTION:AUDIO\r\nATTACH;VALUE=URI:Chord\r\nTRIGGER:-PT5M/.test(e[2]) && /TRIGGER;VALUE=DATE-TIME:20261222T231000Z/.test(e[3]) && /DTSTART:20261222T232000Z\r\nDTEND:20261222T232500Z/.test(e[4]) && /LAST-MODIFIED:20261222T220000Z/.test(e[5]) && !/LOCATION|Your own/.test(e[6]) && /DESCRIPTION:Reminder/.test(e[6]), 'practice: 2 to 7 each differ as listed', e);
+  ok(ev(practiceCalendar(S, t0)).every((x, i) => i === 5 || x === e[i]), 'practice: read again, only 6 looks changed');
+  ok(during.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75) && /X-WR-CALNAME:My Day practice\r\n/.test(during), 'practice: lines folded, a name of its own');
+  const n = F.docs.size, g = await get(S), bad = await get('hello');
+  ok(g.code === 200 && /^text\/calendar/.test(g.h['content-type']) && /no-store/.test(g.h['cache-control']) && bad.code === 200 && !/VEVENT/.test(bad.text) && (await get(S, 'HEAD')).text === '' && F.docs.size === n, 'practice: answers a calendar, a bad time gives an empty one, nothing kept', [g.code, bad.code]); }
 locked = false;
 Date.now = real;
 console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);
