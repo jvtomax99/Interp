@@ -466,6 +466,20 @@ readable (unit, place, times), where My Day had kept it sealed.
   events added after subscribing don't ring. None: iPhone isn't ringing this
   subscription at all, so the Calendar alert can't be promised. Delete it once
   the answer is written here.
+- **What the practice calendar showed (2026-12-21), and the Shortcut picked.**
+  Subscribed on the phone, not in iCloud. First run (5 PM): nothing showed,
+  his own ordinary event included, so it proves nothing. Second run (8 PM):
+  his own event alerted; Test 1 did not, but it may have been added after its
+  alert was due. He did not report on Tests 2 to 8. Calendar's notification
+  settings are all on (his screenshots), and he has no Apple Watch. Jose then
+  chose: "Let's do the shortcut instead", since it makes ordinary events.
+  Read from the shared copy: its Add New Event has Alert set to None, so it
+  never set one. He changes that on his iPhone and tries a practice case
+  first. If it alerts: his new iCloud link goes in `MYD_SHORTCUT_LINK`, the
+  Shortcut is offered while subscribed too (today only after Stop the
+  calendar), the Alerts screen and the guide stop promising the
+  subscription's alert, and the practice code goes. The cost: it updates only
+  on a tap, so a moved or deleted case keeps its old alert until the next one.
 - **iCloud or the phone (2026-12-17).** iOS 26's Add Subscription
   Calendar sheet asks for an Account, iCloud by default. Apple's pages don't
   say how often either refreshes. With iCloud, Apple's servers fetch the
