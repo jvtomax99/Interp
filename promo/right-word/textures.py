@@ -57,4 +57,4 @@ for j in range(ch):
             c = np.array([[255, 196, 120], [255, 224, 180], [190, 222, 255]][rng.choice(3, p=[.5, .3, .2])])*rng.uniform(.35, 1); g[j*16+4:j*16+13, i*16+3:i*16+14] = c
 Image.fromarray(g).save(A + 'windows.png'); ring(512, '#ffffff').save(A + 'mark-white.png')
 # the end card's mark: the logo on a pale tile, as the app icon has it, so the navy squares never sit on the dark
-m = Image.new('RGBA', (512, 512), (0, 0, 0, 0)); ImageDraw.Draw(m).rounded_rectangle((0, 0, 511, 511), 116, fill='#d6ecf9'); q = ring(500); m.paste(q, (6, 6), q); m.save(A + 'mark.png')
+m = Image.new('RGBA', (512, 512), (0, 0, 0, 0)); ImageDraw.Draw(m).rounded_rectangle((0, 0, 511, 511), 116, fill='#d6ecf9'); q = ring(380); m.paste(q, (66, 66), q); m.save(A + 'mark.png')
