@@ -21,7 +21,7 @@ for f in (18, 32):
 # each letter lifting off, rising D minor pentatonic
 bell = ((1, 1), (2, .35), (3.01, .16), (5.4, .06))
 for i, hz in enumerate((293.66, 349.23, 392.0, 440.0, 523.25)):
-    put(tone(hz*2, 1.6, .004, .34, bell), F(58+i*5), -.55+i*.1, .05, .9); n = int(.5*SR); put(bp(rng.standard_normal(n), 1200, 5000)*np.hanning(n), F(58+i*5), -.4, .03, .6)
+    put(tone(hz*2, 1.6, .004, .34, bell), F(60+i*5), -.55+i*.1, .05, .9); n = int(.5*SR); put(bp(rng.standard_normal(n), 1200, 5000)*np.hanning(n), F(60+i*5), -.4, .03, .6)
 # sixteen tiles: air as each flies, a click as it lands
 sc = [146.83, 174.61, 196.0, 220.0, 261.63, 293.66, 349.23, 392.0]
 for k in range(16):

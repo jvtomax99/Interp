@@ -116,10 +116,10 @@ for f in range(1, END+1):
     ph_.outputs[0].default_value = f*.9; ph_.outputs[0].keyframe_insert('default_value', frame=f)
     amp.outputs[0].default_value = max([math.exp(-(f-k)/11.) if f >= k else 0 for k in (18, 32)]); amp.outputs[0].keyframe_insert('default_value', frame=f)
 stm = bpy.data.materials.new('steam'); stm.use_nodes = True; g = G(stm); g.n.clear(); out = g.add('OutputMaterial'); uv = g.add('TexCoord'); sx = g.add('SeparateXYZ'); g.l(uv.outputs['Generated'], sx.inputs[0])
-mp = g.add('Mapping'); mp.inputs['Scale'].default_value = (2.6, 1, 1.25); g.l(uv.outputs['Generated'], mp.inputs[0]); nz = g.noise(mp.outputs[0], 1.5, 3, .5, 1.6)
+mp = g.add('Mapping'); mp.inputs['Scale'].default_value = (1.9, 1, 1.5); g.l(uv.outputs['Generated'], mp.inputs[0]); nz = g.noise(mp.outputs[0], 1.5, 3, .5, 1.6)
 for f in (1, END): mp.inputs['Location'].default_value = (0, f*.004, -f*.021); mp.inputs['Location'].keyframe_insert('default_value', frame=f)
 edge = g.math('POWER', g.math('SINE', g.math('MULTIPLY', sx.outputs[0], math.pi)), 2.2); vert = g.math('MULTIPLY', g.math('SMOOTH_MIN', g.math('MULTIPLY', sx.outputs[2], 5.), 1., .2), g.math('POWER', g.math('SUBTRACT', 1., sx.outputs[2]), 1.3))
-al = g.math('MULTIPLY', g.math('MULTIPLY', edge, vert), g.math('MULTIPLY', g.math('POWER', g.math('MAXIMUM', g.math('SUBTRACT', nz, .4), 0), 1.2), 4.2))
+al = g.math('MULTIPLY', g.math('MULTIPLY', edge, vert), g.math('MULTIPLY', g.math('POWER', g.math('MAXIMUM', g.math('SUBTRACT', nz, .4), 0), 1.2), 1.9))
 mxs = g.add('MixShader'); g.l(g.math('MINIMUM', al, .6), mxs.inputs[0]); g.l(g.add('BsdfTransparent').outputs[0], mxs.inputs[1]); df = g.add('BsdfTranslucent'); df.inputs[0].default_value = (.95, .97, 1, 1); g.l(df.outputs[0], mxs.inputs[2]); g.l(mxs.outputs[0], out.inputs[0])
 for i in range(2):
     s = obj(f'steam{i}', box(.8, .001, 1.7), stm, MUG+Vector((.03*i, .12*(i*2-1), 1.72)), (0, 0, .25*(i*2-1)), smooth=False); s.visible_shadow = False
@@ -227,17 +227,17 @@ def word(txt, m):
     return out, full
 quat = lambda x: Matrix((x, UP, x.cross(UP))).transposed().to_quaternion()
 tq = quat(AX); fl = quat(Vector((math.cos(.10), math.sin(.10), 0))); fr = quat(Vector((math.cos(.13), -math.sin(.13), 0)))   # through the ring; facing the reader on the left, on the right
-ES, wes = word('dolor', word_mat('dolor', '#01b8e6', '#19c6f2', .95, -1)); EN, wen = word('pain', word_mat('pain', '#fff8ee', '#ffe9d0', 1.35, 1))
+ES, wes = word('dolor', word_mat('dolor', '#01b8e6', '#0fc0ee', .62, -1)); EN, wen = word('pain', word_mat('pain', '#fff8ee', '#ffe9d0', 1.35, 1))
 D0 = -(wes/2+.22); e0 = D0+wes/2-wen/2-.10; TOT = wen/2+.34-e0; DROP = -.215
 def slide(f): return TOT*ss(154, 218, f)
 def put(o, c, q, x, k, f): o.location = c+q @ Vector((x*k, DROP*k, 0)); o.rotation_quaternion = q; o.scale = (k,)*3; [o.keyframe_insert(c_, frame=f) for c_ in ('location', 'rotation_quaternion', 'scale')]
-L0 = C+Vector((-1.62, -.35, .04)); R0 = C+Vector((1.62, -.7, -.02)); W0 = 58
+L0 = C+Vector((-1.62, -.35, .04)); R0 = C+Vector((1.62, -.7, -.02)); W0 = 56
 for i, (o, x) in enumerate(ES):
     for f in range(1, END+1):
-        t0 = W0+i*5; u = clamp((f-t0)/32.); hid = f < t0 or slide(f)+D0+x > .08; o.hide_render = hid; o.keyframe_insert('hide_render', frame=f)
+        t0 = W0+i*5; u = clamp((f-t0)/44.); hid = f < t0 or slide(f)+D0+x > .08; o.hide_render = hid; o.keyframe_insert('hide_render', frame=f)
         h = ss(130, 166, f); q = fl.slerp(tq, h); k = 1.12+(1-1.12)*h; c = L0.lerp(C+AX*(D0+slide(f)), h)+Vector((0, .25*math.sin(math.pi*h), .015*math.sin(f*.09+i*.7)*(1-h)))
         if u < 1:
-            e = 1-(1-u)**3; en = c+q @ Vector((x*k, DROP*k, 0)); st = scr(.27+i*.022, .322, .1); o.location = st.lerp(en, e)+Vector((.2*math.sin(math.pi*e), 0, .16*math.sin(math.pi*u)*u)); o.rotation_quaternion = PH.to_quaternion().slerp(q, ss(.05, .85, u)); o.scale = (.09+(k-.09)*ss(0, .85, u),)*3
+            e = .35*u*u*(3-2*u)+.65*ss(0, 1, u); en = c+q @ Vector((x*k, DROP*k, 0)); st = scr(.27+i*.022, .322, .1); o.location = st.lerp(en, e)+Vector((.5*math.sin(math.pi*e), 0, .06*math.sin(math.pi*u))); o.rotation_quaternion = PH.to_quaternion().slerp(q, ss(.05, .85, u)); o.scale = (.09+(k-.09)*ss(0, .85, u),)*3
             [o.keyframe_insert(c_, frame=f) for c_ in ('location', 'rotation_quaternion', 'scale')]
         else: put(o, c, q, x, k, f)
 for i, (o, x) in enumerate(EN):
@@ -260,7 +260,7 @@ card_ = area('sheen', (8.5, 2.6, 5.2), (0, 0, 1.7), 5, 55, '#bfe4ff', 3)
 sun = bpy.data.lights.new('sun', 'SUN'); sun.angle = .05; sun.color = lin('#ffb27a')[:3]; so = bpy.data.objects.new('sun', sun); col.objects.link(so); so.rotation_euler = (-Vector((3.6, 10, 2.9))).to_track_quat('-Z', 'Y').to_euler()
 for f, p in ((1, 0), (152, 0), (244, 2.4)): sun.energy = p; sun.keyframe_insert('energy', frame=f)
 for f, d_, k in ((1, 0, .5), (132, .06, .55), (246, 1, 1.0)): G(sky).key(DAWN, f, d_); G(sky).key(SKYK, f, k)
-for f, k in ((1, 1.7), (142, 1.3), (244, .5)): G(bl).key(WINK, f, k)
+for f, k in ((1, 1.05), (142, .95), (244, .5)): G(bl).key(WINK, f, k)
 for f, k in ((1, 0), (16, 0), (19, 1.1), (22, .66), (122, .7), (212, .62)): G(glass).key(SCREEN, f, k)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = lin('#22345e'); w.node_tree.nodes['Background'].inputs[1].default_value = .16
 pl = bpy.data.lights.new('spark', 'POINT'); pl.color = lin('#8fe6ff')[:3]; pl.shadow_soft_size = .12; po = bpy.data.objects.new('spark', pl); col.objects.link(po); po.location = C; po.visible_camera = False
