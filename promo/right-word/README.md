@@ -17,13 +17,13 @@ Hub's theme. A test shot, not in the app.
 ```
 pip install bpy numpy scipy pillow opencv-python-headless    # Blender 5.3 as a Python package
 python3 textures.py <app screenshot, 1179 wide>
-python3 scene.py frames 1 288 --w 1280 --spp 20 --noise .06  # about 25 s a frame on 4 cores; stops and resumes
+python3 scene.py frames 1 280 --w 1280 --spp 20 --noise .06  # about 25 s a frame on 4 cores; stops and resumes
 python3 sound.py sound.wav
 python3 finish.py frames sound.wav right-word.mp4
 ```
 
 One frame: `python3 scene.py test 232,20 --w 640` (a comma list). A quick look
-at the motion: `1 288 2 --w 384 --spp 6 --noise .3`.
+at the motion: `1 280 2 --w 384 --spp 6 --noise .3`.
 
 - **Dr. Smiley is not in it**: he is drawn art, and a 3D copy would be off-model.
 - **No patient information**: the notepad holds only note-taking symbols, the badge has no name or photo.
