@@ -229,9 +229,8 @@ a phase finishes but the next phase continues here.
 
 Waiting on Jose's pick: the repo scan's other picks (`docs/FACTS.md`).
 
-Nothing else is queued. The cleanup audit ran on 2026-11-11: its list is
-`docs/CLEANUP.md` (20 items; the low-risk ones, 1 to 3, 18 and 19, were cleaned the same
-day, the rest wait for Jose's pick).
+Nothing else is queued. The cleanup audit last ran on 2026-12-25: its list is
+`docs/CLEANUP.md` (the open items wait for Jose's pick).
 
 The feel audit, the `index.html` split, the campus
 (2a to 2c), email sign-in (E1 to E3) and regions (R4) are finished
@@ -343,7 +342,7 @@ with buttons.
   rows instead of two-column cards (mock up first: it reverses D3's
   cards), and search that also finds a doctor's terms and short forms (GI,
   cardio, peds).
-- **`CRON_SECRET` in Vercel** (asked 2026-11-11, no answer yet): the
+- **`CRON_SECRET` in Vercel** (asked 2026-11-11 and 2026-12-25, no answer yet): the
   events watcher checks its caller's secret only when that setting exists
   (`api/check-events.js`, `if (secret && ...)`), so without it anyone can
   start a run. Look under Settings, Environment Variables; if it is
