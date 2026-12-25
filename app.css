@@ -8606,7 +8606,11 @@ html[data-theme="dark"] .myd-today span{ color:var(--ink); }   /* the dark navy 
 /* With the keyboard on a title that fills its room (two lines on a phone), Today takes 6px of that room so the title's ring
    ends a pixel before the pill. The pill itself does not move, and a title with room to spare does not change. */
 .myd-head h2:focus-visible + .myd-today{ padding-left:6px; }
-.myd-sum{ margin:-5px 0 4px; font-size:var(--fs-foot); letter-spacing:var(--tr-sm); line-height:1.35; color:var(--ink-soft); }
+/* The dot belongs to the part after it and sits in a strip clipped off the card's left edge, so it shows between two
+   parts on one line and not at all where the line breaks (a 320px phone with a long day). */
+.myd-sum{ --dot:.836em; margin:-5px 0 4px calc(-1 * var(--dot)); clip-path:inset(0 0 0 var(--dot)); font-size:var(--fs-foot); letter-spacing:var(--tr-sm); line-height:1.35; color:var(--ink-soft); }
+.myd-sum span:first-child{ margin-left:var(--dot); }
+.myd-sum i{ display:inline-block; width:var(--dot); font-style:normal; text-align:center; }
 /* The week: seven days across the card. The shown day is filled, today has a ring, a day with cases a dot. */
 .myd-week{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); margin:0 -9px 4px; padding-bottom:4px; border-bottom:1px solid var(--line-soft); }
 @media (max-width:359px){ .myd-week{ margin-left:-13px; margin-right:-13px; } }   /* a 320px phone: the days take the card's whole width, 40px each */
@@ -8685,6 +8689,7 @@ html[data-theme="dark"] .myd-row.is-next .myd-tag{ color:var(--accent-2); }   /*
 .myd .myd-bar .myd-send{ flex:1; gap:13px; font-size:var(--fs-sub); font-weight:650; letter-spacing:var(--tr-body); line-height:1.2; text-align:left; }
 .myd-bar svg{ color:var(--accent); }
 .myd .myd-bar .myd-bell, .myd .myd-bar .myd-plus{ flex:none; width:52px; }
+@media (max-width:359px){ .myd .myd-bar .myd-send{ gap:8px; font-size:var(--fs-foot); } }   /* a 320px phone: two lines, not three */
 .myd-bell.is-off svg{ color:var(--ink-faint); }
 .myd .myd-bar .myd-plus{ background:linear-gradient(135deg, #2778B8, #0F5FA6); box-shadow:var(--sh-1); }
 .myd-plus svg{ color:#fff; }

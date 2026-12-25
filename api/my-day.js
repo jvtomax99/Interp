@@ -297,7 +297,7 @@ export default async function handler(req, res) {
     if (token) {
       if (!await ownPhone(token, endpoint)) return res.status(403).json({ error: 'not_your_phone', message: 'This phone isn’t signed up for notifications yet.' });
       const claims = claimsOf(token);
-      if (!await underDailyLimit(`${claims.user_id || claims.sub}_myday`, { limit: PER_DAY, by: items.length })) return res.status(429).json({ error: 'daily_limit', message: 'This phone has set too many alerts today. They work again tomorrow.' });
+      if (!await underDailyLimit(`${claims.user_id || claims.sub}_myday`, { limit: PER_DAY, by: items.length, giveBack: true })) return res.status(429).json({ error: 'daily_limit', message: 'This phone has set too many alerts today. They work again tomorrow.' });
     }
     const set = [], failed = [], now = Date.now();
     await each(items, 6, async (item) => {

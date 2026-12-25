@@ -21,13 +21,14 @@ const cases = () => {
 };
 // A phone with notifications on, and the Hub's server for My Day, kept in memory.
 async function fakeServer(page) {
-  const srv = { down: false, set: [], cancelled: [], bodies: [], n: 0 };
+  const srv = { down: false, full: false, set: [], cancelled: [], bodies: [], n: 0 };
   await page.route('**/api/my-day', async r => {
     if (srv.down) return r.abort();
     if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ready":true}' });
     const text = r.request().postData(), b = JSON.parse(text); srv.bodies.push(text);
     if (b.kind === 'feed' || b.kind === 'feed-stop') { (srv[b.kind === 'feed' ? 'feeds' : 'stops'] = srv[b.kind === 'feed' ? 'feeds' : 'stops'] || []).push(b);
       return srv.feedDown ? r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"feed"}' }) : r.fulfill({ status: 200, contentType: 'application/json', body: b.kind === 'feed' ? JSON.stringify({ kept: b.cases.length }) : '{"stopped":true}' }); }
+    if (srv.full && b.kind === 'set') return r.fulfill({ status: 429, contentType: 'application/json', body: '{"error":"daily_limit"}' });   // the day's 120 are used up
     const out = b.kind === 'set' ? { set: b.items.map(x => { srv.set.push({ id: x.label, at: x.at, until: x.until }); return x.label; }), failed: [] }
       : { done: b.labels.map(x => { srv.cancelled.push(x); return x; }) };
     if (srv.mute) return r.abort();   // it arrived, and the answer got lost
@@ -546,6 +547,20 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.screenshot({ path: O + 'lock-next-iphone.png' });
     await page.evaluate(() => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === 'Whole day').click()); await wait(100); await idle(page);
     ok(await page.evaluate(() => mydState().lockShow === 'day') && srv.set.length === nSet + 10, 'and back to the whole day');
+    // The server's daily count runs out in the middle of a switch: the old ones still say what is true, so they stay.
+    const ids = () => open(srv).map(x => x.id).sort().join(), had = ids(), nCan = srv.cancelled.length, chipTap = t => page.evaluate(t => [...document.querySelectorAll('.myd-chip')].find(x => x.textContent === t).click(), t);
+    srv.full = true; await chipTap('Next case only'); await wait(100); await idle(page);
+    const full = { same: ids() === had, cancelled: srv.cancelled.length - nCan, behind: await page.evaluate(() => mydAlerts().behind), open: open(srv).length };
+    ok(full.same && !full.cancelled && full.behind && full.open > 3, 'refused for the day: nothing already set is cancelled, and it knows it is behind', full);
+    await page.evaluate(() => { window.__toasts = []; return mydSyncAlerts(true); }); await idle(page);
+    ok(/too many alerts today/.test(await page.evaluate(() => window.__toasts.join(' | '))) && ids() === had, 'Try again says why, and still cancels nothing', await page.evaluate(() => window.__toasts));
+    // A case that moved is different: its old alert would give the wrong time, so that one goes even then.
+    const moved = await page.evaluate(() => { const c = mydState().cases.find(c => c.id === 't1' || c.id === 't2'); window.__was = [c.id, c.at]; mydChange(c.id, x => ({ at: x.at + 15 * 6e4 })); return c.id; }); await idle(page);
+    ok(srv.cancelled.length > nCan && open(srv).length < full.open, 'a moved case’s old alert goes even then: it would give the wrong time', [moved, srv.cancelled.length - nCan]);
+    srv.full = false; await page.evaluate(() => { mydChange(window.__was[0], () => ({ at: window.__was[1] })); }); await idle(page); await page.evaluate(() => mydSyncAlerts()); await idle(page);
+    const after = { open: open(srv).length, old: open(srv).filter(x => had.includes(x.id)).length, behind: await page.evaluate(() => mydAlerts().behind), left: await page.evaluate(() => mydAlerts().cancel.length) };
+    ok(after.open === full.open && !after.behind && !after.left, 'the server takes them again: each is replaced once, and none is left doubled', [after, full.open]);
+    await chipTap('Whole day'); await wait(100); await idle(page);
     await page.evaluate(() => mydClose());
     await page.evaluate(() => { const s = mydState(); s.cases = s.cases.filter(c => !/^t/.test(c.id)); mydSave(); }); await idle(page);
     ok(morn().length === 0, 'no cases that day: no list', morn().map(dayKey));
@@ -697,6 +712,40 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     await page.evaluate(() => { const at = mydMorningAt(mydAddDays(mydDayOf(Date.now()), 2), mydState()) - 15000, real = Date.now; Date.now = () => at; return mydSyncAlerts().then(() => { Date.now = real; }); }); await idle(page);
     ok(due === '12/17, 7:00 AM' && srv.cancelled.length === nC && morn().length === 1, 'the Hub opened 15 seconds before the list is due leaves it alone', [due, srv.cancelled.slice(nC)]);
     ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
+
+  console.log('== Marked Not done, then made longer: it is on again, and back in the calendar');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
+    const srv = await fakeServer(page);
+    const r = await page.evaluate(async () => {
+      const T = Math.floor(Date.now() / 6e4) * 6e4, H = 36e5, c = (id, at, mins) => ({ id, at, mins, unit: 'GI', place: '', done: false });
+      mydState().feedToken = mydFeedNewToken(); mydState().cases = [c('late', T - H - 6e5, 60), c('old', T - 5 * H, 60), c('sheet', T - 3 * H, 60)]; mydKeep(); setCategory('myday');
+      const mark = id => mydState().cases.find(x => x.id === id).done, sent = () => mydFeedCases(mydState()).map(x => x.id).join();
+      const out = { before: sent() };
+      mydExtend('late'); mydExtend('old'); out.late = mark('late'); out.old = mark('old'); out.after = sent();
+      mydOpenCase('sheet'); MYD.mins = 75; await mydSaveCase(); out.still = mark('sheet');
+      mydOpenCase('sheet'); MYD.mins = 240; await mydSaveCase(); out.sheet = mark('sheet');
+      return out;
+    }); await wait(2500);
+    ok(r.before === '' && r.late === null && r.after === 'late', 'ended 10 minutes ago, marked Not done, given 15 more: running again, and the calendar has it', r);
+    ok(r.old === false && r.still === false, 'one that is over even so keeps its mark, by the button or the sheet', r);
+    ok(r.sheet === null && srv.feeds.at(-1).cases.map(x => x.id).sort().join() === 'late,sheet', 'a longer length picked on its sheet does the same, and both go up', [r.sheet, srv.feeds && srv.feeds.at(-1)]);
+    ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
+
+  console.log('== A 320px phone: no dot at the end of a line, two lines on the screenshot button');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
+    await page.evaluate(() => { const D = mydDayOf(Date.now()), H = 36e5; mydState().cases = [[8, 240], [8.75, 240], [10, 240], [20, 45]].map(([h, m], i) => ({ id: 'n' + i, at: D + h * H, mins: m, unit: 'GI', place: 'Sanzari', done: null })); mydKeep(); setCategory('myday'); });
+    const at = async w => { await page.setViewportSize({ width: w, height: 759 }); await wait(250); return page.evaluate(() => {
+      const edge = document.querySelector('.myd-sum').getBoundingClientRect(), clip = parseFloat(getComputedStyle(document.querySelector('.myd-sum')).clipPath.split(' ').pop()) || 0;
+      // The letters that show, line by line: what lies left of the clip is not drawn.
+      const lines = el => { const out = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const t = walk.currentNode; for (let i = 0; i < t.length; i++) { const g = document.createRange(); g.setStart(t, i); g.setEnd(t, i + 1); const q = g.getBoundingClientRect(); if (!q.width || (el.className === 'myd-sum' && q.right <= edge.left + clip + .5)) continue; const l = out.find(x => Math.abs(x.y - q.top) < 5); if (l) l.s += t.data[i]; else out.push({ y: q.top, s: t.data[i] }); } } return out.map(x => x.s.trim()); };
+      const send = document.querySelector('.myd-send'), q = send.getBoundingClientRect(), words = send.querySelector('span').getBoundingClientRect();
+      return { w: innerWidth, sum: lines(document.querySelector('.myd-sum')), all: document.querySelector('.myd-sum').textContent, left: edge.left + clip - document.querySelector('.myd-head h2').getBoundingClientRect().left, send: lines(send), room: q.right - words.right, tall: q.height, wide: document.documentElement.scrollWidth > innerWidth }; }); };
+    const n = await at(320), m = await at(393);
+    ok(n.sum.length === 2 && n.sum.every(l => !l.includes('·')) && Math.abs(n.left) < .5 && !n.wide, 'the sums break into two lines with no dot at either end, in line with the title', n);
+    ok(m.sum.length === 1 && /interpreting ?· ?done by/.test(m.sum[0]) && / of interpreting · done by /.test(m.all), 'on a wider phone they are one line with the dot between them', m);
+    ok([n, m].every(x => x.send.length === 2 && x.send[0] === 'Send screenshot to' && x.room >= 6 && x.tall === 52), 'the screenshot button keeps its two lines and clears its rounded end', [n.send, n.room, m.send]);
+    await page.setViewportSize({ width: 320, height: 759 }); await page.evaluate(() => document.querySelector('.myd-bar').scrollIntoView({ block: 'center' })); await wait(200); await page.screenshot({ path: O + 'bar-320.png' });
+    await ctx.close(); }
 
   console.log('== The reader\'s files don\'t arrive');
   { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
