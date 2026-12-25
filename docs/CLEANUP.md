@@ -1,6 +1,26 @@
 # Cleanup list
 
-Last audit: 2026-12-17, after phase "My Day: the day in clock order" (#336). The ones before: 2026-12-16, after "My Day: your day on the Lock Screen, kept up to date" (#322); 2026-11-11, after "the notes trim" (#264, #265), the first on record.
+Last audit: 2026-12-25, after phase "Six fixes from the Later list" (#346). The ones before: 2026-12-17, after "My Day: the day in clock order" (#336); 2026-12-16, after "My Day: your day on the Lock Screen, kept up to date" (#322); 2026-11-11, after "the notes trim" (#264, #265), the first on record.
+
+**The 2026-12-25 audit** ran the same way, over what changed from #337 to
+#346: the script scan of every name (10,571 definitions, 3,993 of them
+top-level), every class in `app.css` (1,890) and `home-polish.css` (189),
+`depcheck` in `tests/` and `promo/`, the changed code read by hand, and a
+helper reading `myday/` and the test files. It also closes the gap the last
+two named: names used only once inside their own function are now looked for
+in `index.html`, `features/`, `api/`, `myday/` and `home-polish.js` (two
+found, item 29). New: items 29 to 36, and additions to 12 and 13. The older items
+were looked up by name and are still there (4, 5, 13 to 15, 17, 20, 21, 24
+to 28); the repeated-code ones (6 to 12, 22, 23) were not compared again. Checked and clean: `mergeDoctorsInDatabase`,
+`DD_SENDING`, `whileBusy`, `busyButton`, `BUSY_TAPS`, `mydMark`, `room.left`
+and the Watch card's code (no leftovers); `home-polish.css` has no unused
+class; every new file is named somewhere; the 32 classes the scan could not
+find are built from pieces, except item 28's. `media/hub-promo.*` looks
+replaced but is not: it plays when the tour can't be fetched. Flagged and
+left on purpose: half of the floor pattern in `hasRoom` (`myday/guard.js:85`)
+can't match any more, but it is part of the patient-room check and harmless.
+No repeated database or AI calls turned up, so nothing went to `SPEC.md`,
+"Later". Not checked: names used only by other unused names.
 
 **The 2026-12-17 audit** ran the same way, a day and about a dozen pull
 requests after the last (nearly all of them My Day): the script scan of
@@ -131,7 +151,10 @@ as they were, so a gap is a finished item.
     A helper's report. Added 2026-12-17: the `Authorization: Bearer` header
     is written out ten times (`api/my-day.js:126`, `:132`, `:154`, `:189`
     and six more across `_timer.js`, `_push-team.js`, `check-events.js`,
-    `sign-in.js`, `_hub-access.js`).
+    `sign-in.js`, `_hub-access.js`). Added 2026-12-25: `api/my-day.js`
+    spells out the Firebase project's address twice more (`PHONES`, `FEEDS`),
+    and `feedWhen` (`:107`) writes out by hand what `z`, two lines below it,
+    already does.
 
 ## Too long
 
@@ -143,7 +166,9 @@ as they were, so a gap is a finished item.
     Improves: a change to term cards no longer means reading the chat
     code. Risk: **high** (the most used screen; back navigation and the
     scroll restore run through it). Not cleanup: a refactor for
-    `docs/refactor.md` if Jose asks.
+    `docs/refactor.md` if Jose asks. Measured 2026-12-25: 542 lines
+    (`index.html:8961`); `render` is 173, `renderChatMessages` 157,
+    `renderHome` 151. Two long ones are item 35.
 
 ## Files and tools
 
@@ -228,6 +253,64 @@ as they were, so a gap is a finished item.
     that draws `dl-floor` (`index.html:13734`) never adds `is-none`. Its
     partner `.prep-fc.is-b2` is used (`index.html:18174`, the second card
     behind the flashcard) and stays. Improves: one line. Risk: **low**.
+
+## Found 2026-12-25
+
+29. **Two values worked out and never used**: `custom` in
+    `renderDoctorDirDetail` (`index.html:14363`) and `vh` in `place`
+    (`index.html:18754`). Each is named once in its function. Improves: two
+    small leftovers gone. Risk: **low**.
+
+30. **`UNITS` is never used** (`myday/guard.js:24`): a list of twelve unit
+    names that nothing imports; `UNIT_NAMES` is the live one. Improves: nobody
+    edits the wrong list when a unit is added. Risk: **low**.
+
+31. **The practice calendar: waiting on Jose, not safe to remove yet**
+    (`api/my-day.js`: `practiceCalendar`, `PRACTICE_LATE`, its lines in
+    `handler` and in the header; its block in
+    `tests/suites/my-day-server.mjs:234`). Temporary since #345. It goes once
+    Jose has said which test alerts rang on his Lock Screen and the answer is
+    in `docs/features/my-day.md`, "Still silent". Improves: about 45 lines and
+    one public address fewer. Risk: **low** after his answer; before it, the
+    test is lost.
+
+32. **Getting a film's address from storage is written twice**:
+    `promoStoreUrl` (`index.html:6550`, the Watch card) and `opTourLoad`
+    (`features/opening.js:710`, the opening's film): the same 12-second limit,
+    wait for sign-in, "no storage" case and request. The first also remembers
+    a failure for 5 minutes; the second must not, since it has a Try again
+    button. Improves: one place to fix a film that won't load. Risk:
+    **medium** (sound on the first tap depends on the timing; needs an
+    iPhone).
+
+33. **The screenshot reader repeats two lists** (`myday/read.js`): the unit
+    names joined together four times (`:104`, `:117`, `:257`, `:326`) and the
+    pattern for days and months twice (`:105`, `:117`). Improves: a fix to
+    either reaches every use. Risk: **low** (`my-day-privacy` and `my-day`
+    cover it).
+
+34. **A comment about privacy that is no longer true** (`myday/read.js:3`):
+    "Only a time, a length, a known unit and a known place come out of here."
+    The provider, and the unit and place as the email writes them, come out
+    too, by Jose's picks. Improves: the next person to touch the reader isn't
+    told it is stricter than it is. Risk: **low** (a comment).
+
+35. **Two more very long functions**: `readSchedule` (`myday/read.js:64`, 289
+    lines, 221 at #336) and `playGreeting` (`home-polish.js:307`, 259
+    lines). Improves: the next change to reading a schedule is easier to get
+    right. Risk: **high** for both (the first decides what is kept from a
+    patient schedule, the second is the hello's motion). Like item 13, a
+    refactor for `docs/refactor.md` if Jose asks, not cleanup.
+
+36. **Leftovers in the test support files.** `tests/support/harness.cjs`:
+    the `api: 'down'` and `'slow'` modes no check asks for (one has two
+    identical answers, `:71`), four page notes nothing reads (`__console`,
+    `__crashed`, `__failed`, `__bootMs`), and `devices` and `API_OK` exported
+    for nobody. `tests/support/firebase-stub.js`: `ES` and `EN` (`:10`,
+    `:14`), `__SEEDED_TERMS`, `__READ_LOG` and `__PENDING`, which nothing
+    sets, so its "still waiting to be saved" answer is always no. Improves:
+    easier to see what the checks really cover. Risk: **low** (never reaches
+    the app; the full set must pass after).
 
 ## Rules
 
