@@ -1,4 +1,4 @@
-const { chromium, boot } = require('../support/harness.cjs');
+const { chromium, boot, rest } = require('../support/harness.cjs');
 const OUT = require('../support/harness.cjs').OUT + 'drill';
 require('fs').mkdirSync(OUT, { recursive: true });
 let fails = 0; const ok = (c, m, d) => { console.log((c ? '  PASS ' : '  FAIL ') + m + (d !== undefined && !c ? ' ' + JSON.stringify(d) : '')); if (!c) fails++; };
@@ -21,7 +21,7 @@ let fails = 0; const ok = (c, m, d) => { console.log((c ? '  PASS ' : '  FAIL ')
     });
     const card0 = await page.evaluate(() => document.getElementById('warmup').innerText.replace(/\s+/g, ' '));
     ok(/Daily Drill/i.test(card0) && /3 rounds|rounds/.test(card0), 'Home card shows the Daily Drill and its level', card0);
-    await (await page.$('#warmup')).screenshot({ path: `${OUT}/${tag}-card0.png` });
+    await rest(page, '#warmup'); await page.locator('#warmup').screenshot({ path: `${OUT}/${tag}-card0.png` });
     await page.evaluate(() => document.getElementById('warmup').scrollIntoView({ block: 'center' }));
     await page.click('#warmup');
     await page.waitForSelector('#warmupSheet.show .sm-sheet');
@@ -132,7 +132,7 @@ let fails = 0; const ok = (c, m, d) => { console.log((c ? '  PASS ' : '  FAIL ')
     await page.click('#warmupSheet .prep-go'); await page.waitForTimeout(800);
     const card2 = await page.evaluate(() => document.getElementById('warmup').innerText.replace(/\s+/g, ' '));
     ok(/of 3/.test(card2), 'Home card shows the score', card2);
-    await (await page.$('#warmup')).screenshot({ path: `${OUT}/${tag}-card2.png` });
+    await rest(page, '#warmup'); await page.locator('#warmup').screenshot({ path: `${OUT}/${tag}-card2.png` });
     // the drill doesn't change on reload and stays done
     await page.reload(); await page.waitForSelector('#warmup'); await page.waitForTimeout(1000);
     const card3 = await page.evaluate(() => document.getElementById('warmup').innerText.replace(/\s+/g, ' '));

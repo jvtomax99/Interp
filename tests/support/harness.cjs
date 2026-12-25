@@ -17,7 +17,13 @@ const path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require('/opt/node22/lib/node_modules/playwright'); }
 // BROWSER=webkit runs a suite in Safari's engine (CI's webkit job); the
 // name stays `chromium` so suites don't change.
-const chromium = pw[process.env.BROWSER || 'chromium'] || pw.chromium;
+const engine = pw[process.env.BROWSER || 'chromium'] || pw.chromium;
+// Chromium on some Linux machines (GitHub's, 2026-12-21) snaps letters to
+// whole pixels ("hinting"), which draws Inter up to 2% wider than a phone
+// does and failed width checks only there. Off, so text measures as on a
+// phone on every machine.
+const chromium = engine.name() !== 'chromium' ? engine : { name: () => 'chromium', executablePath: () => engine.executablePath(),
+  launch: (o = {}) => engine.launch({ ...o, args: ['--font-render-hinting=none', ...(o.args || [])] }) };
 const { devices } = pw;
 const fs = require('fs');
 const SUP = __dirname + '/';
@@ -187,4 +193,27 @@ function sweep(page) {
   });
 }
 
-module.exports = { chromium, devices, boot, go, sweep, route, OUT, SHOTS, API_OK, SEED, ROOT: R };
+// Waits until an element is at rest: nothing it sits in is part way through
+// an animation that ends, and its box has not changed for 8 frames. A busy
+// machine draws an entrance late, and a fixed wait then measures it half
+// way. It only waits: after `timeout` the caller measures whatever is there,
+// so something that never settles still fails its own check. The answer says
+// which it was.
+async function rest(page, sel, timeout = 8000) {
+  return page.evaluate(([sel, timeout]) => new Promise(done => {
+    const t0 = performance.now(); let was = '', same = 0;
+    const tick = () => {
+      const el = document.querySelector(sel), r = el && el.getBoundingClientRect();
+      const box = r ? [r.x, r.y, r.width, r.height].map(n => n.toFixed(1)).join() : '';
+      const moving = !el || document.getAnimations().some(a => { const f = a.effect; return a.playState === 'running' && f && f.target && !f.pseudoElement
+        && f.target.contains(el) && f.getComputedTiming().iterations !== Infinity; });
+      same = box && box === was && !moving ? same + 1 : 0; was = box;
+      if (same >= 8) return done(true);
+      if (performance.now() - t0 > timeout) return done(false);
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }), [sel, timeout]);
+}
+
+module.exports = { chromium, devices, boot, go, rest, sweep, route, OUT, SHOTS, API_OK, SEED, ROOT: R };
