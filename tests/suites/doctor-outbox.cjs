@@ -234,6 +234,51 @@ const stored = (page, id) => page.evaluate(id => JSON.parse(JSON.stringify(windo
       await page.waitForFunction(() => !OUTBOX.length && !outboxFlushing, null, { timeout: 15000 });
       ok((await stored(page, 'ob-w')).tips.length === 1, 'and it is sent once the database answers again');
 
+      console.log('== while a save is on its way, its button says so and a second tap does nothing');
+      const busy = await page.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), copy = v => JSON.parse(JSON.stringify(v));
+        const u = hubAuth && hubAuth.currentUser;
+        const doc = { name: 'Dr. Slow Signal', specialty: 'Renal', source: 'manual', customTerms: [{ id: 'bt1', en: 'port flush', es: 'lavado' }],
+          tips: [{ id: 'bp1', text: 'Speaks fast', by: whoAmI(), at: 1, ...(u ? { uid: u.uid } : {}) }, { id: 'bp2', text: 'Uses drawings', by: whoAmI(), at: 2, ...(u ? { uid: u.uid } : {}) }] };
+        window.__DB['doctor-directory']['ob-b'] = copy(doc); DOCTOR_DIRECTORY = DOCTOR_DIRECTORY.filter(d => d.id !== 'ob-b').concat({ id: 'ob-b', ...copy(doc) });
+        window.confirm = () => true;
+        let writes = 0, open; const slow = () => { writes = 0; window.__gate = (c, id, op) => { if (c !== 'doctor-directory') return Promise.resolve(); writes++; return new Promise(r => { open = r; }); }; };
+        const look = b => b && { text: b.textContent, off: b.disabled, busy: b.getAttribute('aria-busy'), name: b.getAttribute('aria-label') };
+        const settle = async () => { open(); for (let i = 0; i < 60 && BUSY_TAPS.size; i++) await wait(50); await wait(50); };
+        const out = {};
+        // A tip, deleted.
+        slow(); openDoctorTips('ob-b'); const dels = () => [...document.querySelectorAll('#dtList .dt-act.is-del')];
+        dels()[0].click(); deleteDoctorTip('bp1'); await wait(30);
+        out.tip = { first: look(dels()[0]), second: look(dels()[1]), writes }; await settle(); out.tip.left = dels().length; closeDoctorTips();
+        // A tip, added: another doctor's half-written tip is left alone.
+        slow(); openDoctorTips('ob-b'); document.getElementById('fDTip').value = 'Asks for teach-back'; document.getElementById('dtSave').click(); saveDoctorTip(); await wait(30);
+        out.add = { ...look(document.getElementById('dtSave')), writes };
+        openDoctorTips('ob-w'); document.getElementById('fDTip').value = 'Half written'; await settle();
+        out.add.draft = document.getElementById('fDTip').value; out.add.after = look(document.getElementById('dtSave')); closeDoctorTips();
+        // A team term, removed.
+        slow(); openDoctorDirDetail('ob-b', 'team'); await wait(50); const rem = () => [...document.querySelectorAll('.dp-row-foot .dp-link')][0];
+        rem().click(); deleteDoctorTerm('ob-b', 'bt1'); await wait(30); out.term = { ...look(rem()), writes };
+        refreshDoctorDirDetail(); out.term.redrawn = look(rem()); await settle(); out.term.left = document.querySelectorAll('.dp-row-foot .dp-link').length; closeDoctorDirDetail();
+        // The sheet, saved; then another doctor's opened before it answers.
+        slow(); _openEditDoctorDirModal('ob-b'); document.getElementById('fDDSpecialty').value = 'Nephrology'; const b = document.getElementById('fDDSave'), w = b.offsetWidth;
+        b.click(); saveDoctorDirEntry(); await wait(30); out.sheet = { ...look(b), writes, moved: b.offsetWidth - w };
+        closeDoctorDirModal(); _openEditDoctorDirModal('ob-w'); await settle();
+        out.sheet.next = { open: document.getElementById('doctorDirOverlay').classList.contains('show'), editing: editingDoctorDirId, after: look(b) }; closeDoctorDirModal();
+        out.saved = window.__DB['doctor-directory']['ob-b'].specialty;
+        // Refused: the words come back.
+        window.__gate = c => (c === 'doctor-directory' ? Promise.reject(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' })) : Promise.resolve());
+        openDoctorTips('ob-b'); await deleteDoctorTip('bp2'); out.refused = { ...look(dels()[0]), n: dels().length }; closeDoctorTips();
+        window.__gate = window.__gate0;
+        return out;
+      });
+      ok(busy.tip.first.text === 'Deleting…' && busy.tip.first.off && busy.tip.first.busy && busy.tip.first.name === 'Deleting this tip' && !busy.tip.second.off && busy.tip.writes === 1 && busy.tip.left === 1, 'deleting a tip: its own button says Deleting…, one write', busy.tip);
+      ok(busy.add.text === 'Saving…' && busy.add.off && busy.add.writes === 1 && busy.add.after.text === 'Add tip' && !busy.add.after.off, 'adding a tip: Saving…, one write, then the button is back', busy.add);
+      ok(busy.add.draft === 'Half written', 'and a tip half written for another doctor meanwhile is left alone', busy.add);
+      ok(busy.term.text === 'Removing…' && busy.term.off && busy.term.writes === 1 && busy.term.redrawn.text === 'Removing…' && busy.term.redrawn.off && busy.term.left === 0, 'removing a team term: Removing…, also when the page is drawn again meanwhile', busy.term);
+      ok(busy.sheet.text === 'Saving…' && busy.sheet.off && busy.sheet.writes === 1 && busy.sheet.moved === 0 && busy.saved === 'Nephrology', 'the doctor’s sheet: Saving…, one write, the button keeps its width', busy.sheet);
+      ok(busy.sheet.next.open && busy.sheet.next.editing === 'ob-w' && busy.sheet.next.after.text === 'Save doctor' && !busy.sheet.next.after.off, 'a save that answers late does not close the sheet opened since', busy.sheet.next);
+      ok(busy.refused.n === 2 && busy.refused.text === 'Delete' && !busy.refused.off, 'refused: the tip and its button are back as they were', busy.refused);
+
       console.log('== never kept for later: joining duplicate doctors');
       await signal(page, ctx, false);
       const merge = await page.evaluate(async () => {

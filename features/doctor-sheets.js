@@ -184,7 +184,9 @@ async function savePlaceRegion(){
 function openAddDoctorDirModal(){
   requireName(()=>_openAddDoctorDirModal());
 }
+let ddSheet = 0;   // which opening of the sheet this is: a save that answers late closes its own, not the next one
 function _openAddDoctorDirModal(){
+  ddSheet++;
   editingDoctorDirId = null;
   pendingDDPhotoDataUrl = null;
   pendingDDPhotoPath = null;
@@ -204,6 +206,7 @@ function _openAddDoctorDirModal(){
 function _openEditDoctorDirModal(id, focusId){
   const d = DOCTOR_DIRECTORY.find(x=>x.id===id);
   if(!d) return;
+  ddSheet++;
   editingDoctorDirId = id;
   pendingDDPhotoDataUrl = d.photo || null;
   pendingDDPhotoPath = d.photoPath || null;
@@ -315,27 +318,29 @@ async function saveDoctorDirEntry(){
     updatedAt: Date.now(),
   };
 
-  try{
+  // As they are now: the sheet may be closed, or open on another doctor, by the time the save answers.
+  const sheet = ddSheet, editing = !!editingDoctorDirId, photo = pendingDDPhotoDataUrl;
+  return whileBusy('doctor', document.getElementById('fDDSave'), 'Saving\u2026', async () => { try{
     // Through the outbox: with no signal the save is kept on this phone and
     // sent later. If the photo was swapped out, the old file goes once the
     // save is in, so Storage doesn't keep images nothing points at.
     const oldPhoto = existing && existing.photoPath && existing.photoPath !== pendingDDPhotoPath ? [existing.photoPath] : null;
-    const state = await queuedWrite(doctorSheetEntry(id, record, existing, oldPhoto, !!editingDoctorDirId));
+    const state = await queuedWrite(doctorSheetEntry(id, record, existing, oldPhoto, editing));
     const idx = DOCTOR_DIRECTORY.findIndex(d=>d.id===id);
     if(idx>-1) DOCTOR_DIRECTORY[idx] = { id, ...record };
     else DOCTOR_DIRECTORY.push({ id, ...record });
     doctorDirToCache(DOCTOR_DIRECTORY);
-    const photoChanged = pendingDDPhotoDataUrl && pendingDDPhotoDataUrl !== (existing && existing.photo);
-    logActivity(editingDoctorDirId
+    const photoChanged = photo && photo !== (existing && existing.photo);
+    logActivity(editing
       ? (photoChanged ? `added a photo for ${name} in the doctor directory` : `updated the doctor directory entry for ${name}`)
       : `added ${name} to the doctor directory`);
-    closeDoctorDirModal();
+    if(sheet === ddSheet) closeDoctorDirModal();
     successBurst();
     showToast(state === 'queued' ? queuedNotice('Doctor saved') : 'Doctor saved.');
     render();
   }catch(err){
     doctorSaveFailed(err, 'Not saved', 'Your draft is still in the form.');
-  }
+  } });
 }
 
 // Delete lives in the doctor's sheet now (the list cards have no buttons).
@@ -343,7 +348,9 @@ async function saveDoctorDirEntry(){
 async function deleteDoctorFromSheet(){
   const id = editingDoctorDirId;
   if(!id) return;
+  const sheet = ddSheet;
   if(!await deleteDoctorDirEntry(id)) return;
+  if(sheet !== ddSheet) return;
   doctorPageReturnTo = null;
   closeDoctorDirModal();
 }
@@ -351,7 +358,7 @@ async function deleteDoctorDirEntry(id){
   const d = DOCTOR_DIRECTORY.find(x=>x.id===id);
   if(!d) return;
   if(!confirm(`Delete "${d.name}"?`)) return;
-  try{
+  return whileBusy('doctor', document.getElementById('fDDDelete'), 'Deleting\u2026', async () => { try{
     const trashId = await trashItem('doctor', d.name, d);
     if(!trashId){ showToast(TRASH_FAILED); return false; }
     await deleteDoctorDirectoryEntryRemote(id);
@@ -363,5 +370,5 @@ async function deleteDoctorDirEntry(id){
     return true;
   }catch(err){
     showToast('Could not delete. Check your connection.');
-  }
+  } });
 }

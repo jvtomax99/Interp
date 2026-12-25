@@ -285,7 +285,7 @@
     <div class="modal-actions">
       <button class="btn btn-ghost dl-del" id="fDDDelete" onclick="deleteDoctorFromSheet()" hidden>Delete</button>
       <button class="btn btn-ghost" onclick="closeDoctorDirModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveDoctorDirEntry()">Save doctor</button>
+      <button class="btn btn-primary" id="fDDSave" onclick="saveDoctorDirEntry()">Save doctor</button>
     </div>
   </div>
 </div>
@@ -364,7 +364,7 @@
     <div class="field"><label>Notes / context (optional)</label><textarea id="fDTDef" placeholder="How this doctor phrases it, what they mean by it, anything to watch for…"></textarea></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeDoctorTermModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveDoctorTerm()">Save term</button>
+      <button class="btn btn-primary" id="fDTSave" onclick="saveDoctorTerm()">Save term</button>
     </div>
   </div>
 </div>
@@ -3126,6 +3126,29 @@ async function doctorTermWrite(id, { add, remove }, direct){
   if(direct){ await directWrite(entry); return 'sent'; }
   return queuedWrite(entry);
 }
+/* On Wi-Fi that is connected but dead a doctor save takes 12 seconds to
+   answer (withWriteTimeout). Until then its button says what it is doing,
+   and a second tap does nothing. `key` names the change, so a button drawn
+   again meanwhile can say the same (BUSY_TAPS.get). */
+const BUSY_TAPS = new Map();
+async function whileBusy(key, btn, label, work){
+  if(BUSY_TAPS.has(key)) return;
+  BUSY_TAPS.set(key, label);
+  const was = btn ? btn.textContent : '';
+  if(btn){
+    btn.style.minWidth = `${btn.offsetWidth}px`;   // the shorter words don't move what's beside it
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = label;
+  }
+  try{ return await work(); }
+  finally{
+    BUSY_TAPS.delete(key);
+    if(btn){
+      btn.style.minWidth = ''; btn.disabled = false; btn.removeAttribute('aria-busy');
+      if(btn.textContent === label) btn.textContent = was;
+    }
+  }
+}
+
 // The doctor was deleted or merged away on another phone since this one
 // opened: trying again can never work, so don't say "try again".
 function doctorGoneMessage(err, fallback){
@@ -13907,7 +13930,7 @@ async function saveDoctorTerm(){
     addedAt: Date.now(),
   };
 
-  try{
+  return whileBusy('doctor-term', document.getElementById('fDTSave'), 'Saving\u2026', async () => { try{
     const state = await doctorTermWrite(d.id, { add: term });
     if(!state) return;
     // This phone's copy gains the one term; whatever else it holds is left as it is.
@@ -13915,23 +13938,25 @@ async function saveDoctorTerm(){
     if(idx > -1) DOCTOR_DIRECTORY[idx] = { ...DOCTOR_DIRECTORY[idx], customTerms: [...(DOCTOR_DIRECTORY[idx].customTerms || []), term] };
     doctorDirToCache(DOCTOR_DIRECTORY);
     logActivity(`added the term "${en}" to ${d.name}`);
-    closeDoctorTermModal();
+    if(doctorTermTargetId === d.id) closeDoctorTermModal();   // not another doctor's, opened while this one was on its way
     successBurst();
     showToast(state === 'queued' ? queuedNotice('Term added') : 'Term added.');
     render();
     openDoctorDirDetail(d.id, 'team');   // keep the doctor page open, on the team's terms
   }catch(err){
     doctorSaveFailed(err, 'Not saved', 'Your draft is still in the form.');
-  }
+  } });
 }
 
-async function deleteDoctorTerm(doctorId, termId){
+async function deleteDoctorTerm(doctorId, termId, btn){
   const d = DOCTOR_DIRECTORY.find(x=>x.id===doctorId);
   if(!d) return;
   const term = (d.customTerms||[]).find(t=>t.id===termId);
   if(!term) return;
   if(!confirm(`Remove "${term.en}" from ${d.name}?`)) return;
-  try{
+  const onPage = () => currentDoctorDetailId === d.id && document.getElementById('doctorDirDetailOverlay').classList.contains('show');
+  const wasOn = onPage();
+  await whileBusy('term:' + termId, btn, 'Removing\u2026', async () => { try{
     const state = await doctorTermWrite(d.id, { remove: term });
     if(!state) return;
     const idx = DOCTOR_DIRECTORY.findIndex(x=>x.id===d.id);
@@ -13939,10 +13964,11 @@ async function deleteDoctorTerm(doctorId, termId){
     doctorDirToCache(DOCTOR_DIRECTORY);
     showToast(state === 'queued' ? queuedNotice('Term removed') : 'Term removed.');
     render();
-    openDoctorDirDetail(d.id, 'team');
+    if(!wasOn || onPage()) openDoctorDirDetail(d.id, 'team');   // not over whatever they went to while it was on its way
   }catch(err){
     doctorSaveFailed(err, 'Not removed', 'The term is still there.', 'Could not remove. Check your connection.');
-  }
+  } });
+  if(onPage()) refreshDoctorDirDetail();   // drawn again meanwhile, its button may still say Removing
 }
 
 // Jumps to the Doctor Prep screen with the name/specialty/location already
@@ -14212,13 +14238,13 @@ function renderDoctorTips(){
   if(!d) return;
   const tips = doctorTips(d);
   document.getElementById('dtList').innerHTML = tips.length ? tips.map(t => {
-    const mine = isMyTip(t);
+    const mine = isMyTip(t), going = BUSY_TAPS.has('tip:' + t.id);
     const meta = [t.by || 'Someone', relativeTime(t.at)].filter(Boolean).join(' · ') + (t.editedAt ? ' · edited' : '');
     return `<div class="dt-tip${DT.editing === t.id ? ' is-editing' : ''}">
       <p>${escapeHtml(t.text)}</p>
       <div class="dt-meta"><small>${escapeHtml(meta)}</small>${mine ? `
-        <button type="button" class="dt-act" onclick="editDoctorTip(${jsArg(t.id)})" aria-label="Edit this tip">Edit</button>
-        <button type="button" class="dt-act is-del" onclick="deleteDoctorTip(${jsArg(t.id)})" aria-label="Delete this tip">Delete</button>` : ''}</div>
+        <button type="button" class="dt-act" onclick="editDoctorTip(${jsArg(t.id)})" aria-label="Edit this tip"${going ? ' disabled' : ''}>Edit</button>
+        <button type="button" class="dt-act is-del" onclick="deleteDoctorTip(${jsArg(t.id)})" aria-label="${going ? 'Deleting this tip' : 'Delete this tip'}"${going ? ' disabled aria-busy="true"' : ''}>${going ? 'Deleting\u2026' : 'Delete'}</button>` : ''}</div>
     </div>`;
   }).join('') : `<p class="dt-empty">No tips yet. How do they phrase things? What do they always explain? What should a newer interpreter know before walking in?</p>`;
   const editing = DT.editing && tips.find(t => t.id === DT.editing);
@@ -14267,22 +14293,22 @@ async function saveDoctorTip(){
     ? { ...old, text, editedAt: Date.now() }
     : { id: genId(), text, by: whoAmI() || 'Someone', at: Date.now(), ...(u ? { uid: u.uid } : {}) };
   const change = { add: tip, remove: old && !old.legacy ? old : null, dropNotes: !!(old && old.legacy) };
-  const btn = document.getElementById('dtSave');
-  btn.disabled = true;
-  try{
+  return whileBusy('tip', document.getElementById('dtSave'), 'Saving\u2026', async () => { try{
     const state = await doctorTipWrite(d.id, change);
     if(!state) return;
     doctorTipsApply(d, change);
     logActivity(old ? `edited a tip for ${d.name}` : `added a tip for ${d.name}`);
-    DT.editing = null;
-    document.getElementById('fDTip').value = '';
-    renderDoctorTips();
-    const list = document.getElementById('dtList');
-    if(!old) list.scrollTop = list.scrollHeight;
+    if(DT.id === d.id){   // not another doctor's tips, opened while this one was on its way
+      DT.editing = null;
+      document.getElementById('fDTip').value = '';
+      renderDoctorTips();
+      const list = document.getElementById('dtList');
+      if(!old) list.scrollTop = list.scrollHeight;
+    }
     showToast(state === 'queued' ? queuedNotice(old ? 'Tip saved' : 'Tip added') : (old ? 'Tip saved.' : 'Tip added.'));
   }catch(err){
     doctorSaveFailed(err, 'Not saved', 'Your tip is still in the box.');
-  }finally{ btn.disabled = false; }
+  } });
 }
 async function deleteDoctorTip(tipId){
   const d = DOCTOR_DIRECTORY.find(x => x.id === DT.id);
@@ -14290,7 +14316,8 @@ async function deleteDoctorTip(tipId){
   if(!t || !isMyTip(t)) return;
   if(!confirm('Delete this tip?')) return;
   const change = t.legacy ? { dropNotes: true } : { remove: t };
-  try{
+  if(BUSY_TAPS.has('tip:' + tipId)) return;
+  const work = whileBusy('tip:' + tipId, null, 'Deleting', async () => { try{
     const state = await doctorTipWrite(d.id, change);
     if(!state) return;
     if(DT.editing === tipId){ DT.editing = null; document.getElementById('fDTip').value = ''; }
@@ -14299,7 +14326,10 @@ async function deleteDoctorTip(tipId){
     showToast(state === 'queued' ? queuedNotice('Tip deleted') : 'Tip deleted.');
   }catch(err){
     doctorSaveFailed(err, 'Not deleted', 'The tip is still there.', 'Could not delete. Check your connection.');
-  }
+  } });
+  renderDoctorTips();   // its button says Deleting
+  await work;
+  renderDoctorTips();
 }
 
 function renderDoctorDirDetail(d){
@@ -14352,7 +14382,7 @@ function renderDoctorDirDetail(d){
         ${t.es ? `<div class="dp-es" lang="es">${escapeHtml(t.es)}</div>` : ''}
         ${t.def ? `<div class="dp-def">${escapeHtml(t.def)}</div>` : ''}
         ${on.key === 'team' ? `<div class="dp-row-foot">
-          <button type="button" class="dp-link is-quiet" onclick="deleteDoctorTerm(${jsArg(id)},${jsArg(t.id)})">Remove</button>
+          <button type="button" class="dp-link is-quiet" onclick="deleteDoctorTerm(${jsArg(id)},${jsArg(t.id)},this)"${BUSY_TAPS.has('term:' + t.id) ? ' disabled aria-busy="true"' : ''}>${BUSY_TAPS.get('term:' + t.id) || 'Remove'}</button>
           ${t.addedBy ? `<span>Added by ${escapeHtml(t.addedBy)}</span>` : ''}
         </div>` : ''}
       </div>

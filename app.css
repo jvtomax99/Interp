@@ -2107,6 +2107,7 @@
   }
   .btn:active{ transform:translateY(1px); }
   .btn:disabled{ opacity:.4; cursor:default; pointer-events:none; }
+  .btn[aria-busy="true"]{ opacity:.7; }   /* working, not unavailable: Saving... stays readable */
   .btn-primary{
     background:linear-gradient(140deg, var(--accent-2), var(--accent)); color:#fff;
     box-shadow:0 8px 16px -8px rgba(15,95,166,0.45), inset 0 1px 0 rgba(255,255,255,0.2);
@@ -6827,6 +6828,7 @@ html[data-theme="dark"] .dp-tip .dp-k, html[data-theme="dark"] .dp-tip small{ co
   color:var(--navy); cursor:pointer; border-radius:var(--r-sm); transition:transform .18s var(--ease), background .2s var(--ease); }
 .dt-act.is-del{ color:var(--danger); }
 .dt-act:active, .dt-act.is-pressed{ transform:scale(.96); background:rgba(37,46,109,.07); }
+.dt-act:disabled{ opacity:.55; cursor:default; }
 .dt-act:focus-visible{ outline:3px solid var(--accent-2); outline-offset:-2px; }
 .dt-empty{ margin:0; font-size:var(--fs-sub); line-height:1.45; color:var(--ink-soft); }
 html[data-theme="dark"] .dt-tip{ background:#2C2617; border-color:#4A3D22; }
@@ -8687,9 +8689,9 @@ html[data-theme="dark"] .myd-row.is-next .myd-tag{ color:var(--accent-2); }   /*
 .myd .myd-bar button{ height:52px; display:flex; align-items:center; justify-content:center; border-radius:999px; background:var(--paper); box-shadow:var(--sh-1), inset 0 0 0 1px var(--line); transition:transform .15s var(--ease); }
 .myd .myd-bar button:active, .myd .myd-bar button.is-pressed{ transform:scale(.96); }
 .myd .myd-bar .myd-send{ flex:1; gap:13px; font-size:var(--fs-sub); font-weight:650; letter-spacing:var(--tr-body); line-height:1.2; text-align:left; }
+@media (max-width:359px){ .myd .myd-bar .myd-send{ gap:8px; font-size:var(--fs-foot); } }   /* a 320px phone: two lines, not three */
 .myd-bar svg{ color:var(--accent); }
 .myd .myd-bar .myd-bell, .myd .myd-bar .myd-plus{ flex:none; width:52px; }
-@media (max-width:359px){ .myd .myd-bar .myd-send{ gap:8px; font-size:var(--fs-foot); } }   /* a 320px phone: two lines, not three */
 .myd-bell.is-off svg{ color:var(--ink-faint); }
 .myd .myd-bar .myd-plus{ background:linear-gradient(135deg, #2778B8, #0F5FA6); box-shadow:var(--sh-1); }
 .myd-plus svg{ color:#fff; }
