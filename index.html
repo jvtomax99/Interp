@@ -285,7 +285,7 @@
     <div class="modal-actions">
       <button class="btn btn-ghost dl-del" id="fDDDelete" onclick="deleteDoctorFromSheet()" hidden>Delete</button>
       <button class="btn btn-ghost" onclick="closeDoctorDirModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveDoctorDirEntry()">Save doctor</button>
+      <button class="btn btn-primary" id="fDDSave" onclick="saveDoctorDirEntry()">Save doctor</button>
     </div>
   </div>
 </div>
@@ -364,7 +364,7 @@
     <div class="field"><label>Notes / context (optional)</label><textarea id="fDTDef" placeholder="How this doctor phrases it, what they mean by it, anything to watch for…"></textarea></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeDoctorTermModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveDoctorTerm()">Save term</button>
+      <button class="btn btn-primary" id="fDTSave" onclick="saveDoctorTerm()">Save term</button>
     </div>
   </div>
 </div>
@@ -2617,13 +2617,7 @@ function trashIdFor(type, docId){ return TRASH_COLLECTIONS[type] && safeId(docId
    through the outbox just ahead of the delete, so offline both wait and
    replay in that order. */
 async function trashItem(type, label, payload, extra){
-  const entry = {
-    type, label: label || '(untitled)',
-    payload: payload || {},
-    extra: extra || {},
-    deletedBy: whoAmI() || 'Someone',
-    deletedAt: Date.now(),
-  };
+  const entry = trashEntry(type, label, payload, extra);
   const id = trashIdFor(type, payload && payload.id);
   if(!id || !db){ console.error('trashItem: nothing to name the copy after', type); return null; }
   try{
@@ -2632,9 +2626,19 @@ async function trashItem(type, label, payload, extra){
     console.error('trashItem failed:', err);
     return null;
   }
-  TRASH = [{ id, ...entry }, ...TRASH.filter(t => t.id !== id)];
+  trashShow(id, entry);
   return id;
 }
+function trashEntry(type, label, payload, extra){
+  return {
+    type, label: label || '(untitled)',
+    payload: payload || {},
+    extra: extra || {},
+    deletedBy: whoAmI() || 'Someone',
+    deletedAt: Date.now(),
+  };
+}
+function trashShow(id, entry){ TRASH = [{ id, ...entry }, ...TRASH.filter(t => t.id !== id)]; }
 const TRASH_STATE = {};   // bin id -> 'sent' | 'queued', for the delete that follows
 const TRASH_FAILED = 'Not deleted: a copy couldn\u2019t be kept in Recently deleted. Try again in a moment.';
 /* The delete behind its bin copy: through the outbox, and queued whenever
@@ -3122,6 +3126,38 @@ async function doctorTermWrite(id, { add, remove }, direct){
   if(direct){ await directWrite(entry); return 'sent'; }
   return queuedWrite(entry);
 }
+/* On Wi-Fi that is connected but dead a doctor save takes 12 seconds to
+   answer (withWriteTimeout). Until then its button says what it is doing and
+   takes no second tap. Each key names one change on one doctor
+   ("tip:<doctor>:<tip>"), so nothing on another doctor ever waits for it.
+   `show` paints the buttons from BUSY_TAPS: at the start, at the end, and
+   whenever a sheet opens or a page is drawn again meanwhile. */
+const BUSY_TAPS = new Map();   // key -> what its button says
+async function whileBusy(keys, label, show, work){
+  keys = [].concat(keys);
+  // The buttons are off by then; said all the same, so a tap is never dropped in silence.
+  if(keys.some(k => BUSY_TAPS.has(k))){ showToast('One moment: the last change is still on its way.'); return; }
+  keys.forEach(k => BUSY_TAPS.set(k, label));
+  show();
+  try{ return await work(); }
+  finally{ keys.forEach(k => BUSY_TAPS.delete(k)); show(); }
+}
+// label: what the button is doing, or nothing. off: another button's change is on its way.
+function busyButton(btn, label, off){
+  if(!btn) return;
+  if(label && btn.dataset.idle === undefined){
+    if(btn.offsetWidth) btn.style.minWidth = `${btn.offsetWidth}px`;   // the shorter words don't move what's beside it
+    btn.dataset.idle = btn.textContent;
+    btn.setAttribute('aria-busy', 'true');
+  } else if(!label && btn.dataset.idle !== undefined){
+    btn.textContent = btn.dataset.idle;
+    delete btn.dataset.idle;
+    btn.style.minWidth = ''; btn.removeAttribute('aria-busy');
+  }
+  if(label) btn.textContent = label;
+  btn.disabled = !!(label || off);
+}
+
 // The doctor was deleted or merged away on another phone since this one
 // opened: trying again can never work, so don't say "try again".
 function doctorGoneMessage(err, fallback){
@@ -13870,16 +13906,20 @@ function renderDoctorTidy(){
 }
 
 let doctorTermTargetId = null;
+let doctorTermSheet = 0;   // which opening of the sheet this is: a save that answers late closes its own, not the next one
+const showDoctorTermBusy = () => busyButton(document.getElementById('fDTSave'), BUSY_TAPS.get('doctor-term:' + doctorTermTargetId));
 
 function openDoctorTermModal(doctorId){
   requireName(()=>{
     doctorTermTargetId = doctorId;
+    doctorTermSheet++;
     const d = DOCTOR_DIRECTORY.find(x=>x.id===doctorId);
     document.getElementById('doctorTermTitle').textContent = d ? `Add a term for ${d.name}` : 'Add a term';
     document.getElementById('fDTEn').value = '';
     document.getElementById('fDTEs').value = '';
     document.getElementById('fDTDef').value = '';
     document.getElementById('doctorTermOverlay').classList.add('show');
+    showDoctorTermBusy();
     document.getElementById('fDTEn').focus();
   });
 }
@@ -13903,7 +13943,8 @@ async function saveDoctorTerm(){
     addedAt: Date.now(),
   };
 
-  try{
+  const sheet = doctorTermSheet;
+  return whileBusy('doctor-term:' + d.id, 'Saving\u2026', showDoctorTermBusy, async () => { try{
     const state = await doctorTermWrite(d.id, { add: term });
     if(!state) return;
     // This phone's copy gains the one term; whatever else it holds is left as it is.
@@ -13911,23 +13952,28 @@ async function saveDoctorTerm(){
     if(idx > -1) DOCTOR_DIRECTORY[idx] = { ...DOCTOR_DIRECTORY[idx], customTerms: [...(DOCTOR_DIRECTORY[idx].customTerms || []), term] };
     doctorDirToCache(DOCTOR_DIRECTORY);
     logActivity(`added the term "${en}" to ${d.name}`);
-    closeDoctorTermModal();
+    // Closed meanwhile, it may be open again with the next term half written, or they may be somewhere else.
+    const waited = sheet === doctorTermSheet && doctorTermTargetId === d.id;
+    if(waited) closeDoctorTermModal();
     successBurst();
     showToast(state === 'queued' ? queuedNotice('Term added') : 'Term added.');
     render();
-    openDoctorDirDetail(d.id, 'team');   // keep the doctor page open, on the team's terms
+    if(waited) openDoctorDirDetail(d.id, 'team');   // keep the doctor page open, on the team's terms
+    else if(doctorPageShows(d.id)) refreshDoctorDirDetail();
   }catch(err){
     doctorSaveFailed(err, 'Not saved', 'Your draft is still in the form.');
-  }
+  } });
 }
 
-async function deleteDoctorTerm(doctorId, termId){
+async function deleteDoctorTerm(doctorId, termId, btn){
   const d = DOCTOR_DIRECTORY.find(x=>x.id===doctorId);
   if(!d) return;
   const term = (d.customTerms||[]).find(t=>t.id===termId);
   if(!term) return;
   if(!confirm(`Remove "${term.en}" from ${d.name}?`)) return;
-  try{
+  const onPage = () => doctorPageShows(d.id), key = `term:${d.id}:${termId}`;
+  const wasOn = onPage();
+  await whileBusy(key, 'Removing\u2026', () => busyButton(btn, BUSY_TAPS.get(key)), async () => { try{
     const state = await doctorTermWrite(d.id, { remove: term });
     if(!state) return;
     const idx = DOCTOR_DIRECTORY.findIndex(x=>x.id===d.id);
@@ -13935,10 +13981,11 @@ async function deleteDoctorTerm(doctorId, termId){
     doctorDirToCache(DOCTOR_DIRECTORY);
     showToast(state === 'queued' ? queuedNotice('Term removed') : 'Term removed.');
     render();
-    openDoctorDirDetail(d.id, 'team');
+    if(!wasOn || onPage()) openDoctorDirDetail(d.id, 'team');   // not over whatever they went to while it was on its way
   }catch(err){
     doctorSaveFailed(err, 'Not removed', 'The term is still there.', 'Could not remove. Check your connection.');
-  }
+  } });
+  if(onPage()) refreshDoctorDirDetail();   // drawn again meanwhile, its button may still say Removing
 }
 
 // Jumps to the Doctor Prep screen with the name/specialty/location already
@@ -14021,6 +14068,7 @@ function closeDoctorDirDetail(){
 }
 
 let currentDoctorDetailId = null;
+const doctorPageShows = id => currentDoctorDetailId === id && document.getElementById('doctorDirDetailOverlay').classList.contains('show');
 
 function openDoctorDirDetail(id, tab){
   const d = DOCTOR_DIRECTORY.find(x=>x.id===id);
@@ -14185,6 +14233,7 @@ async function doctorTipWrite(id, { add, remove, dropNotes }){
 }
 
 const DT = { id: null, editing: null };
+const TIP_DELETING = 'Deleting\u2026', tipKey = (d, tipId) => `tip:${d.id}:${tipId}`;
 function openDoctorTips(id){
   requireName(() => {
     const d = DOCTOR_DIRECTORY.find(x => x.id === id);
@@ -14205,21 +14254,24 @@ function closeDoctorTips(){
 }
 function renderDoctorTips(){
   const d = DOCTOR_DIRECTORY.find(x => x.id === DT.id);
-  if(!d) return;
+  if(!d){ busyButton(document.getElementById('dtSave'), BUSY_TAPS.get('tip-save:' + DT.id)); return; }
   const tips = doctorTips(d);
   document.getElementById('dtList').innerHTML = tips.length ? tips.map(t => {
-    const mine = isMyTip(t);
+    const mine = isMyTip(t), busy = BUSY_TAPS.has(tipKey(d, t.id)), going = BUSY_TAPS.get(tipKey(d, t.id)) === TIP_DELETING;
     const meta = [t.by || 'Someone', relativeTime(t.at)].filter(Boolean).join(' · ') + (t.editedAt ? ' · edited' : '');
     return `<div class="dt-tip${DT.editing === t.id ? ' is-editing' : ''}">
       <p>${escapeHtml(t.text)}</p>
       <div class="dt-meta"><small>${escapeHtml(meta)}</small>${mine ? `
-        <button type="button" class="dt-act" onclick="editDoctorTip(${jsArg(t.id)})" aria-label="Edit this tip">Edit</button>
-        <button type="button" class="dt-act is-del" onclick="deleteDoctorTip(${jsArg(t.id)})" aria-label="Delete this tip">Delete</button>` : ''}</div>
+        <button type="button" class="dt-act" onclick="editDoctorTip(${jsArg(t.id)})" aria-label="Edit this tip"${busy ? ' disabled' : ''}>Edit</button>
+        <button type="button" class="dt-act is-del" onclick="deleteDoctorTip(${jsArg(t.id)})" aria-label="${going ? 'Deleting this tip' : 'Delete this tip'}"${busy ? ' disabled' : ''}${going ? ' aria-busy="true"' : ''}>${going ? TIP_DELETING : 'Delete'}</button>` : ''}</div>
     </div>`;
   }).join('') : `<p class="dt-empty">No tips yet. How do they phrase things? What do they always explain? What should a newer interpreter know before walking in?</p>`;
   const editing = DT.editing && tips.find(t => t.id === DT.editing);
   document.getElementById('dtFieldLabel').textContent = editing ? 'Edit your tip' : 'Add a tip';
-  document.getElementById('dtSave').textContent = editing ? 'Save' : 'Add tip';
+  const save = document.getElementById('dtSave');
+  busyButton(save);
+  save.textContent = editing ? 'Save' : 'Add tip';
+  busyButton(save, BUSY_TAPS.get('tip-save:' + d.id));
   document.getElementById('dtCancel').textContent = editing ? 'Cancel edit' : 'Close';
 }
 function editDoctorTip(tipId){
@@ -14241,9 +14293,10 @@ function doctorTipsCancel(){
 // The local copy follows what was written, then the tips, the page and the
 // list redraw.
 function doctorTipsApply(d, { add, remove, dropNotes }){
+  d = DOCTOR_DIRECTORY.find(x => x.id === d.id) || d;   // the list may have been read again since the tap
   let tips = Array.isArray(d.tips) ? d.tips.slice() : [];
   if(remove) tips = tips.filter(t => t.id !== remove.id);
-  if(add) tips.push(add);
+  if(add) tips = tips.filter(t => t.id !== add.id).concat(add);
   d.tips = tips;
   if(dropNotes) delete d.notes;
   doctorDirToCache(DOCTOR_DIRECTORY);
@@ -14263,22 +14316,25 @@ async function saveDoctorTip(){
     ? { ...old, text, editedAt: Date.now() }
     : { id: genId(), text, by: whoAmI() || 'Someone', at: Date.now(), ...(u ? { uid: u.uid } : {}) };
   const change = { add: tip, remove: old && !old.legacy ? old : null, dropNotes: !!(old && old.legacy) };
-  const btn = document.getElementById('dtSave');
-  btn.disabled = true;
-  try{
+  // An edit also holds the tip's own Edit and Delete: a delete sent now would name the old words, and the new ones would stay.
+  return whileBusy(['tip-save:' + d.id].concat(old ? tipKey(d, old.id) : []), 'Saving\u2026', renderDoctorTips, async () => { try{
     const state = await doctorTipWrite(d.id, change);
     if(!state) return;
     doctorTipsApply(d, change);
     logActivity(old ? `edited a tip for ${d.name}` : `added a tip for ${d.name}`);
-    DT.editing = null;
-    document.getElementById('fDTip').value = '';
-    renderDoctorTips();
-    const list = document.getElementById('dtList');
-    if(!old) list.scrollTop = list.scrollHeight;
+    if(DT.id === d.id){   // not another doctor's tips, opened while this one was on its way
+      const f = document.getElementById('fDTip'), was = old ? old.id : null;
+      // Only the words that were sent leave the box: the next tip may be half written there already.
+      if(DT.editing === was && f.value.trim() === text){ DT.editing = null; f.value = ''; }
+      else if(was && DT.editing === was) DT.editing = tip.id;
+      renderDoctorTips();
+      const list = document.getElementById('dtList');
+      if(!old) list.scrollTop = list.scrollHeight;
+    }
     showToast(state === 'queued' ? queuedNotice(old ? 'Tip saved' : 'Tip added') : (old ? 'Tip saved.' : 'Tip added.'));
   }catch(err){
     doctorSaveFailed(err, 'Not saved', 'Your tip is still in the box.');
-  }finally{ btn.disabled = false; }
+  } });
 }
 async function deleteDoctorTip(tipId){
   const d = DOCTOR_DIRECTORY.find(x => x.id === DT.id);
@@ -14286,16 +14342,16 @@ async function deleteDoctorTip(tipId){
   if(!t || !isMyTip(t)) return;
   if(!confirm('Delete this tip?')) return;
   const change = t.legacy ? { dropNotes: true } : { remove: t };
-  try{
+  return whileBusy(tipKey(d, tipId), TIP_DELETING, renderDoctorTips, async () => { try{
     const state = await doctorTipWrite(d.id, change);
     if(!state) return;
-    if(DT.editing === tipId){ DT.editing = null; document.getElementById('fDTip').value = ''; }
+    if(DT.id === d.id && DT.editing === tipId){ DT.editing = null; document.getElementById('fDTip').value = ''; }
     doctorTipsApply(d, change);
     logActivity(`removed a tip for ${d.name}`);
     showToast(state === 'queued' ? queuedNotice('Tip deleted') : 'Tip deleted.');
   }catch(err){
     doctorSaveFailed(err, 'Not deleted', 'The tip is still there.', 'Could not delete. Check your connection.');
-  }
+  } });
 }
 
 function renderDoctorDirDetail(d){
@@ -14348,7 +14404,7 @@ function renderDoctorDirDetail(d){
         ${t.es ? `<div class="dp-es" lang="es">${escapeHtml(t.es)}</div>` : ''}
         ${t.def ? `<div class="dp-def">${escapeHtml(t.def)}</div>` : ''}
         ${on.key === 'team' ? `<div class="dp-row-foot">
-          <button type="button" class="dp-link is-quiet" onclick="deleteDoctorTerm(${jsArg(id)},${jsArg(t.id)})">Remove</button>
+          <button type="button" class="dp-link is-quiet" onclick="deleteDoctorTerm(${jsArg(id)},${jsArg(t.id)},this)"${BUSY_TAPS.has(`term:${d.id}:${t.id}`) ? ' disabled aria-busy="true"' : ''}>${BUSY_TAPS.get(`term:${d.id}:${t.id}`) || 'Remove'}</button>
           ${t.addedBy ? `<span>Added by ${escapeHtml(t.addedBy)}</span>` : ''}
         </div>` : ''}
       </div>

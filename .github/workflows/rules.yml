@@ -1,7 +1,7 @@
 # The database rules (firestore.rules, storage.rules) against Firebase's own
 # emulators: every write the app really makes passes, every listed attack is
 # refused (tests/rules/rules.test.mjs, docs/features/deleted-items.md). Only
-# when the rules or their test change: the emulators need Java and a download.
+# when the rules, their test or the merge it runs change: the emulators need Java and a download.
 # The rules on GitHub change nothing by themselves; the live ones are what
 # was last pasted into the Firebase console.
 name: Rules check
@@ -9,9 +9,9 @@ name: Rules check
 on:
   push:
     branches: [main]
-    paths: ['firestore.rules', 'storage.rules', 'tests/rules/**', '.github/workflows/rules.yml']
+    paths: ['firestore.rules', 'storage.rules', 'tests/rules/**', 'features/duplicate-doctors.js', '.github/workflows/rules.yml']
   pull_request:
-    paths: ['firestore.rules', 'storage.rules', 'tests/rules/**', '.github/workflows/rules.yml']
+    paths: ['firestore.rules', 'storage.rules', 'tests/rules/**', 'features/duplicate-doctors.js', '.github/workflows/rules.yml']
   workflow_dispatch:
 
 permissions:

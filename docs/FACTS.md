@@ -1102,3 +1102,22 @@ Notes opened only when needed (`docs/assets.md`, `docs/design-rules.md`,
   8 to 24 hours. The feed lives inside `api/my-day.js` rather than a new
   file: 10 `api/*.js` functions are in use, and Vercel's Hobby plan has had a
   12-function cap (not re-checked on 2026-12-16).
+- **The checks on GitHub's machine** (2026-12-25). The weekly full run of
+  2026-12-21 failed six checks that pass here. Causes, each reproduced:
+  (1) Chromium there snaps letters to whole pixels (`--font-render-hinting=full`
+  here gives GitHub's numbers to the decimal: "10:30 AM" 2.8px to spare, not
+  the 3 and more a phone has). `support/harness.cjs` now launches with `none`.
+  (2) Its Chromium can't play H.264, so the tour's MP4 fails and the older film
+  takes its place; the guide's check serves a small WebM (`support/film.webm`).
+  (3) The screenshot reader gets "Details" right there and wrong here, so one
+  place reads "Sanzari Bldg, Suite 202"; both are accepted.
+- `rest(page, selector)` in `support/harness.cjs` waits until an element has
+  stopped moving. Use it before measuring anything that comes in with an
+  animation: a fixed wait is too short on a busy machine.
+- **The rules check runs in a cloud session** (2026-12-25): Java is there and
+  the emulators download (`cd tests/rules && npm install && npm test`).
+- **Firestore's rules inside a transaction** (tested against the emulator,
+  2026-12-25): a delete is allowed when its bin copy is written in the same
+  transaction, but a bin copy that is already there may be overwritten only
+  while its item still exists *after* the write. A merge that finds an old
+  copy in the bin therefore refreshes it first, in a write of its own.

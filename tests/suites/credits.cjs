@@ -32,6 +32,7 @@ const open = page => page.evaluate(() => { const ov = document.getElementById('c
     await seed(page);
     if (dark) await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
     await go(page, 'soundalikes');
+    await L.rest(page, '#content .credit-tag');
 
     const t = await page.evaluate(() => {
       const tag = document.querySelector('#content .credit-tag'), head = document.querySelector('#content > .section-head');

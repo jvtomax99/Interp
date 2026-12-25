@@ -209,14 +209,10 @@
     return v;
   }
   function docRef(coll, id){
-    return {
-      id,
-      get: () => window.__delay(coll).then(()=>{
-        const map = DB[coll] || {};
-        logRead(coll, id in map ? 1 : 0, 'get');
-        return { exists: id in map, id, data: () => JSON.parse(JSON.stringify(map[id] || {})) };
-      }),
-      set: (data, opts) => window.__gate(coll, id, 'set').then(()=>{
+    // What each write does once it is let through, on its own so a
+    // transaction can apply several at once.
+    const __apply = {
+      set: (data, opts) => {
         window.__srvLog({ coll, id, op: 'set' });
         const map = (DB[coll] = DB[coll] || {});
         const next = JSON.parse(JSON.stringify(data));
@@ -236,8 +232,8 @@
           map[id] = out;
         } else map[id] = (opts && opts.merge) ? deep(map[id] || {}, next) : next;
         notify(coll);
-      }),
-      update: (data) => window.__gate(coll, id, 'update').then(()=>{
+      },
+      update: (data) => {
         window.__srvLog({ coll, id, op: 'update' });
         const map = (DB[coll] = DB[coll] || {});
         // Real Firestore refuses an update to a missing document, and resolves
@@ -252,12 +248,23 @@
           else out[k] = v; });
         map[id] = out;
         notify(coll);
-      }),
-      delete: () => window.__gate(coll, id, 'delete').then(()=>{
+      },
+      delete: () => {
         window.__srvLog({ coll, id, op: 'delete' });
         if (DB[coll]) delete DB[coll][id];
         notify(coll);
+      },
+    };
+    return {
+      id, __coll: coll, __apply,
+      get: () => window.__delay(coll).then(()=>{
+        const map = DB[coll] || {};
+        logRead(coll, id in map ? 1 : 0, 'get');
+        return { exists: id in map, id, data: () => JSON.parse(JSON.stringify(map[id] || {})) };
       }),
+      set: (data, opts) => window.__gate(coll, id, 'set').then(()=> __apply.set(data, opts)),
+      update: (data) => window.__gate(coll, id, 'update').then(()=> __apply.update(data)),
+      delete: () => window.__gate(coll, id, 'delete').then(()=> __apply.delete()),
       onSnapshot: (cb, errcb) => {
         const emit = () => {
           const map = DB[coll] || {};
@@ -319,6 +326,41 @@
           delete: (ref) => ops.push(()=> ref.delete()),
           commit: () => Promise.all(ops.map(f=>f())),
         };},
+        // Like the real one: reads first, then every write lands together or
+        // none does; a document changed since it was read starts it over (five
+        // tries); an error thrown inside ends it with nothing written. Two
+        // refusals the team's rules make are kept: a document that can't be
+        // written (__FAULT rejectIds), and a Recently deleted copy replaced in
+        // the same go that removes its item (firestore.rules, deleted-items).
+        runTransaction: async (work) => {
+          const now = (ref) => JSON.stringify((DB[ref.__coll] || {})[ref.id]);
+          for (let left = 5; left > 0; left--) {
+            const seen = [], ops = [];
+            const tx = {
+              get: async (ref) => { if (ops.length) throw new Error('Firestore transactions require all reads to be executed before all writes.'); const snap = await ref.get(); seen.push([ref, now(ref)]); return snap; },
+              set: (ref, data, o) => { ops.push(['set', ref, data, o]); return tx; },
+              update: (ref, data) => { ops.push(['update', ref, data]); return tx; },
+              delete: (ref) => { ops.push(['delete', ref]); return tx; },
+            };
+            const out = await work(tx);
+            if (window.__beforeCommit) await window.__beforeCommit();
+            await Promise.all(ops.map(([op, ref]) => window.__gate(ref.__coll, ref.id, op)));
+            if (seen.some(([ref, was]) => now(ref) !== was)) continue;
+            const refuse = (code, text) => { const e = new Error(text); e.code = code; throw e; };
+            ops.forEach(([op, ref]) => {
+              if (op === 'update' && !(ref.id in (DB[ref.__coll] || {}))) refuse('not-found', 'No document to update');
+              if (op !== 'delete' && ref.__coll === 'deleted-items' && ref.id in (DB['deleted-items'] || {})
+                && ops.some(([o, r]) => o === 'delete' && `${r.__coll}__${r.id}` === ref.id)) refuse('permission-denied', 'Missing or insufficient permissions.');
+              if (op === 'delete' && ref.__coll === 'doctor-directory' && !(`${ref.__coll}__${ref.id}` in (DB['deleted-items'] || {}))
+                && !ops.some(([o, r]) => o === 'set' && r.id === `${ref.__coll}__${ref.id}`)) refuse('permission-denied', 'Missing or insufficient permissions.');
+            });
+            ops.forEach(([op, ref, ...args]) => ref.__apply[op](...args));
+            // The save went through but its answer got lost: the SDK runs the work again.
+            if (ops.length && window.__lostAnswers > 0) { window.__lostAnswers--; continue; }
+            return out;
+          }
+          const e = new Error('Transaction failed all retries.'); e.code = 'aborted'; throw e;
+        },
       };
     },
     auth(){

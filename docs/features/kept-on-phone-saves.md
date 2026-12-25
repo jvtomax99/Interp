@@ -194,7 +194,8 @@ updates in one batch. Sending any entry twice changes nothing more.
   doctors** are not kept: the first only runs right after an online
   search and carries the whole research, the second must never arrive
   late. A merge with no signal now says "needs a connection" (it used to
-  wait for ever).
+  wait for ever). Since 2026-12-25 a merge is one database transaction on
+  copies read fresh: all of it is saved or none of it (`doctor-page.md`).
 
 **This phone's copy.** The doctor list is read once per opening, so
 `loadDoctorDirectory` puts the waiting doctor changes back on top of

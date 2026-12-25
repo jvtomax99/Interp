@@ -127,7 +127,7 @@ function mydMerge(cases, fresh, day, now){
     const was = old.find(c => c.at === f.at && !used.has(c.id));
     if(was) used.add(was.id);
     if(was && !was.shot) return Object.assign({}, was, { unit: was.unit || f.unit, place: was.place || f.place, provider: was.provider || f.provider || '' });
-    return Object.assign({}, f, { id: was ? was.id : mydId(), done: was ? was.done : null, shot: true }, was && was.note ? { note: was.note } : {});
+    return Object.assign({}, f, { id: was ? was.id : mydId(), done: was ? mydMark(Object.assign({}, f, { done: was.done }), now) : null, shot: true }, was && was.note ? { note: was.note } : {});
   });
   return [...cases.filter(c => !used.has(c.id) && !(c.shot && mydDayOf(c.at) === day && !mydOver(c, now))), ...next];
 }
@@ -295,7 +295,7 @@ function mydBody(){
   return `${mydNotice()}${mydSign(now, false)}
     <div class="myd-list"><div class="myd-head"><h2 tabindex="-1">${title}</h2>${day === today ? '' : `<button type="button" class="myd-today" onclick="mydGoDay(${today})"><span>Today</span></button>`}
       <button type="button" class="myd-turn" onclick="mydTurn(-1)" aria-label="Day before">${mydIcon('left')}</button><button type="button" class="myd-turn" onclick="mydTurn(1)" aria-label="Next day">${mydIcon('right')}</button></div>${sum.length ? `
-      <p class="myd-sum">${sum.map(x => `<span>${x}</span>`).join(' · ')}</p>` : ''}
+      <p class="myd-sum">${sum.map((x, i) => `<span>${i ? '<i> · </i>' : ''}${x}</span>`).join('')}</p>` : ''}
       ${mydWeek(day, now)}
       ${list.length ? `<ul>${mydTimeline(list, now, day)}</ul>` : `<div class="myd-none"><img src="pins/events.webp" alt="" aria-hidden="true" draggable="false"><p><b>No cases on this day</b>Send a screenshot of your assignments, or tap + to add a case.</p></div>`}
       ${list.length ? `<button type="button" class="myd-cal" onclick="mydCalendar()">${mydIcon('cal')}<span>${mydFeedOn(mydState()) ? 'Your calendar' : 'Add to Calendar'}</span></button>` : ''}</div>
@@ -385,7 +385,10 @@ function mydGoDay(day){ MYD.view = day; mydRefresh(); }
 function mydFold(day){ MYD.unfold = MYD.unfold === day ? null : day; mydRefresh(); }
 function mydChange(id, fn){ const s = mydState(); s.cases = s.cases.map(c => c.id === id ? Object.assign({}, c, fn(c)) : c); mydSave(); }
 function mydToggle(id){ mydChange(id, c => ({ done: mydToggled(c, Date.now()) })); }
-function mydExtend(id){ mydChange(id, c => ({ mins: Math.min(720, c.mins + 15) })); }
+// A case marked "Not done" and then given a later end is going to happen after all: the clock decides again,
+// and the calendar gets it back (mydFeedCases leaves out what is marked Not done). Still over, the mark stays.
+const mydMark = (c, now) => c.done === false && mydEnd(c) > now ? null : c.done;
+function mydExtend(id){ mydChange(id, c => { const longer = Object.assign({}, c, { mins: Math.min(720, c.mins + 15) }); return { mins: longer.mins, done: mydMark(longer, Date.now()) }; }); }
 
 /* ---------- The sheet (one, for a case, a screenshot and the alerts) ---------- */
 function mydSheet(kind, title, html){
@@ -449,6 +452,7 @@ async function mydSaveCase(){
   if(!mydSheetIs('case')) return;
   const s = mydState(), old = s.cases.find(c => c.id === MYD.edit), at = mydFrom(day, time), note = mydNoteText(document.getElementById('fMydNote').value);
   const item = Object.assign({}, old, { id: old ? old.id : mydId(), at, mins: MYD.mins, unit: unit.value, place: place.value, provider: provider.value, note, done: old && old.at === at ? old.done : null });
+  item.done = mydMark(item, Date.now());
   s.cases = [...s.cases.filter(c => c.id !== item.id), item];
   MYD.view = mydDayOf(at);
   mydClose(); mydSave();
@@ -596,8 +600,8 @@ async function mydSaveShot(){
 /* ---------- Alerts ----------
    The phone asks the server to bring back a sealed message before each case
    (api/my-day.js). What was asked for is kept in ih_myDayAlerts:
-     set:    { caseId: { sig, phone, at, label, sent } }  at: when the case starts
-     cancel: [{ label, at }]                              not cancelled yet
+     set:    { caseId: { sig, phone, at, label, sent, says } }  at: when the case starts; says: the facts in it
+     cancel: [{ label, at, after, says }]                 not cancelled yet; after: once this one's replacement is set
      behind: the last change hasn't reached the server
    The label is a long random name the phone makes and stores BEFORE it asks,
    so an alert whose answer never came back can still be cancelled. Only who
@@ -620,7 +624,7 @@ async function mydPost(body, keep){
   const text = JSON.stringify(body);
   const r = await fetch('./api/my-day', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, await hubAuthHeaders()), body: text, keepalive: !!keep && text.length < 60000 });
   const j = await r.json().catch(() => ({}));
-  if(!r.ok) throw Object.assign(new Error(j.error || r.status), { code: j.error });
+  if(!r.ok) throw Object.assign(new Error(j.error || r.status), { code: j.error, left: j.left });
   return j;
 }
 /* The message, sealed to this phone's own push key (RFC 8291 over RFC 8188,
@@ -714,7 +718,8 @@ async function mydSyncAlerts(asked){
     if(asked && !mydAlerts().behind) showToast('Alerts are up to date.');
   }catch(e){
     if(e && e.code === 'not_set_up') MYD.server = false;
-    else{ const a = mydAlerts(); a.behind = true; mydWrite(MYD_ALERTS_KEY, a); if(asked) showToast(navigator.onLine === false ? 'You’re offline. Alerts catch up once you’re connected.' : 'The alerts didn’t go through. Try again in a minute.'); }
+    else{ const a = mydAlerts(); a.behind = true; mydWrite(MYD_ALERTS_KEY, a); if(asked) showToast(navigator.onLine === false ? 'You’re offline. Alerts catch up once you’re connected.'
+      : e && e.code === 'daily_limit' ? (e.today ? 'This phone has changed too many alerts today, so a case today has no alert from the Hub. The rest catch up tomorrow when you open it.' : 'This phone has changed too many alerts today. The rest catch up tomorrow when you open the Hub.') : 'The alerts didn’t go through. Try again in a minute.'); }
   }finally{ MYD.busy = false; mydRefresh(); if(mydSheetIs('alerts') && !(document.activeElement && document.activeElement.id === 'fMydMorning')) mydOpenAlerts(); }
 }
 async function mydSub(){
@@ -727,12 +732,13 @@ async function mydSyncOnce(){
   const sub = pushSupported() ? await mydSub() : null;
   const s = mydState(), now = Date.now(), a = mydAlerts(), phone = sub ? await pushDocId(sub.endpoint) : '';
   const want = new Map(), lock = new Map();      // lock: what the Lock Screen notification says, by id
-  if(s.alerts) for(const c of s.cases) if(c.done !== true && c.at > now && c.at < now + MYD_AHEAD) want.set(c.id, JSON.stringify([c.at, c.mins, c.unit, c.place, s.lead].concat(mydBuzzes() > 1 ? mydBuzzes() : [])));
+  const says = new Map(), facts = c => [c.at, c.mins, c.unit, c.place];
+  if(s.alerts) for(const c of s.cases) if(c.done !== true && c.at > now && c.at < now + MYD_AHEAD) says.set(c.id, JSON.stringify(facts(c))), want.set(c.id, JSON.stringify([c.at, c.mins, c.unit, c.place, s.lead].concat(mydBuzzes() > 1 ? mydBuzzes() : [])));
   // The Lock Screen list: its fingerprint is its own words, so any change to them seals it again.
   if(s.morning) for(const day of new Set(s.cases.map(c => mydDayOf(c.at)))){
     const at = mydMorningAt(day, s), all = mydOn(s.cases, day);
     // due: when it was meant to come, so the phone keeps the latest if two arrive out of order (sw.js).
-    const put = (id, from, until, msg) => { msg = { ...msg, due: from }; want.set(id, JSON.stringify([from, msg])); lock.set(id, { at: from, until, msg }); };
+    const put = (id, from, until, msg) => { msg = { ...msg, due: from }; want.set(id, JSON.stringify([from, msg])); says.set(id, JSON.stringify(all.map(c => [...facts(c), c.done]))); lock.set(id, { at: from, until, msg }); };
     if(mydLockAuto(s) && mydMorningList(s.cases, day).length && at > now + 30000 && at < now + MYD_AHEAD) put('day-' + day, at, at + MYD_MORNING_LATE, mydMorningMessage(all, day, s));
     if(mydLockToday(s, day) && day < mydAddDays(mydDayOf(now), MYD_UPDATE_DAYS)) for(const t of mydUpdateTimes(all, day, s))
       if(t > now + 30000) put(`upd-${day}-${t}`, t, t + MYD_UPDATE_LATE, mydUpdateMessage(all, day, t, s));
@@ -748,25 +754,29 @@ async function mydSyncOnce(){
     // A Lock Screen list due within 30 seconds, or already sent, is left alone until it is late: a cancel now could stop it.
     if(x.send && x.send <= now + 30000 && x.at > now && x.sent) continue;
     // Kept: the same case, on this phone's address, and the server said yes (or it starts too soon for one).
-    if(want.get(id) === x.sig && x.phone === phone && (x.sent || !x.label)) continue;
-    if(x.label && x.at > now) a.cancel.push({ label: x.label, at: x.at });
+    // (An older Hub kept no facts with its alerts. This one still says what it should, so today's are its facts.)
+    if(want.get(id) === x.sig && x.phone === phone && (x.sent || !x.label)){ x.says = says.get(id); continue; }
+    if(x.label && x.at > now) a.cancel.push(Object.assign({ label: x.label, at: x.at }, x.sent && x.phone === phone && x.says ? { after: id, says: x.says } : {}));
     delete a.set[id];
   }
   a.cancel = a.cancel.filter(x => x.at > now);
-  const items = [];
+  // Only a setting changed (minutes before, buzzes, Show, the morning time) and what the old one says is still
+  // true: it stays until its replacement is set, so a refusal can't leave the day with neither.
+  const waits = x => !!x.after && want.has(x.after) && says.get(x.after) === x.says && !(a.set[x.after] && a.set[x.after].sent);
+  const items = [], cases = new Set();           // cases: the labels of the alerts before a case, not the Lock Screen's
   for(const [id, sig] of want){
     if(a.set[id]) continue;
     if(lock.has(id)){
       const x = lock.get(id), label = mydId() + mydId();
-      a.set[id] = { sig, phone, at: x.until, send: x.at, label };
+      a.set[id] = { sig, phone, at: x.until, send: x.at, label, says: says.get(id) };
       items.push({ label, at: x.at, until: x.until, sealed: await mydSeal(sub, x.msg) });
       continue;
     }
     const c = s.cases.find(x => x.id === id), when = mydAlertAt(c, s.lead, now);
-    a.set[id] = { sig, phone, at: c.at };
+    a.set[id] = { sig, phone, at: c.at, says: says.get(id) };
     if(!when) continue;                          // starts too soon for an alert
     const label = mydId() + mydId();             // all the server ever gets to know a case by
-    a.set[id].label = label;
+    a.set[id].label = label; cases.add(label);
     items.push({ label, at: when.at, until: c.at, sealed: await mydSeal(sub, mydMessage(c, when.lead)) });
   }
   a.behind = !!(a.cancel.length || items.length);
@@ -774,18 +784,37 @@ async function mydSyncOnce(){
   if(!a.behind) return;
   if(MYD.server !== true) await mydServer();
   if(MYD.server === false) throw Object.assign(new Error('not set up'), { code: 'not_set_up' });
-  while(a.cancel.length){
-    const part = a.cancel.slice(0, 40).map(x => x.label);
-    await mydPost({ kind: 'cancel', labels: part });
-    a.cancel = a.cancel.filter(x => !part.includes(x.label)); mydWrite(MYD_ALERTS_KEY, a);
+  const cancel = async () => {
+    for(let due; (due = a.cancel.filter(x => !waits(x))).length;){
+      const part = due.slice(0, 40).map(x => x.label);
+      await mydPost({ kind: 'cancel', labels: part });
+      a.cancel = a.cancel.filter(x => !part.includes(x.label)); mydWrite(MYD_ALERTS_KEY, a);
+    }
+  };
+  await cancel();
+  // If the server's daily count runs out: first what is due today or tomorrow with nothing set, then the soonest. A
+  // changed setting's old alert still stands, so its replacement can wait; so can the far mornings.
+  const stands = x => a.cancel.some(c => c.after && waits(c) && a.set[c.after].label === x.label);
+  const bare = new Set(items.filter(x => !stands(x)).map(x => x.label)), soon = mydAddDays(mydDayOf(now), 2);
+  const first = x => bare.has(x.label) && x.at < soon ? 0 : 1;
+  items.sort((x, y) => first(x) - first(y) || x.at - y.at);
+  let failed = 0, stopped = null, i = 0, n = 40;
+  while(i < items.length && !stopped){
+    const part = items.slice(i, i + n);
+    try{
+      const r = await mydPost({ kind: 'set', endpoint: sub.endpoint, items: part });
+      for(const x of Object.values(a.set)) if(r.set.includes(x.label)) x.sent = true;
+      failed += r.failed.length;
+      mydWrite(MYD_ALERTS_KEY, a);
+      i += part.length;
+    }catch(e){
+      // Refused whole because it is more than the day has left: ask again for the ones that fit.
+      n = e.code === 'daily_limit' ? Math.min(e.left || 0, part.length - 1) : 0;
+      if(n < 1) stopped = Object.assign(e, { today: items.slice(i).some(x => cases.has(x.label) && bare.has(x.label) && x.at < mydAddDays(mydDayOf(now), 1)) });
+    }
   }
-  let failed = 0;
-  for(let i = 0; i < items.length; i += 40){
-    const r = await mydPost({ kind: 'set', endpoint: sub.endpoint, items: items.slice(i, i + 40) });
-    for(const x of Object.values(a.set)) if(r.set.includes(x.label)) x.sent = true;
-    failed += r.failed.length;
-    mydWrite(MYD_ALERTS_KEY, a);
-  }
+  await cancel();
+  if(stopped) throw stopped;
   a.behind = failed > 0; mydWrite(MYD_ALERTS_KEY, a);
 }
 // On launch (after this phone's push sign-up), when the signal is back, and when the Hub is opened again.

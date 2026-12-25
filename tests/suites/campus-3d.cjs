@@ -84,11 +84,14 @@ const MASTERY = () => { window.domainMastery = () => { const out = {};
   ok(morn.out === '8:00 am' && !morn.night && morn.x < -20, '8:00 am: the sun is left of the middle (east)', morn);
   ok(late.out === '11:00 pm' && late.night && /#0b1030/.test(late.sky), '11:00 pm: night sky, the moon out', late);
   await at(12.5); await page.screenshot({ path: O + 'iphone-noon.png' });
+  // The clock is read before the tap and after the screen: when the minute turns between the two, either one is right.
+  const clock = () => fr.evaluate(() => { const o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date()).forEach(p => o[p.type] = +p.value);
+    const h = o.hour % 24; return `${(h % 12) || 12}:${String(o.minute).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; });
+  const before = await clock();
   await fr.click('#now'); await wait(300);
-  const now = await fr.evaluate(() => { const o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date()).forEach(p => o[p.type] = +p.value);
-    const d = { getMinutes: () => o.minute }, h = o.hour % 24; return { on: document.getElementById('now').classList.contains('on'), out: document.getElementById('hourOut').textContent,
-    want: `${(h % 12) || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}` }; });
-  ok(now.on && now.out === now.want, 'Now: back on your own clock', now);
+  const now = await fr.evaluate(() => ({ on: document.getElementById('now').classList.contains('on'), out: document.getElementById('hourOut').textContent }));
+  now.want = [before, await clock()];
+  ok(now.on && now.want.includes(now.out), 'Now: back on your own clock', now);
 
   // A building's card and its Practise: the 3D closes, that exam area starts.
   await fr.click('.badge[data-k="e"]'); await wait(700);

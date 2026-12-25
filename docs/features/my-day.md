@@ -183,7 +183,7 @@ He OK'd both on 2026-12-15, handled this way:
 1. The phone seals the notification (`mdSeal`, RFC 8291, the same sealing as
    `api/_webpush.js`) and posts it with the time to `api/my-day.js`.
 2. `api/my-day.js` (members only, to the member's own phone only, 120 alerts a
-   day) signs the sealed message with a key made from
+   day; a refused request gives its count back) signs the sealed message with a key made from
    `VAPID_PRIVATE_KEY` and hands it to **Google Cloud Tasks** (`api/_timer.js`), in the
    Hub's own Firebase project, to bring back at that time. Vercel's free plan
    runs a timed job once a day, which can't do this.
@@ -515,12 +515,21 @@ morning-only style (where "next case" would always be the first).
   after a later one (a phone that was offline) is shown quietly and closed at
   once, since a push must show something; "Alerts are behind" no longer shows for
   a Lock Screen item already on its way.
-- **Left, its risk known:** the server's 120 a day. Switching Show seals again
-  every morning one up to 29 days ahead (their words differ), about 30 on a busy
-  month, and a phone that had the old setting seals its mornings once more on
-  its first sync. Hitting 120 cancels the old ones before the new are refused, so
-  that day's Lock Screen items and alerts are gone until the next day. In
-  **Later** (`docs/PLAN.md`).
+- **The server's 120 a day** (fixed 2026-12-25). Switching Show seals again
+  every morning one up to 29 days ahead, about 30 on a busy month. Hitting 120
+  used to cancel the old ones before the new were refused, and that day had
+  neither. Now each alert remembers the facts it was made from (`says`: the
+  cases' times, places and marks). When only a setting changed and those facts
+  still hold, the old one's cancel waits (`after`) until its replacement is set;
+  when the case itself changed, the old one is wrong and is cancelled first, as
+  before. What is due today or tomorrow with nothing set goes first, then the
+  soonest. A refused request doesn't count, and the answer says how many still
+  fit (`left`), so the phone asks again for that many. The message says the
+  rest catch up tomorrow, and only when a case today has no alert at all does
+  it say that. An alert set by an older copy of the Hub gets its
+  `says` at the next sync. The price, chosen on purpose: when the answer to a
+  set gets lost, a case has both its old and its new alert until the next sync
+  (two beat none).
 - **Not proven until Jose's iPhone shows it**: that the old one goes away, and
   that an update makes no sound.
 - **After Jose's first try (2026-12-16):** he picked the minute he was in
@@ -701,7 +710,9 @@ and left out a link from a case to the Hub's briefing (it is under Later in
 - **The title and the day's sums**: "Today, 3 of 7 left", and under it "6h of
   interpreting · done by 4:45 PM" ("ended" once every case is over). A case
   that is over and did not happen is left out of the sums; one marked Not
-  done and then made longer is running again, and counts. "Done by" is the
+  done and then made longer is running again, and counts (since 2026-12-25 the
+  longer time takes the mark off, `mydMark`, by +15, its sheet or a new
+  screenshot, so the calendar has it too). "Done by" is the
   end of the last case still to finish: one checked off ahead of its time
   does not hold the day open. When every case is checked off before the last
   one's time, only the hours are said: "ended 6:00 PM" at noon would not be

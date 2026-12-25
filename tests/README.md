@@ -19,6 +19,7 @@ replaced by an in-memory stand-in seeded with the built-in glossary
 | `guide.cjs` | User Guide: search, answers, steps, Show me, deep links |
 | `destination-labels.cjs` | Doctor Prep and Doctors entrances, Provider Pictures labels, route and scroll restoration, glossary state, separate appointment briefing, guide targets |
 | `doctor-page.cjs` | The doctor list (cards, labels, + Prep terms, + Add, things to tidy, Delete in the sheet) and the doctor's page: header, bento, tier tabs, terms read aloud, 44px targets, the glass bar's three buttons, Team tips (add, edit, delete your own, a stale save keeps everyone's), Back, dark mode |
+| `doctor-merge.cjs` | Merging duplicate doctors: a teammate's tip, term or note added meanwhile is kept, all saved or nothing, a copy gone or renamed elsewhere stops it, no answer, a late answer, the button |
 | `doctor-list.cjs` | The doctor list's arrangement and Needs info (the count, the filter, what each card is missing, no "No floor yet"): Recent (newest first, namesakes told apart), Sort by Place / Specialty / A to Z kept per phone, specialty groups, last-name order, the letter strip's jump, headings as labels, the specialty's slash break, the one-line region question, 44px targets, dark mode |
 | `journey.cjs` | End to end: Ask the Hub, briefing, Term Review, offline and storage-refused cases |
 | `smiley-gaze.cjs` | Dr. Smiley's eyes, lean and moods |
@@ -83,9 +84,10 @@ as `test-output-1` to `-6` and `test-output-webkit`.
 
 `firestore.rules` and `storage.rules` against Firebase's own emulators: every
 kind of write the app makes must pass, every listed attack must be refused
-(86 cases; `rules/rules.test.mjs`). It needs Java and a ~200 MB download, so
+(105 cases; `rules/rules.test.mjs`; the merge of duplicate doctors runs the
+app's own code, `features/duplicate-doctors.js`). It needs Java and a ~200 MB download, so
 it has its own folder and its own GitHub check ("Rules check"), which runs
-only when the rules or this test change.
+only when the rules, this test or that file change.
 
     cd tests/rules && npm install && npm test
 

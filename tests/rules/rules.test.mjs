@@ -175,6 +175,44 @@ await t('an owner deletes a teammate\'s file', () => as('owner').storage().ref('
 await t('a teammate views a file', () => as('m2').storage().ref('attachments/2-ab-form.pdf').getMetadata(), true);
 await t('a phone that never joined views a file', () => as('stranger').storage().ref('attachments/2-ab-form.pdf').getMetadata(), false);
 
+console.log('== joining duplicate doctors: the app\'s own code (features/duplicate-doctors.js) as a teammate');
+{
+  // The real function, the real database library and the real rules; only the helpers it borrows from index.html are stand-ins.
+  const code = new Function('hub', `with(hub){ ${readFileSync(here('../../features/duplicate-doctors.js'), 'utf8')}\n return mergeDoctorsInDatabase; }`);
+  const app = who => { const hub = { db: db(who), whoAmI: () => 'Ana Torres', doctorRegion: () => '', researchTermCount: () => 0, genId: () => 'gen' + Math.random().toString(36).slice(2),
+      normLoc: x => x, trashIdFor: (type, id) => `${NAME[type]}__${id}`, stripUndefined: v => JSON.parse(JSON.stringify(v)), trackWrite: p => p, withWriteTimeout: p => p, loadDoctorDirectory() {},
+      doctorTips: d => [...(d.notes ? [{ id: 'notes', text: d.notes, by: '', at: 0, legacy: true }] : []), ...(d.tips || [])],
+      trashEntry: (type, label, payload) => ({ type, label, payload, extra: {}, deletedBy: 'Ana Torres', deletedAt: Date.now() }) };
+    return { db: hub.db, mergeDoctorsInDatabase: code(hub) }; };
+  const twins = async (tag, more) => { const two = [1, 2].map(n => ({ id: `${tag}${n}`, name: 'Dr. Iris Twin', specialty: n === 2 ? 'Renal' : '', tips: [], customTerms: [] }));
+    await seed(async d => { for (const { id, ...x } of two) await d.doc('doctor-directory/' + id).set(x); if (more) await more(d); }); return two; };
+  const read = async path => { let out; await seed(async d => { const s = await d.doc(path).get(); out = s.exists ? s.data() : null; }); return out; };
+  const is = (name, yes, detail) => { if (yes) { passes++; console.log('  PASS', name); } else { fails++; console.log('  FAIL', name, JSON.stringify(detail).slice(0, 400)); } };
+
+  const one = await twins('mx');
+  await seed(d => d.doc('doctor-directory/mx2').update({ tips: [{ id: 't1', text: 'Added since', by: 'Liz', at: 1 }] }));
+  await t('merge two doctors', () => app('m1').mergeDoctorsInDatabase('mx1', one), true);
+  let keep = await read('doctor-directory/mx1'), copy = await read('deleted-items/doctor-directory__mx2');
+  is('the late tip and the specialty moved, the other is whole in the bin and gone', keep.tips.length === 1 && keep.specialty === 'Renal' && copy.payload.tips.length === 1 && !(await read('doctor-directory/mx2')), { keep, copy });
+
+  const two = await twins('my', d => d.doc('deleted-items/doctor-directory__my2').set(bin('doctor', 'my2', { deletedAt: now - 29 * DAY })));
+  await t('merge when an old copy is already in the bin', () => app('m1').mergeDoctorsInDatabase('my1', two), true);
+  copy = await read('deleted-items/doctor-directory__my2');
+  is('the old copy was brought up to date', copy.payload.name === 'Dr. Iris Twin' && copy.deletedAt > now - DAY && !(await read('doctor-directory/my2')), copy);
+
+  const three = await twins('mz');
+  const racing = app('m1'); let raced = false;
+  const realRun = racing.db.runTransaction.bind(racing.db);
+  racing.db.runTransaction = work => realRun(async tx => { const out = await work(tx); if (!raced) { raced = true; await db('m2').doc('doctor-directory/mz2').update({ tips: [{ id: 'r', text: 'Mid-merge', by: 'Liz', at: 2 }] }); } return out; });
+  await t('merge while a teammate adds a tip', () => racing.mergeDoctorsInDatabase('mz1', three), true);
+  keep = await read('doctor-directory/mz1');
+  is('the tip added in the middle is kept', raced && keep.tips.length === 1 && keep.tips[0].id === 'r', keep);
+
+  const four = await twins('mw');
+  await t('merge from a phone that never joined', () => app('stranger').mergeDoctorsInDatabase('mw1', four), false);
+  is('and both doctors are still there', !!(await read('doctor-directory/mw1')) && !!(await read('doctor-directory/mw2')), null);
+}
+
 await env.cleanup();
 console.log(fails ? `${fails} failed, ${passes} passed` : `all ${passes} passed`);
 process.exit(fails ? 1 : 0);

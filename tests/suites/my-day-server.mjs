@@ -149,7 +149,9 @@ ok(mate.code === 200 && mate.body.set.length === 1, 'a teammate can, to their ow
 owner = 'ben'; const size = queue.size;
 ok((await call('POST', set, { authorization: 'Bearer ' + member })).code === 403 && queue.size === size, 'and never to a teammate’s phone'); owner = 'ana';
 ok((await call('POST', { ...set, endpoint: 'https://web.push.apple.com/unknown' }, { authorization: 'Bearer ' + member })).code === 403, 'or to one that never signed up');
-used = 119; ok((await call('POST', { ...set, items: [1, 2].map(x => ({ ...item, label: String(x + 5).repeat(32) })) }, { authorization: 'Bearer ' + member })).code === 429 && queue.size === size, 'one phone can’t set more than 120 in a day'); used = 0;
+used = 119; const over = await call('POST', { ...set, items: [1, 2].map(x => ({ ...item, label: String(x + 5).repeat(32) })) }, { authorization: 'Bearer ' + member });
+ok(over.code === 429 && over.body.left === 1 && queue.size === size, 'one phone can’t set more than 120 in a day, and it is told how many still fit', over);
+ok(used === 119 && (await call('POST', { ...set, items: [{ ...item, label: '7'.repeat(32) }] }, { authorization: 'Bearer ' + member })).code === 200 && used === 120, 'what was refused doesn’t count: one more still fits', used); used = 0; queue.delete('7'.repeat(32));
 at(item.at); const before = pushes.length;
 ok((await call('POST', JSON.parse([...queue.values()].pop().body))).code === 200 && pushes.length === before + 1, 'and Google’s timer, which has no sign-in, gets through on our signature');
 locked = false; at(T0 + 10 * MIN);

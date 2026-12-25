@@ -1,4 +1,4 @@
-const { chromium, boot, go } = require('../support/harness.cjs');
+const { chromium, boot, go, rest } = require('../support/harness.cjs');
 const O = require('../support/harness.cjs').OUT + 'guide/'; require('fs').mkdirSync(O, { recursive: true });
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { if (c) { pass++; console.log('  PASS', m); } else { fail++; process.exitCode = 1; console.log('  FAIL', m, x !== undefined ? JSON.stringify(x).slice(0, 500) : ''); } };
@@ -238,6 +238,7 @@ const coachState = p => p.evaluate(() => { const c = document.querySelector('.gd
 
   { console.log('== the Hub\'s video (Home Watch card, answer promo)');
     const { ctx: c7, page: p7 } = await boot(b, { device: 'iphone', name: 'Jose', settle: 3500 });
+    await rest(p7, '.home-promo-btn');
     const home = await p7.evaluate(() => {
       const r = e => e.getBoundingClientRect(), btn = document.querySelector('.home-promo-btn'), s = document.querySelector('.home-search');
       if (!btn) return null;
@@ -287,6 +288,10 @@ const coachState = p => p.evaluate(() => { const c = document.querySelector('.gd
       return [localStorage.getItem('ih_tourSeen'), btn.classList.contains('is-seen'), document.querySelector('.gd-video video') ? document.querySelector('.gd-video video').getAttribute('data-film') : 'closed']; });
     ok(old[0] !== '1' && !old[1], 'watching the older film in its place does not mark the tour as watched', old);
     // With the film in the Hub's storage: the card shows its portrait and keeps the address, and Watch plays the film from there.
+    // The film is a small WebM here: the test browser on GitHub has no H.264, so an MP4 fails to load there and the
+    // older film rightly takes its place (that swap has its own check below).
+    let film = 'plays';
+    await p7.route(/my-day\.mp4\?film/, r => film === 'plays' ? r.fulfill({ status: 200, contentType: 'video/webm', body: require('fs').readFileSync(__dirname + '/../support/film.webm') }) : r.abort());
     await p7.evaluate(() => { for (const k in PROMO_URLS) delete PROMO_URLS[k]; for (const k in PROMO_KNOWN) delete PROMO_KNOWN[k];
       localStorage.setItem('ih_promoSeen', '1');   // the older film's flag, left on a phone that watched that one
       const at = { 'tour/hub-guide.mp4': 'https://interp.test/media/my-day.mp4?film', 'tour/hub-guide-poster.jpg': 'https://interp.test/media/my-day.jpg?still', 'tour/hub-guide-thumb.jpg': 'https://interp.test/media/my-day.jpg?portrait' };
@@ -308,6 +313,14 @@ const coachState = p => p.evaluate(() => { const c = document.querySelector('.gd
     const after = await p7.evaluate(() => { const btn = document.querySelector('.home-promo-btn'), bar = btn && btn.querySelector('.home-promo-bars i');
       return [localStorage.getItem('ih_tourSeen'), !!btn, btn && btn.classList.contains('is-seen'), bar && getComputedStyle(bar).animationName]; });
     ok(after[0] === '1' && after[1] && after[2] && after[3] === 'none', 'once the tour is watched, the Watch card stays and its voice line holds still, also after Home paints again', after);
+    // The address is there but the film behind it won't load: the older one takes its place, with its own still.
+    film = 'breaks';
+    const swap = await p7.evaluate(async () => { PROMO_KNOWN.video = 'https://interp.test/media/my-day.mp4?film=broken'; document.querySelector('.home-promo-btn').click();
+      const v = document.querySelector('.gd-video video'), first = v.getAttribute('data-film'), t0 = performance.now();
+      while (v.getAttribute('data-film') === 'tour' && performance.now() - t0 < 8000) await new Promise(r => setTimeout(r, 50));
+      return [first, v.getAttribute('data-film'), v.getAttribute('src'), v.getAttribute('poster')]; });
+    ok(JSON.stringify(swap) === JSON.stringify(['tour', 'old', 'media/hub-promo.mp4', 'media/hub-promo.jpg']), 'a film that will not load gives way to the older one and its still', swap);
+    await p7.evaluate(() => smSheetClose('guideSheet')); await wait(400);
     // Narrow phones: the card gets smaller, so it stays in the band beside the sign.
     for (const w of [360, 320]) { await p7.setViewportSize({ width: w, height: 700 }); await wait(2400);   // past the card's entrance, which a repaint starts again
       const n = await p7.evaluate(() => { const r = e => e.getBoundingClientRect(), b = document.querySelector('.home-promo-btn'), s = document.querySelector('.home-search'), B = r(b);
