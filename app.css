@@ -1395,6 +1395,7 @@
   html[data-theme="dark"] .dupe-banner .backfill-banner-text b{ color:#D9BE6E; }
   .backfill-banner-btn.is-primary{ background:var(--accent); border-color:transparent; color:#fff; }
   .backfill-banner-btn:active{ transform:scale(0.97); }
+  .backfill-banner-btn:disabled{ opacity:.55; cursor:default; pointer-events:none; }
   .backfill-banner.is-running{ background:var(--bg-hi); box-shadow:inset 0 0 0 1px var(--line-soft); }
   .backfill-banner.is-running .backfill-banner-text b{ color:var(--ink); }
 

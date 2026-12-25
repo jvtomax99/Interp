@@ -2617,13 +2617,7 @@ function trashIdFor(type, docId){ return TRASH_COLLECTIONS[type] && safeId(docId
    through the outbox just ahead of the delete, so offline both wait and
    replay in that order. */
 async function trashItem(type, label, payload, extra){
-  const entry = {
-    type, label: label || '(untitled)',
-    payload: payload || {},
-    extra: extra || {},
-    deletedBy: whoAmI() || 'Someone',
-    deletedAt: Date.now(),
-  };
+  const entry = trashEntry(type, label, payload, extra);
   const id = trashIdFor(type, payload && payload.id);
   if(!id || !db){ console.error('trashItem: nothing to name the copy after', type); return null; }
   try{
@@ -2632,9 +2626,19 @@ async function trashItem(type, label, payload, extra){
     console.error('trashItem failed:', err);
     return null;
   }
-  TRASH = [{ id, ...entry }, ...TRASH.filter(t => t.id !== id)];
+  trashShow(id, entry);
   return id;
 }
+function trashEntry(type, label, payload, extra){
+  return {
+    type, label: label || '(untitled)',
+    payload: payload || {},
+    extra: extra || {},
+    deletedBy: whoAmI() || 'Someone',
+    deletedAt: Date.now(),
+  };
+}
+function trashShow(id, entry){ TRASH = [{ id, ...entry }, ...TRASH.filter(t => t.id !== id)]; }
 const TRASH_STATE = {};   // bin id -> 'sent' | 'queued', for the delete that follows
 const TRASH_FAILED = 'Not deleted: a copy couldn\u2019t be kept in Recently deleted. Try again in a moment.';
 /* The delete behind its bin copy: through the outbox, and queued whenever
