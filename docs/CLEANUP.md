@@ -199,10 +199,6 @@ as they were, so a gap is a finished item.
 
 ## Found 2026-12-16
 
-21. **`ICON_REVIEW` is never drawn** (`index.html:7315`): one SVG constant,
-    named nowhere else, and no icon name is built from pieces
-    (`grep "ICON_' +"` finds none). Improves: one line. Risk: **low**.
-
 22. **One accent-folding line written twice, word for word**: `clsFold`
     (`features/classes.js:319`, Classes' words) and `rvLoose`
     (`index.html:5849`, Term Review's answers) both strip accents, lower the
@@ -217,11 +213,6 @@ as they were, so a gap is a finished item.
     (`index.html:12546`). Improves: little. Risk: **low**.
 
 ## Found 2026-12-17
-
-24. **`mydB` is never called** (`features/my-day.js:990`): a one-line
-    helper that wraps text in bold, left behind when the Alerts screen was
-    redrawn in three cards (#330). Named nowhere else in the repo, and no
-    name is built from pieces around it. Improves: one line. Risk: **low**.
 
 25. **A countdown clock ("4:07") is written six times**: `ppTime`
     (`index.html:6522`), `drillClock` (`index.html:17449`) and `opTourTime`
@@ -248,22 +239,7 @@ as they were, so a gap is a finished item.
     and My Day show times differently today, so making them one changes
     what someone sees. Jose's call which way.
 
-28. **`.dl-floor.is-none` is never set** (`app.css:6862`): the one style
-    left in from item 3 "to measure first". Measured now: the only place
-    that draws `dl-floor` (`index.html:13734`) never adds `is-none`. Its
-    partner `.prep-fc.is-b2` is used (`index.html:18174`, the second card
-    behind the flashcard) and stays. Improves: one line. Risk: **low**.
-
 ## Found 2026-12-25
-
-29. **Two values worked out and never used**: `custom` in
-    `renderDoctorDirDetail` (`index.html:14363`) and `vh` in `place`
-    (`index.html:18754`). Each is named once in its function. Improves: two
-    small leftovers gone. Risk: **low**.
-
-30. **`UNITS` is never used** (`myday/guard.js:24`): a list of twelve unit
-    names that nothing imports; `UNIT_NAMES` is the live one. Improves: nobody
-    edits the wrong list when a unit is added. Risk: **low**.
 
 31. **The practice calendar: waiting on Jose, not safe to remove yet**
     (`api/my-day.js`: `practiceCalendar`, `PRACTICE_LATE`, its lines in
@@ -283,34 +259,12 @@ as they were, so a gap is a finished item.
     **medium** (sound on the first tap depends on the timing; needs an
     iPhone).
 
-33. **The screenshot reader repeats two lists** (`myday/read.js`): the unit
-    names joined together four times (`:104`, `:117`, `:257`, `:326`) and the
-    pattern for days and months twice (`:105`, `:117`). Improves: a fix to
-    either reaches every use. Risk: **low** (`my-day-privacy` and `my-day`
-    cover it).
-
-34. **A comment about privacy that is no longer true** (`myday/read.js:3`):
-    "Only a time, a length, a known unit and a known place come out of here."
-    The provider, and the unit and place as the email writes them, come out
-    too, by Jose's picks. Improves: the next person to touch the reader isn't
-    told it is stricter than it is. Risk: **low** (a comment).
-
 35. **Two more very long functions**: `readSchedule` (`myday/read.js:64`, 289
     lines, 221 at #336) and `playGreeting` (`home-polish.js:307`, 259
     lines). Improves: the next change to reading a schedule is easier to get
     right. Risk: **high** for both (the first decides what is kept from a
     patient schedule, the second is the hello's motion). Like item 13, a
     refactor for `docs/refactor.md` if Jose asks, not cleanup.
-
-36. **Leftovers in the test support files.** `tests/support/harness.cjs`:
-    the `api: 'down'` and `'slow'` modes no check asks for (one has two
-    identical answers, `:71`), four page notes nothing reads (`__console`,
-    `__crashed`, `__failed`, `__bootMs`), and `devices` and `API_OK` exported
-    for nobody. `tests/support/firebase-stub.js`: `ES` and `EN` (`:10`,
-    `:14`), `__SEEDED_TERMS`, `__READ_LOG` and `__PENDING`, which nothing
-    sets, so its "still waiting to be saved" answer is always no. Improves:
-    easier to see what the checks really cover. Risk: **low** (never reaches
-    the app; the full set must pass after).
 
 ## Rules
 
@@ -329,6 +283,12 @@ as they were, so a gap is a finished item.
 
 ## Done
 
+- 2026-12-25: items 21, 24, 28, 29, 30, 33, 34 and 36 (Jose's pick, "Clean up
+  the low-risk ones"). Out: five unused lines and values in the app, one
+  style nothing sets, and the test files' unused modes, notes and lists. The
+  screenshot reader's two repeated lists are one each, and its first comment
+  says what it keeps today. `index.html`'s line numbers above are up to 2
+  higher than now.
 - 2026-12-16: item 16 dropped, not done: `promo/src` is in use again (the Remotion video).
 - 2026-11-11: items 1, 2, 3, 18 and 19 (Jose's pick, "Clean up the
   low-risk ones"). Out: nine unused pieces of script, two settings read and

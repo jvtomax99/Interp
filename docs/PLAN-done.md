@@ -5,6 +5,9 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-25 The cleanup audit after #346 (#347, a report) and its eight low-risk items (Jose: "Clean up the low-risk
+  ones"): unused lines, two repeated lists in the screenshot reader, a comment that was no longer true, and leftovers in
+  the test files. Nothing changes on screen. `docs/CLEANUP.md`, "Done".
 - 2026-12-25 Six fixes from the Later list (PR #346; Jose: "Fix the issues the app has", then "Fix all six"). (1) Merging
   duplicate doctors reads every copy fresh and saves in one database transaction, so a teammate's new tip or term is kept and
   a merge can't end half done. (2) A My Day case marked Not done and then made longer is back in the calendar. (3) A changed

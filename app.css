@@ -6863,7 +6863,6 @@ html[data-theme="dark"] .dl-add{ color:var(--bg); }   /* 6.3:1 on the dark theme
   color:color-mix(in srgb, var(--dp-sp) 72%, var(--ink)); overflow-wrap:anywhere; }
 .dl-spec::before{ content:""; flex:0 0 8px; height:8px; border-radius:50%; background:var(--dp-sp); transform:translateY(-1px); }
 .dl-floor{ margin-top:2px; font-size:var(--fs-foot); line-height:1.3; color:var(--ink-soft); overflow-wrap:anywhere; }
-.dl-floor.is-none{ color:var(--ink-faint); }
 .dl-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-top:var(--sp-2); }
 .dl-tag{ padding:4px 9px; border-radius:999px; font-size:var(--fs-foot); font-weight:650; line-height:1.3;
   background:color-mix(in srgb, var(--navy) 9%, var(--paper)); color:var(--navy); }
