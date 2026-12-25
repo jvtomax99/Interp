@@ -6829,6 +6829,7 @@ html[data-theme="dark"] .dp-tip .dp-k, html[data-theme="dark"] .dp-tip small{ co
 .dt-act.is-del{ color:var(--danger); }
 .dt-act:active, .dt-act.is-pressed{ transform:scale(.96); background:rgba(37,46,109,.07); }
 .dt-act:disabled{ opacity:.55; cursor:default; }
+.dt-act[aria-busy="true"]{ opacity:1; }   /* "Deleting..." is the one thing to read here */
 .dt-act:focus-visible{ outline:3px solid var(--accent-2); outline-offset:-2px; }
 .dt-empty{ margin:0; font-size:var(--fs-sub); line-height:1.45; color:var(--ink-soft); }
 html[data-theme="dark"] .dt-tip{ background:#2C2617; border-color:#4A3D22; }

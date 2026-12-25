@@ -5,6 +5,12 @@ the start. Newest first. Look things up here (search for the phase's name
 or its PR number); don't read it whole. A finished phase is added at the
 top, under this note: the date, a few lines, the PR number.
 
+- 2026-12-25 Six fixes from the Later list (PR to come; Jose: "Fix the issues the app has", then "Fix all six"). (1) Merging
+  duplicate doctors reads every copy fresh and saves in one database transaction, so a teammate's new tip or term is kept and
+  a merge can't end half done. (2) A My Day case marked Not done and then made longer is back in the calendar. (3) A changed
+  alert setting keeps the old alert until its replacement is set, and refused tries no longer use up the 120 a day. (4) Save,
+  Remove and Delete on a doctor say what they are doing and take one tap at a time. (5) Two My Day lines on a 320px phone.
+  (6) The checks that failed at random or only on GitHub (`docs/FACTS.md`, "The checks on GitHub's machine").
 - 2026-12-18 My Day: the agency email's LS Location split into unit and place, and the room kept (PR to come; Jose's
   phone showed "Case, No place yet": it had read the email with the copy from before 2026-12-17's fix, which the same
   screenshot reproduces). His picks: "Split LS Location" ("Cancer Center" / "92 Second St", "Inpatient Psychiatry" /

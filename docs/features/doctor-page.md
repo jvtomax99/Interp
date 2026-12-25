@@ -101,6 +101,17 @@ by, at, uid, editedAt?}]` on the doctor's document; `#doctorTipsOverlay`
   also keeps research that a copy without it would have erased). `whole`
   (restore from Recently deleted) writes everything. Merging duplicates
   moves the others' tips and old notes onto the kept doctor.
+- **A merge** (`mergeDoctorsInDatabase`, 2026-12-25) reads every copy fresh
+  inside one transaction: the kept doctor, the bin copies and the deletes are
+  saved together or not at all. It stops, changing nothing, when a copy is gone
+  or its name or region is no longer what the person saw. With no answer in 12
+  seconds it stops too; if the save was already on its way it says to check the
+  list. `doctor-merge.cjs` and the rules check hold it.
+- **While a change is on its way** (2026-12-25) the button that sent it says
+  Saving…, Removing…, Deleting… or Merging… and takes no second tap
+  (`whileBusy`, `BUSY_TAPS` in `index.html`), also after the page is drawn
+  again. An answer that comes late never closes another doctor's sheet or
+  clears a tip being written for someone else.
 - Team terms (`customTerms`) follow the same rule since 2026-11-26
   (`doctorTermWrite`, one `arrayUnion` / `arrayRemove`; `mergeFields`
   leaves `customTerms` out too). Before, the sheet, a new term and a

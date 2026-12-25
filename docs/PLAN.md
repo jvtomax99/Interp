@@ -290,11 +290,11 @@ with buttons.
      under any author name (omit `uid`). The app hides those buttons; the
      rules don't refuse them. `storage.rules` accepts any file type and size
      under `attachments/`.
-  2. *No per-person cap on the AI endpoints* (`api/_hub-access.js` only
-     checks membership): one leaked team code is an open Anthropic bill.
-     Also set a monthly spend limit in the Anthropic console.
-  3. *Smaller:* no security headers on the main app (`vercel.json` sets them
-     only for `atlas/`); sign-in says whether an email is on the team
+  2. *(Built since: a daily cap per phone on the AI endpoints,
+     `tests/suites/daily-limit.mjs`.)* Still to do: a monthly spend limit in
+     the Anthropic console.
+  3. *Smaller:* *(the main app's security headers are in `vercel.json` now)*
+     sign-in says whether an email is on the team
      (404 `no_account`); restrict the public Firebase web key to the Hub's
      address in Google Cloud; the Firebase SDK loads without an integrity
      hash; `hub-invites` codes can be guessed with no throttle (32^8).
@@ -378,44 +378,12 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
   for the same reason (4.4 to 5.0). Fix: a slightly darker `--danger`, which
   changes every one of them, so it needs Jose's OK and `DESIGN.md`. Trigger:
   he OKs it, or the next colour pass.
-- **My Day: a case marked Not done and then made longer** runs again on the
-  sign and in the list, and counts in the sums, but the calendar feed still
-  leaves it out (`mydFeedCases` drops every `done: false`; found 2026-12-17
-  by the second review of the new list, older than it). Likely fix: changing
-  a case's time clears the mark, so the clock decides again. Trigger: the
-  next change to the case sheet or the calendar.
-- **My Day on a 320px phone: a long line of sums** ends its first line with
-  the dot ("12h 45m of interpreting ·", then "done by 12:45 PM"; seen
-  2026-12-17). Trigger: the next change to that line.
-- **My Day on a 320px phone: "Send screenshot to set up schedule" breaks
-  onto three lines** (seen 2026-12-17, older than the new list). Trigger: a
-  teammate on a small phone, or the next change to that bar.
-- **Three checks stumble on a busy machine** (2026-12-17, once each in a
-  full run as three shares at once; each passed when its suite ran alone):
-  `guide.cjs`, "Home: Watch sits in the banner" (it read the button 90px
-  tall, before Home had settled); `credits.cjs`, "tag takes taps over a 44px
-  height"; `daily-drill.cjs`, a picture of an element that would not hold
-  still, which ended the suite after 238 passes. Fix: each waits for rest
-  before it measures, as My Day's "Only when I tap" check now does.
-  Trigger: the next failure of one of them, or the next test clean-up.
-
-- **campus-3d's "Now: back on your own clock" can fail at a minute's turn**
-  (2026-12-16, once in a full run, passed on rerun): it reads the screen's
-  clock, then the real one, and 10:00 vs 10:01 fails. Fix: accept the minute
-  before as well, or read both in one moment. Trigger: it fails again.
 - **My Day on two phones: instant updates** (2026-12-16). Today a second
   phone catches up when it's opened, comes back, or every 2 minutes after a
   change, and a phone not opened since a case was deleted elsewhere still
   buzzes for it once. A live database link on each phone would fix both, at
   the cost of battery and reads. Trigger: Jose or a teammate finds the wait
   or the stray buzz annoying.
-- **My Day: the server's 120 a day** (found 2026-12-16 by the cold review of
-  "Your day on the Lock Screen"). Switching Show or the morning time seals
-  every morning list again (up to 29 days ahead), and `mydSyncOnce` sends the
-  cancels before the new items, so a refused batch (429) leaves that day with
-  neither until the next UTC day; refused tries count toward the limit too.
-  Trigger: anyone sees "The alerts didn't go through" after changing settings.
-  Fix then: send new items before cancelling, or seal far mornings later.
 - **My Day and the iPhone widget**: the widget can't read cases that stay on
   the phone, so this needs a readable copy online. Jose decides once the
   alerts are proven. A widget from the Hub itself is impossible (Apple
@@ -466,40 +434,9 @@ The S-steps and their numbers are in `docs/PLAN-done.md`.
      (`PLAIN_PUNCTUATION` in `api/_routine.js`); that lowers how often,
      it can't promise none.
 
-- **A merge of duplicate doctors can still be half kept for later**
-  (cold review of step 2, 2026-11-26; older code). With no signal it
-  now refuses, but if the Wi-Fi dies in the middle, the bin copy and the
-  duplicate's delete time out after 12 s and wait in the outbox
-  (`trashItem`, `queuedDelete`), and the toast still says "Merged". Sent
-  late, the delete removes a tip a teammate added to the duplicate
-  meanwhile. Fix: send those two directly for a merge, and say what was
-  and wasn't done. Also: Doctor Prep's save after a search writes past
-  a waiting edit of the same doctor (the waiting edit then wins on the
-  fields it carries).
-- **No sign of work during the 12 seconds on dead Wi-Fi** for Delete
-  tip, Remove team term and the doctor sheet's Save (only the tip's
-  Save button is disabled). A second tap queues the same change again,
-  which is harmless. A busy state on those three buttons would fix it.
-- **Merging duplicate doctors bins the duplicate from this phone's copy**
-  (found by the cold review, 2026-11-26; older than the team-terms fix).
-  A tip or team term a teammate added to the duplicate after this phone
-  opened is in neither the doctor kept nor the bin copy. Also: the merge
-  drops same-English team terms against this phone's copy only, so
-  "bolus" added to the kept doctor by a teammate meanwhile and "Bolus"
-  on the duplicate both stay. Fix: read both doctors fresh from the
-  database before a merge. Trigger: step 2 of kept-on-the-phone saves
-  touches the merge, or Jose asks.
-
-- **`campus-3d.cjs` fails by season, on main too** (found 2026-11-18). "8:00
-  am: the sun is left of the middle" reads the real date; by mid-November
-  the 8 am sun sits at x -19 against a limit of -20, so every pull request
-  goes red on that one check until spring. Pinning the date failed both
-  ways tried: `page.clock.setFixedTime` mid-run freezes the sun's own
-  animation, and `page.clock.install` before boot stops the app's timers.
-  The fix belongs in the campus code: let the slider take a date, or compare
-  against the sun's real azimuth for the date instead of a pixel limit.
-  Trigger: next change to the campus, or Jose asks.
-
+- **Doctor Prep's save after a search writes past a waiting edit** of the
+  same doctor (cold review of step 2, 2026-11-26); the waiting edit then wins
+  on the fields it carries. Trigger: step 3 of kept-on-the-phone saves.
 - **The domain list can be swapped for a same-length one** (found by the
   rules review, 2026-11-18). Rules can't compare two lists item by item; a
   member could replace every domain at once. Options for Jose: Google's
