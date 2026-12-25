@@ -28,6 +28,7 @@ async function fakeServer(page) {
     const text = r.request().postData(), b = JSON.parse(text); srv.bodies.push(text);
     if (b.kind === 'feed' || b.kind === 'feed-stop') { (srv[b.kind === 'feed' ? 'feeds' : 'stops'] = srv[b.kind === 'feed' ? 'feeds' : 'stops'] || []).push(b);
       return srv.feedDown ? r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"feed"}' }) : r.fulfill({ status: 200, contentType: 'application/json', body: b.kind === 'feed' ? JSON.stringify({ kept: b.cases.length }) : '{"stopped":true}' }); }
+    if (srv.room !== undefined && b.kind === 'set') { srv.asked = (srv.asked || []).concat(b.items.length); if (b.items.length > srv.room) return r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'daily_limit', left: srv.room }) }); srv.room -= b.items.length; }
     if (srv.full && b.kind === 'set') return r.fulfill({ status: 429, contentType: 'application/json', body: '{"error":"daily_limit"}' });   // the day's 120 are used up
     const out = b.kind === 'set' ? { set: b.items.map(x => { srv.set.push({ id: x.label, at: x.at, until: x.until }); return x.label; }), failed: [] }
       : { done: b.labels.map(x => { srv.cancelled.push(x); return x; }) };
@@ -715,6 +716,28 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(due === '12/17, 7:00 AM' && srv.cancelled.length === nC && morn().length === 1, 'the Hub opened 15 seconds before the list is due leaves it alone', [due, srv.cancelled.slice(nC)]);
     ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
 
+  console.log('== The day’s 120 alerts: what still fits goes, soonest first');
+  { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
+    const srv = await fakeServer(page); await page.evaluate(() => { window.showToast = (t => m => { (window.__toasts = window.__toasts || []).push(m); return t(m); })(window.showToast); });
+    // 50 cases from tomorrow on, then the minutes changed twice: 100 of the 120 are used and 50 wait.
+    await page.evaluate(() => { const D = mydAddDays(mydDayOf(Date.now()), 1); mydState().lead = 10; mydState().alerts = true; mydState().morning = false;
+      mydState().cases = Array.from({ length: 50 }, (_, i) => ({ id: 'c' + i, at: mydAddDays(D, Math.floor(i / 5)) + (9 + i % 5) * 36e5, mins: 30, unit: 'GI', place: 'Sanzari', done: null })); mydKeep(); });
+    srv.room = 20; srv.asked = [];
+    await page.evaluate(() => mydSyncAlerts()); await idle(page);
+    const first = { asked: srv.asked.slice(), open: open(srv).length, soonest: await page.evaluate(() => mydState().cases.filter(c => mydAlerts().set[c.id] && mydAlerts().set[c.id].sent).map(c => c.id).join() === Array.from({ length: 20 }, (_, i) => 'c' + i).join()) };
+    ok(first.open === 20 && first.soonest && first.asked.join() === '40,20,20', 'with room for 20 of 50, the 20 soonest are set', first);
+    // A case today, with one place left: it goes before the 30 that wait.
+    srv.room = 1; await page.evaluate(() => { mydState().cases.push({ id: 'today', at: Math.ceil(Date.now() / 6e4) * 6e4 + 3 * 36e5, mins: 30, unit: 'ED', place: 'Sanzari', done: null }); mydKeep(); return mydSyncAlerts(); }); await idle(page);
+    ok(await page.evaluate(() => !!mydAlerts().set.today.sent) && open(srv).length === 21, 'one place left: today’s new case gets it', srv.asked);
+    // None left and a second case today: it says so.
+    srv.room = 0; await page.evaluate(() => { mydState().cases.push({ id: 'today2', at: Math.ceil(Date.now() / 6e4) * 6e4 + 4 * 36e5, mins: 30, unit: 'ED', place: 'Sanzari', done: null }); mydKeep(); window.__toasts = []; return mydSyncAlerts(true); }); await idle(page);
+    ok(await page.evaluate(() => window.__toasts.some(t => /a case today has no alert/.test(t)) && mydAlerts().behind), 'none left: it says a case today has no alert', await page.evaluate(() => window.__toasts));
+    // Alerts an older Hub set carry no facts. An ordinary sync gives them theirs, so a setting changed at the limit cancels none.
+    const n = open(srv).length; await page.evaluate(() => { const a = mydAlerts(); Object.values(a.set).forEach(x => { delete x.says; }); mydWrite(MYD_ALERTS_KEY, a); return mydSyncAlerts(); }); await idle(page);
+    await page.evaluate(() => { mydState().lead = 30; mydKeep(); return mydSyncAlerts(); }); await idle(page);
+    ok(open(srv).length === n, 'alerts from the older Hub are kept at the limit too', [open(srv).length, n]);
+    ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
+
   console.log('== Marked Not done, then made longer: it is on again, and back in the calendar');
   { const { ctx, page } = await L.boot(b, { device: 'iphone', clock: NOW });
     const srv = await fakeServer(page);
@@ -731,6 +754,10 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     ok(r.before === '' && r.late === null && r.after === 'late', 'ended 10 minutes ago, marked Not done, given 15 more: running again, and the calendar has it', r);
     ok(r.old === false && r.still === false, 'one that is over even so keeps its mark, by the button or the sheet', r);
     ok(r.sheet === null && srv.feeds.at(-1).cases.map(x => x.id).sort().join() === 'late,sheet', 'a longer length picked on its sheet does the same, and both go up', [r.sheet, srv.feeds && srv.feeds.at(-1)]);
+    // A new screenshot that has it longer does the same; one that has it as it was leaves the mark.
+    const shot = await page.evaluate(() => { const T = Date.now(), at = T - 7e6, day = mydDayOf(at), was = { id: 'x', at, mins: 60, unit: 'GI', place: '', done: false, shot: true }, f = m => [{ at, mins: m, unit: 'GI', place: '' }];
+      return [180, 60].map(m => mydMerge([was], f(m), day, T)[0].done); });
+    ok(shot[0] === null && shot[1] === false, 'so does a new screenshot that gives it more time', shot);
     ok(page.__errors.length === 0, 'no page errors', page.__errors); await ctx.close(); }
 
   console.log('== A 320px phone: no dot at the end of a line, two lines on the screenshot button');

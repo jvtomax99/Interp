@@ -91,15 +91,17 @@ function mergeDoctorRecords(records, preferredId){
 
   keep.lastResearchedAt = Math.max(...records.map(r => r.lastResearchedAt || 0)) || undefined;
 
-  // Team terms are hand-written by interpreters, so they all survive —
-  // de-duplicated on the English side.
-  const seen = new Set();
+  // Team terms are hand-written by interpreters, so they all survive. One is
+  // left out only when a term already kept says all of it: the same English,
+  // with the same Spanish and note or with nothing there. "bolus, bolo" and
+  // "Bolus, carga: she says carga, never bolo" are both worth keeping.
   const terms = [];
+  const said = v => String(v || '').trim().toLowerCase();
   // The doctor kept goes first, so its own wording wins a tie.
   sorted.forEach(r => (Array.isArray(r.customTerms) ? r.customTerms : []).forEach(t => {
-    const k = (t.en || '').trim().toLowerCase();
-    if(!k || seen.has(k)) return;
-    seen.add(k); terms.push(t);
+    if(!said(t.en)) return;
+    if(terms.some(k => said(k.en) === said(t.en) && ['es', 'def'].every(f => !said(t[f]) || said(t[f]) === said(k[f])))) return;
+    terms.push(terms.some(k => k.id === t.id) ? { ...t, id: genId() } : t);
   }));
   if(terms.length) keep.customTerms = terms;
 
@@ -137,6 +139,8 @@ async function mergeDuplicateDoctors(keepId){
     doctorDirToCache(DOCTOR_DIRECTORY);
     logActivity(`merged ${gone.length + 1} duplicate entries into ${merged.name}`);
     showToast(`Merged into ${merged.name}.`);
+    // A read of the whole list that began before the merge would bring the old one back: read once more after it.
+    if(DOCTOR_DIR_STATE === 'loading') loadDoctorDirectory();
   }catch(err){
     console.error('merge failed:', err);
     showToast(mergeFailedMessage(err));
@@ -148,12 +152,13 @@ async function mergeDuplicateDoctors(keepId){
   }
 }
 
-const MERGE_STALE = ['ih/merge-gone', 'ih/merge-changed'];
+const MERGE_STALE = ['ih/merge-gone', 'ih/merge-changed', 'ih/merge-check'];
 function mergeFailedMessage(err){
   const code = err && err.code;
   if(code === 'ih/merge-gone') return 'Not merged: one of these doctors was already removed or merged on another phone. The list is being refreshed.';
   if(code === 'ih/merge-changed') return 'Not merged: a teammate just changed the name or place of one of these doctors. Check the list, then try again.';
-  if(code === 'ih/merge-unsure') return 'The database hasn\u2019t answered yet. The list will refresh if the merge goes through.';
+  if(code === 'ih/merge-unsure') return 'The database hasn\u2019t answered yet. The list refreshes when it does: check it before merging again.';
+  if(code === 'ih/merge-check') return 'The answer got lost on the way. The list is being refreshed: check it before merging again.';
   if(code === 'permission-denied') return 'Not merged: the database refused it. This phone may need to rejoin the team on Team access.';
   return 'Not merged, and nothing was changed. Check your connection and try again.';
 }
@@ -169,12 +174,18 @@ async function mergeDoctorsInDatabase(keepId, group){
   const doctors = db.collection('doctor-directory'), bin = db.collection('deleted-items');
   const others = group.filter(d => d.id !== keepId);
   const fail = code => { throw Object.assign(new Error(code), { code }); };
-  let tooLate = false, sending = false;
+  let tooLate = false, sending = false, sent = null;   // sent: what an earlier try wrote to the doctor kept
 
   const once = () => db.runTransaction(async tx => {
     sending = false;
     const read = async id => { const snap = await tx.get(doctors.doc(id)); return snap.exists ? { ...snap.data(), id } : null; };
     const fresh = await Promise.all([keepId, ...others.map(d => d.id)].map(read));
+    // When the answer to the save gets lost, the database's own code runs all of this again, and finds the work done.
+    if(sent && fresh.some(d => !d)){
+      const copies = await Promise.all(others.map(async d => { const id = trashIdFor('doctor', d.id), snap = await tx.get(bin.doc(id)); return { id, entry: snap.exists ? snap.data() : null }; }));
+      const done = fresh[0] && !fresh.slice(1).some(Boolean) && copies.every(c => c.entry) && Object.keys(sent).every(k => sameRecord(fresh[0][k], sent[k]));
+      return done ? { merged: fresh[0], gone: copies } : fail('ih/merge-check');
+    }
     if(fresh.some(d => !d)) fail('ih/merge-gone');
     // The person chose from the names and places on their screen.
     if(fresh.some(d => { const seen = group.find(x => x.id === d.id); return (d.name || '') !== (seen.name || '') || doctorRegion(d) !== doctorRegion(seen); })) fail('ih/merge-changed');
@@ -207,7 +218,7 @@ async function mergeDoctorsInDatabase(keepId, group){
       if(!c.old) tx.set(bin.doc(c.id), c.entry);
       tx.delete(doctors.doc(c.doctor.id));
     });
-    sending = true;
+    sending = true; sent = fields;
     return { merged, gone: copies.map(c => ({ id: c.id, entry: c.old || c.entry })) };
   });
 
@@ -220,8 +231,8 @@ async function mergeDoctorsInDatabase(keepId, group){
       // Not answered in time. Before the changes were sent, it stops here and
       // nothing is changed; after, it may still go through.
       tooLate = true;
-      if(!sending) throw err;
-      run.then(() => loadDoctorDirectory(), () => {});
+      if(!sending && !sent) throw err;
+      run.then(() => loadDoctorDirectory(), () => loadDoctorDirectory());
       return fail('ih/merge-unsure');
     }
     if(!done.behind) return done;
@@ -241,7 +252,7 @@ function duplicateBannerHtml(){
     return `<div class="dupe-banner">
       <div class="backfill-banner-text">
         <b>Possible duplicate</b>
-        <span>${names} look like the same person. Merging keeps every tip, photo and term from both.</span>
+        <span>${names} look like the same person. Merging keeps every tip, note and team term from both.</span>
       </div>
       <div class="dupe-banner-actions">${options}</div>
     </div>`;

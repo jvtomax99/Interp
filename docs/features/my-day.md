@@ -522,10 +522,14 @@ morning-only style (where "next case" would always be the first).
   cases' times, places and marks). When only a setting changed and those facts
   still hold, the old one's cancel waits (`after`) until its replacement is set;
   when the case itself changed, the old one is wrong and is cancelled first, as
-  before. New ones go soonest first, a refused request gives its count back, and
-  the message is "This phone has changed too many alerts today. The rest catch
-  up tomorrow when you open the Hub." An alert set by an older copy of the Hub
-  has no `says` and is cancelled first, the old way, once.
+  before. New ones go soonest first. A refused request doesn't count, and the
+  answer says how many still fit (`left`), so the phone asks again for that
+  many: today's new case gets the last place, the far mornings wait. The
+  message says the rest catch up tomorrow, and when a case today is left with
+  no alert it says that. An alert set by an older copy of the Hub gets its
+  `says` at the next sync. The price, chosen on purpose: when the answer to a
+  set gets lost, a case has both its old and its new alert until the next sync
+  (two beat none).
 - **Not proven until Jose's iPhone shows it**: that the old one goes away, and
   that an update makes no sound.
 - **After Jose's first try (2026-12-16):** he picked the minute he was in
@@ -707,7 +711,8 @@ and left out a link from a case to the Hub's briefing (it is under Later in
   interpreting · done by 4:45 PM" ("ended" once every case is over). A case
   that is over and did not happen is left out of the sums; one marked Not
   done and then made longer is running again, and counts (since 2026-12-25 the
-  longer time takes the mark off, `mydMark`, so the calendar has it too). "Done by" is the
+  longer time takes the mark off, `mydMark`, by +15, its sheet or a new
+  screenshot, so the calendar has it too). "Done by" is the
   end of the last case still to finish: one checked off ahead of its time
   does not hold the day open. When every case is checked off before the last
   one's time, only the hours are said: "ended 6:00 PM" at noon would not be

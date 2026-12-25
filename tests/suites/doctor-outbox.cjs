@@ -279,6 +279,65 @@ const stored = (page, id) => page.evaluate(id => JSON.parse(JSON.stringify(windo
       ok(busy.sheet.next.open && busy.sheet.next.editing === 'ob-w' && busy.sheet.next.after.text === 'Save doctor' && !busy.sheet.next.after.off, 'a save that answers late does not close the sheet opened since', busy.sheet.next);
       ok(busy.refused.n === 2 && busy.refused.text === 'Delete' && !busy.refused.off, 'refused: the tip and its button are back as they were', busy.refused);
 
+      // Two changes on their way at once, and sheets closed and opened again before the answer (cold review, 2026-12-25).
+      const cross = await page.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), el = id => document.getElementById(id), row = id => window.__DB['doctor-directory'][id];
+        const u = hubAuth && hubAuth.currentUser, mine = u ? { uid: u.uid } : {};
+        const put = (id, d) => { const c = { name: 'Dr. ' + id, specialty: 'Renal', source: 'manual', locationDetails: 'Fl 3', tips: [], customTerms: [], ...d }; window.__DB['doctor-directory'][id] = JSON.parse(JSON.stringify(c)); DOCTOR_DIRECTORY = DOCTOR_DIRECTORY.filter(x => x.id !== id).concat({ id, ...JSON.parse(JSON.stringify(c)) }); };
+        window.confirm = () => true;
+        // Every write to a doctor waits here until it is let go, oldest first.
+        const held = []; window.__gate = c => (c === 'doctor-directory' ? new Promise(r => held.push(r)) : Promise.resolve());
+        const go = async () => { for (let i = 0; i < 40 && !held.length; i++) await wait(25); held.shift()(); await wait(150); };
+        const look = id => { const b = el(id); return [b.textContent, b.disabled]; };
+        const out = {};
+        // One doctor saving, another deleted.
+        put('Ames', {}); put('Bright', {});
+        _openEditDoctorDirModal('Ames'); el('fDDSpecialty').value = 'Nephrology'; el('fDDSave').click(); closeDoctorDirModal();
+        _openEditDoctorDirModal('Bright'); out.other = [look('fDDSave'), look('fDDDelete')]; el('fDDDelete').click(); await wait(60);
+        out.sent = held.length; await go(); await go(); out.two = [row('Ames').specialty, !!row('Bright'), el('doctorDirOverlay').classList.contains('show')]; closeDoctorDirModal();
+        // The same doctor, opened again before the save answers.
+        _openEditDoctorDirModal('Ames'); el('fDDLocationDetails').value = 'Fl 5'; el('fDDSave').click(); closeDoctorDirModal();
+        _openEditDoctorDirModal('Ames'); out.again = { floor: el('fDDLocationDetails').value, save: look('fDDSave'), del: look('fDDDelete') };
+        el('fDDSpecialty').value = 'Dialysis'; await go(); out.again.after = look('fDDSave'); out.again.typed = el('fDDSpecialty').value;
+        el('fDDSave').click(); await go(); out.again.db = [row('Ames').locationDetails, row('Ames').specialty];
+        // And before a delete answers: the sheet goes with the doctor.
+        put('Cole', { tips: [{ id: 'c1', text: 'Whole', by: 'Ana', at: 1 }] });
+        _openEditDoctorDirModal('Cole'); el('fDDDelete').click(); await wait(60); closeDoctorDirModal(); _openEditDoctorDirModal('Cole'); out.gone = { del: look('fDDDelete'), save: look('fDDSave') };
+        await go(); out.gone.open = el('doctorDirOverlay').classList.contains('show'); out.gone.there = !!row('Cole');
+        // Gone from the list under an open sheet: a save must not make half a doctor.
+        put('Dunn', {}); _openEditDoctorDirModal('Dunn'); DOCTOR_DIRECTORY = DOCTOR_DIRECTORY.filter(d => d.id !== 'Dunn'); delete window.__DB['doctor-directory'].Dunn;
+        el('fDDSave').click(); await wait(100); out.half = [held.length, !!row('Dunn'), el('toast').textContent]; closeDoctorDirModal();
+        // A tip deleted while its edit is still saving.
+        put('Eads', { tips: [{ id: 'e1', text: 'Old words', by: whoAmI(), at: 1, ...mine }] });
+        openDoctorTips('Eads'); editDoctorTip('e1'); el('fDTip').value = 'New words'; el('dtSave').click(); await wait(60);
+        const acts = () => [...document.querySelectorAll('#dtList .dt-act')].map(b => [b.textContent, b.disabled]);
+        out.tip = { acts: acts() }; const n = held.length; deleteDoctorTip('e1'); await wait(60); out.tip.more = held.length - n; out.tip.said = el('toast').textContent;
+        while (held.length) await go();   // an edit is two writes: the old words out, the new ones in
+        out.tip.after = acts(); deleteDoctorTip('e1'); await go(); out.tip.left = row('Eads').tips.length;
+        // The next tip half written while the first one is on its way.
+        el('fDTip').value = 'First'; el('dtSave').click(); await wait(60); el('fDTip').value = 'Second, half wri'; await go(); out.draft = [el('fDTip').value, row('Eads').tips.length, look('dtSave')]; closeDoctorTips();
+        // The next term, the same.
+        openDoctorTermModal('Eads'); el('fDTEn').value = 'dry weight'; el('fDTSave').click(); await wait(60); closeDoctorTermModal(); openDoctorTermModal('Eads'); out.term = { save: look('fDTSave') }; el('fDTEn').value = 'flus'; await go();
+        out.term.draft = el('fDTEn').value; out.term.open = el('doctorTermOverlay').classList.contains('show'); out.term.n = row('Eads').customTerms.length; out.term.after = look('fDTSave'); closeDoctorTermModal();
+        // Gone to another screen before the term answered: nothing opens over it.
+        openDoctorTermModal('Eads'); el('fDTEn').value = 'port'; el('fDTSave').click(); await wait(60); closeDoctorTermModal(); closeDoctorDirDetail(); setCategory('home'); await go(); out.term.popped = el('doctorDirDetailOverlay').classList.contains('show');
+        // Two doctors with an old note each: the note's id is the same on both.
+        put('Ford', { notes: 'Uses drawings' }); put('Gage', { notes: 'Speaks fast' });
+        openDoctorTips('Ford'); deleteDoctorTip('notes'); await wait(60); out.notes = [acts()]; openDoctorTips('Gage'); out.notes.push(acts()); await go(); closeDoctorTips(); out.notes.push([!!row('Ford').notes, !!row('Gage').notes]);
+        ['Ames', 'Eads', 'Ford', 'Gage'].forEach(id => { delete window.__DB['doctor-directory'][id]; DOCTOR_DIRECTORY = DOCTOR_DIRECTORY.filter(d => d.id !== id); });
+        out.busy = BUSY_TAPS.size + DD_SENDING.size; delete window.__gate; return out;
+      });
+      const is = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      ok(is(cross.other, [['Save doctor', false], ['Delete', false]]) && cross.sent === 2 && is(cross.two, ['Nephrology', false, false]), 'one doctor still saving: another one’s Delete works, and both go through', cross);
+      ok(is(cross.again.save, ['Saving…', true]) && is(cross.again.del, ['Delete', true]) && cross.again.floor === 'Fl 5' && is(cross.again.after, ['Save doctor', false]) && cross.again.typed === 'Dialysis' && is(cross.again.db, ['Fl 5', 'Dialysis']),
+        'opened again before its save answers: the sheet shows what was saved, waits its turn, keeps what is typed, and the next save undoes nothing', cross.again);
+      ok(is(cross.gone, { del: ['Deleting…', true], save: ['Save doctor', true], open: false, there: false }), 'opened again before its delete answers: the sheet closes with the doctor', cross.gone);
+      ok(cross.half[0] === 0 && !cross.half[1] && /^Not saved: this doctor was removed/.test(cross.half[2]), 'a doctor gone from the list under an open sheet is not brought back with only the sheet’s fields', cross.half);
+      ok(cross.tip.acts.every(a => a[1]) && cross.tip.more === 0 && /still on its way/.test(cross.tip.said) && cross.tip.after.every(a => !a[1]) && cross.tip.left === 0, 'a tip whose edit is still saving can’t be deleted until it answers; then it can, and it stays gone', cross.tip);
+      ok(is(cross.draft, ['Second, half wri', 1, ['Add tip', false]]), 'the next tip, half written meanwhile, stays in the box', cross.draft);
+      ok(is(cross.term, { save: ['Saving…', true], draft: 'flus', open: true, n: 1, after: ['Save term', false], popped: false }), 'so does the next term, and a late answer opens no page over another screen', cross.term);
+      ok(is(cross.notes, [[['Edit', true], ['Deleting…', true]], [['Edit', false], ['Delete', false]], [false, true]]) && cross.busy === 0, 'deleting one doctor’s old note leaves another’s button alone; nothing is left busy', [cross.notes, cross.busy]);
+
       console.log('== never kept for later: joining duplicate doctors');
       await signal(page, ctx, false);
       const merge = await page.evaluate(async () => {

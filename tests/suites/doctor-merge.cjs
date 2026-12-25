@@ -125,6 +125,47 @@ const setUp = () => {
         return { tips: window.__DB['doctor-directory']['own-1'].tips.map(t => t.id), left: OUTBOX.length, gone: !window.__DB['doctor-directory']['own-2'] };
       });
       ok(own.tips.join() === 'w1' && !own.left && own.gone, 'a tip still waiting on this phone is sent first and moves too', own);
+
+      // 6b. Sending it makes the phone read the whole list again: that read, answering after the merge with what was
+      // there before it, must not bring the old doctor back.
+      const old = await page.evaluate(async () => {
+        const coll = db.collection; let slow = 0;
+        db.collection = function (name) { const c = coll.apply(db, arguments); if (name !== 'doctor-directory') return c;
+          const get = c.get; c.get = async function () { const snap = await get.apply(c, arguments), rows = snap.docs.map(d => { const v = d.data(); return { id: d.id, exists: true, data: () => v }; });   // as it was then, like the real one
+            if (!slow++) await new Promise(r => setTimeout(r, 1500)); return { docs: rows }; }; return c; };
+        twins('rd', 'Reader', { tips: [{ id: 'k1', text: 'Kept', by: 'Ana', at: 1 }] });
+        enqueueWrite({ collection: 'doctor-directory', docId: 'rd-2', op: 'update', listAdd: { tips: [{ id: 'w2', text: 'Sent first', by: 'Tester', at: 7 }] } });
+        await mergeDuplicateDoctors('rd-1'); const at = shown('rd').join();
+        await new Promise(r => { const t = setInterval(() => { if (DOCTOR_DIR_STATE !== 'loading') { clearInterval(t); r(); } }, 50); });
+        db.collection = coll;
+        return { at, reads: slow, after: shown('rd').join(), tips: DOCTOR_DIRECTORY.find(d => d.id === 'rd-1').tips.map(t => t.id).join() };
+      });
+      ok(old.at === 'rd-1' && old.after === 'rd-1' && old.tips === 'k1,w2' && old.reads === 2, 'a list read that began before the merge does not bring the old doctor back', old);
+
+      // 6c. The save went through and its answer got lost: the database's code runs the merge again and finds it done.
+      const lost = await page.evaluate(async () => {
+        twins('lost', 'Lostrom', {}, { tips: [{ id: 'l1', text: 'Moves once', by: 'Ana', at: 1 }] });
+        window.__lostAnswers = 1; await mergeDuplicateDoctors('lost-1');
+        const a = { said: said(), tips: row('lost-1').tips.length, gone: !row('lost-2'), bin: !!binOf('lost-2'), shown: shown('lost').join() };
+        // The same, but a teammate changed the doctor kept in between: not sure any more, so it says to look.
+        twins('look', 'Lookman', {}, { tips: [{ id: 'l2', text: 'Moves once', by: 'Ana', at: 1 }] });
+        window.__lostAnswers = 1; const real = db.runTransaction; let n = 0;
+        db.runTransaction = w => real.call(db, tx => { if (n++) row('look-1').tips.push({ id: 'm9', text: 'Meanwhile', by: 'Marta', at: 2 }); return w(tx); });
+        await mergeDuplicateDoctors('look-1'); db.runTransaction = real; window.__lostAnswers = 0;
+        const b = { said: said(), tips: row('look-1').tips.length };
+        await new Promise(r => { const t = setInterval(() => { if (DOCTOR_DIR_STATE !== 'loading') { clearInterval(t); r(); } }, 50); });
+        return { a, b, shown: shown('look').join() };
+      });
+      ok(/^Merged into/.test(lost.a.said) && lost.a.tips === 1 && lost.a.gone && lost.a.bin && lost.a.shown === 'lost-1', 'the answer to the save gets lost: it still knows it merged, once', lost.a);
+      ok(/check it before merging again/.test(lost.b.said) && lost.b.tips === 2 && lost.shown === 'look-1', 'and when it can’t be sure, it says to look, and reads the list again', [lost.b, lost.shown]);
+
+      // 6d. The same English with another Spanish or a note of its own is another piece of knowledge.
+      const terms = await page.evaluate(() => {
+        const t = (id, en, es, def) => ({ id, en, es, ...(def ? { def } : {}) });
+        return mergeDoctorRecords([{ id: 'a', name: 'X', customTerms: [t('1', 'bolus', 'bolo'), t('2', 'port', 'puerto', 'Under the skin')] },
+          { id: 'b', name: 'X', customTerms: [t('3', 'Bolus', 'carga', 'Says carga, never bolo'), t('4', 'Port', 'Puerto'), t('5', 'port', ''), t('1', 'flush', 'lavado')] }], 'a').customTerms.map(x => [x.en, x.es]);
+      });
+      ok(JSON.stringify(terms) === JSON.stringify([['bolus', 'bolo'], ['port', 'puerto'], ['Bolus', 'carga'], ['flush', 'lavado']]), 'a term with the same English but other Spanish or a note stays; one that adds nothing is left out', terms);
     }),
 
     phone(async page => {

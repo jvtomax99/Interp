@@ -355,6 +355,8 @@
                 && !ops.some(([o, r]) => o === 'set' && r.id === `${ref.__coll}__${ref.id}`)) refuse('permission-denied', 'Missing or insufficient permissions.');
             });
             ops.forEach(([op, ref, ...args]) => ref.__apply[op](...args));
+            // The save went through but its answer got lost: the SDK runs the work again.
+            if (ops.length && window.__lostAnswers > 0) { window.__lostAnswers--; continue; }
             return out;
           }
           const e = new Error('Transaction failed all retries.'); e.code = 'aborted'; throw e;

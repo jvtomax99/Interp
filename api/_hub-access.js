@@ -32,9 +32,10 @@ import { serviceToken } from './_service-login.js';
 export const DAILY_LIMIT = 400;
 
 // `limit` and `by` are for other things worth counting (My Day's alerts).
-// `giveBack`: what is refused doesn't count, so a big request turned down
-// late in the day leaves room for a small one after it.
-export async function underDailyLimit(uid, { env = process.env, fetchImpl = fetch, now = Date.now(), limit = DAILY_LIMIT, by = 1, giveBack = false } = {}) {
+// `room`: an object for a request that asks for several at once. When it is
+// refused, what it asked for doesn't count and room.left says how many still
+// fit, so the caller can ask for that many.
+export async function underDailyLimit(uid, { env = process.env, fetchImpl = fetch, now = Date.now(), limit = DAILY_LIMIT, by = 1, room = null } = {}) {
   try {
     const token = await serviceToken(env, fetchImpl);
     if (!token) return true;
@@ -52,7 +53,10 @@ export async function underDailyLimit(uid, { env = process.env, fetchImpl = fetc
     const d = await r.json();
     const n = Number(d?.writeResults?.[0]?.transformResults?.[0]?.integerValue);
     if (!(n > limit)) return true;
-    if (giveBack) await underDailyLimit(uid, { env, fetchImpl, now, limit: Infinity, by: -by });
+    if (room) {
+      room.left = Math.max(0, limit - (n - by));
+      await underDailyLimit(uid, { env, fetchImpl, now, limit: Infinity, by: -by });
+    }
     return false;
   } catch (e) { return true; }
 }

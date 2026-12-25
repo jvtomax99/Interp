@@ -185,6 +185,14 @@ function openAddDoctorDirModal(){
   requireName(()=>_openAddDoctorDirModal());
 }
 let ddSheet = 0;   // which opening of the sheet this is: a save that answers late closes its own, not the next one
+const DD_SENDING = new Map();   // doctor id -> the sheet as it was saved, until the database answers
+const ddBusyKey = () => editingDoctorDirId ? 'doctor:' + editingDoctorDirId : 'doctor:new:' + ddSheet;
+// Save and Delete of the doctor on the sheet: a change to another one leaves them alone.
+function showDoctorSheetBusy(){
+  const now = BUSY_TAPS.get(ddBusyKey()), going = now === 'Deleting\u2026';
+  busyButton(document.getElementById('fDDSave'), going ? '' : now, !!now);
+  busyButton(document.getElementById('fDDDelete'), going ? now : '', !!now);
+}
 function _openAddDoctorDirModal(){
   ddSheet++;
   editingDoctorDirId = null;
@@ -200,12 +208,15 @@ function _openAddDoctorDirModal(){
   renderDDPlaceField();
   renderDDPhotoPreview();
   document.getElementById('doctorDirOverlay').classList.add('show');
+  showDoctorSheetBusy();
   document.getElementById('fDDName').focus();
 }
 
 function _openEditDoctorDirModal(id, focusId){
-  const d = DOCTOR_DIRECTORY.find(x=>x.id===id);
+  let d = DOCTOR_DIRECTORY.find(x=>x.id===id);
   if(!d) return;
+  // Opened again before the last save answered: it shows what was saved, or the next save would put the old words back.
+  if(DD_SENDING.has(id)) d = { ...d, ...DD_SENDING.get(id) };
   ddSheet++;
   editingDoctorDirId = id;
   pendingDDPhotoDataUrl = d.photo || null;
@@ -221,6 +232,7 @@ function _openEditDoctorDirModal(id, focusId){
   renderDDPlaceField();
   renderDDPhotoPreview();
   document.getElementById('doctorDirOverlay').classList.add('show');
+  showDoctorSheetBusy();
   const f = document.getElementById(focusId || 'fDDName');
   f.focus();
   if(focusId) f.scrollIntoView({ block: 'center' });
@@ -300,6 +312,8 @@ async function saveDoctorDirEntry(){
   const id = editingDoctorDirId || doctorDirIdFor(name, placed);
   if(!id){ showToast('Could not generate an entry for that name.'); return; }
   const existing = editingDoctorDirId ? DOCTOR_DIRECTORY.find(d=>d.id===editingDoctorDirId) : DOCTOR_DIRECTORY.find(d=>d.id===id);
+  // Gone from the list while the sheet was open: saving would bring back a doctor with nothing but the sheet's fields.
+  if(editingDoctorDirId && !existing){ showToast('Not saved: this doctor was removed or merged while the sheet was open.'); return; }
 
   const record = {
     ...(existing || {}),
@@ -320,7 +334,8 @@ async function saveDoctorDirEntry(){
 
   // As they are now: the sheet may be closed, or open on another doctor, by the time the save answers.
   const sheet = ddSheet, editing = !!editingDoctorDirId, photo = pendingDDPhotoDataUrl;
-  return whileBusy('doctor', document.getElementById('fDDSave'), 'Saving\u2026', async () => { try{
+  return whileBusy(ddBusyKey(), 'Saving\u2026', showDoctorSheetBusy, async () => { try{
+    DD_SENDING.set(id, record);
     // Through the outbox: with no signal the save is kept on this phone and
     // sent later. If the photo was swapped out, the old file goes once the
     // save is in, so Storage doesn't keep images nothing points at.
@@ -335,12 +350,13 @@ async function saveDoctorDirEntry(){
       ? (photoChanged ? `added a photo for ${name} in the doctor directory` : `updated the doctor directory entry for ${name}`)
       : `added ${name} to the doctor directory`);
     if(sheet === ddSheet) closeDoctorDirModal();
+    if(doctorPageShows(id)) refreshDoctorDirDetail();
     successBurst();
     showToast(state === 'queued' ? queuedNotice('Doctor saved') : 'Doctor saved.');
     render();
   }catch(err){
     doctorSaveFailed(err, 'Not saved', 'Your draft is still in the form.');
-  } });
+  }finally{ DD_SENDING.delete(id); } });
 }
 
 // Delete lives in the doctor's sheet now (the list cards have no buttons).
@@ -348,17 +364,16 @@ async function saveDoctorDirEntry(){
 async function deleteDoctorFromSheet(){
   const id = editingDoctorDirId;
   if(!id) return;
-  const sheet = ddSheet;
   if(!await deleteDoctorDirEntry(id)) return;
-  if(sheet !== ddSheet) return;
-  doctorPageReturnTo = null;
-  closeDoctorDirModal();
+  if(doctorPageShows(id)) closeDoctorDirDetail();   // they went back to the page while it was on its way
+  if(doctorPageReturnTo === id) doctorPageReturnTo = null;
+  if(editingDoctorDirId === id) closeDoctorDirModal();   // also when it was closed and opened again meanwhile
 }
 async function deleteDoctorDirEntry(id){
   const d = DOCTOR_DIRECTORY.find(x=>x.id===id);
   if(!d) return;
   if(!confirm(`Delete "${d.name}"?`)) return;
-  return whileBusy('doctor', document.getElementById('fDDDelete'), 'Deleting\u2026', async () => { try{
+  return whileBusy('doctor:' + id, 'Deleting\u2026', showDoctorSheetBusy, async () => { try{
     const trashId = await trashItem('doctor', d.name, d);
     if(!trashId){ showToast(TRASH_FAILED); return false; }
     await deleteDoctorDirectoryEntryRemote(id);
