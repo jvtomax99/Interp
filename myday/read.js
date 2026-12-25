@@ -1,6 +1,7 @@
 // My Day (docs/features/my-day.md).
 // Turns the words that were found in a screenshot into cases. It knows where each word stood, so a table keeps its rows.
-// Only a time, a length, a known unit and a known place come out of here. All other words are counted and dropped.
+// A time, a length, a unit, a place and the provider come out of here. A table's own columns (the provider, the LS
+// Location) are kept as the email writes them; anywhere else only a known unit or place is. Other words are counted and dropped.
 import { BUILDINGS, UNIT_NAMES, findNames, hasId, hasRoom, mend, placeOf, unknownWords, wordsOf } from "./guard.js";
 
 const DAY = 24 * 60 * 60000;
@@ -29,7 +30,9 @@ function piecesOf(line, tall) {
 const CLOCK = /(^|[^\d:#/-])([01]?\d|2[0-3])\s?[:.;]\s?([0-5oO][\doO])\s*(?:([apAP])\s?\.?\s?[mM]\b\.?)?|(^|[^\d:#/-])(1[0-2]|[1-9])\s?([apAP])\s?\.?\s?[mM]\b/g;
 const LONG = /(?:^|[^\d])(\d(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b\.?(?:\s*(\d{1,2})\s*(?:minutes?|mins?|m)\b)?|(?:^|[^\d])(\d{1,3})\s*(?:minutes?|mins?)\b/i;
 const minutesOf = (m) => (m[3] ? +m[3] : Math.round(+m[1] * 60) + +(m[2] ?? 0));
-export function timesIn(text) {
+// A word of 4 letters or more that isn't a day or a month ("Monday", "December").
+const hasLongWord = (text) => text.replace(CLOCK, " ").split(/[^a-z]+/i).some((w) => w.length > 3 && !/^(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.test(w));
+function timesIn(text) {
   return [...text.matchAll(CLOCK)].map((m) => ({ h: +(m[2] ?? m[6]), m: +(m[3] ?? "0").replace(/o/gi, "0"), half: (m[4] ?? m[7] ?? "").toLowerCase() || null, zero: /^0\d$/.test(m[2] ?? ""), at: m.index + (m[1] ?? m[5]).length, to: m.index + m[0].length }));
 }
 // With no AM or PM, 1 to 6 is the afternoon, unless the picture writes its times the 24-hour way (06:30, 14:00).
@@ -63,6 +66,7 @@ export function dayIn(text, today) {
 // height: the picture's height, in the same pixels as the words.
 export function readSchedule(words, { today, fallback = today, buildings = [], units = [], height }) {
   const clean = words.filter((w) => w.text.trim()), tall = middle(clean.map((w) => w.y1 - w.y0)) || 1;
+  const unitNames = [...units.map((u) => [u]), ...UNIT_NAMES];   // the person's own first
   const lines = linesOf(clean), all = lines.map((l) => piecesOf(l, tall).map((p) => p.text).join("   "));
   // A table can write "December" over "16, 2026": the month is read with what stands right under it.
   // A date over two lines ("December" over "16, 2026"): a whole month name, a day and a year under it, nothing else,
@@ -101,8 +105,8 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   if (first && rest.length && first.times.length === 1 && !first.half && !first.linked && !first.open && !first.times[0].half) {
     const pictureTop = first.y1 < (height ?? Math.max(...clean.map((w) => w.y1))) * 0.07, line = lines[first.i], words = wordsOf(first.text.replace(CLOCK, " "));
     const above = real.some((l) => l !== line && l.y1 <= first.y0), below = Math.min(Infinity, ...real.filter((l) => l !== line && l.y0 >= first.y1 - 1).map((l) => l.y0 - first.y1));
-    const known = findNames(words, [...units.map((u) => [u]), ...UNIT_NAMES]).length || placeOf(words, buildings);
-    const longWord = first.text.replace(CLOCK, " ").split(/[^a-z]+/i).some((w) => w.length > 3 && !/^(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.test(w));
+    const known = findNames(words, unitNames).length || placeOf(words, buildings);
+    const longWord = hasLongWord(first.text);
     if (!above && below >= tall * 2.5 && !known && !longWord && (pictureTop || rest.every((t) => t.half))) starts.shift();
   }
   // A time above a table's heading row is no row of it: the phone's clock when the rule above keeps it (the sender's
@@ -114,7 +118,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   const tableTop = clean.filter((w) => /^(?:time|times|start|starts)$/i.test(w.text.replace(/[^a-z]/gi, "")) && !starts.some((s) => lines[s.i] === lineOf.get(w))
     && piecesOf(lineOf.get(w), tall).filter((p) => p.text.trim().split(/\s+/).length <= 3 && p.text.trim().split(/\s+/).some((t) => HEAD_WORD.test(t.replace(/[^a-z]/gi, "")))).length >= 3).sort((a, b) => a.y0 - b.y0)[0];
   if (tableTop) {
-    const alone = (s) => s.y1 <= tableTop.y0 && !s.text.replace(CLOCK, " ").split(/[^a-z]+/i).some((w) => w.length > 3 && !/^(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.test(w)) && !findNames(wordsOf(s.text.replace(CLOCK, " ")), [...units.map((u) => [u]), ...UNIT_NAMES]).length && !placeOf(wordsOf(s.text.replace(CLOCK, " ")), buildings);
+    const alone = (s) => s.y1 <= tableTop.y0 && !hasLongWord(s.text) && !findNames(wordsOf(s.text.replace(CLOCK, " ")), unitNames).length && !placeOf(wordsOf(s.text.replace(CLOCK, " ")), buildings);
     const over = starts.filter((s) => s.y1 <= tableTop.y0);
     if (over.length && over.every(alone) && over.length < starts.length - over.length) starts.splice(0, over.length);
   }
@@ -254,7 +258,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
   // A street address ("92 Second St"), and a part made of words the Hub knows (no name can be one).
   const STREET = /^\d{1,5}\s+[a-z].*\b(?:st|street|ave|avenue|rd|road|blvd|boulevard|pl|place|dr|drive|ln|lane|way)\.?$/i, known = (t) => !unknownWords(t, [...buildings, ...units]).length;
   // A part of the place that names a unit ("Inpatient Psychiatry", "Audiology"); "Clinic" alone is too general to say so.
-  const namesUnit = (t) => findNames(mend(wordsOf(codes(t)), [...buildings, ...units]), [...units.map((u) => [u]), ...UNIT_NAMES]).some((h) => h.name !== "Clinic");
+  const namesUnit = (t) => findNames(mend(wordsOf(codes(t)), [...buildings, ...units]), unitNames).some((h) => h.name !== "Clinic");
   // A known building at the start or the end of a part, with a unit in the rest, is a part of its own: the reading can
   // lose the dash between them ("6 ST JOHN" then "INPATIENT PSYCHIATRY", its dash just past the column's edge).
   const BUILDING_WORDS = [...buildings, ...BUILDINGS.flat()].map(wordsOf).filter((w) => w.length);
@@ -323,7 +327,7 @@ export function readSchedule(words, { today, fallback = today, buildings = [], u
     // ID numbers are gone before anything else looks at the text.
     const safe = cells.map((c) => c.text.split(/\s+/).filter((w) => !hasId(w)).join(" "));
     const row = safe.map((t) => mend(wordsOf(codes(t)), [...buildings, ...units]));
-    const cols = columnsOf(k, from, to), location = cols ? locationIn(...cols) : { text: "", unit: "", where: "", record: false }, unitIn = (list) => unitOf(list.flatMap((w) => findNames(w, [...units.map((u) => [u]), ...UNIT_NAMES]).map((h) => ({ ...h, long: w.slice(h.from, h.to).join("").length > 3 }))));
+    const cols = columnsOf(k, from, to), location = cols ? locationIn(...cols) : { text: "", unit: "", where: "", record: false }, unitIn = (list) => unitOf(list.flatMap((w) => findNames(w, unitNames).map((h) => ({ ...h, long: w.slice(h.from, h.to).join("").length > 3 }))));
     // The unit comes from the location first, so "Physical Therapy" in a note beside it doesn't win over "Audiology".
     // A case at the Cancer Center with no unit written is Oncology (2026-12-17: the agency writes only the building).
     const unit = location.unit || ((location.text ? unitIn([mend(wordsOf(codes(location.text)), [...buildings, ...units])]) : undefined) ?? unitIn(row) ?? ([location.text, ...row.map((w) => w.join(" "))].some((t) => /\bcancer center\b/i.test(t)) ? "Oncology" : ""));

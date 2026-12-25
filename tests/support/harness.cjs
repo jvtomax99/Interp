@@ -55,20 +55,17 @@ const API_OK = {
 };
 API_OK['doctor-research'].terms = API_OK['doctor-research'].tiers.flatMap(t => t.terms);
 
-async function route(page, opts = {}) {
-  const apiMode = opts.api || 'ok';              // 'ok' | 'down' | 'slow'
+async function route(page) {
   await page.route('**://www.gstatic.com/firebasejs/**', r => r.fulfill({ status: 200, contentType: 'application/javascript',
     body: r.request().url().includes('firebase-app-compat') ? STUB : '' }));
   await page.route('**/api/**', async r => {
     const name = new URL(r.request().url()).pathname.split('/').pop();
-    if (apiMode === 'down') return r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"not_configured"}' });
-    if (apiMode === 'slow') await new Promise(res => setTimeout(res, 2500));
     const body = API_OK[name];
     return body ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
                 : r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"not_found"}' });
   });
   await page.route('**://api.mymemory.translated.net/**', r => r.fulfill({ status: 200, contentType: 'application/json',
-    body: JSON.stringify({ responseData: { translatedText: apiMode === 'down' ? 'insuficiencia cardíaca' : 'insuficiencia cardíaca' } }) }));
+    body: JSON.stringify({ responseData: { translatedText: 'insuficiencia cardíaca' } }) }));
   await page.route('**/sw.js', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   await page.route('https://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: fs.readFileSync(FONTS + 'g.css', 'utf8') }));
   await page.route('https://fonts.gstatic.com/**', r => { const f = FONTS + r.request().url().replace('https://fonts.gstatic.com/s/', '').replace(/\//g, '_'); return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }) : r.abort(); });
@@ -120,15 +117,13 @@ async function boot(browser, opts = {}) {
   ctxOpts.serviceWorkers = opts.sw ? 'allow' : 'block';
   const ctx = await browser.newContext(ctxOpts);
   const page = await ctx.newPage();
-  page.__errors = []; page.__console = [];
+  page.__errors = [];
   page.on('pageerror', e => page.__errors.push(e.message));
   // The browser's page process dying (CI's WebKit did once while loading,
   // #245, 2026-11-07) shows up later only as "Target page ... has been
   // closed"; say it here, so a crash reads as a crash.
-  page.__crashed = false; page.on('crash', () => { page.__crashed = true; console.log('  info: the page crashed (the browser\'s page process died)'); });
-  page.__failed = []; page.on('response', r => { if (r.status() >= 400) page.__failed.push(r.status() + ' ' + r.url().slice(0, 90)); }); page.on('requestfailed', q => page.__failed.push('FAIL ' + q.url().slice(0, 90)));
-  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') page.__console.push(m.type() + ': ' + m.text()); });
-  await route(page, opts);
+  page.on('crash', () => { console.log('  info: the page crashed (the browser\'s page process died)'); });
+  await route(page);
   await page.addInitScript((o) => {
     window.__SEED_CATS = o.seed; window.__ACCESS = o.access;
     try {
@@ -140,10 +135,8 @@ async function boot(browser, opts = {}) {
   if (opts.init) await page.addInitScript(opts.init);
   // A set clock (Date only; timers run as usual): opening.cjs's time-of-day looks.
   if (opts.clock) await page.clock.setFixedTime(new Date(opts.clock));
-  const t0 = Date.now();
   await page.goto('https://interp.test/' + (opts.query || ''), { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(opts.settle || 4200);
-  page.__bootMs = Date.now() - t0;
   return { ctx, page };
 }
 
@@ -216,4 +209,4 @@ async function rest(page, sel, timeout = 8000) {
   }), [sel, timeout]);
 }
 
-module.exports = { chromium, devices, boot, go, rest, sweep, route, OUT, SHOTS, API_OK, SEED, ROOT: R };
+module.exports = { chromium, boot, go, rest, sweep, route, OUT, SHOTS, SEED, ROOT: R };

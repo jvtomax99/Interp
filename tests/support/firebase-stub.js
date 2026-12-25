@@ -7,14 +7,6 @@
   let seq = 0;
   const genId = () => 'id' + (++seq).toString(36) + Math.random().toString(36).slice(2,7);
 
-  const ES = ['biopsia','hemorragia','anticoagulante','insuficiencia cardíaca','quimioterapia',
-    'radioterapia','trasplante de médula ósea','ecografía','resonancia magnética','tomografía',
-    'analgésico','antiinflamatorio','glucemia','hipertensión','arritmia','embolía pulmonar',
-    'colonoscopía','endoscopía','mastectomía','linfoma no Hodgkin'];
-  const EN = ['biopsy','hemorrhage','anticoagulant','heart failure','chemotherapy','radiation therapy',
-    'bone marrow transplant','ultrasound','MRI','CT scan','painkiller','anti-inflammatory',
-    'blood sugar','high blood pressure','arrhythmia','pulmonary embolism','colonoscopy',
-    'endoscopy','mastectomy','non-Hodgkin lymphoma'];
   const CATS = ['Oncology','Cardiology','Radiology','Neurology','Emergency','Surgery','Pharmacy',
     'Obstetrics','Pediatrics','Nephrology','Pulmonology','Endocrinology','Gastroenterology',
     'Orthopedics','Dermatology','Hematology','Urology','Rheumatology','Anesthesia','Pathology'];
@@ -50,7 +42,6 @@
   DB['terms'] = {};
   let made = 0;
   SEED.forEach(c => (c.terms||[]).forEach(t => { const id = t.id || ('s'+(made)); DB['terms'][id] = Object.assign({}, t, {id, categoryId:c.id}); made++; }));
-  window.__SEEDED_TERMS = made;
 
   // Populate the OTHER collections too. Leaving these empty made startup look
   // far quieter than it really is: Home shows chat/provider/doctor counts and
@@ -166,12 +157,9 @@
   const delay = (coll) => new Promise(r => setTimeout(r, LATENCY[coll] || 200));
   window.__delay = delay;
 
-  window.__READ_LOG = [];             // every document read, for counting
-  const logRead = (coll, n, op) => window.__READ_LOG.push({ coll, n, op: op || 'get', t: Date.now() });
-
   function snapOf(coll, opts){
     const map = DB[coll] || {};
-    let entries = Object.keys(map).map(id => ({ id, data: () => JSON.parse(JSON.stringify(map[id])), metadata: { hasPendingWrites: !!(window.__PENDING && window.__PENDING.has(id)) } }));
+    let entries = Object.keys(map).map(id => ({ id, data: () => JSON.parse(JSON.stringify(map[id])), metadata: { hasPendingWrites: false } }));
     if (opts && opts.orderBy) {
       const f = opts.orderBy;
       entries.sort((a,b)=>{
@@ -192,7 +180,6 @@
       });
     }
     if (opts && opts.limitToLast) entries = entries.slice(-opts.limitToLast);
-    logRead(coll, entries.length, (opts && opts.__op) || 'get');
     return {
       docs: entries,
       size: entries.length,
@@ -259,7 +246,6 @@
       id, __coll: coll, __apply,
       get: () => window.__delay(coll).then(()=>{
         const map = DB[coll] || {};
-        logRead(coll, id in map ? 1 : 0, 'get');
         return { exists: id in map, id, data: () => JSON.parse(JSON.stringify(map[id] || {})) };
       }),
       set: (data, opts) => window.__gate(coll, id, 'set').then(()=> __apply.set(data, opts)),
@@ -268,7 +254,6 @@
       onSnapshot: (cb, errcb) => {
         const emit = () => {
           const map = DB[coll] || {};
-          logRead(coll, id in map ? 1 : 0, 'listen');
           cb({ exists: id in map, id, data: () => JSON.parse(JSON.stringify(map[id] || {})) });
         };
         docListeners.push({ coll, id, emit });
@@ -295,11 +280,11 @@
       orderBy: (f, dir) => query(coll, Object.assign({}, opts, { orderBy: f, dir })),
       limitToLast: (n) => query(coll, Object.assign({}, opts, { limitToLast: n })),
       limit: (n) => query(coll, Object.assign({}, opts, { limitToLast: n })),
-      get: () => window.__delay(coll).then(()=> snapOf(coll, Object.assign({}, opts, {__op:'get'}))),
+      get: () => window.__delay(coll).then(()=> snapOf(coll, opts)),
       onSnapshot: (a1, a2, a3) => {
         // Real Firestore also takes (options, onNext, onError).
         const cb = typeof a1 === 'function' ? a1 : a2;
-        const lopts = Object.assign({}, opts, {__op:'listen'});
+        const lopts = Object.assign({}, opts);
         listeners.push({ coll, cb, opts: lopts });
         window.__delay(coll).then(()=> cb(snapOf(coll, lopts)));
         return ()=>{};

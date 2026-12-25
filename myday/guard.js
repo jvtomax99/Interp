@@ -21,7 +21,6 @@ export const UNIT_NAMES = [
   ["Radiology", "imaging", "diagnostic imaging"], ["MRI"], ["CT Scan", "ct", "cat scan"], ["Ultrasound", "sonogram"], ["X-Ray", "x ray", "xray"], ["Mammography", "breast imaging", "breast center"], ["Nuclear Medicine", "pet ct", "pet scan"], ["Lab", "laboratory", "blood draw", "phlebotomy"],
   ["Primary Care", "family medicine", "internal medicine"], ["Geriatrics"], ["Urgent Care"], ["Med Surg", "medical surgical"], ["Telemetry"], ["Stroke"], ["Registration", "admitting", "admissions"], ["Pharmacy"], ["Clinic"], ["Telehealth", "video visit", "phone call"],
 ];
-export const UNITS = ["Oncology", "Palliative", "Pediatrics", "GI", "Emergency", "ICU", "Cardiology", "Surgery", "Maternity", "Phys Rehab", "Clinic", "Telehealth"];
 
 // Buildings that the app knows from the start. The person adds others once, and they stay on that phone.
 export const BUILDINGS = [

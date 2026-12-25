@@ -1044,7 +1044,6 @@ async function mydFeedForget(btn){
 function mydCalAlertChips(s, short){
   return mydChips([0, 5, 10, 15, 30].map(m => ({ value: m, label: m ? (short ? String(m) : `${m} min`) : 'Off' })), [5, 10, 15, 30].includes(s.calAlert) ? s.calAlert : 0, 'mydSetCalAlert(+this.dataset.value)');
 }
-function mydB(t){ return `<b>${t}</b>`; }
 function mydSetCalAlert(m){
   const s = mydState(); s.calAlert = [5, 10, 15, 30].includes(m) ? m : 0; mydKeep();
   mydFeedSync(true);
