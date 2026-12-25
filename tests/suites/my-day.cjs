@@ -732,6 +732,16 @@ const idle = page => page.waitForFunction(() => !MYD.busy, null, { timeout: 8000
     // None left and a second case today: it says so.
     srv.room = 0; await page.evaluate(() => { mydState().cases.push({ id: 'today2', at: Math.ceil(Date.now() / 6e4) * 6e4 + 4 * 36e5, mins: 30, unit: 'ED', place: 'Sanzari', done: null }); mydKeep(); window.__toasts = []; return mydSyncAlerts(true); }); await idle(page);
     ok(await page.evaluate(() => window.__toasts.some(t => /a case today has no alert/.test(t)) && mydAlerts().behind), 'none left: it says a case today has no alert', await page.evaluate(() => window.__toasts));
+    // Ten cases today, all with an alert, and the minutes changed with 3 places left and a new case added: the new one has
+    // nothing yet, so it goes first; with none left, the others' old alerts still stand and nothing says otherwise.
+    const swap = await page.evaluate(async () => { const T = Math.ceil(Date.now() / 6e4) * 6e4; mydState().cases = Array.from({ length: 10 }, (_, i) => ({ id: 's' + i, at: T + 72e5 + i * 6e5, mins: 5, unit: 'GI', place: 'Sanzari', done: null })); mydKeep(); return true; });
+    srv.room = 100; await page.evaluate(() => mydSyncAlerts()); await idle(page); const ten = open(srv).length;
+    srv.room = 3; await page.evaluate(() => { mydState().lead = 30; mydState().cases.push({ id: 'fresh', at: Math.ceil(Date.now() / 6e4) * 6e4 + 5.5 * 36e5, mins: 30, unit: 'ED', place: 'Sanzari', done: null }); mydKeep(); return mydSyncAlerts(); }); await idle(page);
+    const mix = await page.evaluate(() => { const s = mydAlerts().set; return [!!s.fresh.sent, ['s0', 's1', 's2'].map(k => !!s[k].sent)]; });
+    ok(swap && ten === 10 && mix[0] && JSON.stringify(mix[1]) === '[true,true,false]' && open(srv).length === 11, 'the last places: a case with no alert goes before a new time for one that has', [ten, mix, open(srv).length]);
+    await page.evaluate(() => { window.__toasts = []; return mydSyncAlerts(true); }); await idle(page);
+    ok(await page.evaluate(() => window.__toasts.some(t => /too many alerts today\. The rest/.test(t)) && !window.__toasts.some(t => /has no alert/.test(t))) && open(srv).length === 11, 'and it does not say a case has no alert when its old one stands', await page.evaluate(() => window.__toasts));
+    await page.evaluate(() => { mydState().lead = 10; mydKeep(); }); srv.room = 100; await page.evaluate(() => mydSyncAlerts()); await idle(page); srv.room = 0;
     // Alerts an older Hub set carry no facts. An ordinary sync gives them theirs, so a setting changed at the limit cancels none.
     const n = open(srv).length; await page.evaluate(() => { const a = mydAlerts(); Object.values(a.set).forEach(x => { delete x.says; }); mydWrite(MYD_ALERTS_KEY, a); return mydSyncAlerts(); }); await idle(page);
     await page.evaluate(() => { mydState().lead = 30; mydKeep(); return mydSyncAlerts(); }); await idle(page);

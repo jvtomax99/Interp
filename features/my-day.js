@@ -792,8 +792,12 @@ async function mydSyncOnce(){
     }
   };
   await cancel();
-  // Soonest first: if the server's daily count runs out, it is the far mornings that wait.
-  items.sort((x, y) => x.at - y.at);
+  // If the server's daily count runs out: first what is due today or tomorrow with nothing set, then the soonest. A
+  // changed setting's old alert still stands, so its replacement can wait; so can the far mornings.
+  const stands = x => a.cancel.some(c => c.after && waits(c) && a.set[c.after].label === x.label);
+  const bare = new Set(items.filter(x => !stands(x)).map(x => x.label)), soon = mydAddDays(mydDayOf(now), 2);
+  const first = x => bare.has(x.label) && x.at < soon ? 0 : 1;
+  items.sort((x, y) => first(x) - first(y) || x.at - y.at);
   let failed = 0, stopped = null, i = 0, n = 40;
   while(i < items.length && !stopped){
     const part = items.slice(i, i + n);
@@ -806,7 +810,7 @@ async function mydSyncOnce(){
     }catch(e){
       // Refused whole because it is more than the day has left: ask again for the ones that fit.
       n = e.code === 'daily_limit' ? Math.min(e.left || 0, part.length - 1) : 0;
-      if(n < 1) stopped = Object.assign(e, { today: items.slice(i).some(x => cases.has(x.label) && x.at < mydAddDays(mydDayOf(now), 1)) });
+      if(n < 1) stopped = Object.assign(e, { today: items.slice(i).some(x => cases.has(x.label) && bare.has(x.label) && x.at < mydAddDays(mydDayOf(now), 1)) });
     }
   }
   await cancel();

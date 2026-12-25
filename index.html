@@ -14254,7 +14254,7 @@ function closeDoctorTips(){
 }
 function renderDoctorTips(){
   const d = DOCTOR_DIRECTORY.find(x => x.id === DT.id);
-  if(!d) return;
+  if(!d){ busyButton(document.getElementById('dtSave'), BUSY_TAPS.get('tip-save:' + DT.id)); return; }
   const tips = doctorTips(d);
   document.getElementById('dtList').innerHTML = tips.length ? tips.map(t => {
     const mine = isMyTip(t), busy = BUSY_TAPS.has(tipKey(d, t.id)), going = BUSY_TAPS.get(tipKey(d, t.id)) === TIP_DELETING;

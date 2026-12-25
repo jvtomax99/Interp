@@ -306,7 +306,14 @@ const stored = (page, id) => page.evaluate(id => JSON.parse(JSON.stringify(windo
         await go(); out.gone.open = el('doctorDirOverlay').classList.contains('show'); out.gone.there = !!row('Cole');
         // Gone from the list under an open sheet: a save must not make half a doctor.
         put('Dunn', {}); _openEditDoctorDirModal('Dunn'); DOCTOR_DIRECTORY = DOCTOR_DIRECTORY.filter(d => d.id !== 'Dunn'); delete window.__DB['doctor-directory'].Dunn;
-        el('fDDSave').click(); await wait(100); out.half = [held.length, !!row('Dunn'), el('toast').textContent]; closeDoctorDirModal();
+        el('fDDSave').click(); await wait(100); out.half = [held.length, !!row('Dunn'), el('toast').textContent];
+        // It was there all along (a read of the list that began before it was added): the list is read again, and the next tap saves.
+        const back = { name: 'Dr. Dunn', specialty: 'Renal', source: 'manual' }; window.__DB['doctor-directory'].Dunn = { ...back }; await loadDoctorDirectory(); for (let i = 0; i < 60 && !DOCTOR_DIRECTORY.some(d => d.id === 'Dunn'); i++) await wait(50);
+        el('fDDSpecialty').value = 'Urology'; el('fDDSave').click(); await go(); out.half.push(row('Dunn').specialty); closeDoctorDirModal(); delete window.__DB['doctor-directory'].Dunn;
+        // A team term saved while the doctor's sheet is on its way stays on this phone's copy.
+        put('Hale', {}); _openEditDoctorDirModal('Hale'); el('fDDSpecialty').value = 'Oncology'; el('fDDSave').click(); await wait(60); closeDoctorDirModal();
+        openDoctorTermModal('Hale'); el('fDTEn').value = 'nadir'; el('fDTSave').click(); await wait(60); held.splice(1, 1)[0](); await wait(150); await go();
+        const hale = DOCTOR_DIRECTORY.find(d => d.id === 'Hale'); out.hale = [hale.specialty, (hale.customTerms || []).map(t => t.en).join()]; closeDoctorDirDetail(); delete window.__DB['doctor-directory'].Hale; DOCTOR_DIRECTORY = DOCTOR_DIRECTORY.filter(d => d.id !== 'Hale');
         // A tip deleted while its edit is still saving.
         put('Eads', { tips: [{ id: 'e1', text: 'Old words', by: whoAmI(), at: 1, ...mine }] });
         openDoctorTips('Eads'); editDoctorTip('e1'); el('fDTip').value = 'New words'; el('dtSave').click(); await wait(60);
@@ -332,7 +339,8 @@ const stored = (page, id) => page.evaluate(id => JSON.parse(JSON.stringify(windo
       ok(is(cross.again.save, ['Saving…', true]) && is(cross.again.del, ['Delete', true]) && cross.again.floor === 'Fl 5' && is(cross.again.after, ['Save doctor', false]) && cross.again.typed === 'Dialysis' && is(cross.again.db, ['Fl 5', 'Dialysis']),
         'opened again before its save answers: the sheet shows what was saved, waits its turn, keeps what is typed, and the next save undoes nothing', cross.again);
       ok(is(cross.gone, { del: ['Deleting…', true], save: ['Save doctor', true], open: false, there: false }), 'opened again before its delete answers: the sheet closes with the doctor', cross.gone);
-      ok(cross.half[0] === 0 && !cross.half[1] && /^Not saved: this doctor was removed/.test(cross.half[2]), 'a doctor gone from the list under an open sheet is not brought back with only the sheet’s fields', cross.half);
+      ok(cross.half[0] === 0 && !cross.half[1] && /^Not saved: this doctor isn’t on the list/.test(cross.half[2]) && cross.half[3] === 'Urology', 'a doctor gone from the list under an open sheet is not brought back with only the sheet’s fields; if it is there after all, the next tap saves', cross.half);
+      ok(is(cross.hale, ['Oncology', 'nadir']), 'a term saved while the same doctor’s sheet is on its way stays on this phone', cross.hale);
       ok(cross.tip.acts.every(a => a[1]) && cross.tip.more === 0 && /still on its way/.test(cross.tip.said) && cross.tip.after.every(a => !a[1]) && cross.tip.left === 0, 'a tip whose edit is still saving can’t be deleted until it answers; then it can, and it stays gone', cross.tip);
       ok(is(cross.draft, ['Second, half wri', 1, ['Add tip', false]]), 'the next tip, half written meanwhile, stays in the box', cross.draft);
       ok(is(cross.term, { save: ['Saving…', true], draft: 'flus', open: true, n: 1, after: ['Save term', false], popped: false }), 'so does the next term, and a late answer opens no page over another screen', cross.term);

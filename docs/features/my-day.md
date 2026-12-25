@@ -522,11 +522,11 @@ morning-only style (where "next case" would always be the first).
   cases' times, places and marks). When only a setting changed and those facts
   still hold, the old one's cancel waits (`after`) until its replacement is set;
   when the case itself changed, the old one is wrong and is cancelled first, as
-  before. New ones go soonest first. A refused request doesn't count, and the
-  answer says how many still fit (`left`), so the phone asks again for that
-  many: today's new case gets the last place, the far mornings wait. The
-  message says the rest catch up tomorrow, and when a case today is left with
-  no alert it says that. An alert set by an older copy of the Hub gets its
+  before. What is due today or tomorrow with nothing set goes first, then the
+  soonest. A refused request doesn't count, and the answer says how many still
+  fit (`left`), so the phone asks again for that many. The message says the
+  rest catch up tomorrow, and only when a case today has no alert at all does
+  it say that. An alert set by an older copy of the Hub gets its
   `says` at the next sync. The price, chosen on purpose: when the answer to a
   set gets lost, a case has both its old and its new alert until the next sync
   (two beat none).

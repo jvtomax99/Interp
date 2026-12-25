@@ -313,7 +313,8 @@ async function saveDoctorDirEntry(){
   if(!id){ showToast('Could not generate an entry for that name.'); return; }
   const existing = editingDoctorDirId ? DOCTOR_DIRECTORY.find(d=>d.id===editingDoctorDirId) : DOCTOR_DIRECTORY.find(d=>d.id===id);
   // Gone from the list while the sheet was open: saving would bring back a doctor with nothing but the sheet's fields.
-  if(editingDoctorDirId && !existing){ showToast('Not saved: this doctor was removed or merged while the sheet was open.'); return; }
+  // (Or a read of the list that began before they were added: it is read again, and the next tap knows.)
+  if(editingDoctorDirId && !existing){ showToast('Not saved: this doctor isn\u2019t on the list right now. It\u2019s being read again: if they\u2019re still there, tap Save once more.'); loadDoctorDirectory(); return; }
 
   const record = {
     ...(existing || {}),
@@ -342,7 +343,10 @@ async function saveDoctorDirEntry(){
     const oldPhoto = existing && existing.photoPath && existing.photoPath !== pendingDDPhotoPath ? [existing.photoPath] : null;
     const state = await queuedWrite(doctorSheetEntry(id, record, existing, oldPhoto, editing));
     const idx = DOCTOR_DIRECTORY.findIndex(d=>d.id===id);
-    if(idx>-1) DOCTOR_DIRECTORY[idx] = { id, ...record };
+    if(idx>-1){   // the tips and team terms on this phone may be newer than the sheet, which never sends them
+      const { tips, notes, customTerms, ...sheetFields } = record;
+      DOCTOR_DIRECTORY[idx] = { ...DOCTOR_DIRECTORY[idx], ...sheetFields, id };
+    }
     else DOCTOR_DIRECTORY.push({ id, ...record });
     doctorDirToCache(DOCTOR_DIRECTORY);
     const photoChanged = photo && photo !== (existing && existing.photo);
